@@ -1,0 +1,310 @@
+// BLUFF CLUB — app entry: topbar, hash router, shared context, cosmetics
+
+import { state } from './core/state.js';
+import { audio } from './core/audio.js';
+import { fx } from './core/fx.js';
+import { icon } from './core/icons.js';
+import { $, esc, fmt, parseHash, animateNumber } from './core/util.js';
+import { openRules, confirmDialog, toast } from './core/ui.js';
+import { setLeaderboardAdapter, getLeaderboardAdapter } from './core/leaderboard.js';
+import { CLOUD_SYNC } from './core/storage.js';
+import { mountLobby } from './views/lobby.js';
+import { mountShop } from './views/shop.js';
+import { openAuthModal, openAccountModal } from './views/auth.js';
+import { mountLiarsDice } from './games/liars-dice.js';
+import { mountHiLo } from './games/hi-lo.js';
+import { mountIndianPoker } from './games/indian-poker.js';
+import { mountBuckshot } from './games/buckshot.js';
+import { mountRussianRoulette } from './games/russian-roulette.js';
+import { Net } from './multi/net.js';
+import { mountMultiLobby } from './multi/lobby.js';
+import { mountMpLiarsDice } from './multi/mp-liars-dice.js';
+import { mountMpIndianPoker } from './multi/mp-indian-poker.js';
+import { mountMpBuckshot } from './multi/mp-buckshot.js';
+import { mountMpHiLoLive, mountMpRussianLive } from './multi/mp-live.js';
+
+// QA hook: tests may set window.__BLUFF_QA__.speed = 0.2 to shorten AI/reveal delays.
+globalThis.__BLUFF_QA__ = globalThis.__BLUFF_QA__ || { speed: 1 };
+
+const GAME_MOUNTS = {
+  'liars-dice': mountLiarsDice,
+  'hi-lo': mountHiLo,
+  'indian-poker': mountIndianPoker,
+  'buckshot': mountBuckshot,
+  'russian-roulette': mountRussianRoulette,
+};
+const MP_MOUNTS = {
+  'liars-dice': mountMpLiarsDice,
+  'indian-poker': mountMpIndianPoker,
+  'buckshot': mountMpBuckshot,
+  'hi-lo': mountMpHiLoLive,
+  'russian-roulette': mountMpRussianLive,
+};
+
+let currentView = null;
+let shownChips = 0;
+
+function makeCtx() {
+  return {
+    state,
+    audio,
+    fx,
+    go,
+    openRules: (key) => openRules(key),
+    confirm: confirmDialog,
+    toast,
+  };
+}
+
+function go(hash) {
+  const h = hash.startsWith('#') ? hash : '#' + hash;
+  if (location.hash === h || (!location.hash && h === '#/lobby')) {
+    renderRoute();
+  } else {
+    location.hash = h;
+  }
+}
+
+function renderRoute() {
+  const { path, query } = parseHash();
+  if (currentView) {
+    try {
+      currentView.destroy();
+    } catch (e) {
+      console.error(e);
+    }
+    currentView = null;
+  }
+  const screen = $('#screen');
+  if (!screen) return;
+  screen.innerHTML = '';
+  try {
+    window.scrollTo(0, 0);
+  } catch (_) {}
+  document.body.dataset.screen = path;
+  const ctx = makeCtx();
+
+  if (path === 'multi') {
+    currentView = mountMultiLobby(screen, ctx, query);
+  } else if (path === 'shop') {
+    currentView = mountShop(screen, ctx);
+  } else if (GAME_MOUNTS[path]) {
+    const roomCode = query.room ? String(query.room).trim().toUpperCase() : '';
+    if (roomCode) {
+      const active = Net.getRoom();
+      if (active && Net.getCode() === roomCode && active.status === 'playing' && active.game === path) {
+        currentView = (MP_MOUNTS[path] || GAME_MOUNTS[path])(screen, ctx, { code: roomCode, query });
+      } else {
+        // Not connected yet (e.g., page reload mid-room): join through the room flow first.
+        location.hash = '#/multi?room=' + encodeURIComponent(roomCode);
+        return;
+      }
+    } else {
+      currentView = GAME_MOUNTS[path](screen, ctx, query);
+    }
+  } else {
+    currentView = mountLobby(screen, ctx);
+  }
+  window.__bluff.currentView = currentView;
+}
+
+function applyCosmetics() {
+  const shop = state.profile.shop;
+  if (!shop) return;
+  document.body.dataset.felt = shop.equipped.felt || 'emerald';
+  document.body.dataset.cardback = shop.equipped.cardBack || 'gold';
+  document.body.dataset.dice = shop.equipped.dice || 'leather';
+  document.body.dataset.title = shop.equipped.title || 'rookie';
+  const tc = $('#titleChip');
+  if (tc) {
+    const t = state.titleInfo();
+    tc.className = `title-chip top-title title-${t.id}`;
+    tc.textContent = t.text;
+  }
+}
+
+function renderAcctBtn() {
+  const btn = $('#acctBtn');
+  if (!btn) return;
+  const t = state.titleInfo();
+  if (state.isLoggedIn) {
+    const admin = state.isAdmin;
+    btn.className = 'acct-btn logged' + (admin ? ' admin' : '');
+    btn.innerHTML = `<span class="acct-ring ring-${t.id}">${icon(admin ? 'crown' : 'user', 14)}</span><span class="acct-name">${esc(state.username)}</span>${admin ? '<em class="admin-chip">ADMIN</em>' : ''}`;
+    btn.setAttribute('aria-label', `내 계정: ${state.username}${admin ? ' (관리자)' : ''}`);
+    btn.title = admin ? '내 계정 · 운영자(ADMIN)' : '내 계정';
+  } else {
+    btn.className = 'acct-btn guest';
+    btn.innerHTML = `<span class="acct-ring ring-${t.id}">${icon('user', 14)}</span><span class="acct-name">로그인</span>`;
+    btn.setAttribute('aria-label', '로그인 / 회원가입');
+    btn.title = '로그인 / 회원가입';
+  }
+}
+
+function refreshTopbar(animate = true) {
+  const el = $('#chipNum');
+  if (!el) return;
+  const target = state.chips;
+  if (animate && shownChips !== target) {
+    animateNumber(el, shownChips, target, 480);
+    const pill = $('#chipPill');
+    if (pill) {
+      pill.classList.remove('bump');
+      void pill.offsetWidth;
+      pill.classList.add('bump');
+    }
+  } else {
+    el.textContent = fmt(target);
+  }
+  shownChips = target;
+  const sn = $('#streakNum');
+  if (sn) sn.textContent = String(state.streak);
+  const sp = $('#streakPill');
+  if (sp) sp.classList.toggle('hot', state.streak >= 2);
+  const mb = $('#muteBtn');
+  if (mb) {
+    mb.innerHTML = icon(state.muted ? 'soundOff' : 'soundOn', 18);
+    mb.setAttribute('aria-pressed', String(state.muted));
+    mb.classList.toggle('muted', state.muted);
+    mb.title = state.muted ? '효과음 켜기' : '효과음 끄기';
+  }
+  applyCosmetics();
+  renderAcctBtn();
+}
+
+function initTopbar() {
+  const mark = $('#brandMark');
+  if (mark) mark.innerHTML = icon('logo', 22);
+  const ci = $('#chipPillIc');
+  if (ci) ci.innerHTML = icon('coin', 15);
+  const si = $('#streakPillIc');
+  if (si) si.innerHTML = icon('flame', 13);
+
+  const muteBtn = $('#muteBtn');
+
+  // title chip (equipped VIP title, live beside nickname in header)
+  const titleChip = document.createElement('span');
+  titleChip.id = 'titleChip';
+  titleChip.className = 'title-chip top-title title-rookie';
+  titleChip.title = '내 칭호 · 상점에서 변경';
+  muteBtn.parentNode.insertBefore(titleChip, muteBtn);
+
+  // shop button
+  const shopBtn = document.createElement('button');
+  shopBtn.type = 'button';
+  shopBtn.id = 'shopBtnTop';
+  shopBtn.className = 'icon-btn top-shop';
+  shopBtn.innerHTML = icon('shop', 18);
+  shopBtn.title = 'VIP 상점';
+  shopBtn.setAttribute('aria-label', 'VIP 상점 열기');
+  muteBtn.parentNode.insertBefore(shopBtn, titleChip);
+
+  // account button
+  const acctBtn = document.createElement('button');
+  acctBtn.type = 'button';
+  acctBtn.id = 'acctBtn';
+  acctBtn.className = 'acct-btn guest';
+  muteBtn.parentNode.insertBefore(acctBtn, muteBtn);
+
+  $('#brandBtn').addEventListener('click', () => {
+    audio.unlock();
+    audio.click();
+    if (currentView && typeof currentView.requestExit === 'function') {
+      currentView.requestExit();
+      return;
+    }
+    go('#/lobby');
+  });
+  $('#chipPill').addEventListener('click', () => {
+    audio.unlock();
+    audio.chip();
+    go('#/lobby');
+  });
+  muteBtn.addEventListener('click', () => {
+    audio.unlock();
+    const muted = state.toggleMute();
+    audio.setMuted(muted);
+    if (!muted) audio.click();
+    refreshTopbar(false);
+    toast(muted ? '효과음 OFF — 조용히 즐겨요' : '효과음 ON — 사운드 부활!', muted ? '' : 'gold', 1400);
+  });
+  shopBtn.addEventListener('click', () => {
+    audio.unlock();
+    audio.click();
+    go('#/shop');
+  });
+  titleChip.addEventListener('click', () => {
+    audio.unlock();
+    audio.click();
+    go('#/shop');
+  });
+  acctBtn.addEventListener('click', () => {
+    audio.unlock();
+    audio.click();
+    const ctx = makeCtx();
+    if (state.isLoggedIn) openAccountModal(ctx);
+    else openAuthModal(ctx, { mode: 'login' });
+  });
+
+  const unlockOnce = () => {
+    audio.unlock();
+    document.removeEventListener('pointerdown', unlockOnce, true);
+  };
+  document.addEventListener('pointerdown', unlockOnce, true);
+}
+
+function boot() {
+  if (window.BLUFF_CLUB_FIREBASE_URL) CLOUD_SYNC.configure(window.BLUFF_CLUB_FIREBASE_URL);
+
+  // URL params: ?room=ABCD (invite link) and ?net=local (force BroadcastChannel transport)
+  try {
+    const sp = new URLSearchParams(location.search);
+    const netParam = sp.get('net');
+    if (netParam === 'local' || netParam === 'firebase') {
+      Net.configure({ transport: netParam });
+      globalThis.__BLUFF_QA__.net = netParam;
+    }
+    const roomParam = sp.get('room');
+    if (roomParam && /^[A-Za-z0-9]{4}$/.test(roomParam.trim())) {
+      location.hash = '#/multi?room=' + encodeURIComponent(roomParam.trim().toUpperCase());
+    }
+  } catch (_) {}
+
+  state.boot();
+  audio.setMuted(state.muted);
+  fx.init();
+  initTopbar();
+  shownChips = state.chips;
+  refreshTopbar(false);
+  state.subscribe(() => refreshTopbar(true));
+  window.addEventListener('hashchange', renderRoute);
+  if (!location.hash) {
+    try {
+      history.replaceState(null, '', location.pathname + location.search + '#/lobby');
+    } catch (_) {}
+  }
+  renderRoute();
+}
+
+// public hooks (debug, leaderboard adapter, cloud sync, multiplayer net)
+window.BLUFF_CLUB = {
+  setLeaderboardAdapter,
+  getLeaderboardAdapter,
+  setCloudUrl: (url) => CLOUD_SYNC.configure(url),
+  cloudSync: CLOUD_SYNC,
+  net: Net,
+  state,
+  go,
+};
+window.__bluff = {
+  state,
+  audio,
+  fx,
+  net: Net,
+  go,
+  getView: () => currentView,
+  qa: globalThis.__BLUFF_QA__,
+};
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+else boot();

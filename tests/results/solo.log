@@ -1,0 +1,35 @@
+== AUTH / ACCOUNT ==
+  signup / duplicate / wrong-PIN / login OK
+  reload auto-login + chips persisted OK (10050)
+  logout → guest isolation OK; PIN stored as salted SHA-256
+  admin (Singmingee): crown/ADMIN badge + operator panel + refill persist; hidden from guest
+  zero console errors @ auth pass
+== VIEWPORT 1024x768 ==
+  lobby OK (5 games, chips 10000)
+  daily bonus OK (+2,500)
+  shop buy/equip OK (diamond cardback + 강심장 title, chips 2,500)
+  shop persistence after reload OK
+  liars dice OK (over net -200, phase gameOver)
+   hilo after cash: cashed {'kind': 'cash', 'net': 50, 'payout': 300, 'mult': 1.2}
+  hi-lo OK (bust net -250)
+  indian poker OK (showdown winners [0])
+  buckshot OK (over {'win': True, 'payout': 500, 'net': 250, 'ante': 250}, items used ['beer', 'cuffs', 'magnifier', 'saw'])
+  russian roulette OK (curve [1.18, 1.48, 1.98, 2.97, 5.94]; cash & bust both exercised)
+  history games: ['bonus', 'buckshot', 'hi-lo', 'indian-poker', 'liars-dice', 'russian-roulette', 'shop']
+  zero console errors @ 1024x768
+== VIEWPORT 390x844 ==
+  lobby OK (5 games, chips 10000)
+  daily bonus OK (+2,500)
+  shop buy/equip OK (diamond cardback + 강심장 title, chips 2,500)
+  shop persistence after reload OK
+  liars dice OK (over net -200, phase gameOver)
+   hilo after cash: bust {'kind': 'bust', 'net': -250, 'payout': 0, 'mult': 0}
+  hi-lo OK (bust net -250)
+  indian poker OK (showdown winners [0])
+  buckshot OK (over {'win': True, 'payout': 500, 'net': 250, 'ante': 250}, items used ['beer', 'cuffs', 'magnifier', 'saw'])
+  WARN overflow elements in 390x844 russian-over: [{'cls': 'rr-cyl   reveal', 'left': -8, 'right': 178}]
+  russian roulette OK (curve [1.18, 1.48, 1.98, 2.97, 5.94]; cash & bust both exercised)
+  history games: ['bonus', 'buckshot', 'hi-lo', 'indian-poker', 'liars-dice', 'russian-roulette', 'shop']
+  zero console errors @ 390x844
+
+ALL SOLO E2E CHECKS PASSED

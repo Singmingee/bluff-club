@@ -1,0 +1,694 @@
+// BLUFF CLUB — realtime friend-room transport for MULTI (친구 방)
+// Two interchangeable transports behind one API:
+//   1) Firebase Realtime Database REST (same RTDB instance as Singmingee's other web games,
+//      under its own `bluffClub/` namespace so nothing collides):
+//        /bluffClub/rooms/{CODE}        — room doc (host-authoritative public state)
+//        /bluffClub/priv/{CODE}/{PID}   — per-player secrets written by the host (dice, peek…)
+//   2) BroadcastChannel fallback (same-browser tabs, offline) when Firebase is unreachable
+//      or forced with `?net=local`.
+// Host authority: only the host mutates game state; guests send intents via `actions/{pid}`.
+
+const FB_BASE_DEFAULT = 'https://card-game-e5dc6-default-rtdb.firebaseio.com/bluffClub';
+const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const POLL_MS = 480;
+const ROOM_TTL = 60 * 60 * 1000;
+
+const N = {
+  transport: null,
+  forced: null,
+  code: null,
+  room: null,
+  priv: null,
+  host: false,
+  pid: null,
+  listeners: new Set(),
+  pollTimer: null,
+  lastSig: '',
+  lastSeenAt: 0,
+  bc: null,
+  bcName: '',
+  hostLocal: null, // { room, priv: {} }
+  heartbeatTimer: null,
+  joinWaiters: [],
+  mySeq: 0,
+  closed: false,
+};
+
+function rndHex(n) {
+  try {
+    const a = new Uint8Array(n);
+    crypto.getRandomValues(a);
+    return Array.from(a, (b) => b.toString(16).padStart(2, '0')).join('');
+  } catch (_) {
+    let s = '';
+    for (let i = 0; i < n; i++) s += Math.floor(Math.random() * 256).toString(16).padStart(2, '0');
+    return s;
+  }
+}
+
+function getPid() {
+  if (N.pid) return N.pid;
+  try {
+    let p = sessionStorage.getItem('bluffclub.pid.v1');
+    if (!p) {
+      p = 'u' + rndHex(4);
+      sessionStorage.setItem('bluffclub.pid.v1', p);
+    }
+    N.pid = p;
+  } catch (_) {
+    N.pid = 'u' + rndHex(4);
+  }
+  return N.pid;
+}
+
+function fbBase() {
+  const custom = typeof window !== 'undefined' && window.BLUFF_CLUB_FIREBASE_URL;
+  if (custom) return String(custom).replace(/\/+$/, '') + '/bluffClub';
+  return FB_BASE_DEFAULT;
+}
+
+async function fb(method, path, body) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 5500);
+  try {
+    const res = await fetch(`${fbBase()}${path}.json`, {
+      method,
+      cache: 'no-store',
+      headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: ctrl.signal,
+    });
+    const txt = await res.text();
+    if (!res.ok) throw new Error('fb ' + res.status);
+    return txt ? JSON.parse(txt) : null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function detectFirebase() {
+  try {
+    const res = await fetch(`${fbBase()}/rooms.json?shallow=true&_=${Date.now()}`, { cache: 'no-store' });
+    return res.ok;
+  } catch (_) {
+    return false;
+  }
+}
+
+function emit() {
+  const room = N.room;
+  for (const fn of Array.from(N.listeners)) {
+    try {
+      fn(room);
+    } catch (e) {
+      console.error(e);
+    }
+  }
+}
+
+function resetState() {
+  stopPolling();
+  stopHeartbeat();
+  closeBC();
+  N.code = null;
+  N.room = null;
+  N.priv = null;
+  N.host = false;
+  N.lastSig = '';
+  N.hostLocal = null;
+  N.mySeq = 0;
+  N.closed = false;
+}
+
+function stopPolling() {
+  if (N.pollTimer) {
+    clearTimeout(N.pollTimer);
+    N.pollTimer = null;
+  }
+}
+function stopHeartbeat() {
+  if (N.heartbeatTimer) {
+    clearInterval(N.heartbeatTimer);
+    N.heartbeatTimer = null;
+  }
+}
+function closeBC() {
+  if (N.bc) {
+    try {
+      N.bc.onmessage = null;
+      N.bc.close();
+    } catch (_) {}
+    N.bc = null;
+  }
+}
+
+function mkPlayer(cfg) {
+  return {
+    pid: getPid(),
+    name: String(cfg.name || 'PLAYER').slice(0, 16),
+    titleId: cfg.titleId || 'rookie',
+    titleText: cfg.titleText || '',
+    ready: false,
+    joinedAt: Date.now(),
+    lastSeen: Date.now(),
+  };
+}
+
+function genCodeLocal() {
+  let c = '';
+  for (let i = 0; i < 4; i++) c += ROOM_ALPHABET[Math.floor(Math.random() * ROOM_ALPHABET.length)];
+  return c;
+}
+
+async function genCodeFirebase() {
+  for (let tries = 0; tries < 6; tries++) {
+    const code = genCodeLocal();
+    try {
+      const existing = await fb('GET', `/rooms/${code}`);
+      if (!existing) return code;
+    } catch (_) {}
+  }
+  return genCodeLocal();
+}
+
+// deep patch for local transport: keys like `players/abc/ready` are treated as paths
+function applyDeepPatch(obj, patch) {
+  for (const key of Object.keys(patch)) {
+    const parts = key.split('/');
+    let cur = obj;
+    for (let i = 0; i < parts.length - 1; i++) {
+      const k = parts[i];
+      if (cur[k] === null || typeof cur[k] !== 'object' || cur[k] === undefined) cur[k] = {};
+      cur = cur[k];
+    }
+    const last = parts[parts.length - 1];
+    if (patch[key] === null) delete cur[last];
+    else cur[last] = patch[key];
+  }
+  return obj;
+}
+
+// ---------------- BroadcastChannel transport (local fallback) ----------------
+
+function openBC() {
+  closeBC();
+  const name = 'bluffclub-net-' + N.code;
+  N.bcName = name;
+  try {
+    N.bc = new BroadcastChannel(name);
+    N.bc.onmessage = (ev) => onBCMessage(ev.data);
+  } catch (_) {
+    N.bc = null;
+  }
+}
+
+function bcPost(msg) {
+  if (!N.bc) return;
+  try {
+    N.bc.postMessage(Object.assign({ code: N.code }, msg));
+  } catch (_) {}
+}
+
+function broadcastRoom() {
+  bcPost({ type: 'room', room: N.hostLocal.room });
+  if (N.hostLocal && N.hostLocal.priv) {
+    for (const pid of Object.keys(N.hostLocal.priv)) {
+      bcPost({ type: 'priv', pid, data: N.hostLocal.priv[pid] });
+    }
+  }
+}
+
+function hostLocalPatch(patch) {
+  const h = N.hostLocal;
+  if (!h) return;
+  applyDeepPatch(h.room, patch);
+  h.room.rev = (h.room.rev || 0) + 1;
+  h.room.updatedAt = Date.now();
+  N.room = h.room;
+  broadcastRoom();
+  emit();
+}
+
+function onBCMessage(m) {
+  if (!m || m.code !== N.code) return;
+  const h = N.hostLocal;
+  if (N.host && h) {
+    const r = h.room;
+    if (m.type === 'join') {
+      const p = m.player;
+      if (!p || !p.pid) return;
+      if (r.status !== 'lobby') {
+        bcPost({ type: 'reject', pid: p.pid, error: '이미 게임이 시작된 방이에요.' });
+        return;
+      }
+      if (!r.players[p.pid] && Object.keys(r.players).length >= r.maxPlayers) {
+        bcPost({ type: 'reject', pid: p.pid, error: '방이 가득 찼어요.' });
+        return;
+      }
+      if (!r.players[p.pid]) {
+        r.players[p.pid] = Object.assign({}, p, { ready: false, isHost: false, lastSeen: Date.now() });
+        r.order = Array.isArray(r.order) ? r.order : [];
+        if (!r.order.includes(p.pid)) r.order.push(p.pid);
+      }
+      r.updatedAt = Date.now();
+      broadcastRoom();
+    } else if (m.type === 'hello') {
+      broadcastRoom();
+    } else if (m.type === 'ready') {
+      if (r.players[m.pid]) {
+        r.players[m.pid].ready = !!m.ready;
+        r.updatedAt = Date.now();
+        broadcastRoom();
+      }
+    } else if (m.type === 'action') {
+      if (!r.actions) r.actions = {};
+      r.actions[m.pid] = { seq: m.seq, action: m.action, at: Date.now() };
+      r.updatedAt = Date.now();
+      broadcastRoom();
+      emit();
+    } else if (m.type === 'presence') {
+      if (r.players[m.pid]) r.players[m.pid].lastSeen = Date.now();
+    } else if (m.type === 'bye') {
+      if (r.players[m.pid]) {
+        delete r.players[m.pid];
+        r.order = (r.order || []).filter((id) => id !== m.pid);
+        r.updatedAt = Date.now();
+        broadcastRoom();
+      }
+    }
+    return;
+  }
+  // guest tab
+  if (m.type === 'room' && m.room) {
+    const sig = JSON.stringify(m.room);
+    const changed = sig !== N.lastSig;
+    N.lastSig = sig;
+    N.room = m.room;
+    if (changed) {
+      waitersResolve(m.room);
+      emit();
+    }
+  } else if (m.type === 'priv' && m.pid === getPid()) {
+    N.priv = m.data;
+    emit();
+  } else if (m.type === 'reject' && m.pid === getPid()) {
+    waitersResolve(null, m.error || '입장할 수 없어요.');
+  } else if (m.type === 'closed') {
+    if (N.code) {
+      N.room = null;
+      N.closed = true;
+      emit();
+    }
+  }
+}
+
+function waitersResolve(room, error) {
+  const ws = N.joinWaiters.splice(0);
+  for (const w of ws) w(room ? { room } : { error });
+}
+
+function localJoinHandshake(code, player) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (res) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      const idx = N.joinWaiters.indexOf(waiter);
+      if (idx >= 0) N.joinWaiters.splice(idx, 1);
+      resolve(res && res.room ? res.room : null);
+    };
+    const timer = setTimeout(() => finish(null), 1800);
+    const waiter = (res) => finish(res);
+    N.joinWaiters.push(waiter);
+    bcPost({ type: 'join', player });
+    // repeat hello in case host missed the join
+    setTimeout(() => {
+      if (!done) bcPost({ type: 'hello' });
+    }, 650);
+  });
+}
+
+function startLocalHeartbeat() {
+  stopHeartbeat();
+  N.heartbeatTimer = setInterval(() => {
+    if (!N.hostLocal) return;
+    broadcastRoom();
+  }, 900);
+}
+
+// ---------------- Firebase transport polling ----------------
+
+function startPolling() {
+  stopPolling();
+  const tick = async () => {
+    if (!N.code || N.transport !== 'firebase') return;
+    const code = N.code;
+    try {
+      const room = await fb('GET', `/rooms/${code}`);
+      if (code !== N.code) return;
+      if (!room || !room.players) {
+        N.room = null;
+        N.closed = true;
+        emit();
+        return;
+      }
+      const sig = JSON.stringify(room);
+      const changed = sig !== N.lastSig;
+      // Host: never let a stale snapshot (GET that raced our own PATCH) roll the room back.
+      if (N.host && N.room && Number(room.rev || 0) < Number(N.room.rev || 0)) {
+        N.pollTimer = setTimeout(tick, POLL_MS);
+        return;
+      }
+      N.lastSig = sig;
+      N.room = room;
+      if (changed) {
+        try {
+          const priv = await fb('GET', `/priv/${code}/${getPid()}`);
+          N.priv = priv;
+        } catch (_) {}
+      }
+      if (!N.host && room.players[getPid()] && Date.now() - N.lastSeenAt > 2400) {
+        N.lastSeenAt = Date.now();
+        fb('PATCH', `/rooms/${code}`, { [`players/${getPid()}/lastSeen`]: N.lastSeenAt }).catch(() => {});
+      }
+      if (changed) emit();
+    } catch (_) {
+      /* transient network error — retry on next tick */
+    }
+    if (N.code === code && N.transport === 'firebase') {
+      N.pollTimer = setTimeout(tick, POLL_MS);
+    }
+  };
+  N.pollTimer = setTimeout(tick, 120);
+}
+
+// ---------------- public API ----------------
+
+export const Net = {
+  configure(opts = {}) {
+    if (opts.transport === 'local' || opts.transport === 'firebase') N.forced = opts.transport;
+  },
+  async init() {
+    if (N.transport) return N.transport;
+    if (N.forced) {
+      N.transport = N.forced;
+      return N.transport;
+    }
+    N.transport = (await detectFirebase()) ? 'firebase' : 'local';
+    return N.transport;
+  },
+  transport() {
+    return N.transport;
+  },
+  getPid,
+  getCode() {
+    return N.code;
+  },
+  isHost() {
+    return N.host;
+  },
+  getRoom() {
+    return N.room;
+  },
+  getPriv() {
+    return N.priv;
+  },
+  isActive() {
+    return !!N.code && !!N.room;
+  },
+  getGame() {
+    return N.room ? N.room.game : null;
+  },
+  subscribe(fn) {
+    N.listeners.add(fn);
+    return () => N.listeners.delete(fn);
+  },
+  buildInviteUrl(code) {
+    const base = location.origin + location.pathname;
+    return `${base}?room=${encodeURIComponent(code)}`;
+  },
+
+  async createRoom(cfg) {
+    await this.init();
+    resetState();
+    getPid();
+    const code = N.transport === 'firebase' ? await genCodeFirebase() : genCodeLocal();
+    const me = Object.assign(mkPlayer(cfg), { isHost: true });
+    const now = Date.now();
+    const room = {
+      code,
+      game: cfg.game,
+      hostId: getPid(),
+      hostName: me.name,
+      maxPlayers: Number(cfg.maxPlayers) || 2,
+      fillBots: !!cfg.fillBots,
+      ante: Number(cfg.ante) || 0,
+      config: cfg.config || {},
+      status: 'lobby',
+      rev: 1,
+      createdAt: now,
+      updatedAt: now,
+      order: [getPid()],
+      players: { [getPid()]: me },
+      actions: {},
+      state: null,
+      result: null,
+    };
+    N.code = code;
+    N.host = true;
+    N.room = room;
+    N.priv = null;
+    if (N.transport === 'firebase') {
+      await fb('PUT', `/rooms/${code}`, room);
+      try {
+        await fb('DELETE', `/priv/${code}`);
+      } catch (_) {}
+      startPolling();
+    } else {
+      N.hostLocal = { room, priv: {} };
+      openBC();
+      startLocalHeartbeat();
+    }
+    emit();
+    return { ok: true, code };
+  },
+
+  async joinRoom(codeRaw, cfg) {
+    await this.init();
+    const code = String(codeRaw || '').trim().toUpperCase();
+    if (!/^[A-Z0-9]{4}$/.test(code)) return { ok: false, error: '4자리 방 코드를 입력해 주세요.' };
+    resetState();
+    getPid();
+    N.code = code;
+    N.host = false;
+    const me = mkPlayer(cfg);
+
+    if (N.transport === 'firebase') {
+      let room;
+      try {
+        room = await fb('GET', `/rooms/${code}`);
+      } catch (_) {
+        resetState();
+        return { ok: false, error: '서버 연결에 실패했어요. 잠시 후 다시 시도해 주세요.' };
+      }
+      if (!room || !room.players) {
+        resetState();
+        return { ok: false, error: '방을 찾을 수 없어요. 4자리 코드를 확인해 주세요.' };
+      }
+      if (Date.now() - (room.updatedAt || 0) > ROOM_TTL) {
+        resetState();
+        return { ok: false, error: '오래 닫힌 방이에요.' };
+      }
+      const existing = room.players[getPid()];
+      if (existing) {
+        // rejoining
+        room.players[getPid()] = Object.assign({}, existing, { name: me.name, titleId: me.titleId, titleText: me.titleText, lastSeen: Date.now() });
+      } else {
+        if (room.status !== 'lobby') {
+          resetState();
+          return { ok: false, error: '이미 게임이 시작된 방이에요.' };
+        }
+        if (Object.keys(room.players).length >= (room.maxPlayers || 2)) {
+          resetState();
+          return { ok: false, error: '방이 가득 찼어요.' };
+        }
+        room.players[getPid()] = Object.assign({}, me, { ready: false, isHost: false });
+      }
+      const order = Array.isArray(room.order) ? room.order.slice() : Object.keys(room.players);
+      if (!order.includes(getPid())) order.push(getPid());
+      room.order = order;
+      try {
+        await fb('PATCH', `/rooms/${code}`, {
+          [`players/${getPid()}`]: room.players[getPid()],
+          order,
+          updatedAt: Date.now(),
+        });
+      } catch (_) {
+        resetState();
+        return { ok: false, error: '입장 요청에 실패했어요. 다시 시도해 주세요.' };
+      }
+      N.room = room;
+      N.lastSig = '';
+      startPolling();
+      emit();
+      return { ok: true, code };
+    }
+
+    // local (BroadcastChannel)
+    openBC();
+    const room = await localJoinHandshake(code, me);
+    if (!room) {
+      resetState();
+      return { ok: false, error: 'LOCAL 모드: 방장 탭이 열려 있어야 입장할 수 있어요. (같은 브라우저의 다른 탭에서 방을 열어 주세요)' };
+    }
+    N.room = room;
+    N.lastSig = JSON.stringify(room);
+    emit();
+    return { ok: true, code };
+  },
+
+  async setReady(ready) {
+    if (!N.code) return;
+    const pid = getPid();
+    const val = !!ready;
+    if (N.room && N.room.players && N.room.players[pid]) {
+      N.room.players[pid].ready = val;
+    }
+    emit();
+    if (N.transport === 'firebase') {
+      try {
+        await fb('PATCH', `/rooms/${N.code}`, { [`players/${pid}/ready`]: val, updatedAt: Date.now() });
+      } catch (_) {}
+    } else {
+      bcPost({ type: 'ready', pid, ready: val });
+    }
+  },
+
+  async sendAction(action) {
+    if (!N.code || N.host) return;
+    const pid = getPid();
+    N.mySeq += 1;
+    const seq = N.mySeq;
+    if (N.room) {
+      N.room.actions = N.room.actions || {};
+      N.room.actions[pid] = { seq, action, at: Date.now() };
+    }
+    if (N.transport === 'firebase') {
+      try {
+        await fb('PATCH', `/rooms/${N.code}`, { [`actions/${pid}`]: { seq, action, at: Date.now() } });
+      } catch (_) {}
+    } else {
+      bcPost({ type: 'action', pid, seq, action });
+    }
+  },
+
+  async hostPatch(patch) {
+    if (!N.code || !N.host) return;
+    const code = N.code;
+    if (N.transport === 'firebase') {
+      const cur = N.room || {};
+      const nextRev = (cur.rev || 0) + 1;
+      const now = Date.now();
+      const body = Object.assign({}, patch, { rev: nextRev, updatedAt: now });
+      // optimistic local merge (shallow for nested objects)
+      for (const k of Object.keys(patch)) {
+        if (k.includes('/')) applyDeepPatch(cur, { [k]: patch[k] });
+        else cur[k] = patch[k];
+      }
+      cur.rev = nextRev;
+      cur.updatedAt = now;
+      N.room = cur;
+      N.lastSig = '';
+      emit();
+      try {
+        await fb('PATCH', `/rooms/${code}`, body);
+      } catch (_) {}
+    } else if (N.hostLocal) {
+      hostLocalPatch(patch);
+    }
+  },
+
+  async hostSetState(state) {
+    return this.hostPatch({ state });
+  },
+
+  async hostSetPrivate(pid, data) {
+    if (!N.code || !N.host) return;
+    if (N.transport === 'firebase') {
+      if (pid === getPid()) N.priv = data;
+      try {
+        await fb('PUT', `/priv/${N.code}/${pid}`, data);
+      } catch (_) {}
+    } else if (N.hostLocal) {
+      if (data === null) delete N.hostLocal.priv[pid];
+      else N.hostLocal.priv[pid] = data;
+      if (pid === getPid()) N.priv = data;
+      bcPost({ type: 'priv', pid, data });
+    }
+  },
+
+  async leaveRoom() {
+    if (!N.code) return;
+    const code = N.code;
+    const pid = getPid();
+    const wasHost = N.host;
+    const room = N.room;
+    const transport = N.transport;
+    if (transport === 'firebase') {
+      stopPolling();
+      try {
+        if (wasHost) {
+          await fetch(`${fbBase()}/rooms/${code}.json`, { method: 'DELETE', keepalive: true });
+          await fetch(`${fbBase()}/priv/${code}.json`, { method: 'DELETE', keepalive: true }).catch(() => {});
+        } else if (room) {
+          const order = (room.order || []).filter((id) => id !== pid);
+          await fb('PATCH', `/rooms/${code}`, { [`players/${pid}`]: null, order, updatedAt: Date.now() });
+        }
+      } catch (_) {}
+    } else {
+      if (wasHost) {
+        bcPost({ type: 'closed' });
+      } else {
+        bcPost({ type: 'bye', pid });
+      }
+    }
+    resetState();
+    emit();
+  },
+
+  // pagehide best-effort
+  leaveKeeping() {
+    if (!N.code) return;
+    const code = N.code;
+    if (N.transport === 'firebase') {
+      try {
+        if (N.host) {
+          fetch(`${fbBase()}/rooms/${code}.json`, { method: 'DELETE', keepalive: true });
+        }
+      } catch (_) {}
+    } else {
+      if (N.host) bcPost({ type: 'closed' });
+      else bcPost({ type: 'bye', pid: getPid() });
+    }
+  },
+
+  debug() {
+    return {
+      transport: N.transport,
+      code: N.code,
+      host: N.host,
+      pid: getPid(),
+      room: N.room,
+      priv: N.priv,
+    };
+  },
+};
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => {
+    try {
+      Net.leaveKeeping();
+    } catch (_) {}
+  });
+}

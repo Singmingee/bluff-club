@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>BLUFF CLUB — 5종 심리전 아케이드</title>
+  <meta name="description" content="BLUFF CLUB — 라이어스 다이스 · 하이로우 러시 · 인디언 포커 · 벅샷 룰렛 · 러시안 룰렛. 100% 가상 칩으로 즐기는 5종 고도파민 심리전 웹 아케이드 (친구 실시간 멀티 · VIP 상점 · 랭킹).">
+  <meta name="theme-color" content="#0b0c10">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/games.css">
+</head>
+<body>
+  <div id="app">
+    <header class="topbar" id="topbar">
+      <button class="brand" id="brandBtn" type="button" aria-label="BLUFF CLUB 로비로 이동">
+        <span class="brand-mark" id="brandMark"></span>
+        <span class="brand-text">
+          <span class="brand-en en">BLUFF <em>CLUB</em></span>
+          <span class="brand-sub">VIP MIND-GAME LOUNGE</span>
+        </span>
+      </button>
+      <div class="top-right">
+        <button class="pill pill-chips" id="chipPill" type="button" title="내 칩 잔액" aria-label="칩 잔액">
+          <span class="pill-ic" id="chipPillIc"></span>
+          <span class="pill-num tabular" id="chipNum">10,000</span>
+          <span class="pill-unit">CHIPS</span>
+        </button>
+        <div class="pill pill-streak" id="streakPill" title="연속 승리" aria-label="연속 승리">
+          <span class="pill-ic" id="streakPillIc"></span>
+          <span class="pill-num tabular" id="streakNum">0</span>
+          <span class="pill-unit">STREAK</span>
+        </div>
+        <button class="icon-btn" id="muteBtn" type="button" aria-label="효과음 켜기/끄기" aria-pressed="false" title="효과음"></button>
+      </div>
+    </header>
+    <main id="screen" class="screen" aria-live="polite"></main>
+  </div>
+
+  <div id="fxLayer" aria-hidden="true">
+    <canvas id="fxCanvas"></canvas>
+    <div id="fxTexts"></div>
+  </div>
+  <div id="modalRoot"></div>
+  <div id="toastRoot" class="toast-root" aria-live="polite"></div>
+
+  <noscript><div class="noscript">BLUFF CLUB은 JavaScript가 필요합니다.</div></noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
