@@ -9,16 +9,22 @@ import { openRules, confirmDialog, toast } from './core/ui.js';
 import { setLeaderboardAdapter, getLeaderboardAdapter } from './core/leaderboard.js';
 import { CLOUD_SYNC } from './core/storage.js';
 import { mountLobby } from './views/lobby.js';
+import { mountPlay } from './views/play.js';
+import { mountRank } from './views/rank.js';
 import { mountShop } from './views/shop.js';
 import { openAuthModal, openAccountModal } from './views/auth.js';
-import { mountLiarsDice } from './games/liars-dice.js';
+import { openNicknameModal } from './views/nickname.js';
+import { openAdminConsole } from './views/admin.js';
+import { loadNotice } from './core/notice.js';
+import { getDailyDeals, effectivePrice, msUntilKstMidnight } from './core/shop.js';
+import { fetchLeaderboard, submitLeaderboard, isRankedPlayer } from './core/leaderboard.js';
+import { mountLuckyWheel } from './games/lucky-wheel.js';
 import { mountHiLo } from './games/hi-lo.js';
 import { mountIndianPoker } from './games/indian-poker.js';
 import { mountBuckshot } from './games/buckshot.js';
 import { mountRussianRoulette } from './games/russian-roulette.js';
 import { Net } from './multi/net.js';
 import { mountMultiLobby } from './multi/lobby.js';
-import { mountMpLiarsDice } from './multi/mp-liars-dice.js';
 import { mountMpIndianPoker } from './multi/mp-indian-poker.js';
 import { mountMpBuckshot } from './multi/mp-buckshot.js';
 import { mountMpHiLoLive, mountMpRussianLive } from './multi/mp-live.js';
@@ -27,14 +33,13 @@ import { mountMpHiLoLive, mountMpRussianLive } from './multi/mp-live.js';
 globalThis.__BLUFF_QA__ = globalThis.__BLUFF_QA__ || { speed: 1 };
 
 const GAME_MOUNTS = {
-  'liars-dice': mountLiarsDice,
+  'lucky-wheel': mountLuckyWheel,
   'hi-lo': mountHiLo,
   'indian-poker': mountIndianPoker,
   'buckshot': mountBuckshot,
   'russian-roulette': mountRussianRoulette,
 };
 const MP_MOUNTS = {
-  'liars-dice': mountMpLiarsDice,
   'indian-poker': mountMpIndianPoker,
   'buckshot': mountMpBuckshot,
   'hi-lo': mountMpHiLoLive,
@@ -88,6 +93,10 @@ function renderRoute() {
     currentView = mountMultiLobby(screen, ctx, query);
   } else if (path === 'shop') {
     currentView = mountShop(screen, ctx);
+  } else if (path === 'play') {
+    currentView = mountPlay(screen, ctx);
+  } else if (path === 'rank') {
+    currentView = mountRank(screen, ctx);
   } else if (GAME_MOUNTS[path]) {
     const roomCode = query.room ? String(query.room).trim().toUpperCase() : '';
     if (roomCode) {
@@ -141,6 +150,30 @@ function renderAcctBtn() {
   }
 }
 
+function renderAdminEntry() {
+  const muteBtn = $('#muteBtn');
+  let btn = $('#adminBtn');
+  if (state.isAdmin) {
+    if (!btn && muteBtn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'adminBtn';
+      btn.className = 'btn btn-sm admin-top-btn';
+      btn.title = '관리자 콘솔 열기';
+      btn.setAttribute('aria-label', '관리자 콘솔 열기');
+      btn.innerHTML = `${icon('crown', 13)} <span class="en">ADMIN</span>`;
+      muteBtn.parentNode.insertBefore(btn, muteBtn);
+      btn.addEventListener('click', () => {
+        audio.unlock();
+        audio.click();
+        openAdminConsole(makeCtx());
+      });
+    }
+  } else if (btn) {
+    btn.remove();
+  }
+}
+
 function refreshTopbar(animate = true) {
   const el = $('#chipNum');
   if (!el) return;
@@ -170,6 +203,14 @@ function refreshTopbar(animate = true) {
   }
   applyCosmetics();
   renderAcctBtn();
+  renderAdminEntry();
+  const np = $('#nickPillText');
+  if (np) np.textContent = state.nickname;
+  const npl = $('#nickPill');
+  if (npl) {
+    npl.title = `닉네임 변경 · 현재: ${state.nickname}`;
+    npl.setAttribute('aria-label', `닉네임 변경 (현재 ${state.nickname})`);
+  }
 }
 
 function initTopbar() {
@@ -205,6 +246,21 @@ function initTopbar() {
   acctBtn.id = 'acctBtn';
   acctBtn.className = 'acct-btn guest';
   muteBtn.parentNode.insertBefore(acctBtn, muteBtn);
+
+  // nickname pill (1-tap edit · always visible in header, desktop & compact mobile)
+  const nickPill = document.createElement('button');
+  nickPill.type = 'button';
+  nickPill.id = 'nickPill';
+  nickPill.className = 'pill nick-pill';
+  nickPill.title = '닉네임 변경 (1탭)';
+  nickPill.setAttribute('aria-label', '닉네임 변경');
+  nickPill.innerHTML = `${icon('edit', 13)}<span class="nick-pill-name" id="nickPillText">${esc(state.nickname)}</span>`;
+  acctBtn.parentNode.insertBefore(nickPill, acctBtn);
+  nickPill.addEventListener('click', () => {
+    audio.unlock();
+    audio.click();
+    openNicknameModal(makeCtx(), { source: 'header' });
+  });
 
   $('#brandBtn').addEventListener('click', () => {
     audio.unlock();
@@ -251,6 +307,23 @@ function initTopbar() {
     document.removeEventListener('pointerdown', unlockOnce, true);
   };
   document.addEventListener('pointerdown', unlockOnce, true);
+
+  // Delegated global button click SFX (#25737): every button/tab/pill/card tap gets a crisp
+  // VIP tick (brighter chime on primary CTAs). Skips heavy-SFX actions & buttons whose own
+  // handler already called audio.click() (tracked in AudioEngine.uiClick).
+  document.addEventListener(
+    'click',
+    (e) => {
+      const el = e.target && e.target.closest ? e.target.closest('button, [role="button"], a, .hub-card, .gcard, .shop-card, .title-chip-btn, .home-profile') : null;
+      if (!el || el.disabled) return;
+      if (el.matches('[data-sfx="off"]')) return;
+      if (el.closest('[data-act="pull"], [data-act="shoot"], [data-act="item"], [data-act="respin"], [data-act="bank"], [data-act="double"], [data-act="spin"], [data-act="buy"]')) return;
+      const primary = !!el.closest('.btn-gold, .btn-crimson, .btn-emerald, .lw-spin, [data-play], [data-instant], [data-hub], .hub-go, .gcard-play, .bs-shoot');
+      audio.unlock();
+      audio.uiClick(primary);
+    },
+    false
+  );
 }
 
 function boot() {
@@ -274,6 +347,7 @@ function boot() {
   audio.setMuted(state.muted);
   fx.init();
   initTopbar();
+  loadNotice().catch(() => {});
   shownChips = state.chips;
   refreshTopbar(false);
   state.subscribe(() => refreshTopbar(true));
@@ -295,6 +369,8 @@ window.BLUFF_CLUB = {
   net: Net,
   state,
   go,
+  shop: { getDailyDeals, effectivePrice, msUntilKstMidnight },
+  leaderboard: { fetchLeaderboard, submitLeaderboard, isRankedPlayer },
 };
 window.__bluff = {
   state,

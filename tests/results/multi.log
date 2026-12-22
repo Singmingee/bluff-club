@@ -1,29 +1,22 @@
-== MULTI: LIAR'S DICE (Firebase, 2 humans + 1 AI bot) ==
-  room created: RJ7X · link http://127.0.0.1:8952/?room=RJ7X
-  game started: host u42c30427 priv=[3, 6, 6, 3, 6] · guest uf7272832 priv=[6, 3, 6, 3, 5]
-  finished: winner=bot2 pot=400 rounds=10 host_pid=u42c30427 guest_pid=uf7272832
-  chips settled correctly on both tabs (A 9800->9800, B 9800->9800)
-  liar's dice: back-to-lobby & host close room OK
-  zero console errors (both tabs)
 == MULTI: INDIAN POKER (2 humans) ==
-  private views OK: A sees {'ubfb896b8': 10} · B sees {'u990b4223': 10}
-  showdown OK: winners ['u990b4223', 'ubfb896b8'] · cards {'u990b4223': 10, 'ubfb896b8': 10} · chips A 10000->10000, B 10000->10000
+  private views OK: A sees {'ubd97792a': 8} · B sees {'u5236f915': 7}
+  showdown OK: winners ['ubd97792a'] · cards {'u5236f915': 7, 'ubd97792a': 8} · chips A 10000->9800, B 10000->10200
   indian poker: back-to-lobby & host close room OK
   zero console errors (both tabs)
 == MULTI: BUCKSHOT ROULETTE (2 humans duel) ==
-  duel finished: winner u171ac206 · chips A 9750->10250, B 9750->9750
+  duel finished: winner u8c26158e · chips A 9750->10250, B 9750->9750
   buckshot: back-to-lobby & host close room OK
   zero console errors (both tabs)
 == MULTI: HI-LO LIVE (2 humans survival) ==
-  hi-lo live finished: winner u0929cf65 · rounds 2 · chips A 9900->9900, B 9900->10100
+  hi-lo live finished: winner u61a6fcd9 · rounds 2 · chips A 9900->9900, B 9900->10100
   hi-lo live: back-to-lobby & host close room OK
   zero console errors (both tabs)
 == MULTI: RUSSIAN ROULETTE LIVE (2 humans survival) ==
-  russian live finished: winner u14e79601 · chips A 9900->9900, B 9900->10100
+  russian live finished: winner u5da95deb · chips A 9900->9900, B 9900->10100
   russian live: back-to-lobby & host close room OK
   zero console errors (both tabs)
 == MULTI: LOCAL BroadcastChannel fallback (?net=local) ==
-  local room created: XGG6
-  local fallback: create → join → start → private dice synced over BroadcastChannel, zero errors
+  local room created: Z9LM
+  local fallback: create → join → start → private cards synced over BroadcastChannel, zero errors
 
 ALL MULTI E2E CHECKS PASSED

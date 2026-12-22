@@ -4,7 +4,7 @@
 import { Net } from './net.js';
 import { createScope, esc, fmt, signed, clamp, randInt, shuffle, pick } from '../core/util.js';
 import { icon } from '../core/icons.js';
-import { RULES } from '../core/ui.js';
+import { RULES, toast } from '../core/ui.js';
 import { mpHeaderHTML, ensureAnte, settleOnce, leaveMp } from './common.js';
 
 const ITEMS = {

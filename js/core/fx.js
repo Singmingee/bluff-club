@@ -155,9 +155,9 @@ class FX {
         t: -i * 0.035,
         life: 44 + Math.random() * 14,
         max: 60,
-        size: 7 + Math.random() * 3,
+        size: 6 + Math.random() * 2.6,
         color: '#f2c46d',
-        alpha: 1,
+        alpha: 0.62,
         delay: i * 0.7,
       });
     }
@@ -282,6 +282,7 @@ class FX {
         }
         if (p.alpha > 0.02) {
           ctx.save();
+          ctx.globalAlpha = p.rain ? 0.75 : 0.58;
           ctx.translate(p.x, p.y);
           ctx.rotate(p.rot);
           const s = p.size;

@@ -1,21 +1,22 @@
 // BLUFF CLUB — GAME 02: HI-LO RUSH (하이로우 러시)
-// Solo ladder: bet → HIGH/LOW → multiplier climbs ×1.2 → ×2.4 → ×5.0 → ×12.0+ → CASH OUT anytime.
+// Pure single-round HIGH / LOW / SAME card betting: every flip pays immediately.
+// Live honest probability % + exact payout multiplier on each button; bet selector right above.
 
 import { createScope, clamp, esc, fmt, signed, shuffle } from '../core/util.js';
 import { icon } from '../core/icons.js';
-import { RULES, toast } from '../core/ui.js';
+import { toast } from '../core/ui.js';
 import { makeDeck, rankLabel, cardHTML } from '../core/cards.js';
 
-const BASE_MULT = [1.2, 2.4, 5.0, 12.0];
+const MIN_BET = 100;
+const EDGE = 0.96;
 
-export function multAt(correctCount) {
-  const n = Math.max(1, correctCount | 0);
-  if (n <= BASE_MULT.length) return BASE_MULT[n - 1];
-  let m = BASE_MULT[BASE_MULT.length - 1];
-  for (let k = BASE_MULT.length; k < n; k++) {
-    m = Math.round(m * 1.5 * 10) / 10;
-  }
-  return m;
+export function hiLoMult(p) {
+  if (!(p > 0)) return 0;
+  return Math.max(1.01, Math.floor((EDGE / p) * 100) / 100);
+}
+
+function cardLabel(c) {
+  return `${rankLabel(c.r)}${({ s: '♠', h: '♥', d: '♦', c: '♣' })[c.s] || ''}`;
 }
 
 export function mountHiLo(root, ctx, query = {}) {
@@ -23,23 +24,21 @@ export function mountHiLo(root, ctx, query = {}) {
   const scope = createScope();
 
   const H = {
-    phase: 'setup', // setup | play | flip | bust | cashed
-    bet: 250,
+    phase: 'setup', // setup | play | flip
+    bet: 500,
     deck: [],
     current: null,
-    hist: [],
-    correct: 0,
-    ties: 0,
+    hist: [], // last 8 results newest first
+    winStreak: 0,
+    loseStreak: 0,
+    sessionNet: 0,
+    sessionRounds: 0,
     busy: false,
-    settled: false,
-    over: null,
-    notice: null,
     flipCard: null,
     flipDir: null,
-    lastOverlay: null,
+    lastResult: null,
+    notice: null,
   };
-
-  const MIN_BET = 50;
 
   function bestMult() {
     const s = state.stats['hi-lo'];
@@ -60,10 +59,9 @@ export function mountHiLo(root, ctx, query = {}) {
   function renderSetup() {
     H.phase = 'setup';
     const chips = state.chips;
-    let bet = clamp(Number(H.bet) || 250, MIN_BET, Math.max(MIN_BET, chips));
-    H.bet = bet;
-    const quick = [100, 250, 500, 1000, 2500].filter((v) => v <= chips || v === 100);
     const poor = chips < MIN_BET;
+    if (H.bet > chips) H.bet = Math.max(MIN_BET, Math.min(5000, Math.floor(chips / 100) * 100 || MIN_BET));
+    const quick = [100, 500, 1000, 5000];
     root.innerHTML = `
     <section class="game hl">
       ${gbarHTML()}
@@ -71,86 +69,54 @@ export function mountHiLo(root, ctx, query = {}) {
         <div class="setup-card">
           <div class="setup-kicker">GAME SETUP · 게임 설정</div>
           <h2 class="setup-title en">HI-LO <em>RUSH</em></h2>
-          <p class="setup-desc">다음 카드가 높을까, 낮을까? 적중할 때마다 배수가 폭발합니다. 언제든 CASH OUT!</p>
+          <p class="setup-desc">공개 카드를 보고 다음 카드가 <b>높을지(HIGH) · 낮을지(LOW) · 같을지(SAME)</b> 베팅! 맞히면 즉시 배당금이 칩으로 들어옵니다.</p>
           <div class="setup-row">
-            <span class="setup-label">베팅 칩</span>
-            <div class="hl-betpick">
-              <div class="seg hl-quick">
-                ${quick.map((v) => `<button type="button" class="seg-btn ${v === bet ? 'active' : ''}" data-act="quickbet" data-v="${v}"><b class="tabular">${fmt(v)}</b></button>`).join('')}
-              </div>
-              <div class="hl-betstep">
-                <button type="button" class="stp" data-act="betstep" data-d="-100" aria-label="100 내리기">−</button>
-                <input class="field-input hl-betin tabular" id="hlBetInput" type="number" inputmode="numeric" min="${MIN_BET}" max="${Math.max(MIN_BET, chips)}" step="50" value="${bet}" aria-label="베팅 칩">
-                <button type="button" class="stp" data-act="betstep" data-d="100" aria-label="100 올리기">+</button>
-              </div>
+            <span class="setup-label">시작 베팅</span>
+            <div class="seg hl-quick">
+              ${quick.map((v) => `<button type="button" class="seg-btn ${v === H.bet ? 'active' : ''}" data-act="quickbet" data-v="${v}"><b class="tabular">${fmt(v)}</b></button>`).join('')}
             </div>
           </div>
-          <div class="hl-ladder">
-            <div class="hl-ladder-title">MULTIPLIER CURVE · 배수 곡선</div>
-            <div class="hl-ladder-row">
-              ${[1, 2, 3, 4, 5, 6, 7].map((i) => `<span class="hl-step ${i <= 4 ? 'hot' : ''} ${i === 1 ? 'first' : ''}">×${multAt(i)}</span>`).join('<i>→</i>')}
-              <i>…</i>
-            </div>
+          <div class="hl-setup-info">
+            <span class="hl-setup-chip">${icon('cards', 14)} <b>HIGH / LOW / SAME</b> 3선택</span>
+            <span class="hl-setup-chip">${icon('dice', 14)} 공정 확률 배당 <b>최대 ×30+</b></span>
+            <span class="hl-setup-chip">${icon('bolt', 14)} 적중 즉시 지급</span>
           </div>
           <div class="setup-foot">
-            <span class="setup-pot">최고 기록 <b class="tabular">${bestMult() > 0 ? '×' + bestMult() : '×—'}</b> · 첫 적중 배당 <b class="tabular" id="hlFirstPay">${fmt(Math.floor(bet * 1.2))}</b></span>
+            <span class="setup-pot">내 칩 <b class="tabular">${fmt(chips)}</b> · 최고 배수 기록 <b class="tabular">${bestMult() > 0 ? '×' + bestMult() : '×—'}</b></span>
             <div class="setup-btns">
-              <button type="button" class="btn btn-ghost btn-lg" data-act="instant" ${poor ? 'disabled' : ''}>${icon('bolt', 15)} INSTANT PLAY · 250</button>
-              <button type="button" class="btn btn-gold btn-lg" data-act="start" ${poor ? 'disabled' : ''}>DEAL CARDS ${icon('arrowRight', 15)}</button>
+              <button type="button" class="btn btn-ghost btn-lg" data-act="instant" ${poor ? 'disabled' : ''}>${icon('bolt', 15)} INSTANT PLAY</button>
+              <button type="button" class="btn btn-gold btn-lg" data-act="start" ${poor ? 'disabled' : ''}>START BETTING ${icon('arrowRight', 15)}</button>
             </div>
           </div>
           ${poor ? `<p class="setup-warn">${icon('shield', 13)} 칩이 부족해요(최소 ${MIN_BET}). 로비에서 일일 보너스를 받아가세요.</p>` : ''}
         </div>
       </div>
     </section>`;
-    const input = root.querySelector('#hlBetInput');
-    if (input) {
-      input.addEventListener('change', () => setBet(input.value));
-      input.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          setBet(input.value);
-          startRound();
-        }
-      });
-    }
-  }
-
-  function setBet(v) {
-    const chips = state.chips;
-    const b = clamp(Math.round((Number(v) || 250) / 50) * 50, MIN_BET, Math.max(MIN_BET, chips));
-    H.bet = b;
-    const inp = root.querySelector('#hlBetInput');
-    if (inp) inp.value = String(b);
-    const pay = root.querySelector('#hlFirstPay');
-    if (pay) pay.textContent = fmt(Math.floor(b * 1.2));
-    root.querySelectorAll('[data-act="quickbet"]').forEach((el) => el.classList.toggle('active', Number(el.getAttribute('data-v')) === b));
   }
 
   // ---------------- ROUND ----------------
 
-  function startRound(betOverride) {
+  function startGame(betOverride) {
     const chips = state.chips;
-    if (betOverride !== undefined) H.bet = Number(betOverride);
-    H.bet = clamp(Math.round(H.bet || 250), MIN_BET, Math.max(MIN_BET, chips));
+    if (betOverride !== undefined) H.bet = betOverride;
     if (chips < MIN_BET) {
       toast('칩이 부족해요 — 일일 보너스를 받아가세요!', 'warn');
       renderSetup();
       return;
     }
-    if (H.bet > chips) H.bet = Math.max(MIN_BET, Math.floor(chips));
-    state.take(H.bet);
+    H.bet = clamp(Math.round((Number(H.bet) || 500) / 100) * 100, MIN_BET, chips);
     H.deck = shuffle(makeDeck());
     H.current = H.deck.pop();
     H.hist = [];
-    H.correct = 0;
-    H.ties = 0;
+    H.winStreak = 0;
+    H.loseStreak = 0;
+    H.sessionNet = 0;
+    H.sessionRounds = 0;
     H.busy = false;
-    H.settled = false;
-    H.over = null;
-    H.notice = null;
     H.flipCard = null;
     H.flipDir = null;
-    H.lastOverlay = null;
+    H.lastResult = null;
+    H.notice = null;
     H.phase = 'play';
     audio.cardDeal();
     audio.cardFlip();
@@ -158,7 +124,7 @@ export function mountHiLo(root, ctx, query = {}) {
   }
 
   function probs() {
-    if (!H.current) return { hi: 0, lo: 0, ties: 0, higher: 0, lower: 0, total: 0 };
+    if (!H.current || !H.deck.length) return { higher: 0, lower: 0, ties: 0, total: 0, pHi: 0, pLo: 0, pSame: 0 };
     let higher = 0;
     let lower = 0;
     let ties = 0;
@@ -167,271 +133,208 @@ export function mountHiLo(root, ctx, query = {}) {
       else if (c.r < H.current.r) lower++;
       else ties++;
     }
-    const denom = higher + lower;
-    return {
-      higher,
-      lower,
-      ties,
-      total: H.deck.length,
-      hi: denom ? higher / denom : 0,
-      lo: denom ? lower / denom : 0,
-    };
+    const total = H.deck.length;
+    const pHi = total ? higher / total : 0;
+    const pLo = total ? lower / total : 0;
+    const pSame = total ? ties / total : 0;
+    return { higher, lower, ties, total, pHi, pLo, pSame };
   }
 
-  async function guess(dir) {
+  function setBet(next, silent = false) {
+    const chips = state.chips;
+    const maxBet = Math.max(MIN_BET, chips);
+    let b = Math.round(Number(next) || 0);
+    if (b <= 0) b = MIN_BET;
+    b = clamp(Math.round(b / 100) * 100 || MIN_BET, MIN_BET, maxBet);
+    H.bet = b;
+    if (!silent) audio.chip();
+    if (H.phase === 'play') renderStage();
+  }
+
+  function adjustBet(kind) {
+    if (H.phase !== 'play' || H.busy) return;
+    const chips = state.chips;
+    if (kind === 'allin') setBet(Math.max(MIN_BET, chips));
+    else if (kind === 'dbl') setBet(Math.min(Math.max(MIN_BET, chips), H.bet * 2));
+    else if (kind === 'half') setBet(Math.max(MIN_BET, Math.floor(H.bet / 2 / 100) * 100));
+    else setBet(Number(kind));
+  }
+
+  async function pick(dir) {
     if (H.phase !== 'play' || H.busy || !H.current) return;
-    if (H.deck.length === 0) return;
+    const chips = state.chips;
+    if (chips < MIN_BET) {
+      toast('칩이 부족해요 — 일일 보너스를 받아가세요!', 'warn');
+      renderStage();
+      return;
+    }
+    if (H.bet > chips) H.bet = Math.max(MIN_BET, Math.floor(chips / 100) * 100);
+    if (H.deck.length === 0) H.deck = shuffle(makeDeck());
+    const p = probs();
+    const prob = dir === 'high' ? p.pHi : dir === 'low' ? p.pLo : p.pSame;
+    const mult = hiLoMult(prob);
+    if (mult <= 0) return;
+
     H.busy = true;
     H.phase = 'flip';
     H.notice = null;
+    H.lastResult = null;
     const prev = H.current;
-    const nextCard = H.deck.pop();
-    H.flipCard = nextCard;
+    const bet = H.bet;
+    const next = H.deck.pop();
+    H.flipCard = next;
     H.flipDir = dir;
+    state.take(bet);
     renderStage();
     audio.cardFlip();
     fx.shake('sm');
-    if (!(await scope.wait(240))) return;
+    if (!(await scope.wait(230))) return;
     audio.tick();
     if (!(await scope.wait(300))) return;
 
-    const isPush = nextCard.r === prev.r;
-    const correct = dir === 'high' ? nextCard.r > prev.r : nextCard.r < prev.r;
-    H.hist.push(prev);
-    H.current = nextCard;
+    const win = dir === 'high' ? next.r > prev.r : dir === 'low' ? next.r < prev.r : next.r === prev.r;
+    const payout = win ? Math.floor(bet * mult) : 0;
+    const net = win ? payout - bet : -bet;
+    if (win) {
+      state.payout(payout);
+      H.winStreak += 1;
+      H.loseStreak = 0;
+      audio.win();
+      audio.cashout();
+      fx.flash('gold');
+      fx.confetti(['#ffe1a1', '#f2c46d', '#ffffff']);
+      fx.coinsFrom(fx.w / 2, fx.h * 0.48, '#chipPill', 10);
+      fx.float(`+${fmt(net)}`, fx.w / 2, fx.h * 0.42, { color: '#7ff0b8', size: 30 });
+    } else {
+      H.winStreak = 0;
+      H.loseStreak += 1;
+      audio.lose();
+      fx.flash('red');
+      fx.shake('sm');
+      fx.float(`-${fmt(bet)}`, fx.w / 2, fx.h * 0.42, { color: '#ff7b7f', size: 28 });
+    }
+    H.sessionNet += net;
+    H.sessionRounds += 1;
+    const dirKr = dir === 'high' ? 'HIGH' : dir === 'low' ? 'LOW' : 'SAME';
+    const note = `${dirKr} · ${cardLabel(prev)} → ${cardLabel(next)} ${win ? `적중 ×${mult}` : '빗나감'}`;
+    state.recordRound({ game: 'hi-lo', net, note, win, extra: { best: mult } });
+
+    H.lastResult = { win, dir, mult, bet, payout, net, from: prev, to: next, prob };
+    H.hist.unshift({ card: next, win, dir, mult, net });
+    if (H.hist.length > 8) H.hist.length = 8;
+    H.current = next;
     H.flipCard = null;
     H.flipDir = null;
-
-    if (isPush) {
-      H.ties += 1;
-      H.phase = 'play';
-      H.busy = false;
-      H.notice = { type: 'push', text: `PUSH — 같은 숫자 ${rankLabel(nextCard.r)} · 배수 유지` };
-      audio.thump();
-      renderStage();
-      if (H.deck.length === 0 && H.correct >= 1) await cashOutFlow(true);
-      return;
-    }
-
-    if (correct) {
-      H.correct += 1;
-      const mult = multAt(H.correct);
-      H.phase = 'play';
-      H.busy = false;
-      H.notice = { type: 'win', text: `${dir === 'high' ? 'HIGH' : 'LOW'} 적중! ×${mult} 달성` };
-      audio.chip(0, 3);
-      audio.matchPing();
-      const slot = root.querySelector('.hl-card-slot');
-      if (slot) {
-        const c = fx.centerOf(slot);
-        fx.burst(c.x, c.y, { count: 22, colors: ['#ffe1a1', '#f2c46d', '#ffffff', '#ff9b54'], speed: [2, 8] });
-        fx.float(`×${mult}`, c.x, c.y - 20, { size: 30 });
-      }
-      fx.shake('sm');
-      renderStage();
-      if (H.deck.length === 0) await cashOutFlow(true);
-      return;
-    }
-
-    // BUST
-    H.phase = 'bust';
     H.busy = false;
-    doBust(nextCard, dir);
-  }
-
-  function doBust(nextCard, dir) {
-    const slot = root.querySelector('.hl-card-slot');
-    const rect = slot ? slot.getBoundingClientRect() : null;
-    fx.shatter(rect, ['#fffdf6', '#e5484d', '#f2c46d', '#2a2f3b', '#f5f1e8']);
-    fx.flash('red');
-    fx.shake('lg');
-    fx.hitstop(90);
-    audio.boom();
-    audio.lose();
-    if (rect) fx.float('BUST!', rect.left + rect.width / 2, rect.top + rect.height / 2, { color: '#ff7b7f', size: 34 });
-    H.settled = true;
-    state.recordRound({ game: 'hi-lo', net: -H.bet, note: `BUST · ${H.correct}연승 뒤 실패`, win: false });
-    H.over = {
-      kind: 'bust',
-      payout: 0,
-      net: -H.bet,
-      bet: H.bet,
-      mult: H.correct >= 1 ? multAt(H.correct) : 0,
-      correct: H.correct,
-      nextCard,
-      dir,
-    };
-    renderStage();
-  }
-
-  async function cashOutFlow(auto = false) {
-    if (H.phase !== 'play' || H.correct < 1) return;
-    H.busy = true;
-    const mult = multAt(H.correct);
-    const payout = Math.floor(H.bet * mult);
-    H.settled = true;
-    state.payout(payout);
-    const net = payout - H.bet;
-    state.recordRound({
-      game: 'hi-lo',
-      net,
-      note: `${H.correct}연승 ×${mult} 정산${auto ? ' (덱 소진)' : ''}`,
-      win: true,
-      extra: { best: mult },
-    });
-    H.over = { kind: 'cash', payout, net, bet: H.bet, mult, correct: H.correct, auto };
-    H.phase = 'cashed';
-    H.busy = false;
-    audio.cashout();
-    fx.confetti(['#f2c46d', '#ffe1a1', '#ffffff', '#ff9b54']);
-    fx.coinsFrom(fx.w / 2, fx.h * 0.46, '#chipPill', 18);
-    if (auto) toast('덱 소진 — 자동 CASH OUT 정산!', 'gold');
+    H.phase = 'play';
+    if (H.bet > state.chips) H.bet = Math.max(MIN_BET, Math.floor(state.chips / 100) * 100 || MIN_BET);
     renderStage();
   }
 
   // ---------------- RENDER ----------------
 
-  function hintText() {
-    if (H.phase === 'play') {
-      return H.correct >= 1
-        ? '배수를 키우려면 HIGH/LOW, 지금 끊으려면 CASH OUT!'
-        : '다음 카드가 높을지(HIGH) 낮을지(LOW) 고르세요. 같은 숫자는 PUSH!';
+  function renderHistHTML() {
+    if (!H.hist.length) {
+      return `<span class="hl2-hist-empty">${icon('clock', 12)} 최근 결과가 여기에 쌓입니다 (최근 8판)</span>`;
     }
-    if (H.phase === 'flip') return '카드를 뒤집는 중…';
-    return RULES['hi-lo'].hint;
+    return H.hist
+      .map((h) => {
+        const dirSym = h.dir === 'high' ? '▲' : h.dir === 'low' ? '▼' : '=';
+        return `<span class="hl2-hitem ${h.win ? 'win' : 'lose'}" title="${h.dir.toUpperCase()} ×${h.mult} · ${signed(h.net)}">
+          <b class="hl2-hcard">${esc(cardLabel(h.card))}</b>
+          <small>${dirSym} ${h.win ? 'W' : 'L'}</small>
+        </span>`;
+      })
+      .join('');
+  }
+
+  function guessBtnHTML(dir, labelEn, labelKr, count, p, cls, bet) {
+    const mult = hiLoMult(p);
+    const pct = Math.round(p * 100);
+    const payout = mult > 0 ? Math.floor(bet * mult) : 0;
+    const disabled = H.phase !== 'play' || H.busy || count <= 0 || state.chips < H.bet;
+    return `<button type="button" class="hl-guess ${cls}" data-act="guess" data-dir="${dir}" ${disabled ? 'disabled' : ''}>
+      <span class="hg-head"><b class="hg-en">${labelEn}</b><small class="hg-kr">${labelKr}</small><span class="hg-pct tabular">${pct}%</span></span>
+      <span class="hg-mid"><span class="hg-mult tabular">${mult > 0 ? '×' + mult : '×—'}</span><small>${count}장 남음</small></span>
+      <span class="hg-sub tabular">${payout > 0 ? `적중 시 ${fmt(payout)} CHIPS 반환` : '남은 카드 없음'}</span>
+    </button>`;
   }
 
   function renderStage() {
     if (!scope.alive) return;
-    const p = probs();
-    const cur = H.current;
-    const correct = H.correct;
-    const currMult = correct >= 1 ? multAt(correct) : null;
-    const nextMult = multAt(correct + 1);
-    const pot = currMult ? Math.floor(H.bet * currMult) : 0;
-    const nextPot = Math.floor(H.bet * nextMult);
-    const playing = H.phase === 'play' && !H.busy;
-    const showFlip = H.phase === 'flip' && H.flipCard;
-    const cardToShow = showFlip ? H.flipCard : cur;
-    const hiPct = Math.round(p.hi * 100);
-    const loPct = Math.round(p.lo * 100);
-    const hiDisabled = !playing || p.higher === 0;
-    const loDisabled = !playing || p.lower === 0;
-    const hist = H.hist.slice(-7);
-    const busyCls = H.busy ? 'busy' : '';
-
-    root.innerHTML = `
-    <section class="game hl">
-      ${gbarHTML()}
-      <div class="hl-stage felt ${busyCls}">
-        <div class="hl-hint">${icon('help', 13)} <span>${esc(hintText())}</span></div>
-        <div class="hl-stats">
-          <span class="hl-stat"><small>BET · 베팅</small><b class="tabular">${fmt(H.bet)}</b></span>
-          <span class="hl-stat"><small>CARDS LEFT</small><b class="tabular">${H.deck.length}</b></span>
-          <span class="hl-stat"><small>STREAK</small><b class="tabular">${correct}</b></span>
-          <span class="hl-stat gold"><small>BEST</small><b class="tabular">${bestMult() > 0 ? '×' + bestMult() : '×—'}</b></span>
-        </div>
-
-        <div class="hl-history" aria-label="지난 카드">
-          ${hist.length ? hist.map((c) => `<span class="hl-mini ${c.s === 'h' || c.s === 'd' ? 'red' : 'black'}"><b>${rankLabel(c.r)}</b><i>${c.s === 'h' ? '♥' : c.s === 'd' ? '♦' : c.s === 's' ? '♠' : '♣'}</i></span>`).join('') : '<span class="hl-hist-empty">지난 카드가 여기에 쌓입니다</span>'}
-        </div>
-
-        <div class="hl-center">
-          <div class="hl-card-slot">
-            ${cardToShow ? cardHTML(cardToShow, { flip: !!showFlip, cls: 'hl-current' + (showFlip ? ' flip-anim' : '') + (H.phase === 'bust' ? ' busted' : '') }) : ''}
-            ${H.notice ? `<div class="hl-notice ${H.notice.type}">${esc(H.notice.text)}</div>` : ''}
-          </div>
-          <div class="hl-multbox ${currMult ? 'locked' : ''}">
-            <span class="hl-mult-label en">${currMult ? 'LOCKED MULTIPLIER · 잠긴 배수' : 'NEXT MULTIPLIER · 다음 배수'}</span>
-            <span class="hl-mult-num tabular">×${currMult || nextMult}</span>
-            <span class="hl-pot tabular">${currMult ? `CASH OUT → ${fmt(pot)} CHIPS` : `적중 시 ${fmt(nextPot)} CHIPS`}</span>
-            <span class="hl-nextline">다음 적중 배수 <b class="tabular">×${nextMult}</b> → <b class="tabular">${fmt(nextPot)}</b> CHIPS</span>
-          </div>
-        </div>
-
-        <div class="hl-actions">
-          <button type="button" class="hl-guess high" data-act="guess" data-dir="high" ${hiDisabled ? 'disabled' : ''}>
-            <span class="hg-en en">HIGH</span>
-            <span class="hg-kr">높음</span>
-            <span class="hg-pct tabular">${hiPct}%</span>
-            <span class="hg-sub tabular">${p.higher}장 남음 · 적중 시 ×${nextMult}</span>
-          </button>
-          <button type="button" class="hl-guess low" data-act="guess" data-dir="low" ${loDisabled ? 'disabled' : ''}>
-            <span class="hg-en en">LOW</span>
-            <span class="hg-kr">낮음</span>
-            <span class="hg-pct tabular">${loPct}%</span>
-            <span class="hg-sub tabular">${p.lower}장 남음 · 적중 시 ×${nextMult}</span>
-          </button>
-        </div>
-
-        <div class="hl-cashrow">
-          <button type="button" class="btn btn-gold btn-lg hl-cash" data-act="cash" ${playing && correct >= 1 ? '' : 'disabled'}>
-            CASH OUT <small>${correct >= 1 ? `${fmt(pot)} CHIPS 정산` : '첫 적중 후 열립니다'}</small>
-          </button>
-        </div>
-
-        ${renderOverlay()}
-      </div>
-    </section>`;
-  }
-
-  function renderOverlay() {
-    if (!H.over) return '';
-    const o = H.over;
-    const canReplay = state.chips >= MIN_BET;
-    if (o.kind === 'bust') {
-      const guessLabel = o.dir === 'high' ? 'HIGH' : 'LOW';
-      const dirLabel = o.dir === 'high' ? '높음' : '낮음';
-      return `<div class="hl-over bust">
-        <div class="over-card lose">
-          <div class="over-kicker en">BUST!</div>
-          <h2 class="over-title en">SHATTERED</h2>
-          <p class="over-sub">다음 카드는 <b>${rankLabel(o.nextCard.r)}</b> — ${esc(dirLabel)}(${guessLabel}) 예측 실패${o.correct > 0 ? ` · ${o.correct}연승에서 멈춤` : ''}</p>
-          <div class="over-num tabular neg">${signed(o.net)} CHIPS</div>
-          <div class="over-btns">
-            <button type="button" class="btn btn-gold btn-lg" data-act="replay" ${canReplay ? '' : 'disabled'}>${icon('bolt', 15)} 같은 베팅 ${fmt(o.bet)} 재도전</button>
-            <button type="button" class="btn btn-ghost" data-act="changebet">베팅 변경</button>
-            <button type="button" class="btn btn-ghost" data-act="lobby">로비로</button>
-          </div>
-        </div>
-      </div>`;
-    }
-    return `<div class="hl-over cash">
-      <div class="over-card win">
-        <div class="over-kicker en">CASHED OUT!</div>
-        <h2 class="over-title en">×${o.mult} BANKED</h2>
-        <p class="over-sub">${o.correct}연승 · 베팅 ${fmt(o.bet)} × ${o.mult} = <b>${fmt(o.payout)} CHIPS</b></p>
-        <div class="over-num tabular pos">${signed(o.net)} CHIPS</div>
-        <div class="over-btns">
-          <button type="button" class="btn btn-gold btn-lg" data-act="replay" ${canReplay ? '' : 'disabled'}>${icon('bolt', 15)} ${fmt(o.bet)}으로 다음 판</button>
-          <button type="button" class="btn btn-ghost" data-act="changebet">베팅 변경</button>
-          <button type="button" class="btn btn-ghost" data-act="lobby">로비로</button>
-        </div>
-      </div>
-    </div>`;
-  }
-
-  // ---------------- EXIT ----------------
-
-  async function onBack() {
-    if (H.phase === 'setup' || H.phase === 'bust' || H.phase === 'cashed') {
-      ctx.go('#/lobby');
+    if (H.phase === 'setup') {
+      renderSetup();
       return;
     }
-    const spent = Math.max(0, H.bet);
-    const ok = await ctx.confirm({
-      title: '라운드 포기',
-      html: `진행 중인 라운드를 포기하면 베팅 <b>${fmt(spent)} CHIPS</b>를 돌려받지 못해요.<br>정말 로비로 나갈까요?`,
-      confirmLabel: '포기하고 나가기',
-      cancelLabel: '계속하기',
-      danger: true,
-    });
-    if (!ok || !scope.alive) return;
-    if (!H.settled) {
-      H.settled = true;
-      state.recordRound({ game: 'hi-lo', net: -spent, note: '중도 포기 — 베팅 소멸', win: false });
+    const chips = state.chips;
+    const p = probs();
+    const bet = H.bet;
+    const flipping = H.phase === 'flip';
+    const cardToShow = flipping && H.flipCard ? H.flipCard : H.current;
+    const cardHTMLOut = cardToShow
+      ? flipping
+        ? cardHTML(cardToShow, { flip: true, cls: 'hl-current flip-anim' })
+        : cardHTML(cardToShow, { cls: 'hl-current' })
+      : '';
+    const streakTxt = H.winStreak > 0 ? `🔥 ${H.winStreak}연승` : H.loseStreak > 0 ? `${H.loseStreak}연패` : '—';
+    let noticeHTML = `<span class="hl2-idle">${icon('bolt', 12)} HIGH / LOW / SAME — 버튼을 누르면 즉시 승부!</span>`;
+    let noticeCls = 'idle';
+    if (flipping) {
+      noticeHTML = `<span>${icon('cards', 12)} 카드를 뒤집는 중…</span>`;
+      noticeCls = 'idle';
+    } else if (H.lastResult) {
+      const r = H.lastResult;
+      noticeCls = r.win ? 'win' : 'lose';
+      noticeHTML = r.win
+        ? `<b>${r.dir.toUpperCase()} 적중! ×${r.mult}</b> <span class="tabular">+${fmt(r.net)} CHIPS</span>`
+        : `<b>${r.dir.toUpperCase()} 빗나감</b> <span class="tabular">-${fmt(r.bet)} CHIPS</span>`;
+    } else if (chips < H.bet) {
+      noticeHTML = `<span>${icon('shield', 12)} 베팅 ${fmt(H.bet)} CHIPS — 칩이 부족해요. 올인·½ 로 조절하세요.</span>`;
+      noticeCls = 'lose';
     }
-    ctx.go('#/lobby');
+
+    const betBtns = [100, 500, 1000, 5000]
+      .map((v) => `<button type="button" class="hl2-bbtn tabular ${bet === v ? 'active' : ''}" data-act="setbet" data-v="${v}" ${chips < v && bet !== v ? 'disabled' : ''}>${fmt(v)}</button>`)
+      .join('');
+
+    root.innerHTML = `
+    <section class="game hl hl2 ${flipping ? 'is-flipping' : ''}">
+      ${gbarHTML()}
+      <div class="hl-wrap felt">
+        <div class="hl2-hint">${icon('help', 13)} <span>공개 카드를 보고 HIGH / LOW / SAME 베팅! 맞히면 즉시 배당금 · 틀리면 베팅액만 잃어요.</span></div>
+
+        <div class="hl2-stats">
+          <div class="hl2-stat"><small>BET · 베팅</small><b class="tabular">${fmt(bet)}</b></div>
+          <div class="hl2-stat"><small>STREAK · 연속</small><b class="tabular ${H.winStreak > 0 ? 'pos' : H.loseStreak > 0 ? 'neg' : ''}">${streakTxt}</b></div>
+          <div class="hl2-stat"><small>BEST · 최고 배수</small><b class="tabular">${bestMult() > 0 ? '×' + bestMult() : '×—'}</b></div>
+          <div class="hl2-stat"><small>SESSION · 손익</small><b class="tabular ${H.sessionNet > 0 ? 'pos' : H.sessionNet < 0 ? 'neg' : ''}">${signed(H.sessionNet)}</b></div>
+        </div>
+
+        <div class="hl2-hist">${renderHistHTML()}</div>
+
+        <div class="hl2-center">
+          <div class="hl-card-slot hl2-card">${cardHTMLOut}</div>
+          <div class="hl2-result ${noticeCls}">${noticeHTML}</div>
+        </div>
+
+        <div class="hl2-betbar">
+          <span class="hl2-betlabel en">BET · 베팅 금액</span>
+          <div class="hl2-betbtns">
+            ${betBtns}
+            <button type="button" class="hl2-bbtn special ${bet === chips && chips > 0 ? 'active' : ''}" data-act="allin" ${chips < MIN_BET ? 'disabled' : ''}>올인</button>
+            <button type="button" class="hl2-bbtn special" data-act="dbl" ${chips < MIN_BET ? 'disabled' : ''}>×2</button>
+            <button type="button" class="hl2-bbtn special" data-act="half" ${chips < MIN_BET ? 'disabled' : ''}>½</button>
+          </div>
+          <div class="hl2-betnow"><span class="en">BET</span> ${icon('coin', 13)} <b class="tabular">${fmt(bet)}</b> <small>CHIPS</small></div>
+        </div>
+
+        <div class="hl2-actions">
+          ${guessBtnHTML('high', 'HIGH', '높음', p.higher, p.pHi, 'hl-high', bet)}
+          ${guessBtnHTML('low', 'LOW', '낮음', p.lower, p.pLo, 'hl-low', bet)}
+          ${guessBtnHTML('same', 'SAME', '같음', p.ties, p.pSame, 'hl-same', bet)}
+        </div>
+      </div>
+    </section>`;
   }
 
   // ---------------- EVENTS ----------------
@@ -443,51 +346,52 @@ export function mountHiLo(root, ctx, query = {}) {
     const act = el.getAttribute('data-act');
     if (act === 'back') {
       audio.click();
-      onBack();
+      if (H.phase === 'setup') ctx.go('#/lobby');
+      else onBack();
     } else if (act === 'help') {
       audio.click();
       ctx.openRules('hi-lo');
+    } else if (act === 'start') {
+      audio.click();
+      startGame();
+    } else if (act === 'instant') {
+      audio.click();
+      startGame(500);
     } else if (act === 'quickbet') {
       audio.click();
-      setBet(Number(el.getAttribute('data-v')));
-    } else if (act === 'betstep') {
-      audio.click();
-      setBet((Number(root.querySelector('#hlBetInput')?.value) || H.bet) + Number(el.getAttribute('data-d')));
-    } else if (act === 'start' || act === 'instant') {
-      audio.click();
-      if (act === 'instant') {
-        const b = Math.min(250, state.chips);
-        if (b >= MIN_BET) startRound(Math.floor(b / 50) * 50);
-      } else {
-        startRound();
-      }
-    } else if (act === 'guess') {
-      guess(el.getAttribute('data-dir'));
-    } else if (act === 'cash') {
-      if (H.phase === 'play' && H.correct >= 1) cashOutFlow(false);
-    } else if (act === 'replay') {
-      audio.click();
-      if (state.chips >= MIN_BET) startRound(H.bet);
-    } else if (act === 'changebet') {
-      audio.click();
-      H.over = null;
-      H.phase = 'setup';
+      H.bet = Number(el.getAttribute('data-v')) || 500;
       renderSetup();
-    } else if (act === 'lobby') {
-      audio.click();
-      ctx.go('#/lobby');
+    } else if (act === 'setbet') {
+      adjustBet(el.getAttribute('data-v'));
+    } else if (act === 'allin') {
+      adjustBet('allin');
+    } else if (act === 'dbl') {
+      adjustBet('dbl');
+    } else if (act === 'half') {
+      adjustBet('half');
+    } else if (act === 'guess') {
+      pick(el.getAttribute('data-dir'));
     }
   });
 
+  async function onBack() {
+    if (H.phase === 'setup' || H.busy) {
+      if (!H.busy) ctx.go('#/lobby');
+      return;
+    }
+    const ok = await ctx.confirm({
+      title: '게임 나가기',
+      html: '진행 중인 베팅 게임을 나가면 이번 세션 기록만 사라집니다. (칩은 이미 정산됨)<br>로비로 나갈까요?',
+      confirmLabel: '나가기',
+      cancelLabel: '계속하기',
+    });
+    if (ok && scope.alive) ctx.go('#/lobby');
+  }
+
   // ---------------- BOOT ----------------
 
-  if (query.instant === '1') {
-    const b = Math.min(250, state.chips);
-    if (b >= MIN_BET) startRound(Math.floor(b / 50) * 50);
-    else renderSetup();
-  } else {
-    renderSetup();
-  }
+  if (query.instant === '1') startGame(500);
+  else renderSetup();
 
   return {
     name: 'hi-lo',
@@ -502,17 +406,22 @@ export function mountHiLo(root, ctx, query = {}) {
         phase: H.phase,
         chips: state.chips,
         bet: H.bet,
-        correct: H.correct,
-        mult: H.correct >= 1 ? multAt(H.correct) : 0,
-        nextMult: multAt(H.correct + 1),
-        pot: H.correct >= 1 ? Math.floor(H.bet * multAt(H.correct)) : 0,
-        current: H.current ? Object.assign({}, H.current) : null,
-        flipCard: H.flipCard ? Object.assign({}, H.flipCard) : null,
+        current: H.current ? { r: H.current.r, s: H.current.s } : null,
         higher: p.higher,
         lower: p.lower,
         ties: p.ties,
-        deckLeft: H.deck.length,
-        over: H.over ? { kind: H.over.kind, net: H.over.net, payout: H.over.payout, mult: H.over.mult } : null,
+        total: p.total,
+        pHi: p.pHi,
+        pLo: p.pLo,
+        pSame: p.pSame,
+        multHi: hiLoMult(p.pHi),
+        multLo: hiLoMult(p.pLo),
+        multSame: hiLoMult(p.pSame),
+        winStreak: H.winStreak,
+        loseStreak: H.loseStreak,
+        sessionNet: H.sessionNet,
+        hist: H.hist.length,
+        lastResult: H.lastResult ? { win: H.lastResult.win, mult: H.lastResult.mult, net: H.lastResult.net, dir: H.lastResult.dir } : null,
       };
     },
   };

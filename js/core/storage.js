@@ -18,10 +18,38 @@ export const START_CHIPS = 10000;
 export const DAILY_BONUS = 2500;
 export const BAILOUT_CHIPS = 3000;
 export const BAILOUT_THRESHOLD = 200;
+export const GUEST_DEFAULT_NICK = '게스트';
+export const NICKNAME_MIN = 2;
+export const NICKNAME_MAX = 12;
+
+// Display nickname guards (2~12 chars, Korean/English/digits, no profanity).
+const PROFANITY = ['시발', '씨발', '병신', '개새끼', '개색끼', '좆', '지랄', '미친놈', '엠창', '느금마', '창녀', '걸레', 'fuck', 'shit', 'bitch', 'asshole', 'bastard', 'cunt', 'dick', 'whore', 'nigger', 'faggot'];
+
+export function validateNickname(raw) {
+  const t = String(raw ?? '').trim();
+  if (!t) return '닉네임을 입력해 주세요.';
+  if (t.length < NICKNAME_MIN) return '닉네임은 2자 이상이어야 합니다.';
+  if (t.length > NICKNAME_MAX) return '닉네임은 12자 이하로 정해 주세요.';
+  if (/\s/.test(t)) return '닉네임에는 공백을 넣을 수 없어요.';
+  if (!/^[가-힣a-zA-Z0-9]+$/.test(t)) return '닉네임은 한글·영문·숫자만 쓸 수 있어요.';
+  const compact = t.toLowerCase().replace(/[^a-z0-9가-힣]/g, '');
+  if (PROFANITY.some((w) => compact.includes(w))) return '사용할 수 없는 단어가 포함되어 있어요.';
+  return null;
+}
+
+export function cleanNickname(raw) {
+  return String(raw ?? '').replace(/\s+/g, ' ').trim().slice(0, NICKNAME_MAX);
+}
+
+export function fallbackNickname(name) {
+  let t = String(name || '').replace(/[^가-힣a-zA-Z0-9]/g, '').slice(0, NICKNAME_MAX);
+  if (t.length < NICKNAME_MIN) t = (t + 'player').slice(0, NICKNAME_MAX);
+  return t;
+}
 
 export function defaultProfile(name) {
   return {
-    nickname: name || '승민',
+    nickname: name || GUEST_DEFAULT_NICK,
     chips: START_CHIPS,
     bestChips: START_CHIPS,
     streak: 0,
@@ -47,6 +75,7 @@ function mergeProfile(base, saved) {
   out.bestChips = Math.max(Number(out.bestChips) || 0, out.chips);
   out.bestStreak = Number(out.bestStreak) || 0;
   out.streak = Number(out.streak) || 0;
+  out.nickname = cleanNickname(out.nickname) || base.nickname;
   out.shop = normalizeShop(out.shop);
   return out;
 }
@@ -220,7 +249,14 @@ export const Storage = {
       const acc = this.getAccount(identity.norm);
       if (acc) return mergeProfile(defaultProfile(acc.username), acc.profile);
     }
-    return mergeProfile(defaultProfile('승민'), readJSON(GUEST_KEY, null));
+    const saved = readJSON(GUEST_KEY, null);
+    const prof = mergeProfile(defaultProfile(GUEST_DEFAULT_NICK), saved);
+    // Migrate legacy guest profiles that stored a hardcoded personal name.
+    if (prof.nickname === '승민' || !prof.nickname) {
+      prof.nickname = GUEST_DEFAULT_NICK;
+      try { writeJSON(GUEST_KEY, prof); } catch (_) {}
+    }
+    return prof;
   },
 
   saveProfile(identity, profile) {
@@ -239,19 +275,25 @@ export const Storage = {
     }
   },
 
-  async signup(username, pin) {
+  async signup(username, pin, nickname) {
     const errU = validateUsername(username);
     if (errU) return { ok: false, error: errU };
     const errP = validatePin(pin);
     if (errP) return { ok: false, error: errP };
     const name = String(username).trim();
+    const hasNick = nickname !== undefined && nickname !== null && String(nickname).trim() !== '';
+    if (hasNick) {
+      const errN = validateNickname(nickname);
+      if (errN) return { ok: false, error: errN };
+    }
+    const display = hasNick ? cleanNickname(nickname) : fallbackNickname(name);
     const norm = normUser(name);
     const accounts = this._accounts();
-    if (accounts[norm]) return { ok: false, error: '이미 가입된 닉네임입니다. 로그인해 주세요.' };
+    if (accounts[norm]) return { ok: false, error: '이미 가입된 아이디입니다. 로그인해 주세요.' };
     const salt = randomSalt();
     const hash = await hashPin(pin, salt);
     const now = Date.now();
-    const acc = { username: name, norm, salt, hash, createdAt: now, updatedAt: now, profile: Object.assign(defaultProfile(name), { updatedAt: now }) };
+    const acc = { username: name, norm, salt, hash, createdAt: now, updatedAt: now, profile: Object.assign(defaultProfile(display), { nickname: display, updatedAt: now }) };
     accounts[norm] = acc;
     this._saveAccounts(accounts);
     writeJSON(SESSION_KEY, { norm });
@@ -298,5 +340,8 @@ export const Storage = {
 
   listUsernames() {
     return Object.values(this._accounts()).map((a) => a.username);
+  },
+  allAccounts() {
+    return Object.values(this._accounts()).filter((a) => a && a.norm);
   },
 };

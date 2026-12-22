@@ -5,6 +5,7 @@
 import { createScope, clamp, esc, fmt, signed, shuffle, randInt, pick } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { RULES, toast } from '../core/ui.js';
+import { indianCardFaceHTML } from '../core/cards.js';
 
 const BOTS = [
   { name: 'BLUFF BARON', kr: '블러프 남작', mark: 'BB', aggr: 0.72, style: 'baron' },
@@ -446,10 +447,7 @@ export function mountIndianPoker(root, ctx, query = {}) {
     const activeTurn = P.phase === 'bet' && P.turn === p.id && !p.folded;
     return `<div class="ip-opp ${activeTurn ? 'active' : ''} ${p.folded ? 'folded' : ''}" data-pid="${p.id}">
       <div class="ip-opp-cardwrap">
-        <div class="ip-rankcard ${p.card === 10 ? 'ten' : ''}">
-          <span class="ip-rank-num tabular">${p.card}</span>
-          <span class="ip-rank-sub en">${p.card === 10 ? 'CROWN' : 'CARD'}</span>
-        </div>
+        <div class="ip-rankcard ${p.card === 10 ? 'ten' : ''}">${indianCardFaceHTML(p.card)}</div>
         ${p.folded ? '<span class="fold-stamp en">FOLD</span>' : ''}
       </div>
       <div class="ip-opp-meta">
@@ -464,10 +462,7 @@ export function mountIndianPoker(root, ctx, query = {}) {
     const human = P.players[0];
     const revealed = human.folded || (P.phase === 'roundEnd' && P.result) || P.foldReveal && P.foldReveal.pid === 0;
     const flipped = P.phase === 'showdown' || revealed;
-    const cardInner = `<div class="ip-rankcard ${human.card === 10 ? 'ten' : ''}">
-        <span class="ip-rank-num tabular">${human.card}</span>
-        <span class="ip-rank-sub en">${human.card === 10 ? 'CROWN' : 'CARD'}</span>
-      </div>`;
+    const cardInner = `<div class="ip-rankcard ${human.card === 10 ? 'ten' : ''}">${indianCardFaceHTML(human.card)}</div>`;
     return `<div class="ip-selfcard ${flipped ? 'flipped' : ''} ${human.folded ? 'folded' : ''}" aria-label="내 카드">
       <div class="ip-flip-in">
         <div class="ip-face back"><span class="ip-q en">?</span><small>MY CARD</small></div>

@@ -61,7 +61,7 @@ function getPid() {
   return N.pid;
 }
 
-function fbBase() {
+export function fbBase() {
   const custom = typeof window !== 'undefined' && window.BLUFF_CLUB_FIREBASE_URL;
   if (custom) return String(custom).replace(/\/+$/, '') + '/bluffClub';
   return FB_BASE_DEFAULT;
@@ -145,7 +145,7 @@ function closeBC() {
 function mkPlayer(cfg) {
   return {
     pid: getPid(),
-    name: String(cfg.name || 'PLAYER').slice(0, 16),
+    name: String(cfg.name || 'PLAYER').trim().slice(0, 12) || 'PLAYER',
     titleId: cfg.titleId || 'rookie',
     titleText: cfg.titleText || '',
     ready: false,
@@ -266,6 +266,14 @@ function onBCMessage(m) {
       r.updatedAt = Date.now();
       broadcastRoom();
       emit();
+    } else if (m.type === 'rename') {
+      if (r.players[m.pid] && m.name) {
+        r.players[m.pid].name = String(m.name).slice(0, 12);
+        if (r.hostId === m.pid) r.hostName = r.players[m.pid].name;
+        r.updatedAt = Date.now();
+        broadcastRoom();
+        emit();
+      }
     } else if (m.type === 'presence') {
       if (r.players[m.pid]) r.players[m.pid].lastSeen = Date.now();
     } else if (m.type === 'bye') {
@@ -546,6 +554,87 @@ export const Net = {
     N.lastSig = JSON.stringify(room);
     emit();
     return { ok: true, code };
+  },
+
+  // Live nickname change → update this player's seat (and hostName) in the active room.
+  async updateMyName(nameRaw) {
+    if (!N.code || !N.room || !N.room.players) return false;
+    const name = String(nameRaw || '').trim().slice(0, 12);
+    if (!name) return false;
+    const pid = getPid();
+    const me = N.room.players[pid];
+    if (!me) return false;
+    const isHostPid = N.room.hostId === pid;
+    me.name = name;
+    if (isHostPid) N.room.hostName = name;
+    emit();
+    try {
+      if (N.transport === 'firebase') {
+        const patch = { [`players/${pid}/name`]: name, updatedAt: Date.now() };
+        if (isHostPid) patch.hostName = name;
+        if (N.host) {
+          N.room.rev = (N.room.rev || 0) + 1;
+          patch.rev = N.room.rev;
+        }
+        await fb('PATCH', `/rooms/${N.code}`, patch);
+      } else if (N.host && N.hostLocal) {
+        hostLocalPatch(isHostPid ? { [`players/${pid}/name`]: name, hostName: name } : { [`players/${pid}/name`]: name });
+      } else {
+        bcPost({ type: 'rename', pid, name });
+      }
+    } catch (_) {}
+    return true;
+  },
+
+  // ---- ADMIN helpers (Singmingee console only; UI guarded by state.isAdmin) ----
+  async adminRooms() {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 5000);
+      let data = null;
+      try {
+        const res = await fetch(`${fbBase()}/rooms.json`, { cache: 'no-store', signal: ctrl.signal });
+        if (!res.ok) return { ok: false, error: 'Firebase ' + res.status };
+        data = await res.json();
+      } finally {
+        clearTimeout(timer);
+      }
+      const now = Date.now();
+      const rooms = Object.entries(data || {})
+        .filter(([, r]) => r && r.players && typeof r.players === 'object')
+        .map(([code, r]) => ({
+          code,
+          game: r.game || '',
+          status: r.status || 'lobby',
+          ante: Number(r.ante) || 0,
+          maxPlayers: Number(r.maxPlayers) || 2,
+          hostName: r.hostName || (r.players[r.hostId] && r.players[r.hostId].name) || '?',
+          players: Object.values(r.players).map((p) => ({ name: p && p.name ? p.name : '?', ready: !!(p && p.ready) })),
+          updatedAt: Number(r.updatedAt) || Number(r.createdAt) || 0,
+          createdAt: Number(r.createdAt) || 0,
+          stale: now - (Number(r.updatedAt) || Number(r.createdAt) || 0) > ROOM_TTL,
+        }))
+        .sort((a, b) => b.updatedAt - a.updatedAt);
+      return { ok: true, rooms };
+    } catch (e) {
+      return { ok: false, error: '연결할 수 없어요' };
+    }
+  },
+
+  async adminCloseRoom(codeRaw) {
+    const code = String(codeRaw || '').trim().toUpperCase();
+    if (!/^[A-Z0-9]{4}$/.test(code)) return { ok: false, error: 'invalid code' };
+    try {
+      const res = await fetch(`${fbBase()}/rooms/${code}.json`, { method: 'DELETE' });
+      await fetch(`${fbBase()}/priv/${code}.json`, { method: 'DELETE' }).catch(() => {});
+      if (N.code === code) {
+        resetState();
+        emit();
+      }
+      return { ok: res.ok || res.status === 204, code };
+    } catch (e) {
+      return { ok: false, error: '연결할 수 없어요' };
+    }
   },
 
   async setReady(ready) {

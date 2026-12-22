@@ -1,15 +1,26 @@
 // BLUFF CLUB — app state: chips, streak, stats, history, leaderboard "me", auth identity.
 // Every mutation persists through Storage (per-account localStorage + Firebase hook).
 
-import { Storage, defaultProfile, DAILY_BONUS, BAILOUT_CHIPS, BAILOUT_THRESHOLD, START_CHIPS } from './storage.js';
-import { shopItem, titleIdOf, titleTextOf } from './shop.js';
+import {
+  Storage,
+  defaultProfile,
+  cleanNickname,
+  validateNickname,
+  GUEST_DEFAULT_NICK,
+  DAILY_BONUS,
+  BAILOUT_CHIPS,
+  BAILOUT_THRESHOLD,
+  START_CHIPS,
+} from './storage.js';
+import { shopItem, titleIdOf, titleTextOf, SHOP, SHOP_CATS, defaultShop, effectivePrice } from './shop.js';
 import { kstDay, fmt } from './util.js';
+import { queueLeaderboardSync } from './leaderboard.js';
 
 export const GAME_META = {
-  'liars-dice': { en: "LIAR'S DICE", kr: '라이어스 다이스' },
+  'lucky-wheel': { en: 'LUCKY WHEEL', kr: '골드 휠' },
   'hi-lo': { en: 'HI-LO RUSH', kr: '하이로우 러시' },
   'indian-poker': { en: 'INDIAN POKER', kr: '인디언 포커' },
-  'buckshot': { en: 'BUCKSHOT ROULETTE', kr: '벅샷 룰렛' },
+  buckshot: { en: 'BUCKSHOT ROULETTE', kr: '벅샷 룰렛' },
   'russian-roulette': { en: 'RUSSIAN ROULETTE', kr: '러시안 룰렛' },
   bonus: { en: 'DAILY BONUS', kr: '일일 보너스' },
   bailout: { en: 'BAILOUT', kr: '구제 충전' },
@@ -23,7 +34,7 @@ const MAX_HISTORY = 40;
 class State {
   constructor() {
     this.identity = Object.assign({}, GUEST_IDENTITY);
-    this.profile = defaultProfile('승민');
+    this.profile = defaultProfile(GUEST_DEFAULT_NICK);
     this.listeners = new Set();
     this.booted = false;
   }
@@ -56,8 +67,20 @@ class State {
   get isLoggedIn() { return !this.identity.guest; }
   get isAdmin() { return !!this.identity.isAdmin; }
   get username() { return this.identity.username || null; }
+  get norm() { return this.identity.norm || null; }
   get shop() { return this.profile.shop; }
   titleInfo() { return { id: titleIdOf(this.profile), text: titleTextOf(this.profile) }; }
+
+  leaderboardMe() {
+    return {
+      norm: this.identity.norm || null,
+      username: this.identity.username || null,
+      nickname: this.profile.nickname,
+      net: Number(this.profile.lbMe && this.profile.lbMe.net) || 0,
+      wins: Number(this.profile.lbMe && this.profile.lbMe.wins) || 0,
+      played: Number(this.profile.lbMe && this.profile.lbMe.played) || 0,
+    };
+  }
 
   // ---- events ----
   subscribe(fn) {
@@ -72,6 +95,7 @@ class State {
   save() {
     this.profile.bestChips = Math.max(this.profile.bestChips || 0, this.profile.chips || 0);
     Storage.saveProfile(this.identity, this.profile);
+    if (this.isLoggedIn && this.identity.norm) queueLeaderboardSync(this.leaderboardMe());
   }
 
   // ---- chips primitives (no history) ----
@@ -91,12 +115,17 @@ class State {
     return a;
   }
 
+  _pushHistory(entry) {
+    this.profile.history.unshift(Object.assign({ nick: this.profile.nickname }, entry));
+    while (this.profile.history.length > MAX_HISTORY) this.profile.history.pop();
+  }
+
   // Free chips (daily bonus / bailout / operator refill): logged in history, never counts as a "win".
   grant(amount, game, note) {
     const a = Math.max(0, Math.round(Number(amount) || 0));
     this.profile.chips += a;
     this.profile.bestChips = Math.max(this.profile.bestChips || 0, this.profile.chips);
-    this.profile.history.unshift({
+    this._pushHistory({
       ts: Date.now(),
       game,
       delta: a,
@@ -104,7 +133,6 @@ class State {
       chipsAfter: this.profile.chips,
       win: null,
     });
-    if (this.profile.history.length > MAX_HISTORY) this.profile.history.length = MAX_HISTORY;
     this.save();
     this.emit();
     return a;
@@ -132,7 +160,7 @@ class State {
       this.profile.streak = 0;
     }
 
-    this.profile.history.unshift({
+    this._pushHistory({
       ts: Date.now(),
       game,
       delta: n,
@@ -140,7 +168,6 @@ class State {
       chipsAfter: this.profile.chips,
       win: !!win,
     });
-    if (this.profile.history.length > MAX_HISTORY) this.profile.history.length = MAX_HISTORY;
 
     this.save();
     this.emit();
@@ -180,17 +207,113 @@ class State {
     this.profile.wildOn = !!v;
     this.save();
   }
+  // Validated display nickname change — reflects in header, lobby, leaderboard, history & room seats.
   setNickname(name) {
-    const t = String(name || '').trim().slice(0, 12);
-    if (!t) return false;
+    const err = validateNickname(name);
+    if (err) return { ok: false, error: err };
+    const t = cleanNickname(name);
     this.profile.nickname = t;
+    if (Array.isArray(this.profile.history)) {
+      for (const h of this.profile.history) {
+        if (h && typeof h === 'object') h.nick = t;
+      }
+    }
+    this.save();
+    this.emit();
+    return { ok: true, nickname: t };
+  }
+
+  // ---- OPERATOR (Singmingee-only) — every method also guards isAdmin ----
+  adminGrant(amount) {
+    if (!this.isAdmin) return 0;
+    return this.grant(amount, 'admin', '운영자 충전 +' + fmt(amount));
+  }
+  adminSetChips(amount) {
+    if (!this.isAdmin) return null;
+    const v = Math.max(0, Math.round(Number(amount) || 0));
+    const prev = this.profile.chips;
+    const delta = v - prev;
+    this.profile.chips = v;
+    this.profile.bestChips = Math.max(this.profile.bestChips || 0, v);
+    this._pushHistory({ ts: Date.now(), game: 'admin', delta, note: '운영자 칩 설정 → ' + fmt(v), chipsAfter: v, win: null });
+    this.save();
+    this.emit();
+    return v;
+  }
+  adminResetChips() {
+    if (!this.isAdmin) return null;
+    const prev = this.profile.chips;
+    this.profile.chips = 0;
+    this._pushHistory({ ts: Date.now(), game: 'admin', delta: -prev, note: '운영자 칩 초기화 (0)', chipsAfter: 0, win: null });
+    this.save();
+    this.emit();
+    return 0;
+  }
+  adminUnlockAll() {
+    if (!this.isAdmin) return null;
+    const shop = this.profile.shop || (this.profile.shop = defaultShop());
+    let added = 0;
+    for (const cat of SHOP_CATS) {
+      const ids = SHOP[cat].items.map((i) => i.id);
+      const owned = new Set(shop.owned[cat] || []);
+      for (const id of ids) if (!owned.has(id)) added += 1;
+      shop.owned[cat] = ids.slice();
+      if (!shop.equipped[cat] || !ids.includes(shop.equipped[cat])) shop.equipped[cat] = ids[0];
+    }
+    this.save();
+    this.emit();
+    return added;
+  }
+  adminResetShop() {
+    if (!this.isAdmin) return null;
+    this.profile.shop = defaultShop();
     this.save();
     this.emit();
     return true;
   }
-  adminGrant(amount) {
+  adminResetDaily() {
+    if (!this.isAdmin) return null;
+    this.profile.lastDaily = null;
+    this.save();
+    this.emit();
+    return true;
+  }
+  adminGrantBailout() {
     if (!this.isAdmin) return 0;
-    return this.grant(amount, 'admin', '운영자 충전 +' + fmt(amount));
+    this.profile.lastBailout = Date.now();
+    return this.grant(BAILOUT_CHIPS, 'bailout', '운영자 구제금 +' + fmt(BAILOUT_CHIPS));
+  }
+  adminResetRecords() {
+    if (!this.isAdmin) return null;
+    this.profile.stats = {};
+    this.profile.history = [];
+    this.profile.lbMe = { net: 0, wins: 0, played: 0 };
+    this.profile.streak = 0;
+    this.profile.bestStreak = 0;
+    this.save();
+    this.emit();
+    return true;
+  }
+  adminSetTestStats({ streak, bestStreak, bestMult } = {}) {
+    if (!this.isAdmin) return null;
+    const num = (v, d = 0) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? n : d;
+    };
+    if (streak !== undefined && streak !== null && streak !== '') this.profile.streak = Math.max(0, Math.round(num(streak)));
+    if (bestStreak !== undefined && bestStreak !== null && bestStreak !== '') this.profile.bestStreak = Math.max(0, Math.round(num(bestStreak)));
+    if (bestMult !== undefined && bestMult !== null && bestMult !== '') {
+      const m = Math.max(0, Math.round(num(bestMult) * 100) / 100);
+      for (const gid of ['hi-lo', 'russian-roulette']) {
+        const s = this.profile.stats[gid] || (this.profile.stats[gid] = { played: 0, wins: 0, losses: 0, best: 0 });
+        s.best = m;
+        if (m > 0 && !s.played) s.played = 1;
+      }
+    }
+    this.save();
+    this.emit();
+    const s = this.profile.stats['hi-lo'];
+    return { streak: this.profile.streak, bestStreak: this.profile.bestStreak, bestMult: s ? s.best : 0 };
   }
 
   // ---- VIP shop (spend virtual chips on persistent cosmetics) ----
@@ -200,11 +323,11 @@ class State {
     const shop = this.profile.shop;
     if (!shop || !shop.owned || !shop.owned[cat]) return false;
     if (shop.owned[cat].includes(id)) return false;
-    const price = Math.max(0, Number(item.price) || 0);
+    const price = effectivePrice(cat, id);
     if (this.profile.chips < price) return false;
     this.profile.chips -= price;
     shop.owned[cat].push(id);
-    this.profile.history.unshift({
+    this._pushHistory({
       ts: Date.now(),
       game: 'shop',
       delta: -price,
@@ -212,7 +335,6 @@ class State {
       chipsAfter: this.profile.chips,
       win: null,
     });
-    if (this.profile.history.length > MAX_HISTORY) this.profile.history.length = MAX_HISTORY;
     this.save();
     this.emit();
     return true;
@@ -235,29 +357,51 @@ class State {
     this.profile.bestChips = Math.max(this.profile.bestChips || 0, this.profile.chips || 0);
     this.emit();
   }
-  async signup(username, pin) {
+  async signup(username, pin, nickname) {
     this.save();
-    const r = await Storage.signup(username, pin);
+    const r = await Storage.signup(username, pin, nickname);
     if (!r.ok) return r;
     this._switch(r.identity);
-    return { ok: true, username: r.identity.username };
+    if (this.isLoggedIn) queueLeaderboardSync(this.leaderboardMe());
+    return { ok: true, username: r.identity.username, nickname: this.nickname };
   }
-  async login(username, pin) {
+  async login(username, pin, nickname) {
+    const nRaw = String(nickname ?? '').trim();
+    if (nRaw) {
+      const errN = validateNickname(nRaw);
+      if (errN) return { ok: false, error: errN };
+    }
     this.save();
     const r = await Storage.login(username, pin);
     if (!r.ok) return r;
     this._switch(r.identity);
-    return { ok: true, username: r.identity.username };
+    if (nRaw && cleanNickname(nRaw) !== this.profile.nickname) {
+      const res = this.setNickname(nRaw);
+      if (!res.ok) return { ok: false, error: res.error };
+    } else if (this.isLoggedIn) {
+      queueLeaderboardSync(this.leaderboardMe());
+    }
+    return { ok: true, username: r.identity.username, nickname: this.nickname };
   }
   logout() {
     this.save();
     Storage.logout();
     this._switch(null);
   }
-  continueAsGuest() {
+  continueAsGuest(nickname) {
+    const nRaw = String(nickname ?? '').trim();
+    if (nRaw) {
+      const err = validateNickname(nRaw);
+      if (err) return { ok: false, error: err };
+    }
     this.save();
     Storage.guest();
     this._switch(null);
+    if (nRaw) {
+      const res = this.setNickname(nRaw);
+      if (!res.ok) return res;
+    }
+    return { ok: true, nickname: this.nickname };
   }
   accountCount() {
     return Storage.accountCount();

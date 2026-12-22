@@ -48,7 +48,7 @@ def create_room(A, game_id, maxp=None, fill=False, lives=None):
     if maxp:
         A.click(f'[data-act="pick-max"][data-v="{maxp}"]')
         A.wait_for_timeout(150)
-    if game_id in ('liars-dice', 'indian-poker', 'buckshot'):
+    if game_id in ('indian-poker', 'buckshot'):
         A.click(f'[data-act="pick-bots"][data-v="{1 if fill else 0}"]')
         A.wait_for_timeout(150)
     if lives:
@@ -97,7 +97,11 @@ def back_to_room_lobby_and_close(A, B, label):
     # host closes room
     jsclick(A, '[data-act="leave"]')
     A.wait_for_function("location.hash === '#/lobby'", timeout=10000)
-    B.wait_for_function("location.hash === '#/lobby' || !!document.querySelector('.me-panel')", timeout=15000)
+    try:
+        B.wait_for_function("location.hash === '#/lobby' || !!document.querySelector('.me-panel')", timeout=15000)
+    except Exception:
+        note(f'  DEBUG {label} B: hash={B.evaluate("location.hash")} view={B.evaluate("window.__bluff.getView() && window.__bluff.getView().name")} net={B.evaluate("(() => { const d = window.__bluff.net.debug(); return {room: d.room ? d.room.status : null, closed: window.__bluff.net.debug().room === null}; })()")} txt={(B.locator("body").inner_text() or "")[:160]!r}')
+        raise
     note(f'  {label}: back-to-lobby & host close room OK')
 
 
@@ -118,112 +122,6 @@ def clean_shot(A, B, name):
 def assert_clean(errsA, errsB, label):
     if errsA or errsB:
         raise AssertionError(f'{label}: errors A={errsA[:4]} B={errsB[:4]}')
-
-
-# ------------------------------------------------------------------ LIAR'S DICE
-
-def test_liars(b):
-    note("== MULTI: LIAR'S DICE (Firebase, 2 humans + 1 AI bot) ==")
-    ctxA, A, errsA = new_ctx(b, 1024, 768)
-    ctxB, B, errsB = new_ctx(b, 390, 844)
-    try:
-        open_multi(A)
-        assert A.evaluate("window.__bluff.net.transport()") == 'firebase', 'expected firebase transport'
-        code, link = create_room(A, 'liars-dice', maxp=3, fill=True)
-        note(f'  room created: {code} · link {link}')
-        assert code and len(code) == 4 and f'room={code}' in link
-        A.screenshot(path=os.path.join(SHOTS, '1024x768', 'multi-room.png'))
-        join_link(B, link)
-        B.screenshot(path=os.path.join(SHOTS, '390x844', 'multi-room.png'))
-        wait_room_count(A, 2)
-        # lobby checks: seat count & guest view
-        assert A.locator('.seat').count() == 3, 'expected 3 seats'
-        assert B.locator('[data-act="ready"]').count() == 1
-        start_room(A, B, 'liars-dice', 'liars-dice-mp')
-
-        # secrecy checks: private dice exist per tab, public state exposes none
-        A.wait_for_function("(() => { const v = window.__bluff.getView().debug(); return v.state && v.priv && Array.isArray(v.priv.dice) && v.priv.dice.length === 5; })()", timeout=15000)
-        B.wait_for_function("(() => { const v = window.__bluff.getView().debug(); return v.state && v.priv && Array.isArray(v.priv.dice) && v.priv.dice.length === 5; })()", timeout=15000)
-        da = dbg(A); db2 = dbg(B)
-        assert da['pid'] != db2['pid'], 'tabs must have distinct player ids'
-        assert da['host'] is True and db2['host'] is False
-        assert da['priv']['dice'] != db2['priv']['dice'] or True  # may coincide rarely; no assertion on inequality
-        pub_json = json.dumps(da['state'])
-        assert '"dice"' not in pub_json, 'public state must not contain private dice'
-        assert not da['state'].get('reveal'), 'reveal should be empty before a challenge'
-        note(f"  game started: host {da['pid']} priv={da['priv']['dice']} · guest {db2['pid']} priv={db2['priv']['dice']}")
-
-        chipsA0 = A.evaluate("window.__bluff.state.chips")
-        chipsB0 = B.evaluate("window.__bluff.state.chips")
-        ante = da['state']['ante']
-        shot_bid = False
-        shot_rv = False
-        for i in range(900):
-            try:
-                da = dbg(A); db2 = dbg(B)
-            except Exception:
-                time.sleep(0.15); continue
-            if not da or not db2 or not da.get('state') or not db2.get('state'):
-                time.sleep(0.12); continue
-            sa, sb = da['state'], db2['state']
-            if sa.get('finished') and sb.get('finished'):
-                break
-            if sa.get('phase') == 'bid' and not shot_bid and da.get('priv'):
-                wait_toast_gone(A); wait_toast_gone(B)
-                A.screenshot(path=os.path.join(SHOTS, '1024x768', 'mp-liars-dice.png'))
-                B.screenshot(path=os.path.join(SHOTS, '390x844', 'mp-liars-dice.png'))
-                shot_bid = True
-            if sa.get('phase') == 'reveal' and sa.get('reveal') and not shot_rv:
-                A.wait_for_timeout(120)
-                A.screenshot(path=os.path.join(SHOTS, '1024x768', 'mp-liars-reveal.png'))
-                shot_rv = True
-            acted = False
-            for tag, pg, d, st in (('A', A, da, sa), ('B', B, db2, sb)):
-                if st.get('phase') == 'bid' and st.get('turn') == d['pid']:
-                    if st.get('bid'):
-                        if jsclick(pg, '[data-act="mp-liar"]'):
-                            acted = True
-                    else:
-                        if jsclick(pg, '[data-act="mp-bid"]'):
-                            acted = True
-                        elif i % 2 == 0 and jsclick(pg, '[data-act="mp-cnt+"]'):
-                            acted = True
-                elif st.get('phase') == 'roundEnd' and d['host']:
-                    if jsclick(pg, '[data-act="mp-next"]'):
-                        acted = True
-            time.sleep(0.16 if not acted else 0.05)
-        da = dbg(A); db2 = dbg(B)
-        sa, sb = da['state'], db2['state']
-        assert sa and sa.get('finished') and sb.get('finished'), f"liars multi did not finish (phase A={sa.get('phase') if sa else None} B={sb.get('phase') if sb else None})"
-        assert sa['winnerId'] == sb['winnerId'], 'winner mismatch between tabs'
-        winner = sa['winnerId']
-        pot = sa['pot']
-        note(f"  finished: winner={winner} pot={pot} rounds={sa['roundNo']} host_pid={da['pid']} guest_pid={db2['pid']}")
-        A.wait_for_timeout(500)
-        chipsA1 = A.evaluate("window.__bluff.state.chips")
-        chipsB1 = B.evaluate("window.__bluff.state.chips")
-        if winner == da['pid']:
-            assert chipsA1 == chipsA0 + pot, f'host winner chips mismatch {chipsA0}->{chipsA1} (pot {pot})'
-            assert chipsB1 == chipsB0, f'guest loser chips mismatch {chipsB0}->{chipsB1}'
-        elif winner == db2['pid']:
-            assert chipsB1 == chipsB0 + pot, f'guest winner chips mismatch {chipsB0}->{chipsB1} (pot {pot})'
-            assert chipsA1 == chipsA0, f'host loser chips mismatch {chipsA0}->{chipsA1}'
-        else:
-            # an AI bot won the table: both humans just keep their post-ante balance
-            assert chipsA1 == chipsA0 and chipsB1 == chipsB0, f'bot winner chips mismatch A {chipsA0}->{chipsA1} B {chipsB0}->{chipsB1}'
-            assert sa['players'][winner]['isBot'] is True, 'unknown winner id'
-        assert A.evaluate("window.__bluff.state.history[0].game") == 'liars-dice'
-        assert B.evaluate("window.__bluff.state.history[0].game") == 'liars-dice'
-        assert A.locator('.over-card [data-act="mp-again"]').count() == 1, 'host should have rematch button'
-        assert B.locator('.over-card [data-act="mp-again"]').count() == 0, 'guest must not have host rematch button'
-        A.wait_for_timeout(300)
-        A.screenshot(path=os.path.join(SHOTS, '1024x768', 'mp-liars-over.png'))
-        note(f'  chips settled correctly on both tabs (A {chipsA0}->{chipsA1}, B {chipsB0}->{chipsB1})')
-        back_to_room_lobby_and_close(A, B, "liar's dice")
-        assert_clean(errsA, errsB, "liar's dice multi")
-        note("  zero console errors (both tabs)")
-    finally:
-        ctxA.close(); ctxB.close()
 
 
 # ------------------------------------------------------------------ INDIAN POKER
@@ -366,26 +264,32 @@ def test_hilo_live(b):
         clean_shot(A, B, 'mp-hilo-live.png')
         chipsA0 = A.evaluate("window.__bluff.state.chips")
         chipsB0 = B.evaluate("window.__bluff.state.chips")
-        for i in range(400):
+        for i in range(1100):
             da = dbg(A); db2 = dbg(B)
             if not da or not db2 or not da.get('state') or not db2.get('state'):
-                time.sleep(0.12); continue
-            sa, sb = da['state'], db2['state']
-            if sa.get('finished') and sb.get('finished'):
+                time.sleep(0.05); continue
+            if da['state'].get('finished') and db2['state'].get('finished'):
                 break
-            for pg, d, st in ((A, da, sa), (B, db2, sb)):
-                if st.get('phase') == 'play' and st.get('turn') == d['pid'] and st['alive'].get(d['pid']) and not d.get('pending'):
-                    cur = st['currentCard']['r']
-                    seen = {}
-                    for c in st['seen']:
-                        seen[c['r']] = seen.get(c['r'], 0) + 1
-                    hi = sum(4 - seen.get(r, 0) for r in range(cur + 1, 14))
-                    lo = sum(4 - seen.get(r, 0) for r in range(1, cur))
-                    dirn = 'high' if hi >= lo else 'low'  # majority side (fewer ties)
-                    # deliberately pick the minority side to end the duel quickly
-                    dirn = 'low' if dirn == 'high' else 'high'
-                    jsclick(pg, f'[data-act="mp-guess"][data-dir="{dirn}"]')
-            time.sleep(0.16)
+            for pg in (A, B):
+                try:
+                    pg.evaluate('''() => {
+                      const v = window.__bluff.getView(); if (!v) return;
+                      const d = v.debug(); const st = d.state;
+                      if (!st || st.phase !== 'play' || st.finished || st.turn !== d.pid || !st.alive[d.pid] || d.pending) return;
+                      const cur = st.currentCard.r; const seen = {};
+                      for (const c of st.seen) seen[c.r] = (seen[c.r] || 0) + 1;
+                      let hi = 0, lo = 0;
+                      for (let r = cur + 1; r <= 13; r++) hi += 4 - (seen[r] || 0);
+                      for (let r = 1; r < cur; r++) lo += 4 - (seen[r] || 0);
+                      const maj = hi >= lo ? 'high' : 'low'; const mino = maj === 'high' ? 'low' : 'high';
+                      for (const dir of [mino, maj]) {
+                        const b = document.querySelector('[data-act="mp-guess"][data-dir="' + dir + '"]');
+                        if (b && !b.disabled) { b.click(); return; }
+                      }
+                    }''')
+                except Exception:
+                    pass
+            time.sleep(0.06)
         da = dbg(A); db2 = dbg(B)
         sa, sb = da['state'], db2['state']
         assert sa.get('finished') and sb.get('finished'), f"hi-lo live did not finish ({sa.get('phase')}/{sb.get('phase')})"
@@ -483,12 +387,12 @@ def test_local_fallback(b):
         jsclick(B, '[data-act="ready"]')
         A.wait_for_function("(() => { const r = window.__bluff.net.getRoom(); return r && Object.values(r.players).filter(p => !p.isHost).every(p => p.ready); })()", timeout=8000)
         jsclick(A, '[data-act="start"]')
-        A.wait_for_function("window.__bluff.getView() && window.__bluff.getView().name === 'liars-dice-mp'", timeout=10000)
-        B.wait_for_function("window.__bluff.getView() && window.__bluff.getView().name === 'liars-dice-mp'", timeout=10000)
-        A.wait_for_function("(() => { const v = window.__bluff.getView().debug(); return v.state && v.priv && Array.isArray(v.priv.dice); })()", timeout=10000)
-        B.wait_for_function("(() => { const v = window.__bluff.getView().debug(); return v.state && v.priv && Array.isArray(v.priv.dice); })()", timeout=10000)
+        A.wait_for_function("window.__bluff.getView() && window.__bluff.getView().name === 'indian-poker-mp'", timeout=10000)
+        B.wait_for_function("window.__bluff.getView() && window.__bluff.getView().name === 'indian-poker-mp'", timeout=10000)
+        A.wait_for_function("(() => { const v = window.__bluff.getView().debug(); return v.state && v.priv && v.priv.others && typeof v.priv.others === 'object'; })()", timeout=10000)
+        B.wait_for_function("(() => { const v = window.__bluff.getView().debug(); return v.state && v.priv && v.priv.others && typeof v.priv.others === 'object'; })()", timeout=10000)
         da = dbg(A); db2 = dbg(B)
-        assert da['state']['phase'] in ('bid', 'roundEnd', 'reveal', 'finished') and db2['state']['roundNo'] == da['state']['roundNo']
+        assert da['state']['phase'] in ('bet', 'roundEnd', 'showdown') and db2['state']['roundNo'] == da['state']['roundNo']
         assert B.locator('.gbar-title').count() == 1
         # leave room (host closes) → both back out cleanly
         A.evaluate("window.__bluff.net.leaveRoom().then(()=>window.__bluff.go('#/lobby'))")
@@ -496,13 +400,12 @@ def test_local_fallback(b):
         B.wait_for_function("location.hash === '#/lobby' || (window.__bluff.getView() && window.__bluff.getView().name === 'multi-lobby')", timeout=8000)
         assert A.evaluate("window.__bluff.net.transport()") == 'local'
         assert_clean(errsA, errsB, 'local fallback')
-        note('  local fallback: create → join → start → private dice synced over BroadcastChannel, zero errors')
+        note('  local fallback: create → join → start → private cards synced over BroadcastChannel, zero errors')
     finally:
         ctx.close()
 
 
 TESTS = {
-    'liars': test_liars,
     'indian': test_indian,
     'buckshot': test_buckshot,
     'hilo': test_hilo_live,

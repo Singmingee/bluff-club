@@ -4,19 +4,19 @@ import { fmt } from './core/util.js';
 
 export const GAMES = [
   {
-    id: 'liars-dice',
+    id: 'lucky-wheel',
     no: '01',
-    en: "LIAR'S DICE",
-    kr: '라이어스 다이스',
-    icon: 'dice',
-    accent: '#2ed689',
-    accent2: '#f2c46d',
-    tag: '2–4인 · AI 심리전',
-    desc: '5개의 주사위, 1개의 거짓말. 컵 속 눈을 읽고 입찰을 올려라!',
+    en: 'LUCKY WHEEL',
+    kr: '골드 휠',
+    icon: 'wheel',
+    accent: '#f2c46d',
+    accent2: '#2ed689',
+    tag: '솔로 · ×2~×50 잭팟',
+    desc: '틱… 틱… 멈출 때! 황동 휠을 돌려 ×2~×50 골드 잭팟을 터뜨려라.',
     record(s) {
-      if (!s || !s.played) return 'READY · 첫 입찰을 기다리는 중';
-      if (s.wins > 0) return `${s.wins}승 ${s.losses}패 · 최대 ${s.best || 2}인전 우승`;
-      return `${s.wins}승 ${s.losses}패 · 첫 우승 도전`;
+      if (!s || !s.played) return '최고 배수 ×—';
+      if (s.best > 0) return `최고 배수 ×${s.best} · ${s.wins}승 ${s.losses}패`;
+      return `${s.wins}승 ${s.losses}패 · 최고 배수 ×—`;
     },
   },
   {
@@ -27,8 +27,8 @@ export const GAMES = [
     icon: 'cards',
     accent: '#ff9b54',
     accent2: '#ffe1a1',
-    tag: '솔로 · 연승 배수',
-    desc: '높음? 낮음? 적중할수록 배수가 폭발한다. ×12.0+까지 질러라!',
+    tag: '솔로 · HIGH/LOW/SAME 배팅',
+    desc: '공개 카드를 보고 높음/낮음/같음에 베팅 — 맞히면 즉시 배당금!',
     record(s) {
       if (!s || !s.played) return '최고 배수 ×—';
       if (s.best > 0) return `최고 배수 ×${s.best} · ${s.wins}승 ${s.losses}패`;
@@ -59,8 +59,8 @@ export const GAMES = [
     icon: 'shotgun',
     accent: '#6fb1ff',
     accent2: '#e5484d',
-    tag: '1:1 · 도구 4종',
-    desc: '공포탄이면 한 턴 더! 도구를 써서 딜러를 먼저 무너뜨려라.',
+    tag: '3라운드 · 도구 8종',
+    desc: '3개 라운드를 돌파하고 더블 오어 낫싱! 도구 8종과 확률로 딜러를 무너뜨려라.',
     record(s) {
       if (!s || !s.played) return '딜러 격파 0회';
       return `딜러 격파 ${s.wins}회 · ${s.wins}승 ${s.losses}패`;
@@ -74,12 +74,11 @@ export const GAMES = [
     icon: 'revolver',
     accent: '#f2c46d',
     accent2: '#e5484d',
-    tag: '솔로 · 6연발 배수',
-    desc: '6칸 실린더, LIVE 1~3개. 철컥—살아남고 배수를 터뜨려라!',
+    tag: '2~4인 · 턴제 서바이벌',
+    desc: '돌아가며 방아쇠를 당겨라! 철컥 생존, 탕 탈락 — 마지막 생존자가 팟 독식.',
     record(s) {
-      if (!s || !s.played) return '최고 배수 ×—';
-      if (s.best > 0) return `최고 배수 ×${s.best} · ${s.wins}승 ${s.losses}패`;
-      return `${s.wins}승 ${s.losses}패 · 최고 배수 ×—`;
+      if (!s || !s.played) return '최후의 생존자 0회';
+      return `최후의 생존자 ${s.wins}회 · ${s.wins}승 ${s.losses}패`;
     },
   },
 ];

@@ -11,18 +11,6 @@ import { resetMpKeys } from './common.js';
 
 export const MP_GAMES = [
   {
-    id: 'liars-dice',
-    en: "LIAR'S DICE",
-    kr: '라이어스 다이스',
-    icon: 'dice',
-    accent: '#2ed689',
-    maxOptions: [2, 3, 4],
-    defaultMax: 3,
-    bots: true,
-    ante: 200,
-    desc: '호스트가 주사위를 굴리고 각자 자기 주사위만 비공개! 입찰과 LIAR!로 심리전.',
-  },
-  {
     id: 'indian-poker',
     en: 'INDIAN POKER',
     kr: '인디언 포커',
@@ -86,7 +74,7 @@ export function mountMultiLobby(root, ctx, query = {}) {
     view: 'entry', // entry | lobby
     transport: 'firebase',
     error: '',
-    gameId: 'liars-dice',
+    gameId: 'indian-poker',
     maxByGame: {},
     fillBots: true,
     lives: 1,
@@ -124,7 +112,7 @@ export function mountMultiLobby(root, ctx, query = {}) {
 
   function onRoom(room) {
     if (!scope.alive) return;
-    if (!room) {
+    if (!room || !room.code) {
       toast('방이 닫혔어요. (방장이 나갔거나 연결이 끊김)', 'warn', 2600);
       cleanupSub();
       UI.view = 'entry';
@@ -330,7 +318,7 @@ export function mountMultiLobby(root, ctx, query = {}) {
       root.innerHTML = `<section class="multi screen-multi">${gbarHTML()}<div class="multi-entry felt"><div class="mp-loading">연결 확인 중…</div></div></section>`;
       return;
     }
-    root.innerHTML = UI.view === 'lobby' && UI.room ? lobbyHTML() : entryHTML();
+    root.innerHTML = UI.view === 'lobby' && UI.room && UI.room.code ? lobbyHTML() : entryHTML();
     const inp = root.querySelector('#meCodeInput');
     if (inp && UI.view === 'entry') {
       inp.addEventListener('input', () => {
@@ -532,7 +520,7 @@ export function mountMultiLobby(root, ctx, query = {}) {
     UI.transport = Net.transport();
     UI.booted = true;
     const activeRoom = Net.getRoom();
-    if (activeRoom && Net.getCode() && activeRoom.status !== 'playing') {
+    if (activeRoom && activeRoom.code && Net.getCode() && activeRoom.status !== 'playing') {
       lastRoomSig = '';
       navigateToLobbyViewIfNeeded: {
         UI.view = 'lobby';
@@ -542,7 +530,7 @@ export function mountMultiLobby(root, ctx, query = {}) {
       onRoom(activeRoom);
       return;
     }
-    if (activeRoom && activeRoom.status === 'playing') {
+    if (activeRoom && activeRoom.code && activeRoom.status === 'playing') {
       ctx.go(`#/${activeRoom.game}?room=${activeRoom.code}`);
       return;
     }

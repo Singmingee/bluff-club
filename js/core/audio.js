@@ -109,7 +109,26 @@ class AudioEngine {
   // ---------- named SFX ----------
 
   click() {
+    this._lastClickAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
     this.tone({ freq: 540, toFreq: 360, type: 'triangle', dur: 0.055, vol: 0.07 });
+  }
+
+  // Global delegated VIP button click: subtle tick; brighter chime for primary CTA buttons.
+  uiClick(primary = false) {
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (this.muted) return;
+    // An element's own handler already played a click SFX for this tap → don't double-fire.
+    if (now - (this._lastClickAt || -9999) < 38) return;
+    if (now - (this._lastUiAt || -9999) < 34) return;
+    this._lastUiAt = now;
+    if (primary) {
+      this.tone({ freq: 1240, toFreq: 1400, type: 'triangle', dur: 0.05, vol: 0.05 });
+      this.tone({ freq: 1860, type: 'sine', dur: 0.075, vol: 0.045, t: 0.032 });
+      this.noiseHit({ filter: 'highpass', freq: 4200, dur: 0.02, vol: 0.035 });
+    } else {
+      this.tone({ freq: 1500, toFreq: 1080, type: 'triangle', dur: 0.032, vol: 0.036 });
+      this.noiseHit({ filter: 'highpass', freq: 3400, dur: 0.018, vol: 0.04 });
+    }
   }
 
   chip(t = 0, count = 3) {

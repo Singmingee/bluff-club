@@ -1,13 +1,23 @@
-// BLUFF CLUB — VIP login / sign-up / account modals
+// BLUFF CLUB — VIP login / sign-up / guest modals + account modal
+// Sign-up / Login / Guest all accept a display nickname (2~12자 · 한글/영문/숫자 · trim/guard).
 
 import { icon } from '../core/icons.js';
 import { esc, fmt, signed } from '../core/util.js';
 import { openModal, toast } from '../core/ui.js';
+import { Storage, validateNickname, cleanNickname, NICKNAME_MAX } from '../core/storage.js';
+import { NICK_SUGGESTIONS, randomNickname, openNicknameModal } from './nickname.js';
+
+function autoNickFromUser(username) {
+  return String(username || '').replace(/[^가-힣a-zA-Z0-9]/g, '').slice(0, NICKNAME_MAX);
+}
 
 export function openAuthModal(ctx, opts = {}) {
   const { state, audio, fx } = ctx;
   let mode = opts.mode === 'signup' ? 'signup' : 'login';
   let busy = false;
+  let nickTouched = false;
+
+  const presets = NICK_SUGGESTIONS.slice(0, 4);
 
   const html = `
     <div class="auth-vip">
@@ -16,23 +26,39 @@ export function openAuthModal(ctx, opts = {}) {
         <button type="button" class="auth-tab ${mode === 'signup' ? 'active' : ''}" data-tab="signup" role="tab">회원가입</button>
       </div>
       <form class="auth-form" id="authForm" novalidate autocomplete="off">
-        <label class="field-label" for="authUser">닉네임 (아이디)</label>
+        <label class="field-label" for="authUser">아이디 (로그인 ID)</label>
         <div class="field-ico">
           <span class="field-ic">${icon('user', 16)}</span>
-          <input class="field-input" id="authUser" name="username" maxlength="16" placeholder="2~16자 · 한글/영문/숫자" autocomplete="username" spellcheck="false" autofocus>
+          <input class="field-input" id="authUser" name="username" maxlength="16" placeholder="2~16자 · 한글/영문/숫자/_/." autocomplete="username" spellcheck="false" autofocus>
         </div>
         <label class="field-label" for="authPin">비밀번호 (PIN)</label>
         <div class="field-ico">
           <span class="field-ic">${icon('lock', 16)}</span>
           <input class="field-input" id="authPin" name="pin" type="password" maxlength="32" placeholder="4자리 이상" autocomplete="current-password">
         </div>
+
+        <div class="auth-nick" id="authNickBlock">
+          <div class="auth-nick-head">
+            <label class="field-label" for="authNick" id="authNickLabel">표시 닉네임 <span class="auth-nick-req" id="authNickReq">필수</span></label>
+            <span class="auth-nick-count tabular" id="authNickCount">0/${NICKNAME_MAX}</span>
+          </div>
+          <div class="field-ico">
+            <span class="field-ic">${icon('edit', 15)}</span>
+            <input class="field-input" id="authNick" name="nickname" maxlength="${NICKNAME_MAX}" placeholder="2~12자 · 한글/영문/숫자" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="auth-nick-chips" id="authNickChips">
+            ${presets.map((n) => `<button type="button" class="nick-suggest" data-nick-pick="${esc(n)}">${esc(n)}</button>`).join('')}
+            <button type="button" class="nick-suggest rand" id="authNickRandom">${icon('dice', 12)} 랜덤</button>
+          </div>
+          <p class="auth-nick-hint" id="authNickHint"></p>
+        </div>
+
         <p class="auth-err" id="authErr" role="alert" hidden></p>
         <p class="auth-note">${icon('shield', 13)} 비밀번호는 이 기기에 <b>SHA-256 해시</b>로만 저장되고, 원문은 어디에도 보관하지 않아요. 로그인 상태는 자동 유지됩니다.</p>
         <button class="btn btn-gold btn-block btn-lg" type="submit" id="authSubmit">로그인</button>
       </form>
       <div class="auth-or"><span>or</span></div>
-      <button class="btn btn-ghost btn-block" type="button" id="authGuest">${icon('user', 15)} 게스트로 계속하기 <small>· 기록은 이 브라우저에만</small></button>
-      <p class="auth-foot">${icon('crown', 12)} <b>Singmingee</b> 계정은 운영자(ADMIN)로 자동 인식됩니다.</p>
+      <button class="btn btn-ghost btn-block" type="button" id="authGuest">${icon('user', 15)} 게스트로 계속하기 <small>· 위 닉네임으로 바로 플레이</small></button>
     </div>`;
 
   const modal = openModal({
@@ -44,15 +70,60 @@ export function openAuthModal(ctx, opts = {}) {
   });
   if (!modal) return;
   const back = modal.back;
-  const $b = (s) => back.querySelector(s);
   const q = (s) => back.querySelector(s);
 
   const tabs = back.querySelectorAll('.auth-tab');
   const form = q('#authForm');
   const userInp = q('#authUser');
   const pinInp = q('#authPin');
+  const nickInp = q('#authNick');
+  const nickCount = q('#authNickCount');
+  const nickReq = q('#authNickReq');
+  const nickLabel = q('#authNickLabel');
+  const nickHint = q('#authNickHint');
   const errEl = q('#authErr');
   const submitBtn = q('#authSubmit');
+
+  function setNickValue(v, { touched = false } = {}) {
+    nickInp.value = v;
+    if (touched) nickTouched = true;
+    updateNickUI();
+  }
+
+  function updateNickUI() {
+    const raw = nickInp.value;
+    const trimmed = raw.trim();
+    const len = [...trimmed].length;
+    if (nickCount) {
+      nickCount.textContent = `${Math.min(len, NICKNAME_MAX)}/${NICKNAME_MAX}`;
+      nickCount.classList.toggle('over', len > NICKNAME_MAX);
+    }
+    const err = trimmed ? validateNickname(raw) : null;
+    if (nickHint) {
+      if (err) {
+        nickHint.textContent = err;
+        nickHint.classList.add('invalid');
+      } else {
+        nickHint.classList.remove('invalid');
+        nickHint.textContent =
+          mode === 'signup'
+            ? '랭킹 · 게임 · 멀티 방에서 이 이름으로 표시돼요. (2~12자)'
+            : '로그인 후 이 닉네임으로 변경 · 비워두면 저장된 닉네임 그대로!';
+      }
+    }
+  }
+
+  function prefillNickFromContext() {
+    if (nickTouched) return;
+    if (mode === 'signup') {
+      const auto = autoNickFromUser(userInp.value);
+      setNickValue(auto, { touched: false });
+    } else {
+      const acc = userInp.value.trim() ? Storage.getAccount(userInp.value) : null;
+      const saved = acc && acc.profile && acc.profile.nickname ? acc.profile.nickname : '';
+      setNickValue(saved, { touched: false });
+    }
+  }
 
   function setMode(next) {
     mode = next;
@@ -60,10 +131,17 @@ export function openAuthModal(ctx, opts = {}) {
     submitBtn.textContent = mode === 'signup' ? '회원가입 하고 시작하기' : '로그인';
     pinInp.setAttribute('autocomplete', mode === 'signup' ? 'new-password' : 'current-password');
     pinInp.placeholder = mode === 'signup' ? '4자리 이상 (PIN)' : '비밀번호 (PIN)';
+    if (nickLabel) {
+      nickLabel.innerHTML = mode === 'signup' ? '표시 닉네임 <span class="auth-nick-req" id="authNickReq">필수</span>' : '표시 닉네임 <span class="auth-nick-req opt" id="authNickReq">변경 · 선택</span>';
+    }
+    if (nickReq) nickReq.classList.toggle('opt', mode !== 'signup');
     errEl.hidden = true;
     errEl.textContent = '';
+    prefillNickFromContext();
+    updateNickUI();
   }
   setMode(mode);
+  updateNickUI();
 
   tabs.forEach((t) =>
     t.addEventListener('click', () => {
@@ -71,6 +149,28 @@ export function openAuthModal(ctx, opts = {}) {
       setMode(t.getAttribute('data-tab'));
     })
   );
+
+  userInp.addEventListener('input', () => {
+    if (nickTouched) return;
+    prefillNickFromContext();
+  });
+  nickInp.addEventListener('input', () => {
+    nickTouched = true;
+    updateNickUI();
+  });
+
+  back.addEventListener('click', (e) => {
+    const pick = e.target.closest('[data-nick-pick]');
+    if (pick) {
+      audio.click();
+      setNickValue(pick.getAttribute('data-nick-pick'), { touched: true });
+      return;
+    }
+    if (e.target.closest('#authNickRandom')) {
+      audio.click();
+      setNickValue(randomNickname(), { touched: true });
+    }
+  });
 
   function showErr(msg) {
     errEl.textContent = msg;
@@ -89,14 +189,29 @@ export function openAuthModal(ctx, opts = {}) {
     if (busy) return;
     const username = userInp.value.trim();
     const pin = pinInp.value;
-    if (!username) return showErr('닉네임을 입력해 주세요.');
+    const nickRaw = nickInp.value.trim();
+    if (!username) return showErr('아이디를 입력해 주세요.');
     if (!pin) return showErr('비밀번호(PIN)를 입력해 주세요.');
+    if (mode === 'signup') {
+      if (!nickRaw) return showErr('표시 닉네임을 입력해 주세요.');
+      const errN = validateNickname(nickRaw);
+      if (errN) {
+        updateNickUI();
+        return showErr(errN);
+      }
+    } else if (nickRaw) {
+      const errN = validateNickname(nickRaw);
+      if (errN) {
+        updateNickUI();
+        return showErr(errN);
+      }
+    }
     busy = true;
     submitBtn.disabled = true;
     const prevLabel = submitBtn.textContent;
     submitBtn.textContent = '확인 중…';
     try {
-      const r = mode === 'signup' ? await state.signup(username, pin) : await state.login(username, pin);
+      const r = mode === 'signup' ? await state.signup(username, pin, nickRaw) : await state.login(username, pin, nickRaw || undefined);
       if (!r.ok) {
         busy = false;
         submitBtn.disabled = false;
@@ -106,9 +221,9 @@ export function openAuthModal(ctx, opts = {}) {
       }
       modal.close(true);
       audio.win();
-      fx.coinsFrom(fx.w / 2, fx.h * 0.55, '#chipPill', 14);
-      if (state.isAdmin) toast(`운영자 계정 ${r.username} 로그인 — ADMIN 권한 활성화`, 'gold', 2600);
-      else toast(`${mode === 'signup' ? '가입 완료! ' : ''}환영합니다, ${r.username}님!`, 'gold');
+      fx.coinsFrom(fx.w / 2, fx.h * 0.55, '#chipPill', 12);
+      if (state.isAdmin) toast(`관리자 계정 ${r.username} 로그인 — ADMIN 권한 활성화`, 'gold', 2600);
+      else toast(`${mode === 'signup' ? '가입 완료! ' : ''}환영합니다, ${state.nickname}님!`, 'gold');
       ctx.go('#/lobby');
     } catch (err) {
       busy = false;
@@ -120,11 +235,23 @@ export function openAuthModal(ctx, opts = {}) {
 
   q('#authGuest').addEventListener('click', () => {
     audio.click();
-    state.continueAsGuest();
+    const nickRaw = nickInp.value.trim();
+    if (nickRaw) {
+      const errN = validateNickname(nickRaw);
+      if (errN) {
+        updateNickUI();
+        return showErr(errN);
+      }
+    }
+    const r = state.continueAsGuest(nickRaw || undefined);
+    if (!r.ok) return showErr(r.error || '게스트로 시작하지 못했어요.');
     modal.close(true);
-    toast('게스트 모드로 계속합니다.');
+    toast(`게스트 모드 — ${state.nickname} 이름으로 시작합니다.`);
     ctx.go('#/lobby');
   });
+
+  // Prefill for the initially active tab once username is known (none yet) — keep hints fresh.
+  updateNickUI();
 }
 
 export function openAccountModal(ctx) {
@@ -136,7 +263,7 @@ export function openAccountModal(ctx) {
       <div class="acct-avatar">${esc(initial)}</div>
       <div class="acct-info">
         <div class="acct-name">${esc(state.username || '')} ${state.isAdmin ? `<span class="admin-flag">${icon('crown', 11)} ADMIN</span>` : `<span class="lb-tag you">VIP</span>`}</div>
-        <div class="acct-sub">보유 칩 <b class="tabular gold">${fmt(state.chips)}</b> · 최고 <b class="tabular">${fmt(state.bestChips)}</b></div>
+        <div class="acct-sub">표시 닉네임 <b class="gold" id="acctNickName">${esc(state.nickname)}</b> · 보유 칩 <b class="tabular gold">${fmt(state.chips)}</b> · 최고 <b class="tabular">${fmt(state.bestChips)}</b></div>
       </div>
     </div>
     <div class="acct-stats">
@@ -145,8 +272,9 @@ export function openAccountModal(ctx) {
       <div class="acct-stat"><span>플레이</span><b class="tabular">${me.played}판</b></div>
       <div class="acct-stat"><span>최고 연승</span><b class="tabular">${state.bestStreak}</b></div>
     </div>
-    ${state.isAdmin ? `<p class="acct-admin-note">${icon('shield', 13)} 운영자 권한이 활성화되어 로비에 <b>OPERATOR PANEL</b>이 표시됩니다.</p>` : `<p class="acct-admin-note subtle">${icon('lock', 12)} 로그인 상태는 이 브라우저에 저장되어, 다시 열어도 자동 로그인됩니다.</p>`}
+    ${state.isAdmin ? `<p class="acct-admin-note">${icon('shield', 13)} 관리자 권한 활성화 — 헤더의 <b>ADMIN</b> 버튼에서 관리자 콘솔을 열 수 있습니다.</p>` : `<p class="acct-admin-note subtle">${icon('lock', 12)} 로그인 상태는 이 브라우저에 저장되어, 다시 열어도 자동 로그인됩니다.</p>`}
     <div class="acct-actions">
+      <button class="btn btn-ghost" type="button" id="acctNickBtn">${icon('edit', 14)} 닉네임 변경</button>
       <button class="btn btn-ghost" type="button" id="acctSwitch">${icon('user', 14)} 다른 계정으로 로그인</button>
       <button class="btn btn-crimson" type="button" id="acctLogout">${icon('logout', 14)} 로그아웃</button>
     </div>`;
@@ -160,6 +288,11 @@ export function openAccountModal(ctx) {
   if (!modal) return;
   const back = modal.back;
 
+  back.querySelector('#acctNickBtn').addEventListener('click', () => {
+    audio.click();
+    modal.close(true);
+    openNicknameModal(ctx, { source: 'account' });
+  });
   back.querySelector('#acctLogout').addEventListener('click', () => {
     audio.click();
     state.logout();

@@ -4,7 +4,8 @@
 import { Net } from './net.js';
 import { createScope, esc, fmt, signed, clamp, randInt, shuffle } from '../core/util.js';
 import { icon } from '../core/icons.js';
-import { RULES } from '../core/ui.js';
+import { RULES, toast } from '../core/ui.js';
+import { indianCardFaceHTML } from '../core/cards.js';
 import { mpHeaderHTML, settleOnce, leaveMp } from './common.js';
 
 const BOTS = [
@@ -373,7 +374,10 @@ export function mountMpIndianPoker(root, ctx, opts = {}) {
   }
 
   function cardHTML(rank, cls = '') {
-    return `<div class="ip-rankcard ${rank === 10 ? 'ten' : ''} ${cls}"><span class="ip-rank-num tabular">${rank}</span><span class="ip-rank-sub en">${rank === 10 ? 'CROWN' : 'CARD'}</span></div>`;
+    if (rank === null || rank === undefined || rank === '?') {
+      return `<div class="ip-rankcard hidden ${cls}"><span class="ip-q en">?</span></div>`;
+    }
+    return `<div class="ip-rankcard ${rank === 10 ? 'ten' : ''} ${cls}">${indianCardFaceHTML(rank)}</div>`;
   }
 
   function render() {
