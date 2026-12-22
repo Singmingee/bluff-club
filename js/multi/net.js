@@ -20,6 +20,7 @@ const N = {
   room: null,
   priv: null,
   host: false,
+  spectating: false,
   pid: null,
   listeners: new Set(),
   pollTimer: null,
@@ -120,6 +121,7 @@ function resetState() {
   N.room = null;
   N.priv = null;
   N.host = false;
+  N.spectating = false;
   N.lastSig = '';
   N.hostLocal = null;
   N.mySeq = 0;
@@ -246,13 +248,14 @@ const LOCAL_REG_KEY = 'bluffclub.localrooms.v1';
 function localRegistryUpsert(room) {
   try {
     const all = JSON.parse(localStorage.getItem(LOCAL_REG_KEY) || '{}');
-    if (room && room.status === 'lobby') {
+    if (room && (room.status === 'lobby' || room.status === 'playing')) {
       all[room.code] = {
         code: room.code, hostName: room.hostName || '?', game: room.game || 'buckshot',
         roomName: room.roomName || '', hasPass: !!room.roomPass,
         maxPlayers: Number(room.maxPlayers) || 2, count: Object.keys(room.players || {}).length,
         ante: Number(room.ante) || 0, fillBots: !!room.fillBots, status: room.status,
-        mode: (room.config && room.config.mode) === 'quick' ? 'quick' : 'full',
+        spectators: Object.keys(room.spectators || {}).length,
+        mode: (room.config && room.config.mode) || 'full',
         createdAt: room.createdAt || Date.now(), updatedAt: Date.now(),
       };
     } else if (room && room.code) {
@@ -301,12 +304,13 @@ function onBCMessage(m) {
         bcPost({ type: 'reject', pid: p.pid, error: '비밀번호가 필요해요.' });
         return;
       }
-      if (r.status !== 'lobby') {
-        bcPost({ type: 'reject', pid: p.pid, error: '이미 게임이 시작된 방이에요.' });
-        return;
-      }
-      if (!r.players[p.pid] && Object.keys(r.players).length >= r.maxPlayers) {
-        bcPost({ type: 'reject', pid: p.pid, error: '방이 가득 찼어요.' });
+      // v2.5 #32281: playing room or >4 full → join as SPECTATOR (👀 관전)
+      if (r.status !== 'lobby' || (!r.players[p.pid] && Object.keys(r.players).length >= r.maxPlayers)) {
+        if (!r.spectators) r.spectators = {};
+        r.spectators[p.pid] = Object.assign({}, p, { ready: false, isHost: false, joinedAt: Date.now(), lastSeen: Date.now() });
+        r.updatedAt = Date.now();
+        broadcastRoom();
+        emit();
         return;
       }
       if (!r.players[p.pid]) {
@@ -316,6 +320,7 @@ function onBCMessage(m) {
       }
       r.updatedAt = Date.now();
       broadcastRoom();
+      emit();
     } else if (m.type === 'hello') {
       broadcastRoom();
     } else if (m.type === 'ready') {
@@ -323,6 +328,7 @@ function onBCMessage(m) {
         r.players[m.pid].ready = !!m.ready;
         r.updatedAt = Date.now();
         broadcastRoom();
+        emit();
       }
     } else if (m.type === 'action') {
       if (!r.actions) r.actions = {};
@@ -347,12 +353,14 @@ function onBCMessage(m) {
       broadcastRoom();
       emit();
     } else if (m.type === 'bye') {
+      let dirty = false;
       if (r.players[m.pid]) {
         delete r.players[m.pid];
         r.order = (r.order || []).filter((id) => id !== m.pid);
-        r.updatedAt = Date.now();
-        broadcastRoom();
+        dirty = true;
       }
+      if (r.spectators && r.spectators[m.pid]) { delete r.spectators[m.pid]; dirty = true; }
+      if (dirty) { r.updatedAt = Date.now(); broadcastRoom(); emit(); }
     }
     return;
   }
@@ -536,6 +544,7 @@ export const Net = {
   getRoom() {
     return N.room;
   },
+  getSpectator() { return !!N.spectating; },
   getPriv() {
     return N.priv;
   },
@@ -640,15 +649,19 @@ export const Net = {
       if (existing) {
         // rejoining
         room.players[getPid()] = Object.assign({}, existing, { uid: me.uid || existing.uid || '', name: me.name, titleId: me.titleId, titleText: me.titleText, lastSeen: Date.now() });
+      } else if (room.status !== 'lobby' || Object.keys(room.players).length >= (room.maxPlayers || 2)) {
+        // v2.5 #32281: playing room / full (4인 초과) → 👀 spectate instead of rejecting
+        const sp = { pid: getPid(), uid: me.uid, name: me.name, titleId: me.titleId, titleText: me.titleText, joinedAt: Date.now(), lastSeen: Date.now() };
+        try { await fb('PATCH', `/rooms/${code}`, { [`spectators/${getPid()}`]: sp, updatedAt: Date.now() }); } catch (_) {}
+        if (!room.spectators) room.spectators = {};
+        room.spectators[getPid()] = sp;
+        N.spectating = true;
+        N.room = room;
+        N.lastSig = '';
+        startPolling();
+        emit();
+        return { ok: true, code, spectator: true };
       } else {
-        if (room.status !== 'lobby') {
-          resetState();
-          return { ok: false, error: '이미 게임이 시작된 방이에요.' };
-        }
-        if (Object.keys(room.players).length >= (room.maxPlayers || 2)) {
-          resetState();
-          return { ok: false, error: '방이 가득 찼어요.' };
-        }
         room.players[getPid()] = Object.assign({}, me, { ready: false, isHost: false });
       }
       const order = Array.isArray(room.order) ? room.order.slice() : Object.keys(room.players);
@@ -679,9 +692,10 @@ export const Net = {
       return { ok: false, error: 'LOCAL 모드: 방장 탭이 열려 있어야 입장할 수 있어요. (같은 브라우저의 다른 탭에서 방을 열어 주세요)' };
     }
     N.room = room;
+    N.spectating = !(room.players && room.players[getPid()]);
     N.lastSig = JSON.stringify(room);
     emit();
-    return { ok: true, code };
+    return { ok: true, code, spectator: !!N.spectating };
   },
 
   // Live nickname change → update this player's seat (and hostName) in the active room.
@@ -929,7 +943,7 @@ export const Net = {
           await fetch(`${fbBase()}/priv/${code}.json`, { method: 'DELETE', keepalive: true }).catch(() => {});
         } else if (room) {
           const order = (room.order || []).filter((id) => id !== pid);
-          await fb('PATCH', `/rooms/${code}`, { [`players/${pid}`]: null, order, updatedAt: Date.now() });
+          await fb('PATCH', `/rooms/${code}`, { [`players/${pid}`]: null, [`spectators/${pid}`]: null, order, updatedAt: Date.now() });
         }
       } catch (_) {}
     } else {
@@ -971,7 +985,7 @@ export const Net = {
         for (const code of Object.keys(all || {})) {
           const r = all[code];
           if (!r || !r.players) continue;
-          if (r.status !== 'lobby') continue;
+          if (r.status !== 'lobby' && r.status !== 'playing') continue;
           if (now - (r.updatedAt || r.createdAt || 0) > ROOM_TTL) continue;
           const count = Object.keys(r.players).length;
           const maxPlayers = Number(r.maxPlayers) || 2;
@@ -979,7 +993,9 @@ export const Net = {
             code: r.code || code, hostName: r.hostName || '?', game: r.game || 'buckshot', maxPlayers,
             roomName: r.roomName || '', hasPass: !!r.roomPass,
             count, ante: Number(r.ante) || 0, fillBots: !!r.fillBots, full: count >= maxPlayers,
-            mode: (r.config && r.config.mode) === 'quick' ? 'quick' : 'full',
+            status: r.status, playing: r.status === 'playing',
+            spectators: Object.keys(r.spectators || {}).length,
+            mode: (r.config && r.config.mode) || 'full',
             createdAt: r.createdAt || 0, updatedAt: r.updatedAt || 0,
           });
         }
@@ -995,9 +1011,9 @@ export const Net = {
       const out = [];
       for (const code of Object.keys(all)) {
         const r = all[code];
-        if (!r || r.status !== 'lobby') continue;
+        if (!r || (r.status !== 'lobby' && r.status !== 'playing')) continue;
         if (now - (r.updatedAt || 0) > 60000) continue;
-        out.push(Object.assign({}, r, { full: r.count >= (r.maxPlayers || 2), mode: r.mode === 'quick' ? 'quick' : 'full' }));
+        out.push(Object.assign({}, r, { full: r.count >= (r.maxPlayers || 2), playing: r.status === 'playing', mode: r.mode || 'full' }));
       }
       out.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       return { ok: true, rooms: out, transport: 'local' };

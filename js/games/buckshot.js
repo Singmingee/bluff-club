@@ -9,7 +9,7 @@
 
 import { createScope, esc, fmt, signed, shuffle, randInt, pick, clamp, pace } from '../core/util.js';
 import { icon } from '../core/icons.js';
-import { RULES } from '../core/ui.js';
+import { RULES, toast } from '../core/ui.js';
 import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js';
 import { disposeHomeStage } from '../game3d/home.js';
 import { logEvent } from '../core/social.js';
@@ -27,6 +27,24 @@ const ITEMS = {
 const ITEM_KEYS = Object.keys(ITEMS);
 const MAX_SLOTS = 8;
 const DEFAULT_ANTE = 250;
+
+// v2.5 #31746: difficulty reward multipliers + ENDLESS stage scaling
+const DIFF_MULT = { easy: 0.8, normal: 1.0, hard: 1.5, hardcore: 2.5 };
+const DIFF_KR = { easy: '쉬움', normal: '보통', hard: '어려움', hardcore: '하드코어' };
+const ENDLESS_LOADS = [[4, 4], [5, 3], [3, 5], [5, 4], [4, 5], [6, 3], [3, 6], [5, 5]];
+function endlessCfg(n) {
+  const hp = Math.min(14, 6 + (n - 3));
+  return {
+    round: n,
+    hp,
+    items: 4,
+    pool: ['magnifier', 'drink', 'cuffs', 'saw', 'charge', 'invert', 'phone', 'steal'],
+    loads: ENDLESS_LOADS,
+    tag: `ENDLESS · STAGE ${n}`,
+    rule: `무한 모드 STAGE ${n} · HP ${hp} vs ${hp} · 도구 4개 · 클리어마다 상금 ×1.5`,
+    loadsTxt: '4L/4B · 5L/3B · 3L/5B · 6L/3B …',
+  };
+}
 
 const ROUNDS = [
   {
@@ -138,7 +156,14 @@ export function mountBuckshot(root, ctx, query = {}) {
   const B = {
     phase: 'setup', // setup | intro | reload | draw | player | dealer | anim | intermission | double | gameOver
     ante: initialAnte,
-    diff: ['easy', 'normal', 'hard'].includes(query.diff) ? query.diff : state.difficulty || 'normal',
+    diff: (() => {
+      let d = ['easy', 'normal', 'hard', 'hardcore'].includes(query.diff) ? query.diff : state.difficulty || 'normal';
+      if (d === 'hardcore' && !state.hardcoreUnlocked()) d = 'normal';
+      return d;
+    })(),
+    endless: query.endless === '1' ? true : query.endless === '0' ? false : !!state.endless,
+    mult: 1,
+    casePrompt: false,
     scene: null,
     sceneReady: false,
     sceneFallback: false,
@@ -204,6 +229,8 @@ export function mountBuckshot(root, ctx, query = {}) {
     taunt: null,
   };
 
+  B.mult = DIFF_MULT[B.diff] || 1;
+  const getRoundCfg = (n) => (B.endless && n > 3 ? endlessCfg(n) : ROUNDS[Math.max(0, Math.min(2, n - 1))]);
   const otherOf = (w) => (w === 'player' ? 'dealer' : 'player');
   const whoEn = (w) => (w === 'player' ? 'YOU' : 'DEALER');
   const whoKr = (w) => (w === 'player' ? '나' : '딜러');
@@ -299,13 +326,17 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.taunt = null;
     B.stats = { shots: 0, ejected: 0, deaths: 0, revives: 0 };
     B.victoryHold = false;
+    B.casePrompt = false;
+    B.caseOpened = false;
+    B.mult = DIFF_MULT[B.diff] || 1;
+    if (B.sceneReady && B.scene && B.scene.cancelBriefcase) { try { B.scene.cancelBriefcase(); } catch (_) {} }
     B.phase = 'intro';
     if (B.sceneReady && B.scene && B.scene.dealerCalm) { try { B.scene.dealerCalm(); } catch (_) {} }
     startRound(1);
   }
 
   async function startRound(n) {
-    const cfg = ROUNDS[Math.max(0, Math.min(2, n - 1))];
+    const cfg = getRoundCfg(n);
     B.round = n;
     B.maxHp = cfg.hp;
     B.hp = { player: cfg.hp, dealer: cfg.hp };
@@ -351,7 +382,7 @@ export function mountBuckshot(root, ctx, query = {}) {
   }
 
   function nextLoadForRound() {
-    const cfg = ROUNDS[B.round - 1];
+    const cfg = getRoundCfg(B.round);
     // Wide pool per round; never repeat the exact same (live, blank) pair back-to-back.
     const varied = cfg.loads.filter((l) => l.join(',') !== B.lastLoadKey);
     const src = varied.length ? varied : cfg.loads;
@@ -447,7 +478,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (!(await scope.wait(200))) return false;
 
     // 2) Item box draw sequence (R1/R2/R3): the supply crate rises out of the hatch and deals items one by one.
-    const cfg = ROUNDS[B.round - 1];
+    const cfg = getRoundCfg(B.round);
     if (cfg.items > 0) {
       const queue = [];
       const sim = { player: Object.assign({}, B.items), dealer: Object.assign({}, B.ditems) };
@@ -551,7 +582,7 @@ export function mountBuckshot(root, ctx, query = {}) {
   }
 
   function checkBlackout(who) {
-    if (B.round !== 3) return;
+    if (B.round < 3) return; // R3 and every ENDLESS stage beyond it
     if (B.hp[who] > 0 && B.hp[who] <= 2 && !B.blackout[who]) {
       // v2.1 Permanent Blackout: once HP drops to ≤2 in R3, the defibrillator monitor cuts out
       // (OFFLINE / 회복 불가) and healing can NEVER restore HP again for the rest of the round.
@@ -1024,38 +1055,56 @@ export function mountBuckshot(root, ctx, query = {}) {
     const d = B.ditems;
     const known = B.dpeek;
     const easy = B.diff === 'easy';
+    const normal = B.diff === 'normal';
     const hard = B.diff === 'hard';
-    // Easy dealer sometimes forgets to use its toolkit.
-    const skipItems = easy && Math.random() < 0.34;
+    const hardcore = B.diff === 'hardcore';
+    // v2.5 #31709 AI nerf:
+    //   easy  ×0.8 — ignores counting, forgets items, random mistakes
+    //   normal ×1.0 — no perfect combos, random 50:50 mistakes
+    //   hard  ×1.5 — sharp counting (challenger)
+    //   hardcore ×2.5 — ruthless optimal combo (unlocked by clearing all 3)
+    const skipItems = easy ? Math.random() < 0.45 : normal ? Math.random() < 0.14 : false;
+    if (easy && known && Math.random() < 0.5) { B.dpeek = null; }
+    const k2 = easy && Math.random() < 0.5 ? null : B.dpeek;
     if (!skipItems) {
-      const canHeal = d.charge > 0 && B.hp.dealer < B.maxHp && !(B.round === 3 && (B.hp.dealer <= 2 || B.blackout.dealer));
+      const canHeal = d.charge > 0 && B.hp.dealer < B.maxHp && !(B.round >= 3 && (B.hp.dealer <= 2 || B.blackout.dealer));
+      const comboGate = normal ? Math.random() < 0.65 : true;
       // 1) Heal first when hurt and not blocked by R3 blackout
-      if (canHeal) return dealerUseItem('charge');
+      if (canHeal && (hard || hardcore || Math.random() < (easy ? 0.55 : 0.85))) return dealerUseItem('charge');
       // 2) Magnifier when unknown & both shell types remain
-      if (d.magnifier > 0 && !known && o.live > 0 && o.blank > 0) return dealerUseItem('magnifier');
+      if (d.magnifier > 0 && !k2 && o.live > 0 && o.blank > 0 && (hard || hardcore || Math.random() < (easy ? 0.5 : 0.85))) return dealerUseItem('magnifier');
       // 3) Steal when player has juicy items
-      if (d.steal > 0 && stealableKeys(B.items).length > 0 && (B.hp.dealer < B.maxHp || Math.random() < (easy ? 0.3 : 0.75))) return dealerUseItem('steal');
+      if (d.steal > 0 && stealableKeys(B.items).length > 0 && (B.hp.dealer < B.maxHp ? (hardcore || hard || Math.random() < 0.6) : Math.random() < (easy ? 0.25 : hardcore ? 0.95 : 0.6))) return dealerUseItem('steal');
       // 4) Saw when about to shoot a known/certain LIVE at player
-      if (d.saw > 0 && !B.dsawed && (known === 'L' || (!known && o.total > 0 && o.live === o.total))) return dealerUseItem('saw');
+      if (d.saw > 0 && !B.dsawed && comboGate && (k2 === 'L' || (!k2 && o.total > 0 && o.live === o.total)) && (hard || hardcore || Math.random() < (easy ? 0.5 : 0.8))) return dealerUseItem('saw');
       // 5) Cuffs before taking a shot
-      if (d.cuffs > 0 && !B.playerCuffed && B.hp.player > 0 && (hard || Math.random() < 0.8)) return dealerUseItem('cuffs');
-      // 6) Drink when known BLANK to eject it and shift odds
-      if (d.drink > 0 && known === 'B') return dealerUseItem('drink');
-      // 7) Invert known BLANK into LIVE
-      if (d.invert > 0 && known === 'B') return dealerUseItem('invert');
-      // 8) Oracle phone when unknown & future shells exist
-      if (d.phone > 0 && !known && o.total > 1 && !B.dpredict) return dealerUseItem('phone');
+      if (d.cuffs > 0 && !B.playerCuffed && B.hp.player > 0 && comboGate && (hardcore || (hard && Math.random() < 0.9) || Math.random() < (easy ? 0.4 : normal ? 0.6 : 0.8))) return dealerUseItem('cuffs');
+      // 6) Invert known BLANK into LIVE — hardcore does this aggressively
+      if (d.invert > 0 && k2 === 'B' && (hardcore || B.hp.player <= 2)) return dealerUseItem('invert');
+      // 7) Drink when known BLANK to eject it and shift odds
+      if (d.drink > 0 && k2 === 'B' && (hard || hardcore || Math.random() < 0.7)) return dealerUseItem('drink');
+      // 8) Invert known BLANK into LIVE
+      if (d.invert > 0 && k2 === 'B' && Math.random() < 0.8) return dealerUseItem('invert');
+      // 9) Oracle phone when unknown & future shells exist
+      if (d.phone > 0 && !k2 && o.total > 1 && !B.dpredict && (hard || hardcore || Math.random() < (easy ? 0.4 : 0.85))) return dealerUseItem('phone');
     }
+    const knownNow = B.dpeek; // may have changed via magnifier/phone above
 
-    // Decide target — difficulty changes risk judgment.
+    // Decide target — difficulty changes risk judgment (v2.5 #31709).
     let target;
     const p = o.p;
-    if (known === 'L') target = 'player';
-    else if (known === 'B') target = 'dealer';
+    if (knownNow === 'L') target = 'player';
+    else if (knownNow === 'B') target = 'dealer';
     else if (o.live === 0) target = 'dealer';
     else if (o.blank === 0) target = 'player';
-    else if (easy && Math.random() < 0.36) {
+    else if (easy && Math.random() < 0.48) {
       target = Math.random() < 0.5 ? 'player' : 'dealer';
+    } else if (normal && p > 0.42 && p < 0.58 && Math.random() < 0.45) {
+      target = Math.random() < 0.5 ? 'player' : 'dealer';
+    } else if (hardcore) {
+      target = p >= 0.4 ? 'player' : 'dealer';
+      if (B.hp.player <= 2 && p >= 0.26) target = 'player';
+      if (B.hp.dealer === 1 && p < 0.68) target = 'dealer';
     } else if (hard) {
       target = p >= 0.48 ? 'player' : 'dealer';
       if (B.hp.player <= 2 && p >= 0.3) target = 'player';
@@ -1063,7 +1112,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     } else {
       target = p >= 0.5 ? 'player' : 'dealer';
       if (B.hp.player === 1 && p >= 0.34) target = 'player';
-      if (Math.random() < 0.06) target = target === 'player' ? 'dealer' : 'player';
+      if (Math.random() < (easy ? 0.2 : 0.08)) target = target === 'player' ? 'dealer' : 'player';
     }
     resolveShot('dealer', target);
   }
@@ -1072,18 +1121,27 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (B.phase !== 'dealer') return;
     if (B.ditems[key] <= 0) return;
     audio.click();
-    // v2.1 dealer acting combo: magnifier peek → "흥미롭군..." → saw barrel → lift shotgun
+    // v2.5 #32041: every dealer item has its own visible 3D use motion at a deliberate 0.9~1.2 s tempo
+    const ITEM_LINE = {
+      magnifier: ['흥미롭군.', '운이 없군.'],
+      drink: ['한 잔의 여유지.'],
+      cuffs: ['손목을 내놓아라.'],
+      charge: ['아직 끝이 아니다.'],
+      invert: ['뒤집어 보지.'],
+      phone: ['다음 수가 들린다.'],
+      steal: ['빌려 쓰겠다.'],
+      saw: ['길이를 줄이지.'],
+    };
     if (B.sceneReady && B.scene && B.scene.dealerAct) {
-      if (key === 'magnifier') {
-        B.scene.dealerAct('magnifier');
-        const line = pick(['흥미롭군.', '운이 없군.']);
-        say(line);
-        showSubtitle(line, 2100);
-      } else if (key === 'saw') {
-        B.scene.dealerAct('saw');
-        showSubtitle('딜러가 쇠톱을 꺼내 든다…', 1900);
-      } else if (Math.random() < 0.5) say(pick(DEALER_TAUNTS.item));
-    } else if (Math.random() < 0.5) say(pick(DEALER_TAUNTS.item));
+      B.scene.dealerAct(key);
+      if (ITEM_LINE[key]) { const line = pick(ITEM_LINE[key]); say(line); showSubtitle(line, 1900); }
+      if (!(await scope.wait(430))) return;
+      if (B.phase !== 'dealer') return;
+    } else {
+      if (Math.random() < 0.5) say(pick(DEALER_TAUNTS.item));
+      if (!(await scope.wait(520))) return;
+      if (B.phase !== 'dealer') return;
+    }
     if (key === 'steal') {
       const res = await useSteal('dealer');
       if (!scope.alive || B.phase !== 'dealer') return;
@@ -1155,9 +1213,10 @@ export function mountBuckshot(root, ctx, query = {}) {
       else B.scene.dealerRaise('player');
     }
     const selfShot = shooter === 'player' && target === 'player';
-    // tense pre-shot beat; faint heartbeat while a muzzle aims at the player
+    // tense pre-shot beat; faint heartbeat + BGM micro-duck while a muzzle aims at the player (v2.5 #31899)
     if (target === 'player') {
       try { audio.heartbeatSfx(selfShot ? 'slow' : 'fast'); } catch (_) {}
+      try { audio.duckBgm && audio.duckBgm(0.4, 1.5); } catch (_) {}
     }
     if (selfShot) {
       // v2.4 #31023: brief 0.55 s trembling hold with the muzzle bore staring into the camera, then click/blast
@@ -1305,11 +1364,12 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.busy = false;
     B.aim = null;
     B.tension = false;
+    if (B.endless) { onStageClearEndless(); return; }
     if (B.round < 3) {
       // CRT takeover beat — camera pivots onto the right-side monitor, ROUND II/III flashes,
       // HP lightning bars charge up sequentially with retro beeps (no big 2D modal popup).
       const next = B.round + 1;
-      const nextCfg = ROUNDS[next - 1];
+      const nextCfg = getRoundCfg(next);
       const label = next === 2 ? 'ROUND II' : 'ROUND III';
       B.phase = 'intermission';
       B.intermission = null;
@@ -1332,25 +1392,100 @@ export function mountBuckshot(root, ctx, query = {}) {
         if (next === 3) setTimeout(() => { if (scope.alive) showSubtitle('최후의 라운드', 2200); }, 260);
       }, 1650);
     } else {
-      // v2.3 Cleared Round 3 → two eerie red lights → briefcase slides in & opens → DOUBLE OR NOTHING choice
+      // v2.5 #32166/#32228: Cleared Round 3 → darkness + twin spotlights → closed cash briefcase slides in →
+      // camera close-up → [ 클릭하여 열기 ] → latch '찰칵' real CC0 SFX & lid opens → $100 stacks → settlement.
+      // #31724: clearing R3 marks this difficulty as cleared (easy+normal+hard ⇒ hardcore unlocked).
+      const newly = state.markDifficultyCleared(B.diff);
+      if (newly) {
+        const hc = state.hardcoreUnlocked();
+        toast(hc ? '🔥 하드코어 난이도 해금! (PRE-GAME WAIVER에서 선택)' : `${DIFF_KR[B.diff] || B.diff} 난이도 클리어 기록 저장`, 'gold', 2600);
+      }
       B.phase = 'anim';
       B.busy = true;
       B.victoryHold = true;
+      B.casePrompt = false;
+      B.caseOpened = false;
       renderArena();
       audio.thump();
-      try { audio.briefcase(); } catch (_) {}
+      try { audio.caseUnlock(); } catch (_) {}
       const reveal = () => {
         if (!scope.alive || !B.victoryHold) return;
         B.victoryHold = false;
+        B.casePrompt = false;
         B.busy = false;
         B.phase = 'double';
         renderArena();
-        // v2.4 #31001: NO falling confetti / sparkling rain — cold, dark, grounded win presentation
         audio.cashout();
       };
-      if (B.sceneReady && B.scene && B.scene.victoryBriefcase) B.scene.victoryBriefcase(reveal, 2.9);
-      else setTimeout(reveal, 300);
+      const begin = () => {
+        if (!scope.alive || !B.victoryHold) return;
+        B.casePrompt = true;
+        renderArena();
+      };
+      if (B.sceneReady && B.scene && B.scene.startBriefcaseReveal) {
+        B.scene.startBriefcaseReveal({ onOpened: () => {
+          if (!scope.alive) return;
+          audio.cashout();
+          B.caseOpened = true;
+          renderArena();
+          setTimeout(() => { if (scope.alive) reveal(); }, 1150);
+        } });
+        setTimeout(begin, 1250);
+      } else {
+        setTimeout(reveal, 400);
+      }
     }
+  }
+
+  // v2.5 #31735 ENDLESS: every cleared stage extends the run — pot grows ×1.5, dealer HP/items escalate,
+  // player chooses [정산하고 종료] or [다음 스테이지]. Dying forfeits the whole accumulated pot.
+  function onStageClearEndless() {
+    const cleared = B.round;
+    state.setBestStage(cleared);
+    B.pot = Math.round(B.pot * 1.5);
+    B.phase = 'intermission';
+    B.intermission = { cleared, next: cleared + 1, endless: true };
+    B.busy = false;
+    say(pick(DEALER_TAUNTS.roundClear));
+    renderArena();
+    audio.cashout();
+    if (B.sceneReady && B.scene) {
+      B.scene.focusMonitor(1.8);
+      B.scene.showRoundBanner(`STAGE ${cleared} CLEAR`, Math.min(6, getRoundCfg(cleared + 1).hp), 2000);
+    }
+  }
+
+  function endlessBank() {
+    if (!B.endless || B.settled) return;
+    if (!(B.phase === 'intermission' && B.intermission && B.intermission.endless) && !(B.phase === 'player' && B.turn === 'player' && !B.busy)) return;
+    B.settled = true;
+    B.phase = 'gameOver';
+    B.busy = false;
+    B.intermission = null;
+    B.victoryHold = false;
+    const payout = Math.round(B.pot * B.mult);
+    const net = payout - B.ante;
+    state.payout(payout);
+    state.recordRound({
+      game: 'buckshot',
+      net,
+      note: `무한 모드 ${B.round}스테이지 정산! ${fmt(payout)} CHIPS (${DIFF_KR[B.diff]} ×${B.mult})`,
+      win: true,
+      extra: { best: B.round },
+    });
+    audio.cashout();
+    B.over = { win: true, payout, net, ante: B.ante, pot: B.pot, sets: 0, banked: true, rounds: B.round, endless: true, stage: B.round, mult: B.mult };
+    renderArena();
+  }
+
+  function endlessContinue() {
+    if (!B.endless || B.phase !== 'intermission' || !B.intermission || !B.intermission.endless) return;
+    const next = B.round + 1;
+    B.intermission = null;
+    B.skipIntro = true;
+    B.log.unshift(`ENDLESS STAGE ${next} 돌입! 상금 POT ${fmt(B.pot)} CHIPS`);
+    renderArena();
+    startRound(next);
   }
 
   function bankPot() {
@@ -1359,18 +1494,19 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.phase = 'gameOver';
     B.busy = false;
     B.over = null;
-    const pot = B.pot;
+    const pot = Math.round(B.pot * B.mult);
     const net = pot - B.ante;
     state.payout(pot);
     state.recordRound({
       game: 'buckshot',
       net,
-      note: `ROUND 3 클리어! 상금 ${fmt(pot)} CHIPS 정산 (SET ${B.setIndex + 1})`,
+      note: `ROUND 3 클리어! 상금 ${fmt(pot)} CHIPS 정산 (SET ${B.setIndex + 1} · ${DIFF_KR[B.diff]} ×${B.mult})`,
       win: true,
     });
     // v2.4 #31001: cold / grounded victory — no confetti rain, no coin sparkles
     audio.cashout();
-    B.over = { win: true, payout: pot, net, ante: B.ante, pot, sets: B.setIndex + 1, banked: true, rounds: 3 };
+    B.over = { win: true, payout: pot, net, ante: B.ante, pot, sets: B.setIndex + 1, banked: true, rounds: 3, mult: B.mult };
+    if (B.sceneReady && B.scene && B.scene.cancelBriefcase) { try { B.scene.cancelBriefcase(); } catch (_) {} }
     renderArena();
   }
 
@@ -1480,14 +1616,15 @@ export function mountBuckshot(root, ctx, query = {}) {
   }
 
   function roundBarHTML() {
-    const cfg = ROUNDS[B.round - 1];
+    const cfg = getRoundCfg(B.round);
     return `<div class="bs-roundbar">
       <div class="bs-roundpips" aria-label="ROUND ${B.round} / 3">
-        ${[1, 2, 3].map((r) => `<span class="bs-rpip r${r} ${r < B.round ? 'done' : ''} ${r === B.round ? 'cur' : ''}">${r}</span>`).join('<i></i>')}
-        <b class="bs-roundtxt">ROUND ${B.round}/3${B.setIndex > 0 ? ` · SET ${B.setIndex + 1} ×2` : ''}</b>
+        ${B.endless ? `<span class="bs-rpip r3 cur">∞</span>` : [1, 2, 3].map((r) => `<span class="bs-rpip r${r} ${r < B.round ? 'done' : ''} ${r === B.round ? 'cur' : ''}">${r}</span>`).join('<i></i>')}
+        <b class="bs-roundtxt">${B.endless ? `ENDLESS · STAGE ${B.round}` : `ROUND ${B.round}/3`}${B.setIndex > 0 ? ` · SET ${B.setIndex + 1} ×2` : ''} · ${esc(DIFF_KR[B.diff] || B.diff)} ×${B.mult}</b>
       </div>
       <span class="bs-roundrule">${esc(cfg.rule)}</span>
-      <span class="bs-potbox">${icon('trophy', 13)} <small class="en">POT</small> <b class="tabular" id="bsPot">${fmt(B.pot)}</b> <small>CHIPS</small></span>
+      ${B.endless && B.phase === 'player' ? `<button type="button" class="btn btn-gold btn-sm bs-endless-bank" data-act="endless-bank-now" id="bsEndlessBankNow">${icon('coin', 12)} 정산하고 종료 <b class="tabular">${fmt(Math.round(B.pot * B.mult))}</b></button>` : ''}
+      <span class="bs-potbox">${icon('trophy', 13)} <small class="en">POT</small> <b class="tabular" id="bsPot">${fmt(B.pot)}</b> <small>CHIPS${B.mult !== 1 ? ` ×${B.mult}` : ''}</small></span>
     </div>`;
   }
 
@@ -1545,8 +1682,36 @@ export function mountBuckshot(root, ctx, query = {}) {
         </div>
       </div>`;
     }
+    if (B.phase === 'anim' && B.casePrompt && B.victoryHold) {
+      return `<div class="bs-over case-prompt">
+        <button type="button" class="bs-case-open" data-act="case-open" id="bsCaseOpen" aria-label="돈가방 열기">
+          <span class="bs-case-kicker en">FINAL PAYOUT · 최종 정산</span>
+          <span class="bs-case-click en">[ 클릭하여 열기 ]</span>
+          <small>어둠 속 스포트라이트 아래 놓인 돈가방 — 클릭하면 걸쇠가 열립니다.</small>
+        </button>
+      </div>`;
+    }
+    if (B.phase === 'intermission' && B.intermission && B.intermission.endless) {
+      const nx = getRoundCfg(B.intermission.next);
+      return `<div class="bs-over intermission endless">
+        <div class="bs-over-card win">
+          <div class="bs-over-kicker en">${icon('sparkles', 12)} ENDLESS · STAGE ${B.intermission.cleared} CLEAR!</div>
+          <h2 class="bs-over-title en">STAGE ${B.intermission.cleared} 돌파!</h2>
+          <p class="bs-over-sub">누적 상금 <b class="tabular">${fmt(B.pot)}</b> CHIPS (×${B.mult} 난이도 배수) · 최고 기록 <b class="tabular">${state.bestStage}</b> 스테이지</p>
+          <div class="bs-over-next">
+            <b class="en">NEXT · STAGE ${B.intermission.next}</b>
+            <span>${esc(nx.rule)}</span>
+            <small>HP ${nx.hp} vs ${nx.hp} · 도구 4개 · 딜러가 더 냉혹해집니다</small>
+          </div>
+          <div class="bs-double-btns">
+            <button type="button" class="btn btn-crimson btn-lg" data-act="endless-next" id="bsEndlessNext">${icon('bolt', 15)} 다음 스테이지 도전 <small>상금 ${fmt(Math.round(B.pot * 1.5))}로 증가 · 지면 몰수</small></button>
+            <button type="button" class="btn btn-gold btn-lg" data-act="endless-bank" id="bsEndlessBank">${icon('check', 15)} 정산하고 종료 <small>CASHOUT · +${fmt(Math.round(B.pot * B.mult))} CHIPS</small></button>
+          </div>
+        </div>
+      </div>`;
+    }
     if (B.phase === 'intermission' && B.intermission) {
-      const nx = ROUNDS[B.intermission.next - 1];
+      const nx = getRoundCfg(B.intermission.next);
       return `<div class="bs-over intermission">
         <div class="bs-over-card win">
           <div class="bs-over-kicker en">ROUND ${B.intermission.cleared} CLEAR!</div>
@@ -1585,8 +1750,10 @@ export function mountBuckshot(root, ctx, query = {}) {
           <div class="rc-row"><span>배출 탄피</span><b class="tabular">${stt.ejected}</b></div>
           <div class="rc-row"><span>사망 횟수</span><b class="tabular">${stt.deaths}</b></div>
           <div class="rc-row"><span>회복 사용</span><b class="tabular">${stt.revives}</b></div>
+          ${o.mult && o.mult !== 1 ? `<div class="rc-row"><span>난이도 배수</span><b class="tabular">${esc(DIFF_KR[B.diff] || B.diff)} ×${o.mult}</b></div>` : ''}
+          ${o.endless ? `<div class="rc-row"><span>무한 모드 스테이지</span><b class="tabular">${o.stage} STAGE (최고 ${state.bestStage})</b></div>` : ''}
           <div class="rc-row total"><span>최종 획득 칩</span><b class="tabular">+${fmt(o.payout)} CHIPS</b></div>
-          <div class="rc-foot en">BUCKSHOT ROULETTE · SET ${o.sets} · 100% VIRTUAL CHIPS</div>
+          <div class="rc-foot en">BUCKSHOT ROULETTE · ${o.endless ? 'ENDLESS' : `SET ${o.sets}`} · 100% VIRTUAL CHIPS</div>
         </div>` : '';
       return `<div class="bs-over gameover">
         <div class="bs-over-card ${o.win ? 'win' : 'lose'}">
@@ -2014,6 +2181,18 @@ export function mountBuckshot(root, ctx, query = {}) {
       bankPot();
     } else if (act === 'double') {
       doubleDown();
+    } else if (act === 'case-open') {
+      audio.click();
+      B.casePrompt = false;
+      try { audio.caseOpen(); } catch (_) {}
+      if (B.sceneReady && B.scene && B.scene.openBriefcase) B.scene.openBriefcase();
+      renderArena();
+    } else if (act === 'endless-next') {
+      audio.click();
+      endlessContinue();
+    } else if (act === 'endless-bank' || act === 'endless-bank-now') {
+      audio.click();
+      endlessBank();
     } else if (act === 'rematch') {
       audio.click();
       if (state.chips >= B.ante) startGame();
@@ -2181,6 +2360,9 @@ export function mountBuckshot(root, ctx, query = {}) {
         reloadNo: B.reloadNo,
         odds: { live: o.live, blank: o.blank, p: o.p },
         over: B.over ? Object.assign({}, B.over) : null,
+        endless: B.endless,
+        mult: B.mult,
+        casePrompt: !!B.casePrompt,
       };
     },
   };

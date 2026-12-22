@@ -8,6 +8,11 @@ const FOLEY_FILES = [
   'medkit', 'phone', 'invert', 'steal', 'shell_drop', 'lock', 'tool_scrape', 'metal_hit', 'slam',
   'heartbeat_slow', 'heartbeat_fast', 'phone_beep', 'mag_click', 'cuffs_lock', 'saw_cut', 'charge_fizz',
   'switch_click', 'chip_clink', 'zap', 'metal_tick',
+  // v2.5 CC0 real recordings (#32080): roulette · ratchet · cards · heal · defib · case latch · door locks
+  'roulette_spin', 'mech_rattle', 'mech_clunk1', 'mech_clunk2', 'mech_click1', 'mech_tick1',
+  'card_cut', 'card_flip1', 'card_flip2', 'card_shuffle', 'card_shuffle_bridge',
+  'defib_spark', 'defib_powerdown', 'heal_charge', 'heal_powerup', 'heal_recharge',
+  'case_latch', 'lock_unlock', 'lock_open', 'lock_locked', 'lock_jiggle',
 ];
 
 class AudioEngine {
@@ -638,33 +643,18 @@ class AudioEngine {
       this._foleyLast[name] = nowMs;
     }
     if (this._foley.has(name)) return play(this._foley.get(name));
-    // Not decoded yet: queue the load and report "handled" so callers NEVER layer a synth beep on top of the
-    // recording that is about to arrive (that double-sound was the v2.2 live 'weird stacked audio' bug).
-    this._loadFoley(name).then((buf) => { if (buf && !this.muted && !o.loop) play(buf); else if (buf && !this.muted && o.loop) play(buf); });
+    // Not decoded yet: queue the load and report "handled" so callers NEVER layer another sound on top.
+    this._loadFoley(name).then((buf) => {
+      if (buf && !this.muted) play(buf);
+    });
     return true;
   }
 
-  // v2.2 CRT round-transition electric beep: pitched real phone_beep samples (oscillator only if missing).
+  // v2.5 #32080: ALL synthesized oscillators / noise buffers removed — real CC0 recordings only.
   retroBeep(i = 0) {
     if (this.muted) return;
     const rate = 0.82 + (i || 0) * 0.18;
-    if (this._playFoley('phone_beep', { vol: 0.62, rate, dur: 0.16 })) return;
-    const ctx = this.ensure();
-    if (!ctx) return;
-    try {
-      const t = ctx.currentTime;
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = 'square';
-      o.frequency.setValueAtTime(520 + (i || 0) * 110, t);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.11, t + 0.008);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
-      o.connect(g);
-      g.connect(this.master);
-      o.start(t);
-      o.stop(t + 0.15);
-    } catch (_) {}
+    this._playFoley('phone_beep', { vol: 0.62, rate, dur: 0.16 });
   }
 
   // v2.4 #30990/#30979: smooth BGM cut for hit / revive — ≈0.35 s ramp DOWN into silence (never a jarring hard cut),
@@ -700,7 +690,7 @@ class AudioEngine {
       if (g && ctx) {
         g.gain.cancelScheduledValues(t);
         g.gain.setValueAtTime(g.gain.value, t);
-        g.gain.linearRampToValueAtTime(0.0001, t + fadeOut); // smooth 0.35 s ramp down
+        g.gain.linearRampToValueAtTime(0.0001, t + fadeOut);
       }
       if (ag && ctx) {
         ag.gain.cancelScheduledValues(t);
@@ -708,7 +698,6 @@ class AudioEngine {
         ag.gain.linearRampToValueAtTime(0.0001, t + Math.min(0.25, fadeOut));
       }
       if (el) this._rampElBgm(el, 0.001, fadeOut);
-      // real recorded heartbeat under the blackout (no oscillator) — skipped for the dealer-hit silence beat
       if (opts.heartbeat !== false) this._playFoley('heartbeat_slow', { vol: 1.0, rate: 1.05 });
     } catch (_) {}
     if (this._cutTimer) clearTimeout(this._cutTimer);
@@ -720,7 +709,7 @@ class AudioEngine {
         try {
           this._bgmGain.gain.cancelScheduledValues(t);
           this._bgmGain.gain.setValueAtTime(0.0001, t);
-          this._bgmGain.gain.linearRampToValueAtTime(nominal, t + fadeIn); // smooth 1.0–1.2 s ramp back in
+          this._bgmGain.gain.linearRampToValueAtTime(nominal, t + fadeIn);
         } catch (_) {}
       }
       if (this._bgmAudioEl) this._rampElBgm(this._bgmAudioEl, Math.min(1, nominal * 1.15), fadeIn);
@@ -735,31 +724,7 @@ class AudioEngine {
     }, hold * 1000);
   }
 
-  // v2.4 #30979: crisp electric defibrillator shock — sharp zap + high beep + sawtooth buzz
-  defibShock() {
-    if (this.muted) return;
-    this._playFoley('zap', { vol: 1.0 });
-    this._playFoley('phone_beep', { vol: 0.72, rate: 1.95, dur: 0.14 });
-    this._playFoley('metal_hit', { vol: 0.42, rate: 1.45, delay: 0.02 });
-    const ctx = this.ctx;
-    if (!ctx) return;
-    try {
-      const t = ctx.currentTime;
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = 'sawtooth';
-      o.frequency.setValueAtTime(2300, t);
-      o.frequency.exponentialRampToValueAtTime(170, t + 0.16);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.2, t + 0.006);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
-      o.connect(g); g.connect(this.master);
-      o.start(t); o.stop(t + 0.22);
-    } catch (_) {}
-  }
-
   // Gently duck the active BGM under a gunshot, then ease back to the soft bed level.
-  // levelFrac: fraction of the active BGM level to dip to (0.35 = 35% of normal).
   duckBgm(levelFrac = 0.35, backIn = 0.85) {
     const g = this._bgmGain;
     const ctx = this.ctx;
@@ -780,211 +745,101 @@ class AudioEngine {
     } catch (_) {}
   }
 
-  _noise(dur) {
-    const ctx = this.ctx;
-    const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    return buf;
+  // v2.4 #30979 / v2.5: crisp electric defibrillator shock — real recordings only (defib_spark + zap).
+  defibShock() {
+    if (this.muted) return;
+    this._playFoley('defib_spark', { vol: 1.0 });
+    this._playFoley('zap', { vol: 0.9, delay: 0.01 });
+    this._playFoley('metal_hit', { vol: 0.42, rate: 1.45, delay: 0.03 });
   }
 
-  _env(gainNode, t0, attack, vol, dur) {
-    const g = gainNode.gain;
-    g.setValueAtTime(0.0001, t0);
-    g.exponentialRampToValueAtTime(Math.max(0.0003, vol), t0 + Math.max(0.002, attack));
-    g.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  }
-
-  tone(o = {}) {
-    const ctx = this.ensure();
-    if (!ctx) return;
-    try {
-      const t0 = ctx.currentTime + (o.t || 0);
-      const dur = o.dur || 0.15;
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = o.type || 'sine';
-      osc.frequency.setValueAtTime(Math.max(1, o.freq || 440), t0);
-      if (o.toFreq) {
-        osc.frequency.exponentialRampToValueAtTime(Math.max(1, o.toFreq), t0 + dur);
-      }
-      this._env(g, t0, o.attack === undefined ? 0.005 : o.attack, o.vol === undefined ? 0.25 : o.vol, dur);
-      osc.connect(g);
-      g.connect(this.master);
-      osc.start(t0);
-      osc.stop(t0 + dur + 0.05);
-    } catch (_) {}
-  }
-
-  noiseHit(o = {}) {
-    const ctx = this.ensure();
-    if (!ctx) return;
-    try {
-      const t0 = ctx.currentTime + (o.t || 0);
-      const dur = o.dur || 0.1;
-      const src = ctx.createBufferSource();
-      src.buffer = this._noise(dur + 0.02);
-      const f = ctx.createBiquadFilter();
-      f.type = o.filter || 'highpass';
-      f.frequency.setValueAtTime(Math.max(20, o.freq || 1200), t0);
-      if (o.toFreq) {
-        f.frequency.exponentialRampToValueAtTime(Math.max(20, o.toFreq), t0 + dur);
-      }
-      f.Q.value = o.q === undefined ? 0.8 : o.q;
-      const g = ctx.createGain();
-      this._env(g, t0, o.attack === undefined ? 0.003 : o.attack, o.vol === undefined ? 0.2 : o.vol, dur);
-      src.connect(f);
-      f.connect(g);
-      g.connect(this.master);
-      src.start(t0);
-      src.stop(t0 + dur + 0.04);
-    } catch (_) {}
-  }
-
-  // ---------- named SFX ----------
+  // ---------- named SFX (100% real CC0 recordings) ----------
 
   click() {
     this._lastClickAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    if (this._playFoley('switch_click', { vol: 0.3, rate: 1.4, dur: 0.09 })) return;
-    this.tone({ freq: 540, toFreq: 360, type: 'triangle', dur: 0.055, vol: 0.07 });
+    this._playFoley('switch_click', { vol: 0.3, rate: 1.4, dur: 0.09 });
   }
 
-  // Global delegated VIP button click: subtle tick; brighter chime for primary CTA buttons.
   uiClick(primary = false) {
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
     if (this.muted) return;
-    // An element's own handler already played a click SFX for this tap → don't double-fire.
     if (now - (this._lastClickAt || -9999) < 38) return;
     if (now - (this._lastUiAt || -9999) < 34) return;
     this._lastUiAt = now;
     if (primary) {
-      const ok1 = this._playFoley('chip_clink', { vol: 0.32, rate: 1.25, dur: 0.14 });
+      this._playFoley('chip_clink', { vol: 0.32, rate: 1.25, dur: 0.14 });
       this._playFoley('mag_click', { vol: 0.2, rate: 1.35, delay: 0.01, dur: 0.09 });
-      if (ok1) return;
-      this.tone({ freq: 1240, toFreq: 1400, type: 'triangle', dur: 0.05, vol: 0.05 });
-      this.tone({ freq: 1860, type: 'sine', dur: 0.075, vol: 0.045, t: 0.032 });
     } else {
-      if (this._playFoley('switch_click', { vol: 0.26, rate: 1.5, dur: 0.07 })) return;
-      this.tone({ freq: 1500, toFreq: 1080, type: 'triangle', dur: 0.032, vol: 0.036 });
+      this._playFoley('switch_click', { vol: 0.26, rate: 1.5, dur: 0.07 });
     }
   }
 
   chip(t = 0, count = 3) {
-    let real = false;
     for (let k = 0; k < count; k++) {
-      if (this._playFoley('chip_clink', { vol: 0.5, rate: 0.95 + k * 0.11 + Math.random() * 0.08, delay: t + k * 0.026 })) real = true;
-    }
-    if (real) return;
-    for (let k = 0; k < count; k++) {
-      const f = 1900 + Math.random() * 1100 + k * 180;
-      this.tone({ freq: f, type: 'triangle', dur: 0.06, vol: 0.11, t: t + k * 0.026 });
+      this._playFoley('chip_clink', { vol: 0.5, rate: 0.95 + k * 0.11 + Math.random() * 0.08, delay: t + k * 0.026, allowStack: true });
     }
   }
 
   chipCascade() {
-    if (this._foley.get('chip_clink')) {
-      for (let k = 0; k < 5; k++) this._playFoley('chip_clink', { vol: 0.42, rate: 0.92 + k * 0.07, delay: 0.045 * k });
-      return;
-    }
-    for (let k = 0; k < 7; k++) this.chip(0.045 * k, 2);
+    for (let k = 0; k < 5; k++) this._playFoley('chip_clink', { vol: 0.42, rate: 0.92 + k * 0.07, delay: 0.045 * k, allowStack: true });
   }
 
   cardFlip() {
-    this.noiseHit({ filter: 'bandpass', freq: 1500, toFreq: 3600, q: 1.4, dur: 0.13, vol: 0.16 });
-    this.tone({ freq: 240, toFreq: 90, type: 'square', dur: 0.05, vol: 0.04, t: 0.04 });
+    this._playFoley(Math.random() < 0.5 ? 'card_flip1' : 'card_flip2', { vol: 0.62, rate: 0.96 + Math.random() * 0.1 });
   }
 
   cardDeal() {
-    this.noiseHit({ filter: 'bandpass', freq: 2600, toFreq: 900, q: 1.2, dur: 0.09, vol: 0.12 });
+    this._playFoley('card_cut', { vol: 0.6 });
+  }
+
+  cardShuffle() {
+    this._playFoley('card_shuffle', { vol: 0.7 });
+  }
+
+  cardShuffleBridge() {
+    this._playFoley('card_shuffle_bridge', { vol: 0.7 });
   }
 
   diceShake(dur = 0.42) {
-    const n = 6;
-    for (let k = 0; k < n; k++) {
-      const t = (k / n) * dur;
-      this.noiseHit({ filter: 'bandpass', freq: 2000 + Math.random() * 900, q: 2.2, dur: 0.035, vol: 0.12, t });
-      this.noiseHit({ filter: 'bandpass', freq: 1300 + Math.random() * 600, q: 2, dur: 0.03, vol: 0.08, t: t + 0.03 });
-    }
+    const n = 3;
+    for (let k = 0; k < n; k++) this._playFoley('mech_rattle', { vol: 0.36, rate: 1.05 + k * 0.08, delay: (k / n) * dur, allowStack: true, dur: 0.14 });
   }
 
-  cupSlam() {
-    if (this._playFoley('slam', { vol: 0.78 })) return;
-    this.tone({ freq: 160, toFreq: 54, type: 'sine', dur: 0.22, vol: 0.5 });
-    this.noiseHit({ filter: 'lowpass', freq: 600, toFreq: 200, dur: 0.12, vol: 0.26 });
-  }
-
-  thump() {
-    if (this._playFoley('slam', { vol: 0.72, rate: 0.85 })) return;
-    this.tone({ freq: 98, toFreq: 42, type: 'sine', dur: 0.3, vol: 0.42 });
-  }
-
-  heartbeat() {
-    if (this._playFoley('heartbeat_slow', { vol: 0.95 })) return;
-    this.thump();
-    this.tone({ freq: 86, toFreq: 40, type: 'sine', dur: 0.24, vol: 0.3, t: 0.22 });
-  }
-
-  liarStab() {
-    if (this._playFoley('metal_hit', { vol: 0.7, rate: 0.7 })) return;
-    this.tone({ freq: 220, toFreq: 52, type: 'sawtooth', dur: 0.5, vol: 0.22 });
-    this.noiseHit({ filter: 'lowpass', freq: 2800, toFreq: 180, dur: 0.42, vol: 0.3 });
-  }
-
-  diePop() {
-    if (this._playFoley('metal_tick', { vol: 0.4, rate: 1.3 })) return;
-    this.tone({ freq: 660 + Math.random() * 240, toFreq: 940, type: 'triangle', dur: 0.05, vol: 0.08 });
-  }
-
-  matchPing() {
-    if (this._playFoley('phone_beep', { vol: 0.55, rate: 1.22 })) return;
-    this.tone({ freq: 1080, type: 'sine', dur: 0.12, vol: 0.12 });
-    this.tone({ freq: 1620, type: 'sine', dur: 0.14, vol: 0.09, t: 0.05 });
-  }
+  cupSlam() { this._playFoley('slam', { vol: 0.78 }); }
+  thump() { this._playFoley('slam', { vol: 0.72, rate: 0.85 }); }
+  heartbeat() { this._playFoley('heartbeat_slow', { vol: 0.95 }); }
+  liarStab() { this._playFoley('metal_hit', { vol: 0.7, rate: 0.7 }); }
+  diePop() { this._playFoley('metal_tick', { vol: 0.4, rate: 1.3 }); }
+  matchPing() { this._playFoley('phone_beep', { vol: 0.55, rate: 1.22 }); }
 
   shellClick() {
-    if (this._playFoley('shot_cock', { vol: 0.52, rate: 1.16 })) { this._playFoley('metal_tick', { vol: 0.42, rate: 1.2 }); return; }
-    this._playFoley('shot_cock', { vol: 0.42, rate: 1.16 });
-    this.noiseHit({ filter: 'bandpass', freq: 3200, q: 4, dur: 0.03, vol: 0.42 });
+    this._playFoley('shot_cock', { vol: 0.52, rate: 1.16 });
+    this._playFoley('metal_tick', { vol: 0.42, rate: 1.2 });
   }
 
-  // Crisp metallic empty-chamber click for BLANK shots — real recorded sounds only.
   dryFire() {
-    const a = this._playFoley('shot_cock', { vol: 0.85, rate: 1.22 });
+    this._playFoley('shot_cock', { vol: 0.85, rate: 1.22 });
     this._playFoley('metal_hit', { vol: 0.5, rate: 1.5, delay: 0.01 });
-    if (a) return;
-    this.tone({ freq: 760, toFreq: 260, type: 'square', dur: 0.035, vol: 0.1 });
   }
 
-  shellInsert(first = false) {
-    this._playFoley(first ? 'shell_insert_1' : 'shell_insert_more', { vol: 0.62 });
-  }
-  shellChamber() {
-    this._playFoley('shell_chamber', { vol: 0.64 });
-  }
+  shellInsert(first = false) { this._playFoley(first ? 'shell_insert_1' : 'shell_insert_more', { vol: 0.62 }); }
+  shellChamber() { this._playFoley('shell_chamber', { vol: 0.64 }); }
   shellRack() {
     this._playFoley('shell_rack', { vol: 0.78 });
     this._playFoley('shot_cock', { vol: 0.42, delay: 0.12 });
   }
-  shellReload() {
-    this._playFoley('shell_reload', { vol: 0.62 });
-  }
-  shellDrop() {
-    this._playFoley('shell_drop', { vol: 0.5, rate: 0.9 + Math.random() * 0.2 });
-  }
+  shellReload() { this._playFoley('shell_reload', { vol: 0.62 }); }
+  shellDrop() { this._playFoley('shell_drop', { vol: 0.5, rate: 0.9 + Math.random() * 0.2 }); }
 
   boom(sawed = false) {
-    // v2.2 #28543: boosted gunfire gain (1.0 · sawed 1.3) + brief BGM duck → every shot feels MASSIVE.
-    // Real recorded gunfire only; synth blast is an emergency fallback when the MP3 buffer failed to load.
     if (this._bgmGain) this.duckBgm(0.18, 0.9);
-    const synthFallback = () => {
-      this.noiseHit({ filter: 'lowpass', freq: 2600, toFreq: 120, dur: 0.55, vol: 0.72 });
-      this.tone({ freq: 148, toFreq: 30, type: 'sine', dur: 0.62, vol: 0.72 });
-    };
+    this._playFoley('shell_rack', { vol: 0.34, delay: 0.34, rate: 1.05 });
+    if (this.muted) return;
+    const loaded = this._foley.get('gunfire');
     const playReal = (buf) => {
-      if (!buf || this.muted) return false;
+      if (!buf || this.muted) return;
       const ctx = this.ensure();
-      if (!ctx) return false;
+      if (!ctx) return;
       try {
         const src = ctx.createBufferSource();
         src.buffer = buf;
@@ -1000,135 +855,90 @@ class AudioEngine {
           g.connect(this.master);
         }
         src.start();
-        return true;
-      } catch (_) {
-        return false;
-      }
+      } catch (_) {}
     };
-    this._playFoley('shell_rack', { vol: 0.34, delay: 0.34, rate: 1.05 });
-    if (this.muted) return;
-    const loaded = this._foley.get('gunfire');
-    if (loaded) {
-      if (!playReal(loaded)) synthFallback();
-      return;
-    }
-    this._loadFoley('gunfire').then((buf) => {
-      if (!playReal(buf)) synthFallback();
-    });
+    if (loaded) playReal(loaded);
+    else this._loadFoley('gunfire').then(playReal);
   }
 
   win() {
-    if (this._playFoley('chip_clink', { vol: 0.5, rate: 0.9 })) {
-      [1.0, 1.12, 1.26, 1.4, 1.6].forEach((r, i) => this._playFoley('chip_clink', { vol: 0.46, rate: r * 1.15, delay: 0.085 * i }));
-      this.chipCascade();
-      return;
-    }
-    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
-    notes.forEach((f, i) => {
-      this.tone({ freq: f, type: 'triangle', dur: 0.3, vol: 0.19, t: i * 0.085 });
-    });
+    [1.0, 1.12, 1.26, 1.4, 1.6].forEach((r, i) => this._playFoley('chip_clink', { vol: 0.48, rate: r * 1.15, delay: 0.085 * i, allowStack: true }));
     this.chipCascade();
   }
 
   cashout() {
-    if (this._playFoley('chip_clink', { vol: 0.46, rate: 1.0 })) {
-      this._playFoley('chip_clink', { vol: 0.42, rate: 1.22, delay: 0.07 });
-      this._playFoley('phone_beep', { vol: 0.4, rate: 1.3, delay: 0.14, dur: 0.12 });
-      return;
-    }
-    const notes = [659.25, 880, 1108.7, 1318.5, 1760];
-    notes.forEach((f, i) => {
-      this.tone({ freq: f, type: 'sine', dur: 0.2, vol: 0.17, t: i * 0.06 });
-      this.tone({ freq: f * 1.5, type: 'triangle', dur: 0.12, vol: 0.05, t: i * 0.06 });
-    });
-    this.chipCascade();
+    this._playFoley('chip_clink', { vol: 0.46, rate: 1.0 });
+    this._playFoley('chip_clink', { vol: 0.42, rate: 1.22, delay: 0.07 });
+    this._playFoley('phone_beep', { vol: 0.4, rate: 1.3, delay: 0.14, dur: 0.12 });
   }
 
   lose() {
-    if (this._playFoley('slam', { vol: 0.7, rate: 0.8 })) {
-      this._playFoley('heartbeat_slow', { vol: 0.8, delay: 0.25 });
-      return;
-    }
-    this.tone({ freq: 330, toFreq: 170, type: 'sawtooth', dur: 0.3, vol: 0.15 });
-    this.noiseHit({ filter: 'lowpass', freq: 900, toFreq: 140, dur: 0.5, vol: 0.14, t: 0.1 });
+    this._playFoley('slam', { vol: 0.7, rate: 0.8 });
+    this._playFoley('heartbeat_slow', { vol: 0.8, delay: 0.25 });
   }
 
   saw() {
-    const a = this._playFoley('saw_cut', { vol: 0.85 });
+    this._playFoley('saw_cut', { vol: 0.85 });
     this._playFoley('saw', { vol: 0.62, delay: 0.05 });
     this._playFoley('tool_scrape', { vol: 0.42, delay: 0.22, rate: 1.15 });
-    if (a) return;
-    this.noiseHit({ filter: 'bandpass', freq: 900, toFreq: 2600, q: 3, dur: 0.26, vol: 0.2 });
   }
 
   cuff() {
-    const a = this._playFoley('cuffs_lock', { vol: 0.88 });
+    this._playFoley('cuffs_lock', { vol: 0.88 });
     this._playFoley(Math.random() < 0.5 ? 'cuffs' : 'cuffs_2', { vol: 0.62, delay: 0.04 });
-    if (a) return;
-    this.tone({ freq: 1400, type: 'square', dur: 0.03, vol: 0.1 });
   }
 
   beer() {
-    // 음료 캔: crisp open pop + fizz + gulp (real recorded SFX only).
-    const a = this._playFoley('can_open', { vol: 0.88 });
+    this._playFoley('can_open', { vol: 0.88 });
     this._playFoley('can_fizz', { vol: 0.58, delay: 0.12 });
     this._playFoley('can_gulp', { vol: 0.58, delay: 0.34 });
-    if (a) return;
-    this.noiseHit({ filter: 'highpass', freq: 3200, dur: 0.26, vol: 0.1 });
   }
 
   peek() {
-    // 돋보기: crisp metallic casing click + lens shimmer (real recorded SFX)
-    const a = this._playFoley('mag_click', { vol: 0.78 });
+    this._playFoley('mag_click', { vol: 0.78 });
     this._playFoley('lens', { vol: 0.58, delay: 0.05 });
-    if (a) return;
-    this.tone({ freq: 880, toFreq: 1320, type: 'sine', dur: 0.18, vol: 0.09 });
   }
 
+  // v2.5 #32052: heal = heal_charge real recording + medkit foley (#32063 CC0)
   medkit() {
-    // 충전팩: electric fizz + medkit foley + recovery beep
-    const a = this._playFoley('charge_fizz', { vol: 0.8 });
-    this._playFoley('medkit', { vol: 0.66, delay: 0.08 });
-    this._playFoley('phone_beep', { vol: 0.45, rate: 1.25, delay: 0.2, dur: 0.14 });
-    if (a) return;
-    this.matchPing();
+    this._playFoley('heal_charge', { vol: 0.82 });
+    this._playFoley('medkit', { vol: 0.5, delay: 0.08 });
+    this._playFoley('heal_powerup', { vol: 0.6, delay: 0.42 });
   }
+  healCharge() {
+    this._playFoley('heal_charge', { vol: 0.86 });
+    this._playFoley('heal_powerup', { vol: 0.66, delay: 0.5 });
+  }
+  healPowerup() { this._playFoley('heal_powerup', { vol: 0.8 }); }
+  healRecharge() { this._playFoley('heal_recharge', { vol: 0.7 }); }
+  defibPowerdown() { this._playFoley('defib_powerdown', { vol: 0.85 }); }
+
   phone() {
-    const a = this._playFoley('phone_beep', { vol: 0.95 });
+    this._playFoley('phone_beep', { vol: 0.95 });
     this._playFoley('phone', { vol: 0.55, delay: 0.06 });
     this._playFoley('phone_beep', { vol: 0.6, delay: 0.33, rate: 1.26, dur: 0.12 });
-    if (a) return;
-    this.tone({ freq: 1180, type: 'square', dur: 0.05, vol: 0.04, t: 0.2 });
   }
   invert() {
-    const a = this._playFoley('switch_click', { vol: 0.92 });
+    this._playFoley('switch_click', { vol: 0.92 });
     this._playFoley('invert', { vol: 0.58, delay: 0.03 });
-    if (a) return;
-    this.tone({ freq: 420, toFreq: 880, type: 'triangle', dur: 0.16, vol: 0.08 });
   }
   steal() {
-    const a = this._playFoley('chip_clink', { vol: 0.62 });
+    this._playFoley('chip_clink', { vol: 0.62 });
     this._playFoley('steal', { vol: 0.66, delay: 0.04 });
-    if (a) return;
-    this.tone({ freq: 1320, toFreq: 760, type: 'triangle', dur: 0.12, vol: 0.06 });
   }
-  // v2.1 defibrillator revive: slow → fast heartbeat + sharp electric zap (real recorded SFX)
   heartbeatSfx(kind = 'slow') {
     this._playFoley(kind === 'fast' ? 'heartbeat_fast' : 'heartbeat_slow', { vol: 1.0 });
   }
   zapSfx() {
-    const a = this._playFoley('zap', { vol: 1.0 });
+    this._playFoley('zap', { vol: 1.0 });
+    this._playFoley('defib_spark', { vol: 0.85, delay: 0.01 });
     this._playFoley('metal_hit', { vol: 0.4, delay: 0.02, rate: 1.3 });
-    if (a) return;
-    this.noiseHit({ filter: 'highpass', freq: 2600, dur: 0.14, vol: 0.3 });
-    this.tone({ freq: 90, toFreq: 40, type: 'sawtooth', dur: 0.3, vol: 0.4 });
   }
   tool() {
     this._playFoley('tool_scrape', { vol: 0.5 });
     this._playFoley('lock', { vol: 0.48, delay: 0.04 });
   }
 
-  // v2.3 moving-table mechanical SFX: elevator pit / supply box rising & lowering (real recorded foley only)
   elevator(dir = 'up') {
     if (this.muted) return;
     this._playFoley('tool_scrape', { vol: 0.42, rate: dir === 'up' ? 1.05 : 0.84 });
@@ -1137,7 +947,6 @@ class AudioEngine {
     this._playFoley('slam', { vol: 0.36, delay: dir === 'up' ? 0.44 : 0.5, rate: 1.08 });
   }
 
-  // v2.3 dealer blasts back under the table: heavy recorded slam + metal crash
   crash() {
     if (this.muted) return;
     this._playFoley('slam', { vol: 0.78, rate: 0.8 });
@@ -1145,7 +954,6 @@ class AudioEngine {
     this._playFoley('shell_drop', { vol: 0.5, delay: 0.16, rate: 0.9 });
   }
 
-  // v2.3 shell-rack hinged lid flipping down flush into the table (#29631)
   rackLid() {
     if (this.muted) return;
     this._playFoley('tool_scrape', { vol: 0.34, rate: 0.95, dur: 0.32 });
@@ -1153,41 +961,57 @@ class AudioEngine {
     this._playFoley('metal_tick', { vol: 0.36, delay: 0.25, rate: 1.1 });
   }
 
-  // v2.3 victory briefcase: dull latch clack as the case slides in and pops open
+  // v2.5: money briefcase — real lock/latch CC0 recordings (#32245)
   briefcase() {
     if (this.muted) return;
-    this._playFoley('lock', { vol: 0.5, rate: 0.8 });
-    this._playFoley('metal_tick', { vol: 0.5, delay: 0.55, rate: 0.8 });
-    this._playFoley('slam', { vol: 0.3, delay: 1.15, rate: 1.15 });
+    this._playFoley('lock_jiggle', { vol: 0.55 });
+    this._playFoley('lock_unlock', { vol: 0.7, delay: 0.25 });
+    this._playFoley('case_latch', { vol: 0.95, delay: 0.72 });
+    this._playFoley('lock_open', { vol: 0.7, delay: 0.86 });
+  }
+  caseUnlock() {
+    this._playFoley('lock_jiggle', { vol: 0.6 });
+    this._playFoley('lock_unlock', { vol: 0.78, delay: 0.22 });
+  }
+  caseOpen() {
+    this._playFoley('case_latch', { vol: 1.0 });
+    this._playFoley('lock_open', { vol: 0.78, delay: 0.1 });
+  }
+
+  // v2.5 roulette (#31840 CC0): real roulette spin bed + ratchet ticks
+  rouletteSpin(dur = 3.4) {
+    this._playFoley('roulette_spin', { vol: 0.82, dur });
+  }
+  mechTick(rate = 1) {
+    this._playFoley('mech_tick1', { vol: 0.55, rate, minGap: 22 });
+  }
+  mechClunk() {
+    this._playFoley(Math.random() < 0.5 ? 'mech_clunk1' : 'mech_clunk2', { vol: 0.6 });
+  }
+  mechClick() {
+    this._playFoley('mech_click1', { vol: 0.6 });
+  }
+  mechRattle() {
+    this._playFoley('mech_rattle', { vol: 0.5 });
   }
 
   spin() {
-    this.noiseHit({ filter: 'bandpass', freq: 500, toFreq: 2400, q: 1.2, dur: 0.9, vol: 0.1 });
-    const n = 16;
-    for (let k = 0; k < n; k++) {
-      const p = k / n;
+    this._playFoley('roulette_spin', { vol: 0.6, dur: 1.0 });
+    for (let k = 0; k < 10; k++) {
+      const p = k / 10;
       const t = 1.05 * (1 - Math.pow(1 - p, 1.6));
-      this.noiseHit({ filter: 'bandpass', freq: 2600 + Math.random() * 500, q: 4, dur: 0.02, vol: 0.13 * (1 - p * 0.7), t });
-      this.tone({ freq: 1500 + Math.random() * 300, type: 'square', dur: 0.015, vol: 0.035, t });
+      this._playFoley('mech_tick1', { vol: 0.3 * (1 - p * 0.6), rate: 0.9 + p * 0.5, delay: t, allowStack: true });
     }
   }
 
-  tick() {
-    if (this._playFoley('metal_tick', { vol: 0.42, rate: 1.1 })) return;
-    this.tone({ freq: 1240, type: 'square', dur: 0.018, vol: 0.05 });
-  }
+  tick() { this._playFoley('metal_tick', { vol: 0.42, rate: 1.1 }); }
 
   skip() {
-    const a = this._playFoley('cuffs_lock', { vol: 0.55, rate: 1.2 });
+    this._playFoley('cuffs_lock', { vol: 0.55, rate: 1.2 });
     this._playFoley('lock', { vol: 0.42, delay: 0.08 });
-    if (a) return;
-    this.tone({ freq: 700, toFreq: 300, type: 'triangle', dur: 0.14, vol: 0.12 });
   }
 
-  error() {
-    if (this._playFoley('lock', { vol: 0.4, rate: 0.78 })) return;
-    this.tone({ freq: 180, toFreq: 120, type: 'square', dur: 0.14, vol: 0.09 });
-  }
+  error() { this._playFoley('lock', { vol: 0.4, rate: 0.78 }); }
 }
 
 export const audio = new AudioEngine();

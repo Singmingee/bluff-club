@@ -4,6 +4,7 @@
 
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
+import { shopItem } from '../core/shop.js';
 
 const ASSET_BASE = new URL('../../assets/3d/', import.meta.url).href;
 const VFX_BASE = new URL('../../assets/vfx/', import.meta.url).href;
@@ -374,6 +375,37 @@ function makeCleanRoundFeltTexture() {
   return tex;
 }
 
+// v2.5 #31874: single CLEAN solo tabletop mat — no rust patches, no baked grid lines, no red stains, no ghosting.
+// The crisp white 2×2 grid + centre circle + SHELL RACK come ONLY from the transparent grid overlay on top,
+// so the old double-grid / reddish smudge under the overlay is gone for good. roughness 0.95 · matte.
+function makeCleanSoloMatTexture() {
+  const c = document.createElement('canvas');
+  c.width = 620; c.height = 1130;
+  const g = c.getContext('2d');
+  const W = c.width, H = c.height;
+  // deep slate-emerald matte felt, gently lit from the centre
+  const rad = g.createRadialGradient(W / 2, H * 0.48, 30, W / 2, H * 0.5, H * 0.62);
+  rad.addColorStop(0, '#22352d');
+  rad.addColorStop(0.55, '#182821');
+  rad.addColorStop(1, '#0e1814');
+  g.fillStyle = rad; g.fillRect(0, 0, W, H);
+  // extremely subtle uniform felt weave (never blotches)
+  let seed = 20251225;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  for (let i = 0; i < 26000; i++) {
+    const x = rnd() * W, y = rnd() * H, a = rnd();
+    g.fillStyle = a < 0.5 ? 'rgba(0,0,0,0.07)' : 'rgba(190,220,200,0.035)';
+    g.fillRect(x, y, 1, 1 + (a > 0.88 ? 1 : 0));
+  }
+  // faint hairline border seam inside the slab edge (clean, neutral — NOT a second grid)
+  g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 6;
+  g.strokeRect(3, 3, W - 6, H - 6);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
 function makeRoundFeltTexture(themeId = 'emerald', overlayOnly = false) {
   const pal = FELT_THEMES[themeId] || FELT_THEMES.emerald;
   const c = document.createElement('canvas');
@@ -620,6 +652,8 @@ export class BuckshotScene {
     this.dealerAnim = { mode: 'idle', t: 0, dur: 0, stayDown: false, down: 0, rising: 0, sink: 0 };
     this.dealerPropAnim = null;
     this.reveal = null;
+    this.caseReveal = null;
+    this._briefcaseModel = null;
     this.pumpT = 0;
     this.crateRaise = 0;
     this.crateOpen = 0;
@@ -658,6 +692,9 @@ export class BuckshotScene {
       throw e;
     }
     const renderer = this.renderer;
+    // v2.5: production perf — skip three's per-program validateProgram() debug check (it also throws spurious
+    // VALIDATE_STATUS console errors under software WebGL when several tabs share one GPU process).
+    try { renderer.debug.checkShaderErrors = false; } catch (_) {}
     // Lo-fi indie-horror render: soft PS1-era haze (CSS filter adds gentle blur on top).
     // v2.4 perf (#30946): explicit DPR cap on iPad/mobile so Safari never burns 4× fillrate behind the grain/scan lines.
     const dprCap = Math.min(window.devicePixelRatio || 1, 1.5); // #31638: hard ≤1.5 cap (retina 2–3× fillrate off)
@@ -903,7 +940,26 @@ export class BuckshotScene {
     tune(pick.concrete, { rough: 0.95, metal: 0.05 });
     if (pick.concrete) { pick.concrete.material.color.setHex(0x2a2622); pick.concrete.material.emissiveIntensity = 0; }
     if (pick.under) { pick.under.material.color.setHex(0x3a3833); pick.under.material.emissiveIntensity = 0; }
-    this._slabMap = (pick.slabR && pick.slabR.material && pick.slabR.material.map) || (pick.slabL && pick.slabL.material && pick.slabL.material.map) || null;
+    // v2.5 #31874: replace the rusted/painted br_table slab texture with ONE clean matte mat (zero stains/double grid)
+    const cleanMatTex = makeCleanSoloMatTexture();
+    for (const sl of [pick.slabR, pick.slabL]) {
+      if (!sl) continue;
+      const mats = Array.isArray(sl.material) ? sl.material : [sl.material];
+      for (const m of mats) {
+        if (!m) continue;
+        m.map = cleanMatTex;
+        if (m.isMeshStandardMaterial) {
+          m.color.set('#ffffff');
+          m.roughness = 0.95;
+          m.metalness = 0.05;
+          m.envMapIntensity = 0.22;
+          m.emissive.setHex(0x0b1511);
+          m.emissiveIntensity = 0.25;
+        }
+        m.needsUpdate = true;
+      }
+    }
+    this._slabMap = cleanMatTex;
     // bake the two NATIVE movable slabs out of the Sketchfab hierarchy (local = world; slide along world Y only)
     this._slabs = [];
     for (const key of ['slabR', 'slabL']) {
@@ -1040,19 +1096,10 @@ export class BuckshotScene {
       rail.position.set(0, 0.0018, sz * (d / 2 - 0.0025));
       g.add(rail);
     }
-    // hinged lid (long REAR edge = the edge toward the dealer, z = -d/2) — flush 3 mm plate
-    const hinge = new THREE.Group();
-    hinge.position.set(0, 0.0032, -d / 2 + 0.004);
-    const lid = new THREE.Mesh(new THREE.BoxGeometry(w - 0.002, 0.0016, d - 0.006), steelDark);
-    lid.position.set(0, 0.0008, (d - 0.006) / 2);
-    hinge.add(lid);
-    const lidEdge = new THREE.Mesh(new THREE.BoxGeometry(w - 0.002, 0.002, 0.005), brass);
-    lidEdge.position.set(0, 0.001, d - 0.008);
-    hinge.add(lidEdge);
-    hinge.visible = false; // v2.4 #30957: lid stays permanently flat/hidden — never stands up behind the slots
-    g.add(hinge);
+    // v2.5 #32130: the diagonal dark cover plate behind SHELL RACK is DELETED completely.
+    // Only the flat 8-slot wells + brass dividers remain; shells sit in the 8 slots and vanish in place.
     this.tableRoot.add(g);
-    this.rackRig = { g, hinge, lid, w, d, cx, cz, open: 0, target: 0 };
+    this.rackRig = { g, hinge: null, lid: null, w, d, cx, cz, open: 0, target: 0 };
   }
 
   // v2.3: two SUPPLY lifts — YOU = rises straight out of the REAL recessed pit cut into Cube.011 (near, floor −0.453);
@@ -1219,6 +1266,15 @@ export class BuckshotScene {
     g.visible = false;
     this.scene.add(g);
     this.briefcase = { g, lidPivot, glow, cash };
+    // v2.5 #32166: twin overhead spotlights for the real cash briefcase reveal
+    this.caseSpots = [];
+    for (const sx of [-1.15, 1.15]) {
+      const sp = new THREE.SpotLight('#ffe6c2', 0, 8, 0.42, 0.7, 1.4);
+      sp.position.set(sx, 2.6, 1.5);
+      sp.target.position.set(0, 0.35, 0.72);
+      this.scene.add(sp, sp.target);
+      this.caseSpots.push(sp);
+    }
     // two eerie red bulbs in the dark
     this.redEyes = [];
     for (const sx of [-0.62, 0.62]) {
@@ -1615,8 +1671,10 @@ export class BuckshotScene {
     veil.position.set(0, 0.68, -0.12);
     g.add(veil);
 
-    if (this._dealerMaskTemplate) {
-      const maskModel = this._dealerMaskTemplate.clone(true);
+    {
+      const maskTpl = this._maskActiveTemplate || this._dealerMaskTemplate;
+      if (maskTpl) {
+      const maskModel = maskTpl.clone(true);
       // floats straight out of the black void right between the two black gloves, fully visible in frame
       maskModel.position.set(0, 0.72, 0.46);
       g.add(maskModel);
@@ -1631,7 +1689,9 @@ export class BuckshotScene {
         g.userData.eyes = g.userData.eyes || [];
         g.userData.eyes.push(eye);
       }
-    } else {
+      }
+    }
+    if (!g.userData.maskModel) {
       const maskMat = new THREE.MeshStandardMaterial({ color: 0xd7ccb4, roughness: 0.48, metalness: 0.12, emissive: 0x2a2014, emissiveIntensity: 0.7 });
       const mask = new THREE.Mesh(new THREE.SphereGeometry(0.245, 24, 20), maskMat);
       mask.scale.set(0.86, 1.06, 0.38);
@@ -1858,6 +1918,167 @@ export class BuckshotScene {
       new THREE.Vector3(-1.62, 0.08, 0.0),
       new THREE.Vector3(1.62, 0.08, 0.0),
     ];
+  }
+
+  // v2.5 #31161: generic shotgun template prep — Box3-normalised to EXACTLY the base Remington 870 placement
+  // (length = maxDim, muzzle along −Z, grounded). Every 3D gun skin goes through this.
+  _prepGunTemplate(srcTpl, maxDim = 1.0, ground = true, center = true) {
+    if (!srcTpl) return null;
+    const src = srcTpl.clone(true);
+    src.updateMatrixWorld(true);
+    const b = new THREE.Box3().setFromObject(src);
+    const sz = b.getSize(new THREE.Vector3());
+    let rx = 0, ry = 0;
+    if (sz.x >= sz.y && sz.x >= sz.z) ry = Math.PI / 2;
+    else if (sz.y >= sz.x && sz.y >= sz.z) rx = Math.PI / 2;
+    const gun = normalizeModel(src, { maxDim, rotateX: rx, rotateY: ry, ground, center });
+    // hide promo/floating shells & 12ga rounds that are not part of the gun silhouette
+    gun.traverse((o) => {
+      if (!o.isMesh) return;
+      const n = `${o.name || ''} ${o.parent ? o.parent.name || '' : ''} ${(o.material && o.material.name) || ''}`.toLowerCase();
+      if (/12ge|12gauge|federal|hornady|shell(?!.*rack)/i.test(n)) o.visible = false;
+    });
+    prepareReadableMaterials(gun, { env: 0.8, rough: 0.42, metal: 0.2 });
+    prepMeshMaterial(gun, { cast: false, receive: false, env: 0.85 });
+    gun.traverse((o) => { if (o.isMesh && o.visible) o.castShadow = false; });
+    return gun;
+  }
+
+  async setGunModel(id) {
+    if (!this.ready || !this.gunPivot) return;
+    const item = shopItem('gunmodel', id) || shopItem('gunmodel', 'base');
+    if (!item) return;
+    const file = item.file;
+    try {
+      let tpl = null;
+      if (file === 'shotgun.glb') tpl = this.models.shotgun;
+      else {
+        this._gunSkinCache = this._gunSkinCache || {};
+        if (!this._gunSkinCache[file]) {
+          const loader = new GLTFLoader();
+          const gltf = await loader.loadAsync(ASSET_BASE + file);
+          this._gunSkinCache[file] = gltf.scene;
+        }
+        tpl = this._gunSkinCache[file];
+      }
+      if (!tpl || this.destroyed || this._gunModelId !== id) return;
+      const built = this._prepGunTemplate(tpl, 1.0, true, true);
+      if (!built) return;
+      const pivot = this.gunPivot;
+      if (this.gun && this.gun.parent === pivot) pivot.remove(this.gun);
+      pivot.add(built);
+      this.gun = built;
+      this._gunBaseScale = built.scale.clone();
+      // flat rest height for the new model
+      try {
+        const probe = new THREE.Group();
+        probe.add(built.clone(true));
+        probe.rotation.set(0, 0.24, 1.44);
+        probe.updateMatrixWorld(true);
+        const fb = new THREE.Box3().setFromObject(probe);
+        this._gunFlatY = Math.max(0.002, 0.006 - fb.min.y);
+      } catch (_) {}
+      // re-collect gun materials (emissive pulse + finish tint)
+      this._gunMats = [];
+      built.traverse((o) => {
+        if (!o.isMesh) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of mats) {
+          if (m && m.emissive) {
+            m.userData = m.userData || {};
+            if (m.userData._baseEmissive === undefined) m.userData._baseEmissive = m.emissiveIntensity === undefined ? 1 : m.emissiveIntensity;
+            if (m.userData._baseEmissiveColor === undefined) m.userData._baseEmissiveColor = m.emissive.getHex();
+            this._gunMats.push(m);
+          }
+        }
+      });
+      // apply current finish tint immediately
+      const ds = (typeof document !== 'undefined' && document.body && document.body.dataset) || {};
+      const fin = FINISH_TINTS[ds.finish] || FINISH_TINTS.gunmetal;
+      const paint = (g) => g && g.traverse((o) => { if (!o.isMesh) return; const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) { if (!m) continue; if (m.color) m.color.set(fin.tint); if ('envMapIntensity' in m) m.envMapIntensity = fin.env; } });
+      paint(built);
+      this._finishApplied = ds.finish;
+      // dealer gun model follows the same skin
+      if (this.dealerGun) {
+        const dgBuilt = this._prepGunTemplate(tpl, 0.95, false, true);
+        if (dgBuilt) {
+          if (this.dealerGunModel && this.dealerGunModel.parent) this.dealerGun.remove(this.dealerGunModel);
+          this.dealerGun.add(dgBuilt);
+          this.dealerGunModel = dgBuilt;
+          paint(dgBuilt);
+          this._dgMats = [];
+          this.dealerGun.traverse((o) => {
+            if (!o.isMesh) return;
+            const ms = Array.isArray(o.material) ? o.material : [o.material];
+            for (const m of ms) {
+              if (!m || !m.emissive) continue;
+              m.userData = m.userData || {};
+              if (m.userData._bE === undefined) m.userData._bE = m.emissiveIntensity === undefined ? 1 : m.emissiveIntensity;
+              if (m.userData._bC === undefined) m.userData._bC = m.emissive.getHex();
+              this._dgMats.push(m);
+            }
+          });
+          this._dgLit = false;
+        }
+      }
+      this.gunModelFile = file;
+    } catch (e) {
+      console.warn('[BLUFF CLUB] gun skin load failed:', e && e.message ? e.message : e);
+    }
+  }
+
+  // v2.5 #31361: 3D mask skins — applied to every multiplayer seat figure's head (and dealer mask figures).
+  // Normalised to the same Box3 size & facing as the base dealer_plague_mask.
+  async setMaskModel(file) {
+    this._maskFile = file || '';
+    let tpl = null;
+    if (!file) {
+      if (!this._dealerMaskTemplate && this.models && this.models.dealer_mask) {
+        const dm = normalizeModel(this.models.dealer_mask, { maxDim: 0.86, ground: false, center: true });
+        prepareReadableMaterials(dm, { env: 0.7, rough: 0.46, metal: 0.14 });
+        prepMeshMaterial(dm, { cast: true, receive: false, env: 0.85 });
+        this._dealerMaskTemplate = dm;
+      }
+      tpl = this._dealerMaskTemplate;
+    } else {
+      try {
+        this._maskCache = this._maskCache || {};
+        if (!this._maskCache[file]) {
+          const loader = new GLTFLoader();
+          const gltf = await loader.loadAsync(ASSET_BASE + 'skins/' + file);
+          const m = normalizeModel(gltf.scene, { maxDim: 0.86, ground: false, center: true });
+          // oni_metallic is authored facing −Z → spin 180° so it faces the camera like the rest
+          if (/oni_metallic/.test(file)) m.rotation.y = Math.PI;
+          // lift slightly for tall masks so the eyes line up with the dealer_mask silhouette
+          m.updateMatrixWorld(true);
+          const bb = new THREE.Box3().setFromObject(m);
+          const cy = bb.getCenter(new THREE.Vector3());
+          m.position.y += (0.72 - cy.y) ;
+          prepareReadableMaterials(m, { env: 0.75, rough: 0.44, metal: 0.16 });
+          prepMeshMaterial(m, { cast: true, receive: false, env: 0.9 });
+          m.traverse((o) => { if (o.isMesh) { o.raycast = () => {}; o.material && (o.material.envMapIntensity = 1.0); } });
+          this._maskCache[file] = m;
+        }
+        tpl = this._maskCache[file].clone(true);
+        if (this.destroyed || this._maskFile !== (file || '')) return;
+      } catch (e) {
+        console.warn('[BLUFF CLUB] mask skin load failed:', e && e.message ? e.message : e);
+        return;
+      }
+    }
+    if (!tpl) return;
+    this._maskActiveTemplate = tpl;
+    const swap = (fig) => {
+      if (!fig) return;
+      const old = fig.userData.maskModel;
+      if (old && old.parent) old.parent.remove(old);
+      const mm = tpl.clone(true);
+      mm.position.set(0, 0.72, 0.46);
+      fig.add(mm);
+      fig.userData.maskModel = mm;
+    };
+    if (this.seatFigures) this.seatFigures.forEach(swap);
+    if (this.dealer && !(this.dealer.userData && this.dealer.userData.viba)) swap(this.dealer);
   }
 
   _buildShotgun() {
@@ -2107,6 +2328,8 @@ export class BuckshotScene {
       this.crtLight = gl;
       this.scene.add(wrap);
       this.crtConsole = wrap;
+      // v2.5 #32052: world anchor of the LEFT CRT glass (used by the heal-zoom camera)
+      this.monitorWorld = new THREE.Vector3(-1.46, 0.60, -0.30);
     } catch (e) {
       console.warn('[BLUFF CLUB] CRT console failed:', e && e.message ? e.message : e);
     }
@@ -2393,6 +2616,23 @@ export class BuckshotScene {
     };
     this.dealerMagnifier = mkProp(this.templates.magnifier, 2.4, 0.14, 0.56, 1.22);
     this.dealerSaw = mkProp(this.templates.saw, 2.0, 0.1, 0.55, 1.26);
+    // v2.5 #32041: every dealer item has its own visible 3D use motion (0.9~1.2 s tempo)
+    this.dealerProps = {
+      magnifier: this.dealerMagnifier,
+      saw: this.dealerSaw,
+      drink: mkProp(this.templates.drink, 2.6, 0.02, 0.52, 1.18),
+      cuffs: mkProp(this.templates.cuffs, 2.2, 0.06, 0.46, 1.24),
+      charge: mkProp(this.templates.charge, 2.6, -0.02, 0.5, 1.18),
+      invert: mkProp(this.templates.invert, 2.0, 0.02, 0.46, 1.22),
+      phone: mkProp(this.templates.phone, 2.2, 0.1, 0.56, 1.12),
+      steal: mkProp(this.templates.steal, 2.2, 0.1, 0.5, 1.2),
+    };
+    // v2.5 #31709/#32016: dedicated warm key light on the raised dealer gun so muzzle & barrel read clearly
+    // against the black void whenever aimplayer / aimself is shown.
+    const dgLight = new THREE.PointLight('#ffe2b8', 0, 4.5, 2);
+    dgLight.position.set(0.35, 1.05, 2.2);
+    dealer.add(dgLight);
+    this.dealerGunLight = dgLight;
   }
 
   _bindEvents() {
@@ -2422,6 +2662,7 @@ export class BuckshotScene {
       this._down = null;
       if (!d) return;
       if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 18) return; // forgiving touch tap slop (v2.4 #30245)
+      if (this.caseReveal && !this.caseReveal.opened) { try { this.openBriefcase(); } catch (_) {} return; }
       // re-pick at the release point so the tap resolves against exactly what is under the finger
       pickFromEvent(e);
       const h = this.hover;
@@ -2768,6 +3009,19 @@ export class BuckshotScene {
       this._finishApplied = ds.finish;
       paintGun(this.gun);
       paintGun(this.dealerGunModel);
+    }
+    // ---- v2.5: equipped 3D gun model skin (lazy load + dispose of previous) ----
+    const gmId = ds.gunmodel || 'base';
+    if (this._gunModelId !== gmId) {
+      this._gunModelId = gmId;
+      if (gmId === 'base') { this.setGunModel('base'); }
+      else this.setGunModel(gmId);
+    }
+    // ---- v2.5: equipped 3D mask skin ----
+    const maskFile = ds.mask || '';
+    if (this._maskApplied !== maskFile) {
+      this._maskApplied = maskFile;
+      this.setMaskModel(maskFile);
     }
     // ---- CRT monitor phosphor palette ----
     const crtId = this._crtId();
@@ -3137,10 +3391,12 @@ export class BuckshotScene {
   // Dealer acting combo: magnifier peek → saw barrel, or lift shotgun.
   dealerAct(key) {
     if (!this.dealer || this.mode === 'multi') return;
-    if (key === 'magnifier' || key === 'saw') {
-      this.dealerPropAnim = { key, t: 0, dur: 1.5 };
-    } else if (key === 'shoot' || key === 'shotgun') {
+    if (key === 'shoot' || key === 'shotgun') {
       this.dealerRaise('player', 1.7);
+    } else if (['magnifier', 'saw', 'drink', 'cuffs', 'charge', 'invert', 'phone', 'steal'].includes(key)) {
+      // v2.5 #32041: 0.9~1.2 s deliberate item-use motion (never a 0.2 s flicker)
+      const dur = key === 'saw' ? 1.2 : key === 'charge' ? 1.15 : 1.0;
+      this.dealerPropAnim = { key, t: 0, dur };
     }
   }
 
@@ -3194,7 +3450,14 @@ export class BuckshotScene {
   }
 
   heal(who) {
+    // v2.5 #32052: smooth camera zoom onto the LEFT CRT monitor + the ⚡ bolt lights up phosphor-green
+    // + real recorded heal_charge SFX → return to the table.
     this.screenGlow = 1;
+    this.focusTarget = null;
+    this.monitorFocus = Math.max(this.monitorFocus || 0, 1.45);
+    this.healFx = { who: who === 'dealer' ? 'dealer' : 'player', t0: performance.now() };
+    this._monSig = '';
+    try { this._drawMonitor(this.state || {}); } catch (_) {}
   }
 
   pulseItem(key, owner = null) {
@@ -3648,13 +3911,23 @@ export class BuckshotScene {
     const pivot = this.gunPivot;
     const start = new THREE.Vector3(0.12, 0.18, -0.15);
     pivot.localToWorld(start);
+    // v2.5 #31966: ejected casings always land ON the table (clamped inside the tabletop / round felt safely)
+    if (this.roundTable && this.roundTable.visible) {
+      const rr = Math.hypot(start.x, start.z);
+      if (rr > 1.26) { start.x *= 1.26 / rr; start.z *= 1.26 / rr; }
+      start.y = Math.max(0.12, Math.min(0.6, start.y));
+    } else {
+      start.x = Math.max(-0.72, Math.min(0.72, start.x));
+      start.z = Math.max(-1.42, Math.min(1.42, start.z));
+      start.y = Math.max(0.12, Math.min(0.55, start.y));
+    }
     s.position.copy(start);
     s.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
     this.scene.add(s);
     while (this.shells.length >= 5) { const old = this.shells.shift(); if (old && old.obj && old.obj.parent) old.obj.parent.remove(old.obj); }
     this.shells.push({
       obj: s,
-      vel: new THREE.Vector3((Math.random() * 0.5 + 0.15), 0.95 + Math.random() * 0.3, (Math.random() * 0.3 + 0.12)),
+      vel: new THREE.Vector3((Math.random() * 0.34 - 0.05), 0.62 + Math.random() * 0.18, (Math.random() * 0.22 - 0.02)),
       spin: new THREE.Vector3((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9),
       rest: false,
       life: (this.roundTable && this.roundTable.visible) ? 12 : 9999,
@@ -3723,7 +3996,9 @@ export class BuckshotScene {
     } else {
       let flick = 0;
       if (boD || boP) flick = boAge < 2100 ? Math.floor(boAge / 70) % 2 : 1;
-      sig = `n|${maxHp}|${hpDealer}|${hpMe}|${boD ? 1 : 0}|${boP ? 1 : 0}|${liveN}|${blankN}|${Number(s.round) || 1}|${Number(s.pot) || 0}|${flick}|${this._crtId()}`;
+      const hfAge = this.healFx ? performance.now() - this.healFx.t0 : 1e9;
+      const hf = hfAge < 1500 ? `${this.healFx.who}:${Math.floor(hfAge / 70) % 6}` : '';
+      sig = `n|${maxHp}|${hpDealer}|${hpMe}|${boD ? 1 : 0}|${boP ? 1 : 0}|${liveN}|${blankN}|${Number(s.round) || 1}|${Number(s.pot) || 0}|${flick}|${this._crtId()}|${hf}`;
     }
     if (sig === this._monSig) return;
     this._monSig = sig;
@@ -3777,6 +4052,28 @@ export class BuckshotScene {
       };
       drawSide(22, 'DEALER', hpDealer, boD);
       drawSide(96, 'YOU', hpMe, boP);
+      // v2.5 #32052: phosphor-green ⚡ charge flash over the healed side
+      if (this.healFx) {
+        const hfAge = performance.now() - this.healFx.t0;
+        if (hfAge < 1500) {
+          const hy = this.healFx.who === 'dealer' ? 20 : 94;
+          const pulse = 0.5 + 0.5 * Math.sin(hfAge / 90);
+          g.save();
+          g.globalAlpha = Math.max(0.15, (1 - hfAge / 1500) * (0.55 + 0.35 * pulse));
+          g.fillStyle = '#2bff7a';
+          g.shadowColor = '#7dffb0'; g.shadowBlur = 26;
+          g.fillRect(16, hy, W - 32, 70);
+          g.restore();
+          // re-draw the row glyphs bright on top of the flash
+          drawSide(hy + 2, this.healFx.who === 'dealer' ? 'DEALER' : 'YOU', this.healFx.who === 'dealer' ? hpDealer : hpMe, false);
+          g.save();
+          g.textAlign = 'center'; g.font = font(30, 700); g.fillStyle = '#eafff0';
+          g.shadowColor = '#3dff8a'; g.shadowBlur = 18;
+          g.fillText('⚡ CHARGE +1', W / 2, hy + 36);
+          g.restore();
+          g.textAlign = 'center';
+        }
+      }
       g.fillStyle = DIM; g.fillRect(24, 168, W - 48, 4);
       g.textAlign = 'center';
       g.font = font(64, 700);
@@ -3805,7 +4102,8 @@ export class BuckshotScene {
 
   // Mechanical elevator beat: the two tabletop slabs sink into the frame & rise back with a clunk.
   elevatorBeat() {
-    this.slabPulse = 1;
+    // v2.5 #31924: NO slab pulse — the tabletop stays dead still; only the supply lifts + small hatch move.
+    this.slabPulse = 0;
   }
 
   // br_defibrillator.glb beat — kind: 'revive' (slide to the player + zap) | 'wirecut' (spark & shiver)
@@ -3845,6 +4143,99 @@ export class BuckshotScene {
   victoryBriefcase(onDone, dur = 2.9) {
     this.victory = { t: 0, dur, done: onDone || null };
     if (this.briefcase) this.briefcase.lidPivot.rotation.x = 0;
+  }
+
+  // ---------- v2.5 #32166/#32228: real cash_briefcase.glb victory settlement sequence ----------
+  // darkness → twin spotlights → closed briefcase slides in → camera pushes into a close-up →
+  // "[ 클릭하여 열기 ]" → click → latch '찰칵' (real CC0) & the lid swings open revealing $100 stacks → prize settle.
+  async _ensureBriefcaseModel() {
+    if (this._briefcaseModel) return this._briefcaseModel;
+    if (!this._briefcasePromise) {
+      this._briefcasePromise = (async () => {
+        try {
+          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb');
+          if (this.destroyed) return null;
+          const src = gltf.scene;
+          src.updateMatrixWorld(true);
+          const wrap = new THREE.Group();
+          wrap.add(src);
+          let bb = new THREE.Box3().setFromObject(wrap);
+          let sz = bb.getSize(new THREE.Vector3());
+          const k = 1.12 / Math.max(sz.x, sz.y, sz.z);
+          src.scale.multiplyScalar(k);
+          src.updateMatrixWorld(true);
+          bb = new THREE.Box3().setFromObject(wrap);
+          const c = bb.getCenter(new THREE.Vector3());
+          src.position.x -= c.x; src.position.z -= c.z; src.position.y -= bb.min.y;
+          wrap.updateMatrixWorld(true);
+          bb = new THREE.Box3().setFromObject(wrap);
+          const H = bb.max.y - bb.min.y;
+          const lidMeshes = [];
+          wrap.traverse((o) => {
+            if (!o.isMesh) return;
+            o.castShadow = true; o.receiveShadow = true; o.raycast = () => {};
+            const b = new THREE.Box3().setFromObject(o);
+            const cc = b.getCenter(new THREE.Vector3());
+            if (cc.y > bb.min.y + H * 0.42) lidMeshes.push(o);
+          });
+          const lidBox = new THREE.Box3();
+          for (const m of lidMeshes) lidBox.union(new THREE.Box3().setFromObject(m));
+          const lidPivot = new THREE.Group();
+          lidPivot.position.set(0, lidBox.min.y + 0.02, lidBox.min.z + 0.02);
+          wrap.add(lidPivot);
+          lidPivot.updateMatrixWorld(true);
+          for (const m of lidMeshes) lidPivot.attach(m);
+          lidPivot.rotation.x = 0.82; // closed resting lid
+          wrap.traverse((o) => {
+            if (!o.isMesh) return;
+            const ms = Array.isArray(o.material) ? o.material : [o.material];
+            for (const m of ms) if (m) { if ('envMapIntensity' in m) m.envMapIntensity = 0.85; m.needsUpdate = true; }
+          });
+          const g = new THREE.Group();
+          g.add(wrap);
+          g.visible = false;
+          this.scene.add(g);
+          this._briefcaseModel = { g, wrap, lidPivot, lidClosed: 0.82 };
+          return this._briefcaseModel;
+        } catch (e) {
+          console.warn('[BLUFF CLUB] briefcase glb load failed', e && e.message ? e.message : e);
+          return null;
+        }
+      })();
+    }
+    return this._briefcasePromise;
+  }
+
+  async startBriefcaseReveal({ onOpened } = {}) {
+    this.cancelBriefcase();
+    this.caseReveal = { phase: 'in', t: 0, opened: false, openT: 0, openedFired: false, onOpened: onOpened || null, ready: false, fallbackT: 0 };
+    if (this.victory) this.victory = null;
+    await this._ensureBriefcaseModel();
+    if (!this.caseReveal || this.destroyed) return;
+    this.caseReveal.ready = !!this._briefcaseModel;
+  }
+
+  openBriefcase() {
+    const cr = this.caseReveal;
+    if (!cr || cr.opened) return false;
+    cr.opened = true;
+    cr.openT = 0;
+    cr.phase = 'open';
+    return true;
+  }
+
+  cancelBriefcase() {
+    this.caseReveal = null;
+    if (this._briefcaseModel) {
+      const bm = this._briefcaseModel;
+      bm.g.visible = false;
+      bm.g.position.set(0, 0, 0);
+      bm.g.rotation.set(0, 0, 0);
+      bm.lidPivot.rotation.x = bm.lidClosed;
+    }
+    if (this.briefcase) { this.briefcase.g.visible = false; if (this.briefcase.glow) this.briefcase.glow.intensity = 0; }
+    if (this.redEyes) this.redEyes.forEach((sp) => { sp.visible = false; sp.material.opacity = 0; });
+    if (this.caseSpots) this.caseSpots.forEach((sp) => { sp.intensity = 0; });
   }
 
   // QA-only forced camera: qaCam([x,y,z], [lx,ly,lz], fov) · qaCam(null) restores normal framing
@@ -3966,10 +4357,10 @@ export class BuckshotScene {
         this.camLookTarget.copy(mp);
         wantFov = narrow ? 60 : 46;
       } else {
-        // solo HUD console on the RIGHT side of the table
-        this.camBase.set(narrow ? 0.85 : 0.92, narrow ? 1.22 : 1.08, narrow ? 2.05 : 1.62);
+        // v2.5 #32052: zoom straight onto the LEFT CRT monitor glass (camera sits along its facing normal)
+        this.camBase.set(narrow ? -0.2 : -0.66, narrow ? 1.14 : 0.88, narrow ? 1.12 : 0.66);
         this.camLookTarget.copy(mp);
-        wantFov = narrow ? 52 : 36;
+        wantFov = narrow ? 50 : 36;
       }
     } else if (isPlay && this.aimSelect) {
       // high-angle table view while choosing a target
@@ -4031,6 +4422,21 @@ export class BuckshotScene {
       this.camBase.set(this._qaCam.pos[0], this._qaCam.pos[1], this._qaCam.pos[2]);
       this.camLookTarget.set(this._qaCam.look[0], this._qaCam.look[1], this._qaCam.look[2]);
       wantFov = this._qaCam.fov || 42;
+    }
+    if (this.caseReveal) {
+      // v2.5 #32166: push-in close-up on the briefcase on the near table edge
+      const crz = 0.78;
+      if (this.caseReveal.opened) {
+        this.camBase.set(0.03, 0.86, crz + 1.02);
+        this.camLookTarget.set(0.0, 0.40, crz);
+        wantFov = 40;
+      } else {
+        const push = Math.min(1, this.caseReveal.t / 1.15);
+        const d = 2.05 - 0.58 * (1 - Math.pow(1 - push, 2.2));
+        this.camBase.set(0.05, 1.12 - 0.16 * push, crz + d);
+        this.camLookTarget.set(0.0, 0.44, crz);
+        wantFov = 42;
+      }
     }
     if (this.camera && Math.abs(this.camera.fov - wantFov) > 0.05) {
       this.camera.fov += (wantFov - this.camera.fov) * Math.min(1, dt * 5.5);
@@ -4279,12 +4685,10 @@ export class BuckshotScene {
         this.supplyHatch.visible = true;
       }
     }
-    // movable tabletop slabs (Cube.011 / Cube.002) sink into the rusted frame on every reload / deal beat
+    // v2.5 #31924: tabletop slabs NEVER sink/pulse — the slab stays fixed at homeY forever.
+    // Only the small SUPPLY hatch + its lift box rise/fall.
     if (this._slabs && this._slabs.length) {
-      if (this.slabPulse > 0) this.slabPulse = Math.max(0, this.slabPulse - dt / 0.95);
-      const pulse = this.slabPulse > 0 ? Math.sin((1 - this.slabPulse) * Math.PI) : 0;
-      const sink = pulse * 0.085 + (wantLift ? 0.012 : 0);
-      for (const sl of this._slabs) sl.position.y = sl.userData.homeY - sink;
+      for (const sl of this._slabs) sl.position.y = sl.userData.homeY;
     }
     // v2.3 #29631: 8-slot SHELL RACK hinged lid — flips down flush into the table after the reveal
     if (this.rackRig) {
@@ -4324,10 +4728,11 @@ export class BuckshotScene {
       if (da.kind === 'revive') {
         const drive = p < 0.22 ? p / 0.22 : p > 0.82 ? Math.max(0, 1 - (p - 0.82) / 0.18) : 1;
         const e = drive * drive * (3 - 2 * drive);
-        const tx = 1.0, ty = 0.62, tz = 1.32;
+        // v2.5 #31910: defib slides directly in FRONT of the player camera (dead centre, facing us) — never off to the side
+        const tx = 0.02, ty = 0.86, tz = 2.36;
         this.defib.position.set(home.pos.x + (tx - home.pos.x) * e, home.pos.y + (ty - home.pos.y) * e, home.pos.z + (tz - home.pos.z) * e);
-        this.defib.rotation.y = home.rotY + (-0.3 - home.rotY) * e;
-        this.defib.scale.setScalar(1 + 0.22 * e);
+        this.defib.rotation.y = home.rotY + (0.0 - home.rotY) * e;
+        this.defib.scale.setScalar(1 + 0.08 * e);
         if (this.defibLight) this.defibLight.intensity = da.t > 0.55 && da.t < 1.15 ? 9 * Math.abs(Math.sin(da.t * 38)) : 0;
       } else if (da.kind === 'wirecut') {
         this.defib.scale.setScalar(1 + Math.sin(p * Math.PI) * 0.14);
@@ -4338,6 +4743,45 @@ export class BuckshotScene {
         if (this.defibLight) this.defibLight.intensity = 0;
         this.defib.visible = false;
         this.defibAnim = null;
+      }
+    }
+    // v2.5 #32166: real cash briefcase reveal (closed → click → latch & lid opens)
+    if (this.caseReveal) {
+      const cr = this.caseReveal;
+      cr.t += dt;
+      const eye = Math.min(1, cr.t / 0.45) * (0.7 + Math.sin(this.time * 9) * 0.16);
+      this.redEyes.forEach((sp) => { sp.visible = eye > 0.02; sp.material.opacity = Math.max(0, Math.min(1, eye)); });
+      const spotOn = Math.min(1, cr.t / 0.85);
+      if (this.caseSpots) this.caseSpots.forEach((sp) => { sp.intensity = spotOn * (cr.opened ? 30 : 19); });
+      if (this.briefcase && this.briefcase.glow) {
+        this.briefcase.glow.position.set(0, 0.62, 0.86);
+        this.briefcase.glow.intensity = spotOn * (cr.opened ? 3.0 + Math.sin(this.time * 8) * 0.4 : 0.9);
+      }
+      const bm = this._briefcaseModel;
+      if (bm && cr.ready) {
+        bm.g.visible = true;
+        const crz = 0.78;
+        if (!cr.opened) {
+          const e0 = 1 - Math.pow(1 - Math.min(1, cr.t / 0.95), 3);
+          bm.g.position.set(-1.55 * (1 - e0), 0.045, crz);
+          bm.g.rotation.set(0, -0.5 + 0.32 * e0, 0);
+          bm.lidPivot.rotation.x = bm.lidClosed;
+        } else {
+          cr.openT += dt;
+          const p = Math.min(1, cr.openT / 0.72);
+          const ease = 1 - Math.pow(1 - p, 3.2);
+          bm.g.position.set(0, 0.045 + Math.sin(p * Math.PI) * 0.02, crz);
+          bm.g.rotation.set(0, -0.18, 0);
+          bm.lidPivot.rotation.x = bm.lidClosed * (1 - ease) + Math.sin(p * Math.PI) * 0.05 * (1 - p);
+          if (p >= 0.5 && !cr.openedFired) {
+            cr.openedFired = true;
+            const cb = cr.onOpened;
+            if (typeof cb === 'function') { try { cb(); } catch (_) {} }
+          }
+        }
+      } else if (cr.opened && !cr.openedFired) {
+        cr.openT += dt;
+        if (cr.openT > 0.35) { cr.openedFired = true; const cb = cr.onOpened; if (typeof cb === 'function') { try { cb(); } catch (_) {} } }
       }
     }
     // victory briefcase: two eerie red lights in darkness → briefcase slides in & opens
@@ -4383,6 +4827,13 @@ export class BuckshotScene {
           // v2.4 (IMG_1125): spent shells stay on the round felt (never fall to the floor) and bounce back from the rim
           const rr = Math.hypot(sh.obj.position.x, sh.obj.position.z);
           if (rr > 1.34) { sh.obj.position.x *= 1.34 / rr; sh.obj.position.z *= 1.34 / rr; sh.vel.x *= -0.25; sh.vel.z *= -0.25; }
+        } else {
+          // v2.5 #31966: solo square table — hard clamp inside the tabletop rail (never floats off the table edge)
+          const xMax = 0.76, zMin = -1.46, zMax = 1.46;
+          if (sh.obj.position.x > xMax) { sh.obj.position.x = xMax; sh.vel.x = -Math.abs(sh.vel.x) * 0.28; }
+          if (sh.obj.position.x < -xMax) { sh.obj.position.x = -xMax; sh.vel.x = Math.abs(sh.vel.x) * 0.28; }
+          if (sh.obj.position.z > zMax) { sh.obj.position.z = zMax; sh.vel.z = -Math.abs(sh.vel.z) * 0.28; }
+          if (sh.obj.position.z < zMin) { sh.obj.position.z = zMin; sh.vel.z = Math.abs(sh.vel.z) * 0.28; }
         }
         if (sh.obj.position.y <= floorY) {
           sh.obj.position.y = floorY;
@@ -4568,9 +5019,10 @@ export class BuckshotScene {
         if (lit !== this._dgLit) {
           this._dgLit = lit;
           for (const m of this._dgMats) {
-            m.emissive.setHex(lit ? 0x7a5228 : (m.userData._bC || 0));
-            m.emissiveIntensity = (m.userData._bE || 0) + (lit ? 0.95 : 0);
+            m.emissive.setHex(lit ? 0x9a6a36 : (m.userData._bC || 0));
+            m.emissiveIntensity = (m.userData._bE || 0) + (lit ? 1.15 : 0);
           }
+          if (this.dealerGunLight) this.dealerGunLight.intensity = lit ? 2.2 : 0;
         }
       }
       // v2.1 STRICT: ONLY ONE shotgun mesh visible at a time — the tabletop gun hides while the dealer holds theirs
@@ -4637,30 +5089,58 @@ export class BuckshotScene {
           this.peekAnim = null;
         }
       }
-      // dealer acting props (magnifier peek / saw barrel)
+      // dealer acting props — v2.5 #32041: 8 distinct item-use motions at 0.9~1.2 s tempo
       if (this.dealerPropAnim) {
         const pa = this.dealerPropAnim;
         pa.t += dt;
         const p = Math.min(1, pa.t / pa.dur);
-        const prop = pa.key === 'magnifier' ? this.dealerMagnifier : this.dealerSaw;
+        const prop = (this.dealerProps && this.dealerProps[pa.key]) || (pa.key === 'magnifier' ? this.dealerMagnifier : pa.key === 'saw' ? this.dealerSaw : null);
         if (prop) {
           prop.visible = true;
           const e = Math.sin(p * Math.PI);
+          const rise = Math.min(1, p * 3.2) * Math.min(1, (1 - p) * 3.2);
           if (pa.key === 'magnifier') {
-            prop.position.set(0.14, 0.3 + 0.3 * e, 1.20 + 0.12 * e);
-            prop.rotation.set(-0.3 + e * 0.38, Math.sin(this.time * 2.6) * 0.42, e * 0.2);
-          } else {
-            prop.position.set(0.36 - e * 0.34, 0.42 + 0.1 * e, 1.26);
-            prop.rotation.set(0.22, 0.4 + Math.sin(this.time * 9) * 0.18, 0.3 + Math.sin(this.time * 7) * 0.12);
+            // 돋보기 — raises to the eye and inspects the chamber
+            prop.position.set(0.12 + 0.04 * rise, 0.34 + 0.42 * rise, 1.18 + 0.16 * rise);
+            prop.rotation.set(-0.3 + rise * 0.5, Math.sin(this.time * 2.6) * 0.42, rise * 0.2);
+          } else if (pa.key === 'saw') {
+            // 쇠톱 — drags across the barrel to saw it down
+            prop.position.set(0.4 - rise * 0.42 + Math.sin(p * Math.PI * 6) * 0.03, 0.46 + 0.12 * rise, 1.24);
+            prop.rotation.set(0.22, 0.4 + Math.sin(this.time * 9) * 0.18, 0.3 + rise * 0.25);
+          } else if (pa.key === 'drink') {
+            // 음료 캔 — lifts the can, tilts it and gulps
+            prop.position.set(0.03, 0.5 + 0.3 * rise, 1.16 + 0.06 * rise);
+            prop.rotation.set(-rise * 1.15, 0.2, 0.08 * rise);
+          } else if (pa.key === 'cuffs') {
+            // 수갑 — holds the cuffs up and snaps them shut
+            prop.position.set(0.05, 0.46 + 0.2 * rise, 1.22 + 0.1 * rise);
+            prop.rotation.set(0.1, Math.sin(this.time * 3.2) * 0.35 * (1 - p * 0.5), 0.25 * rise);
+          } else if (pa.key === 'charge') {
+            // 충전팩 — brings the medkit to the chest, recovery glow
+            prop.position.set(-0.02, 0.5 + 0.18 * rise, 1.18 + 0.06 * rise);
+            prop.rotation.set(-0.2 * rise, Math.sin(this.time * 2.4) * 0.2, 0.05);
+            if (this.dealerFaceLight && rise > 0.5) this.dealerFaceLight.color.setHex(0x9fe6b0);
+          } else if (pa.key === 'invert') {
+            // 반전기 — presses the big switch down
+            prop.position.set(0.03, 0.46 + 0.14 * rise, 1.22 + 0.04 * rise);
+            prop.rotation.set(0.15 * rise, 0.25, 0);
+          } else if (pa.key === 'phone') {
+            // 예언폰 — raises the handset to the ear and listens
+            prop.position.set(0.16, 0.54 + 0.34 * rise, 1.04 + 0.02 * rise);
+            prop.rotation.set(0.1, -0.5, 0.25 * rise);
+          } else if (pa.key === 'steal') {
+            // 스틸칩 — reaches out toward the player's tray and snatches a chip
+            prop.position.set(0.08 + 0.1 * e, 0.5 + 0.06 * rise, 1.2 + 0.26 * e);
+            prop.rotation.set(0.2, 0.4 * e, 0.1);
           }
         }
         if (p >= 1) {
           if (prop) prop.visible = false;
+          if (pa.key === 'charge' && this.dealerFaceLight) this.dealerFaceLight.color.setHex(0xffd4ad);
           this.dealerPropAnim = null;
         }
-      } else {
-        if (this.dealerMagnifier) this.dealerMagnifier.visible = false;
-        if (this.dealerSaw) this.dealerSaw.visible = false;
+      } else if (this.dealerProps) {
+        for (const g of Object.values(this.dealerProps)) if (g) g.visible = false;
       }
     }
     if (this.seatFigures) this.seatFigures.forEach(dealerMove);
@@ -4761,7 +5241,8 @@ export class BuckshotScene {
     try {
       if (this.renderer) {
         this.renderer.dispose();
-        try { this.renderer.forceContextLoss(); } catch (_) {}
+        // v2.5 fix: DO NOT forceContextLoss() here — Chrome flags the page as "caused context loss" and blocks the
+        // next WebGL context (e.g. lobby home stage right after leaving a match). dispose() + canvas removal frees it.
         if (this.renderer.domElement && this.renderer.domElement.parentNode) this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);
       }
     } catch (_) {}

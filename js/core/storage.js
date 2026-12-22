@@ -67,6 +67,14 @@ export function defaultProfile(name) {
     stats: {},
     lbMe: { net: 0, wins: 0, played: 0 },
     shop: defaultShop(),
+    // v2.5 profile decoration & progression
+    status: '',
+    avatar: null, // { type: 'skull' | 'upload', id?: 'skull_01' }
+    avatarImg: '', // data URL (128x128 webp/jpeg) for uploaded avatars
+    diffCleared: { easy: false, normal: false, hard: false },
+    bestStage: 0, // ENDLESS 최고 연속 스테이지
+    roulette: { last: null, streak: 0 }, // 일일 출석 룰렛
+    minigame: { day: null, used: 0 }, // 하이로우 + 러시안 룰렛 합산 하루 30회
     updatedAt: Date.now(),
   };
 }
@@ -82,9 +90,17 @@ function mergeProfile(base, saved) {
   out.streak = Number(out.streak) || 0;
   out.nickname = cleanNickname(out.nickname) || base.nickname;
   out.shop = normalizeShop(out.shop);
-  if (!['easy', 'normal', 'hard'].includes(out.difficulty)) out.difficulty = 'normal';
+  if (!['easy', 'normal', 'hard', 'hardcore'].includes(out.difficulty)) out.difficulty = 'normal';
   if (!['slow', 'normal', 'fast'].includes(out.pace)) out.pace = 'normal';
   out.ante = [100, 250, 500, 1000].includes(Number(out.ante)) ? Number(out.ante) : 250;
+  out.status = typeof out.status === 'string' ? out.status.slice(0, 30) : '';
+  out.avatar = out.avatar && typeof out.avatar === 'object' ? out.avatar : null;
+  out.avatarImg = typeof out.avatarImg === 'string' && out.avatarImg.startsWith('data:image/') ? out.avatarImg : '';
+  out.diffCleared = Object.assign({ easy: false, normal: false, hard: false }, out.diffCleared || {});
+  out.bestStage = Math.max(0, Math.round(Number(out.bestStage) || 0));
+  out.roulette = Object.assign({ last: null, streak: 0 }, out.roulette || {});
+  out.minigame = Object.assign({ day: null, used: 0 }, out.minigame || {});
+  out.endless = !!out.endless;
   return out;
 }
 

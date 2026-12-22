@@ -1,26 +1,46 @@
-// BLUFF CLUB v2.2 — VIP SHOP catalog: 3D-native Buckshot cosmetics only (zero ♠ card items).
-//   felt   : table felt themes (3D table mat + 4P round turntable)
-//   finish : Remington 870 shotgun material/tint finishes
-//   crt    : CRT monitor phosphor colors (health bolts, LIVE/BLANK, round banner)
-//   title  : nickname titles + avatar frames
+// BLUFF CLUB v2.5 — VIP SHOP catalog: 3D-native Buckshot cosmetics.
+//   title    : nickname titles + avatar frames (incl. 4 roulette-only limited titles, not purchasable)
+//   crt      : CRT monitor phosphor colors
+//   finish   : Remington 870 shotgun material/tint finishes (SHOTGUN FINISH)
+//   mask     : 3D gas / oni / hannya masks (MASK SKIN) — applied to multiplayer + dealer figures
+//   gunmodel : 3D shotgun models (SHOTGUN MODEL) — Box3-normalised to the base Remington 870
+//   cardskin : 3D playing card deck themes (CARD SKIN) — Hi-Low minigame
+// v2.5 #31687/#31698 price order: title < CRT < shotgun finish < new 3D masks / shotgun models.
 // Daily deals (KST 00:00 rotation, 20~35% OFF) are derived automatically from every priced item below.
 
 import { kstDay } from './util.js';
 
-export const SHOP_CATS = ['finish', 'crt', 'title'];
+export const SHOP_CATS = ['title', 'crt', 'finish', 'mask', 'gunmodel', 'cardskin'];
 
-// v2.3: TABLE FELT THEME removed — br_table.glb (the authentic rusted table) replaces the flat felt table.
+export const RARITY = {
+  common: { kr: '일반', en: 'COMMON', cls: 'r-common' },
+  rare: { kr: '희귀', en: 'RARE', cls: 'r-rare' },
+  epic: { kr: '초희귀', en: 'EPIC', cls: 'r-epic' },
+  mythic: { kr: '신화', en: 'MYTHIC', cls: 'r-mythic' },
+};
+
 export const SHOP = {
-  finish: {
-    cat: 'finish',
-    en: 'SHOTGUN FINISH',
-    kr: '샷건 스킨',
-    desc: '테이블 위 Remington 870 3D 샷건의 재질과 틴트를 바꿔요.',
+  title: {
+    cat: 'title',
+    en: 'TITLE & AVATAR FRAME',
+    kr: '칭호 · 아바타 테두리',
+    desc: '헤더 · 랭킹 · 멀티 룸에서 닉네임 옆에 표시되는 칭호와 아바타 테두리. (룰렛 전용 한정 칭호는 상점 구매 불가)',
     items: [
-      { id: 'gunmetal', name: '오리지널 건메탈', en: 'ORIGINAL GUNMETAL', price: 0 },
-      { id: 'matte', name: '매트 블랙 택티컬', en: 'MATTE BLACK TACTICAL', price: 7000 },
-      { id: 'gold', name: '앤틱 골드 인그레이빙', en: 'ANTIQUE GOLD ENGRAVED', price: 20000 },
-      { id: 'rust', name: '녹슨 인더스트리얼', en: 'RUSTED INDUSTRIAL', price: 38000 },
+      { id: 'rookie', name: '신입 도박사', en: 'ROOKIE', price: 0 },
+      { id: 'heart', name: '강심장', en: 'IRON HEART', price: 20000 },
+      { id: 'deadeye', name: '백발백중', en: 'DEADEYE', price: 25000 },
+      { id: 'lastshot', name: '마지막 한 발', en: 'LAST SHOT', price: 30000 },
+      { id: 'master', name: '블러프 마스터', en: 'BLUFF MASTER', price: 35000 },
+      { id: 'undertaker', name: '밤의 장의사', en: 'NIGHT UNDERTAKER', price: 40000 },
+      { id: 'allin', name: '올인의 화신', en: 'ALL-IN AVATAR', price: 45000 },
+      { id: 'plague', name: '역병 의사', en: 'PLAGUE DOCTOR', price: 50000 },
+      { id: 'midnight', name: '자정의 테이블', en: 'MIDNIGHT TABLE', price: 55000 },
+      { id: 'legend', name: 'VIP 레전드', en: 'VIP LEGEND', price: 60000 },
+      // v2.5 #31485: roulette-only limited titles (never purchasable)
+      { id: 'fate_gambler', name: '운명의 도박사', en: 'FATE GAMBLER', price: 0, limited: true, rarity: 'mythic' },
+      { id: 'cellar_ghost', name: '지하실의 유령', en: 'CELLAR GHOST', price: 0, limited: true, rarity: 'mythic' },
+      { id: 'gold_hand', name: '황금 손', en: 'GOLDEN HAND', price: 0, limited: true, rarity: 'mythic' },
+      { id: 'roulette_ruler', name: '룰렛 지배자', en: 'ROULETTE RULER', price: 0, limited: true, rarity: 'mythic' },
     ],
   },
   crt: {
@@ -30,27 +50,61 @@ export const SHOP = {
     desc: 'CRT 모니터의 형광 인광 색을 바꿔요 — 체력 ⚡ · LIVE/BLANK · 라운드 배너까지.',
     items: [
       { id: 'emerald', name: '형광 에메랄드', en: 'PHOSPHOR EMERALD', price: 0 },
-      { id: 'amber', name: '앰버 올드터미널', en: 'AMBER OLD TERMINAL', price: 5000 },
-      { id: 'crimson', name: '크림슨 알람', en: 'CRIMSON ALARM', price: 15000 },
-      { id: 'cyan', name: '아이스 시안', en: 'ICE CYAN', price: 28000 },
+      { id: 'amber', name: '앰버 올드터미널', en: 'AMBER OLD TERMINAL', price: 25000 },
+      { id: 'crimson', name: '크림슨 알람', en: 'CRIMSON ALARM', price: 45000 },
+      { id: 'cyan', name: '아이스 시안', en: 'ICE CYAN', price: 80000 },
     ],
   },
-  title: {
-    cat: 'title',
-    en: 'TITLE & AVATAR FRAME',
-    kr: '칭호 · 아바타 테두리',
-    desc: '헤더 · 랭킹 · 멀티 룸에서 닉네임 옆에 표시되는 칭호와 아바타 테두리.',
+  finish: {
+    cat: 'finish',
+    en: 'SHOTGUN FINISH',
+    kr: '샷건 마감',
+    desc: '테이블 위 Remington 870 3D 샷건의 재질과 틴트를 바꿔요.',
     items: [
-      { id: 'rookie', name: '신입 도박사', en: 'ROOKIE', price: 0 },
-      { id: 'heart', name: '강심장', en: 'IRON HEART', price: 6000 },
-      { id: 'deadeye', name: '백발백중', en: 'DEADEYE', price: 10000 },
-      { id: 'lastshot', name: '마지막 한 발', en: 'LAST SHOT', price: 16000 },
-      { id: 'master', name: '블러프 마스터', en: 'BLUFF MASTER', price: 22000 },
-      { id: 'undertaker', name: '밤의 장의사', en: 'NIGHT UNDERTAKER', price: 30000 },
-      { id: 'allin', name: '올인의 화신', en: 'ALL-IN AVATAR', price: 50000 },
-      { id: 'plague', name: '역병 의사', en: 'PLAGUE DOCTOR', price: 70000 },
-      { id: 'midnight', name: '자정의 테이블', en: 'MIDNIGHT TABLE', price: 95000 },
-      { id: 'legend', name: 'VIP 레전드', en: 'VIP LEGEND', price: 120000 },
+      { id: 'gunmetal', name: '오리지널 건메탈', en: 'ORIGINAL GUNMETAL', price: 0 },
+      { id: 'matte', name: '매트 블랙 택티컬', en: 'MATTE BLACK TACTICAL', price: 35000 },
+      { id: 'gold', name: '앤틱 골드 인그레이빙', en: 'ANTIQUE GOLD ENGRAVED', price: 75000 },
+      { id: 'rust', name: '녹슨 인더스트리얼', en: 'RUSTED INDUSTRIAL', price: 120000 },
+    ],
+  },
+  mask: {
+    cat: 'mask',
+    en: 'MASK SKIN',
+    kr: '가면 스킨',
+    desc: '멀티플레이 아바타와 3D 테이블 딜러가 쓰는 실사 3D 가면. 출석 룰렛 잭팟으로도 해금됩니다.',
+    items: [
+      { id: 'gas_black', name: '방독면 — 블랙', en: 'GAS MASK BLACK', price: 65000, rarity: 'common', file: 'mask_gas_black.glb' },
+      { id: 'gas_orange', name: '방독면 — 오렌지', en: 'GAS MASK ORANGE', price: 85000, rarity: 'common', file: 'mask_gas_orange.glb' },
+      { id: 'gas_skull', name: '방독면 — 해골', en: 'GAS MASK SKULL', price: 130000, rarity: 'rare', file: 'mask_gas_skull.glb' },
+      { id: 'gas_clown', name: '방독면 — 매드클라운', en: 'GAS MASK MADCLOWN', price: 150000, rarity: 'rare', file: 'mask_gas_clown.glb' },
+      { id: 'oni_metallic', name: '메탈릭 오니', en: 'METALLIC ONI', price: 240000, rarity: 'rare', file: 'mask_oni_metallic.glb' },
+      { id: 'oni_samurai', name: '사무라이 오니', en: 'SAMURAI ONI', price: 380000, rarity: 'epic', file: 'mask_oni_samurai.glb' },
+      { id: 'hannya', name: '한냐 스컬 — 네온 뿔', en: 'HANNYA SKULL NEON', price: 1200000, rarity: 'mythic', file: 'mask_hannya.glb' },
+    ],
+  },
+  gunmodel: {
+    cat: 'gunmodel',
+    en: 'SHOTGUN MODEL',
+    kr: '샷건 모델',
+    desc: '실사 3D 샷건 모델. 기본 Remington 870과 정확히 같은 길이·접지·총구 방향으로 자동 정규화됩니다.',
+    items: [
+      { id: 'base', name: '레밍턴 870 (기본)', en: 'REMINGTON 870', price: 0, rarity: 'common', file: 'shotgun.glb' },
+      { id: 'tactical_pump', name: '택티컬 펌프액션', en: 'TACTICAL PUMP-ACTION', price: 340000, rarity: 'rare', file: 'skins/gun_tactical_pump.glb' },
+      { id: 'benelli_m4', name: '베넬리 M4', en: 'BENELLI M4', price: 420000, rarity: 'rare', file: 'skins/gun_benelli_m4.glb' },
+      { id: 'r870_police', name: 'R870 폴리스 매그넘', en: 'R870 POLICE MAGNUM', price: 560000, rarity: 'epic', file: 'skins/gun_r870_police.glb' },
+      { id: 'winchester1887', name: '윈체스터 1887 각인 클래식', en: 'WINCHESTER 1887', price: 750000, rarity: 'mythic', file: 'skins/gun_winchester1887.glb' },
+    ],
+  },
+  cardskin: {
+    cat: 'cardskin',
+    en: 'CARD SKIN',
+    kr: '트럼프 카드 스킨',
+    desc: '하이로우 미니게임의 3D 트럼프 52장 덱 테마. 클래식은 무료 기본 지급, 나머지는 상점·룰렛 해금.',
+    items: [
+      { id: 'classic', name: '클래식', en: 'CLASSIC', price: 0, rarity: 'common', theme: 'simple' },
+      { id: 'vintage', name: '빈티지 양피지', en: 'VINTAGE PARCHMENT', price: 60000, rarity: 'rare', theme: 'fantasy' },
+      { id: 'anime', name: '애니', en: 'ANIME', price: 120000, rarity: 'epic', theme: 'anime' },
+      { id: 'cyberpunk', name: '다크 사이버', en: 'DARK CYBER', price: 200000, rarity: 'epic', theme: 'cyberpunk' },
     ],
   },
 };
@@ -58,16 +112,20 @@ export const SHOP = {
 export function defaultShop() {
   return {
     owned: {
-      felt: ['emerald'],
-      finish: ['gunmetal'],
-      crt: ['emerald'],
       title: ['rookie'],
+      crt: ['emerald'],
+      finish: ['gunmetal'],
+      mask: [],
+      gunmodel: ['base'],
+      cardskin: ['classic'],
     },
     equipped: {
-      felt: 'emerald',
-      finish: 'gunmetal',
-      crt: 'emerald',
       title: 'rookie',
+      crt: 'emerald',
+      finish: 'gunmetal',
+      mask: null,
+      gunmodel: 'base',
+      cardskin: 'classic',
     },
   };
 }
@@ -76,6 +134,10 @@ export function shopItem(cat, id) {
   const c = SHOP[cat];
   if (!c) return null;
   return c.items.find((i) => i.id === id) || null;
+}
+
+export function isLimitedItem(item) {
+  return !!(item && item.limited);
 }
 
 export function normalizeShop(saved) {
@@ -90,7 +152,11 @@ export function normalizeShop(saved) {
     }
     base.owned[cat] = Array.from(owned);
     const eq = saved.equipped && saved.equipped[cat];
-    if (eq && shopItem(cat, eq) && base.owned[cat].includes(eq)) base.equipped[cat] = eq;
+    if (cat === 'mask') {
+      base.equipped[cat] = eq && shopItem(cat, eq) && base.owned[cat].includes(eq) ? eq : null;
+    } else if (eq && shopItem(cat, eq) && base.owned[cat].includes(eq)) {
+      base.equipped[cat] = eq;
+    }
   }
   return base;
 }
@@ -104,12 +170,33 @@ export function titleTextOf(profile) {
   return shopItem('title', titleIdOf(profile)).name;
 }
 
+export function maskIdOf(profile) {
+  const id = profile && profile.shop && profile.shop.equipped && profile.shop.equipped.mask;
+  return id && shopItem('mask', id) ? id : null;
+}
+
+export function maskFileOf(profile) {
+  const id = maskIdOf(profile);
+  return id ? shopItem('mask', id).file : null;
+}
+
+export function gunModelIdOf(profile) {
+  const id = profile && profile.shop && profile.shop.equipped && profile.shop.equipped.gunmodel;
+  return id && shopItem('gunmodel', id) ? id : 'base';
+}
+
+export function cardThemeOf(profile) {
+  const id = profile && profile.shop && profile.shop.equipped && profile.shop.equipped.cardskin;
+  const it = id && shopItem('cardskin', id);
+  return it ? it.theme : 'simple';
+}
+
 // ---------------- Daily Deals (오늘의 특가) — deterministic rotation at 00:00 KST ----------------
 
 const DEAL_POOL = [];
 for (const cat of SHOP_CATS) {
   for (const it of SHOP[cat].items) {
-    if (it.price > 0) DEAL_POOL.push({ cat, id: it.id, original: it.price });
+    if (it.price > 0 && !it.limited) DEAL_POOL.push({ cat, id: it.id, original: it.price });
   }
 }
 
@@ -131,7 +218,7 @@ function rngFrom(seed) {
 }
 
 export function getDailyDeals(dayKey = kstDay()) {
-  const rnd = rngFrom(hashStr('bluffclub-deal|' + dayKey));
+  const rnd = rngFrom(hashStr('bluffclub-deal-v25|' + dayKey));
   const count = 1 + Math.floor(rnd() * 2); // 1 or 2 deals per day
   const pool = DEAL_POOL.slice();
   const deals = [];
@@ -158,7 +245,7 @@ export function effectivePrice(cat, id, dayKey = kstDay()) {
   return deal ? deal.price : Math.max(0, Number(item.price) || 0);
 }
 
-// Milliseconds until the next 00:00 KST (daily deal rotation).
+// Milliseconds until the next 00:00 KST (daily rotation).
 export function msUntilKstMidnight(now = Date.now()) {
   const KST = 9 * 3600 * 1000;
   const dayMs = 24 * 3600 * 1000;

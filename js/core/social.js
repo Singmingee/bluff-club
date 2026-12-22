@@ -14,7 +14,7 @@ import { Storage, ADMIN_USERNAME, hashPin, normUser, defaultProfile } from './st
 const GUEST_ID_KEY = 'bluffclub.guestId.v1';
 const DIR_SYNC_KEY = 'bluffclub.dirSync.v1';
 
-const ME = { id: '', name: '', isGuest: true, titleId: 'rookie', titleText: '신입 도박사' };
+const ME = { id: '', name: '', isGuest: true, titleId: 'rookie', titleText: '신입 도박사', statusMsg: '', avatarType: '', avatarId: '', avatarImg: '' };
 
 function enc(s) {
   return encodeURIComponent(String(s || ''));
@@ -40,14 +40,18 @@ export function guestUserId() {
   }
 }
 
-export function setSocialMe({ id, name, isGuest = true, titleId = 'rookie', titleText = '신입 도박사' } = {}) {
+export function setSocialMe({ id, name, isGuest = true, titleId = 'rookie', titleText = '신입 도박사', statusMsg = '', avatarType = '', avatarId = '', avatarImg = '' } = {}) {
   const nextId = String(id || guestUserId());
-  const changed = nextId !== ME.id || String(name || '') !== ME.name || titleId !== ME.titleId;
+  const changed = nextId !== ME.id || String(name || '') !== ME.name || titleId !== ME.titleId || avatarType !== ME.avatarType || avatarId !== ME.avatarId || avatarImg !== ME.avatarImg || statusMsg !== ME.statusMsg;
   ME.id = nextId;
   ME.name = String(name || '플레이어').slice(0, 24);
   ME.isGuest = !!isGuest;
   ME.titleId = titleId || 'rookie';
   ME.titleText = titleText || '';
+  ME.statusMsg = String(statusMsg || '').slice(0, 30);
+  ME.avatarType = avatarType || '';
+  ME.avatarId = avatarId || '';
+  ME.avatarImg = avatarImg || '';
   if (changed && ME.id) syncDirectory().catch(() => {});
   return ME;
 }
@@ -64,11 +68,15 @@ export async function syncDirectory(force = false) {
     name: ME.name,
     titleId: ME.titleId,
     titleText: ME.titleText,
+    statusMsg: ME.statusMsg || '',
+    avatarType: ME.avatarType || '',
+    avatarId: ME.avatarId || '',
+    avatarImg: ME.avatarImg || '',
     isGuest: !!ME.isGuest,
     updatedAt: Date.now(),
   };
   try {
-    const sig = JSON.stringify([payload.id, payload.name, payload.titleId]);
+    const sig = JSON.stringify([payload.id, payload.name, payload.titleId, payload.avatarType, payload.avatarId, payload.avatarImg, payload.statusMsg]);
     let last = null;
     try {
       last = JSON.parse(localStorage.getItem(DIR_SYNC_KEY) || 'null');

@@ -6,7 +6,8 @@ import { $, esc, fmt, signed, createScope, animateNumber } from '../core/util.js
 import { fetchLeaderboard, EMPTY_RANK_MSG } from '../core/leaderboard.js';
 import { getDailyDeals, SHOP, SHOP_CATS } from '../core/shop.js';
 import { loadNotice, subscribeNotice, cachedNotice } from '../core/notice.js';
-import { openNicknameModal } from './nickname.js';
+import { openProfileModal } from './profile.js';
+import { avatarHTML } from '../core/identity.js';
 import { mountHomeStage } from '../game3d/home.js';
 import { presenceBadgeHTML, updatePresenceBadges, subscribePresence, setPresenceStatus, getOnline } from '../core/presence.js';
 import { openFriendsModal, updateFriendBadges, refreshFriendsCache, setFriendsChangedHandler, addFriendById, getFriendsCache } from './friends.js';
@@ -45,7 +46,7 @@ export function mountLobby(root, ctx) {
     if (!topDeal || !dealItem || dealHidden) return '';
     const cat = topDeal.cat;
     let prev = '';
-    if (cat === 'finish' || cat === 'crt') prev = `<img src="assets/shop/${cat === 'finish' ? 'finish' : 'crt'}-${esc(topDeal.id)}.png" alt="${esc(dealItem.name)}" loading="lazy" draggable="false">`;
+    if (cat === 'finish' || cat === 'crt' || cat === 'mask' || cat === 'gunmodel' || cat === 'cardskin') prev = `<img src="assets/shop/${cat}-${esc(topDeal.id)}.png" alt="${esc(dealItem.name)}" loading="lazy" draggable="false">`;
     else if (cat === 'title') prev = `<span class="avatar-demo ring-${esc(topDeal.id)}">${icon('crown', 18)}</span>`;
     else prev = `<span class="felt-dot felt-${esc(topDeal.id)}"></span>`;
     return `<aside class="home-deal-card" id="homeDealCard" aria-label="오늘의 특가">
@@ -78,13 +79,15 @@ export function mountLobby(root, ctx) {
             <button class="btn btn-ghost hv2-mini" id="hubCode" type="button">${icon('gift', 15)} 코드 입력</button>
             <button class="btn btn-ghost hv2-mini" id="hubShop" data-hub="shop" type="button">${icon('shop', 15)} 상점${topDeal ? `<i class="hv2-deal">-${topDeal.percent}%</i>` : ''}</button>
             <button class="btn btn-ghost hv2-mini" id="hubRank" data-hub="rank" type="button">${icon('trophy', 15)} 랭킹</button>
+            <button class="btn btn-ghost hv2-mini hv2-roulette" id="hubRoulette" type="button">${icon('sparkles', 15)} 출석 룰렛${state.rouletteAvailable() ? '<i class="hv2-dot-new"></i>' : ''}</button>
+            <button class="btn btn-ghost hv2-mini" id="hubMinigames" type="button">${icon('dice', 15)} 미니게임 <b class="mini-quota tabular">${state.minigameRemaining()}/30</b></button>
           </div>
         </header>
 
         <div class="hv2-strip">
-          <button class="home-profile hv2-profile" id="nickBtn" type="button" title="닉네임 변경 (1탭)" aria-label="닉네임 변경">
-            <span class="profile-av ring-${ti0.id}" id="homeNickAv">${esc(initial)}</span>
-            <span class="profile-txt"><small class="en">PLAYER · 서약자</small><b id="nickLabel">${esc(state.nickname)}</b></span>
+          <button class="home-profile hv2-profile" id="nickBtn" type="button" title="프로필 꾸미기" aria-label="프로필 꾸미기">
+            <span id="homeNickAv">${avatarHTML(state.profile, { cls: 'av-md' })}</span>
+            <span class="profile-txt"><small class="en">PLAYER · 서약자</small><b id="nickLabel">${esc(state.nickname)}</b><span class="prof-status" id="homeStatusLabel">${esc(state.status || '')}</span></span>
             <span class="profile-edit">${icon('edit', 13)}</span>
           </button>
           <div class="hv2-wallet">
@@ -182,7 +185,7 @@ export function mountLobby(root, ctx) {
       .slice(0, 5)
       .map((r, i) => `<li class="lb-row ${r.me ? 'me' : ''}">
           <span class="lb-rank tabular ${i < 3 ? 'top' : ''}">${i + 1}</span>
-          <span class="lb-name"><span class="lb-name-txt">${esc(r.name)}</span>${r.me ? `<em class="lb-tag you">YOU</em><span class="title-chip title-${tiNow.id} sm">${esc(tiNow.text)}</span>` : ''}${!r.me && r.norm ? `<button type="button" class="lb-addfr" data-act="add-friend" data-id="${esc(r.norm)}" data-name="${esc(r.name)}" title="친구 추가"><i aria-hidden="true">+</i>친구</button>` : ''}</span>
+          <span class="lb-name">${r.me ? avatarHTML(state.profile, { cls: 'av-xs' }) : ''}<span class="lb-name-txt">${esc(r.name)}</span>${r.me ? `<em class="lb-tag you">YOU</em><span class="title-chip title-${tiNow.id} sm">${esc(tiNow.text)}</span>` : ''}${!r.me && r.norm ? `<button type="button" class="lb-addfr" data-act="add-friend" data-id="${esc(r.norm)}" data-name="${esc(r.name)}" title="친구 추가"><i aria-hidden="true">+</i>친구</button>` : ''}</span>
           <span class="lb-meta tabular">${r.wins}승 · ${r.played}판</span>
           <span class="lb-net tabular ${r.net >= 0 ? 'pos' : 'neg'}">${signed(r.net)}</span>
         </li>`)
@@ -218,10 +221,10 @@ export function mountLobby(root, ctx) {
 
     elNick.textContent = state.nickname;
     const ti = state.titleInfo();
-    if (elNickAv) {
-      elNickAv.textContent = String(state.nickname || '?').slice(0, 1).toUpperCase();
-      elNickAv.className = `profile-av ring-${ti.id}`;
-    }
+    if (elNickAv) elNickAv.innerHTML = avatarHTML(state.profile, { cls: 'av-md' });
+    const hsl = $('#homeStatusLabel', root); if (hsl) hsl.textContent = state.status || '';
+    const rb = $('#hubRoulette', root); if (rb) rb.classList.toggle('ready', state.rouletteAvailable());
+    const mq = root.querySelector('.mini-quota'); if (mq) mq.textContent = `${state.minigameRemaining()}/30`;
     if (elPlayStat) elPlayStat.textContent = `${state.lbMe.played}판 · ${state.lbMe.wins}승`;
     const o = shopOwnedCount();
     if (elShopStat) elShopStat.textContent = `보유 ${o.owned}/${o.total}`;
@@ -292,7 +295,17 @@ export function mountLobby(root, ctx) {
     }
     if (e.target.closest('#nickBtn')) {
       audio.click();
-      openNicknameModal(ctx, { source: 'lobby' });
+      openProfileModal(ctx);
+      return;
+    }
+    if (e.target.closest('#hubRoulette')) {
+      audio.click();
+      goWithGlide('#/roulette');
+      return;
+    }
+    if (e.target.closest('#hubMinigames')) {
+      audio.click();
+      goWithGlide('#/minigames');
       return;
     }
     if (e.target.closest('#dailyBtn')) {

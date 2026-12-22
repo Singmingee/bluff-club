@@ -100,6 +100,22 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
   const code = opts.code || Net.getCode();
   const startRoom = Net.getRoom() || {};
   const ante = Number(startRoom.ante) || 250;
+  // v2.5 #32281: spectator mode (room full >4 or joined mid-game) + [나가기 예약] (EXIT QUEUE)
+  const spectating = Net.getSpectator ? Net.getSpectator() : !(startRoom.players && startRoom.players[pid]);
+  let exitQueued = false;
+  try { exitQueued = sessionStorage.getItem(`bluffclub.exitq.${code}`) === '1'; } catch (_) {}
+  let exitLeaving = false;
+  let lastSeenMatchNo = -1;
+  function modeKr(m) { return m === 'quick' ? '빠른 1라운드' : m === 'survival' ? '연속 빠른 대전' : '풀 3라운드'; }
+  async function forceExitToLobby(reason) {
+    if (exitLeaving) return;
+    exitLeaving = true;
+    try { toast(reason || '나가기 예약 — 정산 후 안전하게 퇴장합니다.', 'gold', 2200); } catch (_) {}
+    try { await Net.leaveRoom(); } catch (_) {}
+    try { sessionStorage.removeItem(`bluffclub.exitq.${code}`); } catch (_) {}
+    try { history.replaceState(null, '', location.pathname + '#/lobby'); } catch (_) {}
+    if (scope.alive) ctx.go('#/lobby');
+  }
 
   let lastSig = '';
   let pending = false;
@@ -185,7 +201,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     nextToken: 0,
     left: {},
   };
-  const totalRounds = () => (host.roundMode === 'quick' ? 1 : 3);
+  const totalRounds = () => ((host.roundMode === 'quick' || host.roundMode === 'survival') ? 1 : 3);
 
   const living = (id) => !!host.players[id] && !host.left[id] && (host.hp[id] || 0) > 0;
   const livingIds = () => host.order.filter(living);
@@ -317,7 +333,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     host.hostPid = room.hostId;
     host.gameNo = 1;
     host.evSeq = 0;
-    host.roundMode = room.config && room.config.mode === 'quick' ? 'quick' : 'full';
+    { const cm = (room.config && room.config.mode) || 'full'; host.roundMode = cm === 'quick' ? 'quick' : cm === 'survival' ? 'survival' : 'full'; }
     const list = hostBuildRoster(room);
     if (list.length < 2) return; // wait for another player to join
     host.order = list.map((p) => p.id);
@@ -526,7 +542,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     if (st.phase === 'vote' || host.phase === 'vote') {
       if (action.type === 'vote' && host.players[actorId] && !host.players[actorId].isBot) {
         host.vote[actorId] = action.value === 'stop' ? 'stop' : 'continue';
-        const ids = host.order;
+        const ids = host.order.filter((id) => host.players[id] && !host.left[id]);
         const anyStop = ids.some((id) => host.vote[id] === 'stop');
         const allVoted = ids.every((id) => !!host.vote[id]);
         if (anyStop || allVoted) {
@@ -724,7 +740,9 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       if (host.players[id] && host.players[id].isBot && !host.left[id]) host.vote[id] = 'continue';
     }
     host.voteDeadline = Date.now() + 15000;
-    host.log.unshift(`${host.players[winnerId] ? host.players[winnerId].name : '?'} 승리! 전원 동의하면 ×2 계속 도전!`);
+    host.log.unshift(host.roundMode === 'survival'
+      ? `${host.players[winnerId] ? host.players[winnerId].name : '?'} 승리! 전원 [다음 판 수락] 시 즉시 다음 빠른 대전 시작!`
+      : `${host.players[winnerId] ? host.players[winnerId].name : '?'} 승리! 전원 동의하면 ×2 계속 도전!`);
     publish({ phase: 'vote', finished: false, winnerId, vote: host.vote, voteDeadline: host.voteDeadline, matchNo: host.matchNo, turn: null });
     if (host.voteTimer) clearTimeout(host.voteTimer);
     host.voteTimer = setTimeout(() => {
@@ -740,6 +758,35 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     const ids = host.order.slice().filter((id) => host.players[id] && !host.left[id]);
     const anyStop = ids.some((id) => host.vote[id] === 'stop');
     const allYes = ids.length > 0 && ids.every((id) => host.vote[id] === 'continue');
+    if (host.roundMode === 'survival') {
+      if (allYes && !anyStop) {
+        // v2.5 #32281 연속 빠른 대전: 전원 [다음 판 수락] → 즉시 다음 빠른 대전 자동 시작
+        host.matchNo = (host.matchNo || 0) + 1;
+        host.pot = host.basePot;
+        host.vote = null;
+        host.voteDeadline = 0;
+        host.finished = false;
+        host.winnerId = null;
+        host.roundWins = {};
+        host.log = [];
+        host.log.unshift(`전원 수락! 연속 빠른 대전 ${host.matchNo + 1}판째 시작 — 판돈 ${fmt(host.pot)} CHIPS`);
+        hostStartRound(1, { starter: ids[0] });
+      } else {
+        // 1명이라도 거절/이탈 → 로비 대기실 복귀
+        host.vote = null;
+        host.voteDeadline = 0;
+        host.finished = false;
+        host.winnerId = null;
+        host.phase = 'lobby';
+        host.turn = null;
+        host.on = false;
+        host.current = null;
+        for (const id of Object.keys(host.players)) { if (host.players[id] && !host.players[id].isBot) host.players[id].ready = false; }
+        Net.hostPatch({ status: 'lobby', state: null, actions: {}, vote: null });
+        hostStartRound;
+      }
+      return;
+    }
     if (allYes && !anyStop) {
       // unanimous consent → ×2 pot, fresh full 3-round match starts immediately
       host.matchNo = (host.matchNo || 0) + 1;
@@ -817,6 +864,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       seq: ++host.evSeq,
       kind: shell === 'L' ? 'live' : 'blank',
       shooter,
+      actor: shooter,
       target,
       shell,
       dmg,
@@ -872,6 +920,12 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
           }
         }
         host.turn = nextTurnAfter(shooter, target, shell);
+        if (target === shooter && shell === 'B' && living(shooter)) {
+          // v2.5: self-BLANK extra turn — two readable beats (turn notice + re-aim beat) before the shooter acts again
+          host.event = { seq: ++host.evSeq, kind: 'turn', actor: shooter, target: shooter, text: `${shName} — 공탄! 추가 턴` };
+          host.log.unshift(host.event.text);
+          host.event = { seq: ++host.evSeq, kind: 'aim', actor: shooter, target: shooter, text: `${shName} — 추가 턴! 다시 조준…` };
+        }
         publish({ phase: 'play', event: host.event, turn: host.turn });
         maybeBot();
       };
@@ -1645,10 +1699,11 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     ensureShell();
     const hud = root.querySelector('#mpBsHud');
     if (!hud) return;
-    const iAmHost = Net.isHost();
+    const iAmHost = Net.isHost() && !spectating;
     const vo = visualOrder(st);
-    const myAlive = aliveIds(st).includes(pid);
-    const myTurn = !st.finished && st.phase === 'play' && st.turn === pid && myAlive;
+    const myAlive = !spectating && aliveIds(st).includes(pid);
+    const myTurn = !spectating && !st.finished && st.phase === 'play' && st.turn === pid && myAlive;
+    const spCount = Object.keys((Net.getRoom() || {}).spectators || {}).length;
     const priv = Net.getPriv() || {};
     const myPeek = priv.peek || null;
     const myPred = priv.pred || null;
@@ -1677,7 +1732,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
 
     let overlayHTML = '';
     if (st.finished) {
-      const won = st.winnerId === pid;
+      const won = !spectating && st.winnerId === pid;
       const wName = st.players[st.winnerId] ? st.players[st.winnerId].name : '?';
       overlayHTML = `<div class="over-back"><div class="over-card ${won ? 'win' : 'lose'}">
         <div class="over-kicker en">MULTI · ${st.order.length}P SURVIVAL OVER</div>
@@ -1685,13 +1740,14 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         <p class="over-sub">${won ? `최후의 생존자! 판돈 ${fmt(st.pot)} CHIPS 독식!` : `${esc(wName)} 최후의 생존 — 판돈 ${fmt(st.pot)} CHIPS`}</p>
         <div class="over-num bs-mono-result tabular ${won ? 'pos' : 'neg'}">${won ? '+' : ''}${signed(won ? st.pot - ante : -ante)} CHIPS</div>
         <div class="over-btns">
-          ${iAmHost ? `<button type="button" class="btn btn-gold btn-lg" data-act="mp-again">${icon('bolt', 15)} 재대결</button><button type="button" class="btn btn-ghost" data-act="mp-to-lobby">방으로 돌아가기</button>` : `<button type="button" class="btn btn-ghost btn-lg" data-act="mp-leave">${icon('logout', 14)} 방 나가기</button>`}
+          ${spectating ? `<button type="button" class="btn btn-ghost btn-lg" data-act="mp-leave">${icon('logout', 14)} 관전 나가기</button>` : iAmHost ? `<button type="button" class="btn btn-gold btn-lg" data-act="mp-again">${icon('bolt', 15)} 재대결</button><button type="button" class="btn btn-ghost" data-act="mp-to-lobby">방으로 돌아가기</button>` : `<button type="button" class="btn btn-ghost btn-lg" data-act="mp-leave">${icon('logout', 14)} 방 나가기</button>`}
         </div>
-        ${!iAmHost ? '<p class="mp-waitnote">방장이 [재대결]을 누르면 새 게임이 시작됩니다.</p>' : ''}
+        ${!iAmHost && !spectating ? '<p class="mp-waitnote">방장이 [재대결]을 누르면 새 게임이 시작됩니다.</p>' : ''}
       </div></div>`;
     } else if (st.phase === 'vote' && st.vote) {
       const myVote = st.vote[pid];
       const wP = st.players[st.winnerId] || {};
+      const surv = st.roundMode === 'survival';
       const nextPot = (st.pot || 0) * 2;
       const votedCount = Object.keys(st.vote).length;
       const secs = Math.max(0, Math.ceil(((st.voteDeadline || 0) - Date.now()) / 1000));
@@ -1699,27 +1755,27 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         const p = st.players[id] || {};
         const v = st.vote[id];
         return `<div class="mp-vote-row ${v ? 'done' : ''}">
-          <b>${esc(id === pid ? '나' : p.name || '?')}</b>
-          <span>${v === 'continue' ? '✅ 계속 ×2' : v === 'stop' ? '🛑 그만 정산' : '⏳ 투표 중...'}</span>
+          <b>${esc(id === pid ? (spectating ? p.name || '?' : '나') : p.name || '?')}</b>
+          <span>${v === 'continue' ? (surv ? '✅ 다음 판 수락' : '✅ 계속 ×2') : v === 'stop' ? (surv ? '🛑 로비로' : '🛑 그만 정산') : '⏳ 투표 중...'}</span>
         </div>`;
       }).join('');
-      overlayHTML = `<div class="over-back"><div class="over-card vote-card">
-        <div class="over-kicker en">UNANIMOUS VOTE · ${votedCount}/${st.order.length} · ${secs}s</div>
-        <h2 class="over-title en bs-mono-result">DOUBLE OR NOTHING <small class="en">· ×2 CONTINUE</small></h2>
-        <p class="over-sub"><b>${esc(wP.name || '?')}</b> 승리! 모두가 동의하면 판돈 <b class="tabular">${fmt(nextPot)} CHIPS</b>(×2)로 다음 판이 바로 시작됩니다. 단 한 명이라도 그만하기를 누르거나 시간이 지나면 지금 판돈 <b class="tabular">${fmt(st.pot)} CHIPS</b>로 정산합니다.</p>
+      overlayHTML = `<div class="over-back"><div class="over-card vote-card ${surv ? 'survival' : ''}">
+        <div class="over-kicker en">${surv ? 'NEXT MATCH VOTE' : 'UNANIMOUS VOTE'} · ${votedCount}/${st.order.length} · ${secs}s</div>
+        <h2 class="over-title en bs-mono-result">${surv ? '연속 빠른 대전 <small class="en">· 서바이벌 리매치</small>' : 'DOUBLE OR NOTHING <small class="en">· ×2 CONTINUE</small>'}</h2>
+        <p class="over-sub"><b>${esc(wP.name || '?')}</b> 승리! ${surv ? '전원이 [다음 판 수락]을 누르면 즉시 다음 빠른 대전이 자동 시작됩니다. 1명이라도 거절하거나 이탈하면 로비 대기실로 돌아갑니다.' : `모두가 동의하면 판돈 <b class="tabular">${fmt(nextPot)} CHIPS</b>(×2)로 다음 판이 바로 시작됩니다. 단 한 명이라도 그만하기를 누르거나 시간이 지나면 지금 판돈 <b class="tabular">${fmt(st.pot)} CHIPS</b>로 정산합니다.`}</p>
         <div class="mp-vote-list">${rows}</div>
-        <div class="over-btns mp-vote-btns">
-          <button type="button" class="btn btn-crimson btn-lg" data-act="mp-vote" data-val="continue" ${myVote || pending ? 'disabled' : ''}>${icon('bolt', 15)} ${myVote === 'continue' ? '동의 완료 · 대기 중' : '계속 (×2)'}</button>
-          <button type="button" class="btn btn-ghost btn-lg" data-act="mp-vote" data-val="stop" ${myVote || pending ? 'disabled' : ''}>${icon('check', 15)} ${myVote === 'stop' ? '정산 선택됨' : '그만 정산'}</button>
+        ${spectating ? `<p class="mp-waitnote">👀 관전 중 — 플레이어들의 선택을 지켜보는 중… <button type="button" class="btn btn-ghost btn-sm" data-act="mp-leave">${icon('logout', 12)} 관전 나가기</button></p>` : `<div class="over-btns mp-vote-btns">
+          <button type="button" class="btn btn-crimson btn-lg" data-act="mp-vote" data-val="continue" ${myVote || pending ? 'disabled' : ''}>${icon('bolt', 15)} ${myVote === 'continue' ? (surv ? '수락 완료 · 대기 중' : '동의 완료 · 대기 중') : (surv ? '다음 판 수락' : '계속 (×2)')}</button>
+          <button type="button" class="btn btn-ghost btn-lg" data-act="mp-vote" data-val="stop" ${myVote || pending ? 'disabled' : ''}>${icon('check', 15)} ${myVote === 'stop' ? (surv ? '거절 선택됨' : '정산 선택됨') : (surv ? '거절 · 로비로' : '그만 정산')}</button>
         </div>
-        <p class="mp-waitnote">${myVote ? '다른 플레이어의 선택을 기다리는 중입니다...' : '15초 안에 선택하지 않으면 자동으로 정산됩니다.'}</p>
+        <p class="mp-waitnote">${myVote ? '다른 플레이어의 선택을 기다리는 중입니다...' : surv ? '전원 수락 시 즉시 다음 판 자동 시작 · 15초 안에 선택하지 않으면 로비로 돌아갑니다.' : '15초 안에 선택하지 않으면 자동으로 정산됩니다.'}</p>`}
       </div></div>`;
     }
 
     hud.classList.toggle('clean-mode', !!sceneReady);
     hud.innerHTML = `
       <div class="bs3d-top">
-        ${mpHeaderHTML('BUCKSHOT ROULETTE 3D', '벅샷 룰렛 3D · ' + (st.roundMode === 'quick' ? '빠른 1라운드' : '풀 3라운드'), code)}
+        ${mpHeaderHTML('BUCKSHOT ROULETTE 3D', `벅샷 룰렛 3D · ${modeKr(st.roundMode)}${spectating ? ' · 👀 관전 중' : ''}`, code, `${spectating ? `<span class="mp-spec-badge en">${icon('eye', 12)} SPECTATOR · 👀 관전자 ${spCount}명</span><button type="button" class="btn btn-ghost btn-sm mp-spec-leave" data-act="mp-leave">${icon('logout', 12)} 나가기</button>` : `<button type="button" class="btn btn-sm mp-exitq ${exitQueued ? 'queued' : ''}" data-act="mp-exit-queue" title="현재 판이 끝나면 정산 후 안전하게 퇴장">${icon('logout', 12)} ${exitQueued ? '⏳ 나가기 예약됨' : '나가기 예약'}</button>`}`)}
         <div class="bs3d-meta mp-meta">
           <div class="bs-roundbar">
             <span class="bs-potbox">${icon('trophy', 13)} <small class="en">POT</small> <b class="tabular">${fmt(st.pot)}</b> <small>CHIPS</small></span>
@@ -1739,10 +1795,10 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         </div>
       </div>
 
-      <div class="bs3d-bottom">
+      ${spectating ? `<div class="bs3d-bottom mp-spec-log"><div class="bs-log">${(st.log || []).slice(0, 3).map((l, i) => `<span class="bs-logline ${i === 0 ? 'fresh' : ''}">${esc(l)}</span>`).join('')}</div></div>` : `<div class="bs3d-bottom">
         <div class="bs-items bs3d-items mp-items">${itemsHTML}</div>
         <div class="bs-log">${(st.log || []).slice(0, 2).map((l, i) => `<span class="bs-logline ${i === 0 ? 'fresh' : ''}">${esc(l)}</span>`).join('')}</div>
-      </div>
+      </div>`}
       ${overlayHTML}`;
 
     if (aimSelect && (!myTurn || st.finished)) {
@@ -1862,6 +1918,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       return;
     }
     if (room.status !== 'playing') {
+      if (exitQueued && !exitLeaving) { forceExitToLobby('나가기 예약 — 판 종료 후 퇴장 완료.'); return; }
       ctx.go('#/multi?room=' + code);
       return;
     }
@@ -1881,8 +1938,23 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     lastSig = sig;
     pending = false;
     if (st) {
-      ensureAnte(code, st.gameNo, st.ante || ante);
-      if (st.finished) settleFinished(st);
+      if (!spectating) ensureAnte(code, st.gameNo, st.ante || ante);
+      if (!spectating && st.finished) settleFinished(st);
+      if (!spectating && st.roundMode === 'survival' && st.phase === 'vote' && st.winnerId) {
+        // 연속 빠른 대전: 매 판 종료 시 우승자 정산 (한 판 1회)
+        settleOnce(`${code}.surv.${st.matchNo}.${st.winnerId}`, () => {
+          if (st.winnerId === pid) {
+            state.payout(st.pot);
+            state.recordRound({ game: 'buckshot', net: st.pot - ante, note: `연속 빠른 대전 ${st.matchNo + 1}판 우승! +${fmt(st.pot - ante)}`, win: true });
+            audio.cashout();
+          }
+        });
+      }
+      // v2.5 EXIT QUEUE: leave safely right after this match resolves (never mid-round)
+      if (exitQueued && !exitLeaving) {
+        if (st.finished) setTimeout(() => forceExitToLobby('나가기 예약 — 판 종료·정산 완료 후 퇴장합니다.'), 1500);
+        else if (st.roundMode === 'survival' && st.phase === 'vote') setTimeout(() => forceExitToLobby('나가기 예약 — 이번 판 정산 완료 후 퇴장합니다.'), 900);
+      }
       if (Net.isHost() && st.gameNo) {
         const gk = `bc.mp.gstart.${code}.${st.gameNo}`;
         try {
@@ -1929,6 +2001,14 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     if (act === 'mp-leave') {
       audio.click();
       leaveMp(ctx, '벅샷 룰렛 3D');
+      return;
+    }
+    if (act === 'mp-exit-queue') {
+      audio.click();
+      exitQueued = !exitQueued;
+      try { sessionStorage.setItem(`bluffclub.exitq.${code}`, exitQueued ? '1' : '0'); } catch (_) {}
+      toast(exitQueued ? '⏳ 나가기 예약 — 현재 판이 끝나고 정산되면 자동으로 퇴장합니다.' : '나가기 예약 취소 — 계속 함께합니다.', exitQueued ? 'gold' : '', 2200);
+      render();
       return;
     }
     if (!st) return;
@@ -2113,6 +2193,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         chat: Net.getChat ? Net.getChat() : [],
         round: room && room.state ? room.state.round : null,
         roundMode: room && room.state ? room.state.roundMode : null,
+        spectating, exitQueued, exitLeaving,
         scene3d: scene ? { ready: sceneReady, fallback: sceneFallback, loaded: scene.loaded || [], errors: scene.errors || [] } : { fallback: sceneFallback, ready: false },
       };
     },

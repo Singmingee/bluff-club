@@ -21,6 +21,7 @@ import {
   cancelDuelInvite,
 } from '../core/social.js';
 import { getPresence, getOnline, subscribePresence, statusLabel, refreshPresenceNow } from '../core/presence.js';
+import { avatarInnerHTML } from '../core/identity.js';
 
 // ---- shared cache so lobby/room buttons can show live friend state ----
 let friendsCache = {};
@@ -196,7 +197,7 @@ export function openFriendsModal(ctx) {
     const statusTxt = kind === 'friend' ? (online ? statusLabel(p.status) + (p.roomCode ? ` · 방 ${p.roomCode}` : '') : '오프라인') : (online ? statusLabel(p.status) : '오프라인');
     return `<li class="fr-row ${kind}" data-fid="${esc(u.id)}">
       <span class="fr-dot ${kind === 'friend' ? (online ? 'online' : 'off') : 'none'}"></span>
-      <span class="fr-av ring-${esc(u.titleId || 'rookie')}">${esc(String(u.name || '?').slice(0, 1).toUpperCase())}</span>
+      <span class="fr-av ring-${esc(u.titleId || 'rookie')}">${avatarInnerHTML(u)}</span>
       <div class="fr-info"><b>${esc(u.name)}</b><small>${esc(statusTxt)}</small></div>
       <div class="fr-acts">${btn}</div>
     </li>`;
@@ -401,10 +402,10 @@ export function openOnlineUsersModal(ctx) {
       // v2.3 #29782 (IMG_1117): clean 2-line structure — Row1 [Nickname · YOU · title badge], Row2 [@handle · status], right = actions
       return `<li class="fr-row online ${isMe ? 'me' : ''}" data-oid="${esc(p.id)}">
         <span class="fr-dot online"></span>
-        <span class="fr-av ring-${esc(p.titleId || 'rookie')}">${esc(String(p.name || '?').slice(0, 1).toUpperCase())}</span>
+        <span class="fr-av ring-${esc(p.titleId || 'rookie')}">${avatarInnerHTML(p)}</span>
         <div class="fr-info">
           <b class="fr-name-line"><span class="fr-nick">${esc(p.name || '?')}</span>${isMe ? `<em class="lb-tag you">YOU</em>` : ''}${p.titleText ? `<span class="title-chip title-${esc(p.titleId || 'rookie')} sm">${esc(p.titleText)}</span>` : ''}</b>
-          <small class="fr-sub-line en"><span class="fr-handle">@${esc(p.id)}</span><span class="fr-sep">·</span><span class="on-status ${stCls}">${stLabel}${p.roomCode ? ' · ' + esc(p.roomCode) : ''}</span></small>
+          <small class="fr-sub-line en"><span class="fr-handle">@${esc(p.id)}</span><span class="fr-sep">·</span><span class="on-status ${stCls}">${stLabel}${p.roomCode ? ' · ' + esc(p.roomCode) : ''}</span>${p.statusMsg ? `<span class="fr-sep">·</span><span class="fr-statusmsg">${esc(p.statusMsg)}</span>` : ''}</small>
         </div>
         <div class="fr-acts">${acts}</div>
       </li>`;

@@ -70,6 +70,11 @@ class State {
   get muted() { return !!this.profile.muted; }
   get wildOn() { return this.profile.wildOn !== false; }
   get difficulty() { return this.profile.difficulty || 'normal'; }
+  get endless() { return !!this.profile.endless; }
+  get status() { return this.profile.status || ''; }
+  get bestStage() { return Number(this.profile.bestStage) || 0; }
+  get avatar() { return this.profile.avatar || null; }
+  get avatarImg() { return this.profile.avatarImg || ''; }
   get pace() { return this.profile.pace || 'normal'; }
   get ante() { return Number(this.profile.ante) || 250; }
   get isLoggedIn() { return !this.identity.guest; }
@@ -217,10 +222,125 @@ class State {
     this.save();
   }
   setDifficulty(v) {
-    this.profile.difficulty = ['easy', 'normal', 'hard'].includes(v) ? v : 'normal';
+    let d = ['easy', 'normal', 'hard', 'hardcore'].includes(v) ? v : 'normal';
+    if (d === 'hardcore' && !this.hardcoreUnlocked()) d = 'normal';
+    this.profile.difficulty = d;
     this.save();
     this.emit();
     return this.profile.difficulty;
+  }
+  // v2.5 #31724/#31746: difficulty clear flags + reward multipliers
+  markDifficultyCleared(diff) {
+    const d = ['easy', 'normal', 'hard'].includes(diff) ? diff : null;
+    if (!d) return false;
+    if (!this.profile.diffCleared) this.profile.diffCleared = { easy: false, normal: false, hard: false };
+    if (this.profile.diffCleared[d]) return false;
+    this.profile.diffCleared[d] = true;
+    this.save();
+    this.emit();
+    return true;
+  }
+  hardcoreUnlocked() {
+    const c = this.profile.diffCleared || {};
+    return !!(c.easy && c.normal && c.hard);
+  }
+  difficultyCleared(diff) {
+    return !!(this.profile.diffCleared && this.profile.diffCleared[diff]);
+  }
+  setBestStage(n) {
+    const v = Math.max(0, Math.round(Number(n) || 0));
+    if (v > (Number(this.profile.bestStage) || 0)) {
+      this.profile.bestStage = v;
+      this.save();
+      this.emit();
+      return true;
+    }
+    return false;
+  }
+  setEndless(v) {
+    this.profile.endless = !!v;
+    this.save();
+    this.emit();
+    return this.profile.endless;
+  }
+  // v2.5 #31098: profile decoration — one-line status message & avatar (skull emblem or uploaded 128×128)
+  setStatus(text) {
+    const t = String(text == null ? '' : text).replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim().slice(0, 30);
+    this.profile.status = t;
+    this.save();
+    this.emit();
+    return t;
+  }
+  setAvatar(av) {
+    if (!av) {
+      this.profile.avatar = null;
+      this.profile.avatarImg = '';
+      this.save();
+      this.emit();
+      return null;
+    }
+    if (av.type === 'skull' && /^skull_(0[1-9]|10)$/.test(String(av.id || ''))) {
+      this.profile.avatar = { type: 'skull', id: av.id };
+      this.profile.avatarImg = '';
+    } else if (av.type === 'upload' && typeof av.img === 'string' && av.img.startsWith('data:image/') && av.img.length <= 90000) {
+      this.profile.avatar = { type: 'upload' };
+      this.profile.avatarImg = av.img;
+    } else {
+      return null;
+    }
+    this.save();
+    this.emit();
+    return this.profile.avatar;
+  }
+  // v2.5 #31485: award an item without paying (roulette jackpot / limited title).
+  grantItem(cat, id, note) {
+    const item = shopItem(cat, id);
+    const shop = this.profile.shop;
+    if (!item || !shop || !shop.owned || !shop.owned[cat]) return false;
+    if (shop.owned[cat].includes(id)) return false;
+    shop.owned[cat].push(id);
+    this._pushHistory({ ts: Date.now(), game: 'roulette', delta: 0, note: note || ('룰렛 획득 · ' + item.name), chipsAfter: this.profile.chips, win: null });
+    this.save();
+    this.emit();
+    try { logEvent('shop_buy', `${item.name} · 룰렛 획득`); } catch (_) {}
+    return true;
+  }
+  // v2.5 #31270: daily attendance roulette state
+  rouletteAvailable() {
+    const r = this.profile.roulette || {};
+    return r.last !== kstDay();
+  }
+  rouletteStreak() {
+    const r = this.profile.roulette || {};
+    return Number(r.streak) || 0;
+  }
+  commitRouletteSpin(prevDay) {
+    const today = kstDay();
+    const r = this.profile.roulette || (this.profile.roulette = { last: null, streak: 0 });
+    // consecutive-day streak bonus (yesterday KST → +1, otherwise reset to 1)
+    const y = kstDay(Date.now() - 24 * 3600 * 1000);
+    const prevDayKst = prevDay || r.last;
+    r.streak = prevDayKst === y ? (Number(r.streak) || 0) + 1 : 1;
+    r.last = today;
+    this.save();
+    this.emit();
+    return r.streak;
+  }
+  // v2.5 #31560: Hi-Low + Russian Roulette combined daily quota (30 / day, 00:00 KST reset)
+  minigameRemaining() {
+    const m = this.profile.minigame || {};
+    const used = m.day === kstDay() ? Number(m.used) || 0 : 0;
+    return Math.max(0, 30 - used);
+  }
+  consumeMinigame(n = 1) {
+    const today = kstDay();
+    const m = this.profile.minigame || (this.profile.minigame = { day: today, used: 0 });
+    if (m.day !== today) { m.day = today; m.used = 0; }
+    if ((Number(m.used) || 0) + n > 30) return false;
+    m.used = (Number(m.used) || 0) + n;
+    this.save();
+    this.emit();
+    return true;
   }
   setPace(v) {
     this.profile.pace = ['slow', 'normal', 'fast'].includes(v) ? v : 'normal';
@@ -350,7 +470,7 @@ class State {
   // ---- VIP shop (spend virtual chips on persistent cosmetics) ----
   buyItem(cat, id) {
     const item = shopItem(cat, id);
-    if (!item) return false;
+    if (!item || item.limited) return false;
     const shop = this.profile.shop;
     if (!shop || !shop.owned || !shop.owned[cat]) return false;
     if (shop.owned[cat].includes(id)) return false;
@@ -372,9 +492,16 @@ class State {
     return true;
   }
   equipItem(cat, id) {
-    const item = shopItem(cat, id);
     const shop = this.profile.shop;
-    if (!item || !shop || !shop.owned || !shop.owned[cat]) return false;
+    if (!shop || !shop.owned || !shop.owned[cat]) return false;
+    if (id === null && cat === 'mask') {
+      shop.equipped.mask = null;
+      this.save();
+      this.emit();
+      return true;
+    }
+    const item = shopItem(cat, id);
+    if (!item) return false;
     if (!shop.owned[cat].includes(id)) return false;
     shop.equipped[cat] = id;
     this.save();

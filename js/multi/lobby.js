@@ -29,12 +29,22 @@ export const MP_GAMES = [
     modes: [
       { id: 'full', icon: '\ud83d\udd25', label: '\ud83d\udd25 \ud480 \uac8c\uc784 (3\ub77c\uc6b4\ub4dc)', short: '\ud83d\udd25 \ud480 3R', desc: 'R1 2HP\u00b7\ub3c4\uad6c 2 \u2192 R2 4HP\u00b73 \u2192 R3 6HP\u00b74 \u00b7 \u22642HP \uc81c\uc138\ub3d9\uae30 \uc601\uad6c \uc815\uc9c0 + DOUBLE OR NOTHING' },
       { id: 'quick', icon: '\u26a1', label: '\u26a1 \ube60\ub978 \ub300\uc804 (1\ub77c\uc6b4\ub4dc)', short: '\u26a1 \ube60\ub978 1R', desc: '\ube60\ub974\uac8c \ud55c \ud310 \uc2b9\ubd80! 2 HP \u00b7 \ub3c4\uad6c 2\uac1c\uc758 \uc9e7\uc740 \ud55c \ub77c\uc6b4\ub4dc' },
+      { id: 'survival', icon: '\u267e', label: '\u267e \uc5f0\uc18d \ube60\ub978 \ub300\uc804 (\uc11c\ubc14\uc774\ubc8c \ub9ac\ub9e4\uce58)', short: '\u267e \uc5f0\uc18d \ube60\ub978', desc: '\ube60\ub978 \ub300\uc804(1R)\uc744 \ucd5c\ud6c4\uc758 1\uc778\uc774 \ub0a8\uc744 \ub54c\uae4c\uc9c0 \uc5f0\uc18d \uc9c4\ud589 \u2192 \uc885\ub8cc \ud6c4 \ucc38\uac00\uc790 \uc804\uc6d0 [\ub2e4\uc74c \ud310 \uc218\ub77d] \uc2dc \uc989\uc2dc \ub2e4\uc74c \ud310 \uc790\ub3d9 \uc2dc\uc791 (1\uba85\uc774\ub77c\ub3c4 \uac70\uc808/\uc774\ud0c8 \uc2dc \ub85c\ube44 \ub300\uae30\uc2e4 \ubcf5\uadc0)' },
     ],
   },
 ];
 
 function gameOf(id) {
   return MP_GAMES.find((g) => g.id === id) || MP_GAMES[0];
+}
+
+function modeBadgeText(mode) {
+  if (mode === 'quick') return '\u26a1 \ube60\ub978 \ub300\uc804 \u00b7 1R';
+  if (mode === 'survival') return '\u267e \uc5f0\uc18d \ube60\ub978 \ub300\uc804';
+  return '\ud83d\udd25 \ud480 \uac8c\uc784 \u00b7 3R';
+}
+function modeCls(mode) {
+  return mode === 'quick' ? 'quick' : mode === 'survival' ? 'survival' : 'full';
 }
 
 export function mountMultiLobby(root, ctx, query = {}) {
@@ -86,14 +96,15 @@ export function mountMultiLobby(root, ctx, query = {}) {
       .map((r) => {
         const g = gameOf(r.game);
         const ago = Math.max(0, Math.round((Date.now() - (r.updatedAt || r.createdAt || Date.now())) / 1000));
-        return `<button type="button" class="me-room ${r.full ? 'full' : ''}" data-act="join-room" data-code="${esc(r.code)}" data-locked="${r.hasPass ? '1' : '0'}" ${r.full ? 'disabled' : ''}>
+        const spectate = !!r.playing || !!r.full;
+        return `<button type="button" class="me-room ${r.full ? 'full' : ''} ${r.playing ? 'playing' : ''}" data-act="join-room" data-code="${esc(r.code)}" data-locked="${r.hasPass ? '1' : '0'}" data-spectate="${spectate ? '1' : '0'}">
           <span class="me-room-code en tabular">${esc(r.code)}</span>
           <span class="me-room-info">
-            <b>${esc(r.roomName || `${r.hostName || '?'}의 방`)}${r.hasPass ? ` <span class="me-room-lock" title="비밀번호 방">${icon('lock', 11)}</span>` : ''}</b>
-            <small>${esc(g.kr)} · ${Number(r.count) || 1}/${Number(r.maxPlayers) || 2}인 · 판돈 ${fmt(Number(r.ante) || 0)} CHIPS <em class="me-room-mode ${r.mode === 'quick' ? 'quick' : 'full'}">${r.mode === 'quick' ? '\u26a1 \ube60\ub978 1R' : '\ud83d\udd25 \ud480 3R'}</em></small>
+            <b>${esc(r.roomName || `${r.hostName || '?'}의 방`)}${r.hasPass ? ` <span class="me-room-lock" title="비밀번호 방">${icon('lock', 11)}</span>` : ''}${r.playing ? ' <em class="me-room-live">● 진행 중</em>' : ''}</b>
+            <small>${esc(g.kr)} · ${Number(r.count) || 1}/${Number(r.maxPlayers) || 2}인${r.spectators ? ` · 👀 ${r.spectators}명 관전 중` : ''} · 판돈 ${fmt(Number(r.ante) || 0)} CHIPS <em class="me-room-mode ${modeCls(r.mode)}">${modeBadgeText(r.mode)}</em></small>
           </span>
           <span class="me-room-side">
-            <em class="en">${r.full ? 'FULL' : 'JOIN'}</em>
+            <em class="en">${spectate ? '\ud83d\udc40 \uad00\uc804' : 'JOIN'}</em>
             <small>${ago < 60 ? `${ago}초 전` : `${Math.floor(ago / 60)}분 전`}</small>
           </span>
         </button>`;
@@ -385,7 +396,7 @@ export function mountMultiLobby(root, ctx, query = {}) {
           <div class="room-gamebox" style="--accent:${g.accent}">
             <span class="rg-ic">${icon(g.icon, 22)}</span>
             <div><b class="en">${esc(g.en)}</b><small>${esc(g.kr)} · 최대 ${room.maxPlayers}인 · 판돈 ${fmt(room.ante)} CHIPS</small></div>
-            <span class="room-mode-badge ${(room.config && room.config.mode) === 'quick' ? 'quick' : 'full'}" title="게임 모드">${(room.config && room.config.mode) === 'quick' ? '\u26a1 \ube60\ub978 \ub300\uc804 \u00b7 1R' : '\ud83d\udd25 \ud480 \uac8c\uc784 \u00b7 3R'}</span>
+            <span class="room-mode-badge ${modeCls(room.config && room.config.mode)}" title="게임 모드">${modeBadgeText(room.config && room.config.mode)}</span>
           </div>
           <span class="room-count-badge" id="roomCountBadge" title="현재 이 방에 참가 중인 인원 (실시간)"><i class="pb-dot"></i><b class="tabular">${humans.length}</b>명 참가 중</span>
           <span class="conn-badge ${tp === 'firebase' ? 'online' : 'local'}">${icon(tp === 'firebase' ? 'shield' : 'bolt', 12)} ${tp === 'firebase' ? 'ONLINE' : 'LOCAL'}</span>
@@ -410,7 +421,9 @@ export function mountMultiLobby(root, ctx, query = {}) {
           <div class="room-ctrl-right">
             <button type="button" class="btn btn-ghost" data-act="leave">${icon('logout', 14)} ${iAmHost ? '방 닫고 나가기' : '방 나가기'}</button>
             ${
-              iAmHost
+              Net.getSpectator()
+                ? `<span class="room-spectator-tag en">${icon('eye', 14)} SPECTATOR · 👀 관전자로 대기 중 — 게임이 시작되면 자동으로 관전 화면으로 이동합니다</span>`
+                : iAmHost
                 ? `<button type="button" class="btn btn-gold btn-lg room-start" data-act="start" ${canStart ? '' : 'disabled'}>게임 시작 ${icon('arrowRight', 15)}</button>`
                 : `<button type="button" class="btn ${me.ready ? 'btn-gold' : 'btn-gold'} btn-lg room-ready" data-act="ready">${icon(me.ready ? 'check' : 'bolt', 15)} ${me.ready ? 'READY ✓ — 준비 완료' : 'READY — 준비하기'}</button>`
             }
@@ -478,7 +491,7 @@ export function mountMultiLobby(root, ctx, query = {}) {
       ante: g.ante,
       roomName: UI.roomName || '',
       roomPass: UI.roomPass || '',
-      config: Object.assign({}, g.livesOptions ? { lives: UI.lives } : {}, g.modes ? { mode: UI.modeByGame[g.id] === 'quick' ? 'quick' : 'full' } : {}),
+      config: Object.assign({}, g.livesOptions ? { lives: UI.lives } : {}, g.modes ? { mode: UI.modeByGame[g.id] || 'full' } : {}),
     });
     UI.busy = false;
     if (!res || !res.ok) {
@@ -527,9 +540,9 @@ export function mountMultiLobby(root, ctx, query = {}) {
       if (pe && /비밀번호/.test(UI.error)) { try { pe.focus(); } catch (_) {} }
       return;
     }
-    try { logEvent('room_join', `방 ${res.code} 입장`); } catch (_) {}
+    try { logEvent('room_join', `방 ${res.code} 입장${res.spectator ? ' (관전)' : ''}`); } catch (_) {}
     audio.chip();
-    toast(`방 ${res.code}에 입장했어요!`, 'gold');
+    toast(res.spectator ? `👀 방 ${res.code} 관전 모드로 입장 — 실시간 테이블을 지켜봅니다!` : `방 ${res.code}에 입장했어요!`, 'gold');
     try {
       history.replaceState(null, '', Net.buildInviteUrl(res.code) + '#/multi');
     } catch (_) {}
@@ -623,7 +636,7 @@ export function mountMultiLobby(root, ctx, query = {}) {
       render();
     } else if (act === 'pick-mode') {
       audio.click();
-      UI.modeByGame[UI.gameId] = el.getAttribute('data-v') === 'quick' ? 'quick' : 'full';
+      const mv = el.getAttribute('data-v'); UI.modeByGame[UI.gameId] = ['full', 'quick', 'survival'].includes(mv) ? mv : 'full';
       render();
     } else if (act === 'pick-bots') {
       audio.click();

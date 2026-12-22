@@ -12,11 +12,15 @@ import { mountLobby } from './views/lobby.js';
 import { mountPlay } from './views/play.js';
 import { mountRank } from './views/rank.js';
 import { mountShop } from './views/shop.js';
+import { mountRoulette } from './views/roulette.js';
+import { mountMinigames } from './views/minigames.js';
 import { openAuthModal, openAccountModal } from './views/auth.js';
 import { openNicknameModal } from './views/nickname.js';
+import { openProfileModal } from './views/profile.js';
+import { avatarHTML } from './core/identity.js';
 import { openAdminConsole } from './views/admin.js';
 import { loadNotice } from './core/notice.js';
-import { getDailyDeals, effectivePrice, msUntilKstMidnight } from './core/shop.js';
+import { getDailyDeals, effectivePrice, msUntilKstMidnight, shopItem } from './core/shop.js';
 import { fetchLeaderboard, submitLeaderboard, isRankedPlayer, resetCloudLeaderboardV21 } from './core/leaderboard.js';
 import { mountBuckshot } from './games/buckshot.js';
 import { Net } from './multi/net.js';
@@ -90,6 +94,15 @@ function renderRoute() {
     currentView = mountMultiLobby(screen, ctx, query);
   } else if (path === 'shop') {
     currentView = mountShop(screen, ctx);
+  } else if (path === 'roulette') {
+    currentView = mountRoulette(screen, ctx);
+  } else if (path === 'minigames') {
+    currentView = mountMinigames(screen, ctx, query);
+  } else if (path === 'hilo' || path === 'rr') {
+    currentView = mountMinigames(screen, ctx, Object.assign({}, query, { game: path }));
+  } else if (path === 'profile') {
+    currentView = mountLobby(screen, ctx);
+    setTimeout(() => { try { openProfileModal(makeCtx()); } catch (_) {} }, 60);
   } else if (path === 'play') {
     currentView = mountPlay(screen, ctx, query);
   } else if (path === 'rank') {
@@ -122,6 +135,9 @@ function applyCosmetics() {
   document.body.dataset.finish = shop.equipped.finish || 'gunmetal';
   document.body.dataset.crt = shop.equipped.crt || 'emerald';
   document.body.dataset.title = shop.equipped.title || 'rookie';
+  document.body.dataset.gunmodel = shop.equipped.gunmodel || 'base';
+  const maskIt = shop.equipped.mask ? shopItem('mask', shop.equipped.mask) : null;
+  document.body.dataset.mask = maskIt ? maskIt.file : '';
   const tc = $('#titleChip');
   if (tc) {
     const t = state.titleInfo();
@@ -204,6 +220,8 @@ function refreshTopbar(animate = true) {
   renderAdminEntry();
   const np = $('#nickPillText');
   if (np) np.textContent = state.nickname;
+  const ta = $('#topAvatar');
+  if (ta) ta.innerHTML = avatarHTML(state.profile, { cls: 'av-sm' });
   const npl = $('#nickPill');
   if (npl) {
     npl.title = `닉네임 변경 · 현재: ${state.nickname}`;
@@ -252,12 +270,12 @@ function initTopbar() {
   nickPill.className = 'pill nick-pill';
   nickPill.title = '닉네임 변경 (1탭)';
   nickPill.setAttribute('aria-label', '닉네임 변경');
-  nickPill.innerHTML = `${icon('edit', 13)}<span class="nick-pill-name" id="nickPillText">${esc(state.nickname)}</span>`;
+  nickPill.innerHTML = `<span class="top-av" id="topAvatar"></span><span class="nick-pill-name" id="nickPillText">${esc(state.nickname)}</span>${icon('edit', 13)}`;
   acctBtn.parentNode.insertBefore(nickPill, acctBtn);
   nickPill.addEventListener('click', () => {
     audio.unlock();
     audio.click();
-    openNicknameModal(makeCtx(), { source: 'header' });
+    openProfileModal(makeCtx());
   });
 
   $('#brandBtn').addEventListener('click', () => {
@@ -393,8 +411,15 @@ function syncSocialIdentity() {
     const ti = state.titleInfo();
     const id = state.isLoggedIn && state.norm ? state.norm : guestUserId();
     const before = socialMe();
-    const me = setSocialMe({ id, name: state.nickname, isGuest: !state.isLoggedIn, titleId: ti.id, titleText: ti.text });
-    if (before.id && (before.id !== me.id || before.name !== me.name || before.titleId !== me.titleId)) refreshPresenceNow();
+    const p = state.profile;
+    const me = setSocialMe({
+      id, name: state.nickname, isGuest: !state.isLoggedIn, titleId: ti.id, titleText: ti.text,
+      statusMsg: p.status || '',
+      avatarType: p.avatar ? p.avatar.type : '',
+      avatarId: p.avatar && p.avatar.type === 'skull' ? p.avatar.id : '',
+      avatarImg: p.avatar && p.avatar.type === 'upload' ? (p.avatarImg || '') : '',
+    });
+    if (before.id && (before.id !== me.id || before.name !== me.name || before.titleId !== me.titleId || before.avatarType !== me.avatarType || before.avatarId !== me.avatarId || before.avatarImg !== me.avatarImg || before.statusMsg !== me.statusMsg)) refreshPresenceNow();
   } catch (e) { console.error(e); }
 }
 

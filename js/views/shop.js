@@ -4,7 +4,7 @@
 import { icon } from '../core/icons.js';
 import { esc, fmt, createScope, animateNumber, kstDay } from '../core/util.js';
 import { toast } from '../core/ui.js';
-import { SHOP, SHOP_CATS, shopItem, getDailyDeals, effectivePrice, msUntilKstMidnight, fmtCountdown } from '../core/shop.js';
+import { SHOP, SHOP_CATS, shopItem, getDailyDeals, effectivePrice, msUntilKstMidnight, fmtCountdown, RARITY } from '../core/shop.js';
 import { disposeHomeStage } from '../game3d/home.js';
 import { openCodeModal } from './codes.js';
 
@@ -21,12 +21,15 @@ export function mountShop(root, ctx) {
   let countdownTimer = null;
 
   function previewHTML(cat, item) {
-    // v2.3: real rendered 3D studio PNG thumbnails (remington_870.glb · shell.glb · br_screens_console.glb)
+    // real rendered 3D studio PNG thumbnails (v2.3 + v2.5 skins)
     if (cat === 'finish') {
       return `<div class="shop-prev thumb-prev"><img class="shop-thumb" src="assets/shop/finish-${esc(item.id)}.png" alt="${esc(item.name)} 3D 스튜디오 렌더" loading="lazy" draggable="false"></div>`;
     }
     if (cat === 'crt') {
       return `<div class="shop-prev thumb-prev"><img class="shop-thumb" src="assets/shop/crt-${esc(item.id)}.png" alt="${esc(item.name)} CRT 3D 스튜디오 렌더" loading="lazy" draggable="false"></div>`;
+    }
+    if (cat === 'mask' || cat === 'gunmodel' || cat === 'cardskin') {
+      return `<div class="shop-prev thumb-prev"><img class="shop-thumb" src="assets/shop/${cat}-${esc(item.id)}.png" alt="${esc(item.name)} 3D 스튜디오 렌더" loading="lazy" draggable="false"></div>`;
     }
     return `<div class="shop-prev title-prev"><span class="avatar-demo ring-${item.id}">${icon('crown', 16)}</span><span class="title-chip title-${item.id}">${esc(item.name)}</span></div>`;
   }
@@ -36,8 +39,12 @@ export function mountShop(root, ctx) {
     const owned = shop.owned[cat].includes(item.id);
     const equipped = shop.equipped[cat] === item.id;
     const poor = state.chips < price;
-    if (equipped) return `<button type="button" class="btn btn-ghost btn-sm shop-btn" disabled>${icon('check', 13)} 장착중</button>`;
+    if (equipped) {
+      const off = cat === 'mask' ? `<button type="button" class="btn btn-ghost btn-sm shop-btn" data-act="unequip" data-cat="${cat}">해제</button>` : '';
+      return `<span class="shop-btn-row"><button type="button" class="btn btn-ghost btn-sm shop-btn" disabled>${icon('check', 13)} 장착중</button>${off}</span>`;
+    }
     if (owned) return `<button type="button" class="btn btn-gold btn-sm shop-btn" data-act="equip" data-cat="${cat}" data-id="${item.id}">장착하기</button>`;
+    if (item.limited) return `<button type="button" class="btn btn-ghost btn-sm shop-btn" disabled>${icon('sparkles', 12)} 룰렛 전용</button>`;
     return `<button type="button" class="btn btn-gold btn-sm shop-btn" data-act="buy" data-cat="${cat}" data-id="${item.id}" ${poor ? 'disabled' : ''}>${poor ? '칩 부족' : '구매하기'} <small class="tabular">${fmt(price)}</small></button>`;
   }
 
@@ -48,8 +55,9 @@ export function mountShop(root, ctx) {
     const deal = item.price > 0 ? deals.find((d) => d.cat === cat && d.id === item.id) : null;
     const price = deal ? deal.price : item.price;
     const poor = state.chips < price;
-    return `<article class="shop-card ${equipped ? 'equipped' : ''} ${owned ? 'owned' : ''} ${deal ? 'on-deal' : ''}" data-card="${cat}:${item.id}">
-      <div class="shop-prev-wrap">${previewHTML(cat, item)}${deal ? `<span class="shop-deal-tag en">-${deal.percent}%</span>` : ''}${equipped ? '<span class="shop-eq-tag en">EQUIPPED</span>' : owned ? '<span class="shop-own-tag en">OWNED</span>' : ''}</div>
+    const rar = item.rarity ? RARITY[item.rarity] : null;
+    return `<article class="shop-card ${equipped ? 'equipped' : ''} ${owned ? 'owned' : ''} ${deal ? 'on-deal' : ''} ${rar ? rar.cls : ''} ${item.limited ? 'limited' : ''}" data-card="${cat}:${item.id}">
+      <div class="shop-prev-wrap">${previewHTML(cat, item)}${deal ? `<span class="shop-deal-tag en">-${deal.percent}%</span>` : ''}${rar ? `<span class="shop-rar ${rar.cls} en">${rar.kr}</span>` : ''}${item.limited ? '<span class="shop-limit-tag en">ROULETTE ONLY</span>' : ''}${equipped ? '<span class="shop-eq-tag en">EQUIPPED</span>' : owned ? '<span class="shop-own-tag en">OWNED</span>' : ''}</div>
       <div class="shop-card-txt">
         <b class="shop-name">${esc(item.name)}</b>
         <small class="shop-en en">${esc(item.en)}</small>
@@ -57,6 +65,8 @@ export function mountShop(root, ctx) {
       <div class="shop-card-foot">
         ${owned
           ? '<span class="shop-price owned">소유 중</span>'
+          : item.limited
+            ? '<span class="shop-price limited">출석 룰렛 전용</span>'
           : deal
             ? `<span class="shop-price deal ${poor ? 'poor' : ''}"><s class="tabular">${fmt(item.price)}</s> <b class="tabular">${fmt(price)}</b></span>`
             : `<span class="shop-price ${poor ? 'poor' : ''}">${icon('coin', 12)} <b class="tabular">${fmt(price)}</b></span>`}
@@ -136,7 +146,7 @@ export function mountShop(root, ctx) {
         <div class="shop-hero-txt">
           <div class="hero-kicker">${icon('crown', 12)} VIP COSMETICS · 100% VIRTUAL CHIPS</div>
           <h1 class="shop-h1 en">SHOP <em>상점</em></h1>
-          <p class="shop-hsub">게임에서 번 가상 칩으로 샷건 스킨 · CRT 모니터 컬러 · 칭호·테두리를 사서 즉시 장착하세요. 구매한 아이템은 계정에 영구 저장됩니다.</p>
+          <p class="shop-hsub">게임에서 번 가상 칩으로 칭호 · CRT 컬러 · 샷건 마감 · 3D 가면 · 3D 샷건 모델 · 트럼프 카드 스킨을 사서 즉시 장착하세요. 구매한 아이템은 계정에 영구 저장됩니다.</p>
         </div>
         <div class="shop-hero-chips">
           <span class="wc-label">MY CHIPS · 내 칩</span>
@@ -208,6 +218,11 @@ export function mountShop(root, ctx) {
       const r = el.getBoundingClientRect();
       fx.burst(r.left + r.width / 2, r.top + r.height / 2, { count: 14, colors: ['#ffe1a1', '#f2c46d', '#ffffff'], speed: [1.5, 5] });
       toast(`${item.name} 장착 완료!`, 'gold');
+    } else if (act === 'unequip') {
+      const ok = state.equipItem('mask', null);
+      if (!ok) return;
+      audio.chip();
+      toast('가면 해제 완료!', 'gold');
     }
   });
 
