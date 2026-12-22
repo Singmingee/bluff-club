@@ -8,6 +8,10 @@ import { getDailyDeals, SHOP, SHOP_CATS } from '../core/shop.js';
 import { loadNotice, subscribeNotice, cachedNotice } from '../core/notice.js';
 import { openNicknameModal } from './nickname.js';
 import { mountHomeStage } from '../game3d/home.js';
+import { presenceBadgeHTML, updatePresenceBadges, subscribePresence, setPresenceStatus, getOnline } from '../core/presence.js';
+import { openFriendsModal, updateFriendBadges, refreshFriendsCache, setFriendsChangedHandler, addFriendById, getFriendsCache } from './friends.js';
+import { openBugReportModal } from './bugreport.js';
+import { openCodeModal } from './codes.js';
 
 export function mountLobby(root, ctx) {
   const { state, audio, fx, toast } = ctx;
@@ -16,6 +20,7 @@ export function mountLobby(root, ctx) {
     audio.startAmbience();
     audio.startHomeBgm();
   } catch (_) {}
+  setPresenceStatus('lobby', '');
   const ti0 = state.titleInfo();
   const initial = String(state.nickname || '?').slice(0, 1).toUpperCase();
   const deals = getDailyDeals();
@@ -41,7 +46,7 @@ export function mountLobby(root, ctx) {
         <div id="noticeBanner" class="notice-banner" hidden></div>
 
         <header class="hv2-hero">
-          <div class="hv2-kicker"><span class="hv2-dot"></span> LIVE TABLE FEED · BASEMENT 01 · 100% VIRTUAL CHIPS</div>
+          <div class="hv2-kicker"><span class="hv2-dot"></span> LIVE TABLE FEED · BASEMENT 01 · 100% VIRTUAL CHIPS <span class="hv2-live">${presenceBadgeHTML('lobbyPresence')}</span></div>
           <h1 class="hv2-title">BUCKSHOT <em>ROULETTE</em></h1>
           <p class="hv2-sub">벅샷 룰렛 3D <span>— 마지막 한 발이 당신의 차례입니다.</span></p>
           <div class="hv2-cta">
@@ -49,6 +54,8 @@ export function mountLobby(root, ctx) {
               <span class="en">시작하기</span><small>ENTER THE TABLE</small> ${icon('arrowRight', 17)}
             </button>
             <button class="btn btn-ghost hv2-multi" id="hubMulti" data-hub="multi" type="button">${icon('users', 15)} 멀티 2~4인</button>
+            <button class="btn btn-ghost hv2-mini" id="hubFriends" type="button">${icon('users', 15)} 친구 <span class="friend-req-badge" data-friend-req-badge></span></button>
+            <button class="btn btn-ghost hv2-mini" id="hubCode" type="button">${icon('gift', 15)} 코드 입력</button>
             <button class="btn btn-ghost hv2-mini" id="hubShop" data-hub="shop" type="button">${icon('shop', 15)} 상점${topDeal ? `<i class="hv2-deal">-${topDeal.percent}%</i>` : ''}</button>
             <button class="btn btn-ghost hv2-mini" id="hubRank" data-hub="rank" type="button">${icon('trophy', 15)} 랭킹</button>
           </div>
@@ -93,7 +100,8 @@ export function mountLobby(root, ctx) {
         </section>
 
         <footer class="lobby-foot hv2-foot">
-          <span>BUCKSHOT ROULETTE v2.1 · 100% 가상 칩 전용 — 실제 화폐·충전·환전·거래 없음</span>
+          <span>BUCKSHOT ROULETTE v2.2 · 100% 가상 칩 전용 — 실제 화폐·충전·환전·거래 없음</span>
+          <button type="button" class="lobby-bug-btn" id="bugReportBtn">${icon('chat', 12)} 버그 제보</button>
         </footer>
       </div>
     </section>`;
@@ -116,9 +124,10 @@ export function mountLobby(root, ctx) {
 
   function renderNotice(n) {
     if (!elNotice) return;
-    if (n && n.text) {
+    if (n && (n.text || n.maintenance)) {
       elNotice.hidden = false;
-      elNotice.innerHTML = `${icon('megaphone', 15)}<span>${esc(n.text)}</span>`;
+      elNotice.classList.toggle('maint', !!n.maintenance);
+      elNotice.innerHTML = `${icon(n.maintenance ? 'shield' : 'megaphone', 15)}<span>${n.maintenance ? '<b class="en">MAINTENANCE</b> · 점검 중' + (n.text ? ' — ' + esc(n.text) : '') : esc(n.text)}</span>`;
     } else {
       elNotice.hidden = true;
       elNotice.innerHTML = '';
@@ -156,6 +165,7 @@ export function mountLobby(root, ctx) {
           <span class="lb-name">${esc(r.name)}${r.me ? `<em class="lb-tag you">YOU</em><span class="title-chip title-${tiNow.id} sm">${esc(tiNow.text)}</span>` : ''}</span>
           <span class="lb-meta tabular">${r.wins}승 · ${r.played}판</span>
           <span class="lb-net tabular ${r.net >= 0 ? 'pos' : 'neg'}">${signed(r.net)}</span>
+          ${!r.me && r.norm ? `<button type="button" class="lb-addfr" data-act="add-friend" data-id="${esc(r.norm)}" data-name="${esc(r.name)}" title="친구 추가">+ 친구</button>` : ''}
         </li>`)
       .join('');
   }
@@ -228,6 +238,27 @@ export function mountLobby(root, ctx) {
       if (typeof ctx.openCredits === 'function') ctx.openCredits();
       return;
     }
+    if (e.target.closest('#hubFriends')) {
+      audio.click();
+      openFriendsModal(ctx);
+      return;
+    }
+    if (e.target.closest('#bugReportBtn')) {
+      audio.click();
+      openBugReportModal(ctx);
+      return;
+    }
+    if (e.target.closest('#hubCode')) {
+      audio.click();
+      openCodeModal(ctx);
+      return;
+    }
+    const addFr = e.target.closest('[data-act="add-friend"]');
+    if (addFr) {
+      audio.click();
+      addFriendById(addFr.getAttribute('data-id'), addFr.getAttribute('data-name'), ctx);
+      return;
+    }
     if (e.target.closest('#nickBtn')) {
       audio.click();
       openNicknameModal(ctx, { source: 'lobby' });
@@ -261,6 +292,14 @@ export function mountLobby(root, ctx) {
   updateWallet(false);
   const unsub = state.subscribe(() => updateWallet(true));
   scope.add(unsub);
+  // live presence badge + friend request badge
+  try { updatePresenceBadges(root); } catch (_) {}
+  updateFriendBadges();
+  refreshFriendsCache().then(() => updateFriendBadges()).catch(() => {});
+  const offPresence = subscribePresence(() => { try { updatePresenceBadges(root); } catch (_) {} });
+  scope.add(offPresence);
+  setFriendsChangedHandler(() => { try { updateFriendBadges(); } catch (_) {} });
+  scope.add(() => setFriendsChangedHandler(null));
 
   return {
     name: 'lobby',

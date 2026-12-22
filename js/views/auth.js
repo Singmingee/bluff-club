@@ -6,6 +6,7 @@ import { esc, fmt, signed } from '../core/util.js';
 import { openModal, toast } from '../core/ui.js';
 import { Storage, validateNickname, cleanNickname, NICKNAME_MAX } from '../core/storage.js';
 import { NICK_SUGGESTIONS, randomNickname, openNicknameModal } from './nickname.js';
+import { createRecoveryCode, restoreAccountByCode } from '../core/social.js';
 
 function autoNickFromUser(username) {
   return String(username || '').replace(/[^가-힣a-zA-Z0-9]/g, '').slice(0, NICKNAME_MAX);
@@ -59,6 +60,20 @@ export function openAuthModal(ctx, opts = {}) {
       </form>
       <div class="auth-or"><span>or</span></div>
       <button class="btn btn-ghost btn-block" type="button" id="authGuest">${icon('user', 15)} 게스트로 계속하기 <small>· 위 닉네임으로 바로 플레이</small></button>
+      <button class="auth-recover-link" type="button" id="authRecoverToggle">${icon('shield', 12)} 다른 기기로 옮겼나요? 계정 복구 코드로 로그인</button>
+      <div class="auth-recover" id="authRecoverBlock" hidden>
+        <label class="field-label" for="authRecoverCode">계정 복구 코드</label>
+        <div class="field-ico">
+          <span class="field-ic">${icon('shield', 15)}</span>
+          <input class="field-input en tabular" id="authRecoverCode" maxlength="20" placeholder="BC-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false">
+        </div>
+        <label class="field-label" for="authRecoverPin">새 비밀번호 (PIN) · 이 기기에서 사용할 PIN</label>
+        <div class="field-ico">
+          <span class="field-ic">${icon('lock', 15)}</span>
+          <input class="field-input" id="authRecoverPin" type="password" maxlength="32" placeholder="4자리 이상">
+        </div>
+        <button class="btn btn-gold btn-block" type="button" id="authRecoverGo">${icon('check', 14)} 이 계정 복구하기</button>
+      </div>
     </div>`;
 
   const modal = openModal({
@@ -250,6 +265,39 @@ export function openAuthModal(ctx, opts = {}) {
     ctx.go('#/lobby');
   });
 
+  // v2.2 account recovery code (#28459) — restore the cloud account on a new browser with a fresh PIN
+  const recToggle = q('#authRecoverToggle');
+  if (recToggle) {
+    recToggle.addEventListener('click', () => {
+      audio.click();
+      const blk = q('#authRecoverBlock');
+      if (blk) blk.hidden = !blk.hidden;
+    });
+  }
+  const recGo = q('#authRecoverGo');
+  if (recGo) {
+    recGo.addEventListener('click', async () => {
+      if (busy) return;
+      const code = String((q('#authRecoverCode') || {}).value || '').trim();
+      const pin = String((q('#authRecoverPin') || {}).value || '');
+      if (!code) return showErr('복구 코드를 입력해 주세요.');
+      if (pin.length < 4) return showErr('새 PIN을 4자리 이상으로 정해 주세요.');
+      busy = true;
+      recGo.disabled = true;
+      recGo.textContent = '복구 중…';
+      const r = await restoreAccountByCode(code, pin);
+      busy = false;
+      recGo.disabled = false;
+      recGo.textContent = '이 계정 복구하기';
+      if (!r.ok) return showErr(r.error || '계정 복구에 실패했어요.');
+      try { state.save(); state._switch(r.identity); } catch (_) {}
+      modal.close(true);
+      audio.win();
+      toast(`계정 복구 완료 — ${r.nickname}님, 환영합니다!`, 'gold', 2600);
+      ctx.go('#/lobby');
+    });
+  }
+
   // Prefill for the initially active tab once username is known (none yet) — keep hints fresh.
   updateNickUI();
 }
@@ -275,9 +323,11 @@ export function openAccountModal(ctx) {
     ${state.isAdmin ? `<p class="acct-admin-note">${icon('shield', 13)} 관리자 권한 활성화 — 헤더의 <b>ADMIN</b> 버튼에서 관리자 콘솔을 열 수 있습니다.</p>` : `<p class="acct-admin-note subtle">${icon('lock', 12)} 로그인 상태는 이 브라우저에 저장되어, 다시 열어도 자동 로그인됩니다.</p>`}
     <div class="acct-actions">
       <button class="btn btn-ghost" type="button" id="acctNickBtn">${icon('edit', 14)} 닉네임 변경</button>
+      <button class="btn btn-ghost" type="button" id="acctRecoverBtn">${icon('shield', 14)} 복구 코드 발급</button>
       <button class="btn btn-ghost" type="button" id="acctSwitch">${icon('user', 14)} 다른 계정으로 로그인</button>
       <button class="btn btn-crimson" type="button" id="acctLogout">${icon('logout', 14)} 로그아웃</button>
-    </div>`;
+    </div>
+    <div class="acct-recover" id="acctRecoverBox" hidden></div>`;
 
   const modal = openModal({
     title: 'MY VIP ACCOUNT <span class="modal-kr">내 계정</span>',
@@ -305,4 +355,32 @@ export function openAccountModal(ctx) {
     modal.close(true);
     openAuthModal(ctx, { mode: 'login' });
   });
+  const recBtn = back.querySelector('#acctRecoverBtn');
+  if (recBtn) {
+    recBtn.addEventListener('click', async () => {
+      audio.click();
+      const box = back.querySelector('#acctRecoverBox');
+      if (!box) return;
+      box.hidden = false;
+      box.innerHTML = `<span class="wait-dots"><i></i><i></i><i></i></span> 복구 코드 발급 중…`;
+      const r = await createRecoveryCode({ norm: state.norm, username: state.username });
+      if (!r.ok) {
+        box.innerHTML = `<p class="auth-err">${esc(r.error || '복구 코드를 만들지 못했어요.')}</p>`;
+        return;
+      }
+      box.innerHTML = `<div class="acct-recover-title">${icon('shield', 13)} 내 계정 복구 코드 <small>· 다른 기기의 로그인 화면에서 ‘계정 복구 코드로 로그인’에 입력하세요</small></div>
+        <div class="acct-recover-code en tabular" id="acctRecoverCode">${esc(r.code)}</div>
+        <button class="btn btn-ghost btn-sm" type="button" id="acctRecoverCopy">${icon('copy', 13)} 코드 복사</button>
+        <p class="acct-admin-note subtle">${icon('lock', 12)} 이 코드는 1회용 비밀번호 대신 새 PIN을 정해 계정을 되살립니다 — 남에게 보여 주지 마세요.</p>`;
+      const cp = box.querySelector('#acctRecoverCopy');
+      if (cp) cp.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(r.code);
+          toast('복구 코드가 복사됐어요!', 'gold');
+        } catch (_) {
+          toast('길게 눌러 복사해 주세요: ' + r.code);
+        }
+      });
+    });
+  }
 }

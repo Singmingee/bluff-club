@@ -600,30 +600,41 @@ class AudioEngine {
     if (this._bgmKind === 'home' || !this._bgmKind) this.fadeOutBgm(dur);
   }
 
-  // Crisp retro CRT beep for round-up HP bar sequence (rising pitch per pip).
-  retroBeep(i = 0) {
-    if (this.muted) return;
+  // v2.2 #28808: REAL recorded CC0 SFX only — synth is a dead-buffer fallback.
+  // Returns true when a loaded foley buffer was actually played.
+  _playFoley(name, o = {}) {
+    if (this.muted) return true;
     const ctx = this.ensure();
-    if (!ctx) return;
-    try {
-      const t = ctx.currentTime;
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = 'square';
-      o.frequency.setValueAtTime(520 + (i || 0) * 110, t);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.11, t + 0.008);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
-      o.connect(g);
-      g.connect(this.master);
-      o.start(t);
-      o.stop(t + 0.15);
-    } catch (_) {}
+    if (!ctx) return false;
+    const play = (buf) => {
+      if (!buf || this.muted) return false;
+      try {
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.playbackRate.value = o.rate || 1;
+        src.loop = !!o.loop;
+        const g = ctx.createGain();
+        g.gain.value = Math.max(0, o.vol === undefined ? 0.5 : o.vol);
+        src.connect(g);
+        g.connect(this.master);
+        const t = ctx.currentTime + (o.delay || 0);
+        src.start(t, o.offset || 0);
+        if (o.dur) src.stop(t + o.dur);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    };
+    if (this._foley.has(name)) return play(this._foley.get(name));
+    this._loadFoley(name).then((buf) => { if (buf && !this.muted) play(buf); });
+    return false;
   }
 
-  // Crisp retro CRT beep for round-up HP bar sequence (rising pitch per pip).
+  // v2.2 CRT round-transition electric beep: pitched real phone_beep samples (oscillator only if missing).
   retroBeep(i = 0) {
     if (this.muted) return;
+    const rate = 0.82 + (i || 0) * 0.18;
+    if (this._playFoley('phone_beep', { vol: 0.62, rate, dur: 0.16 })) return;
     const ctx = this.ensure();
     if (!ctx) return;
     try {
@@ -661,19 +672,8 @@ class AudioEngine {
         ag.gain.setValueAtTime(ag.gain.value, t);
         ag.gain.linearRampToValueAtTime(0.0001, t + 0.06);
       }
-      // eerie muffled thump under the blackout
-      const o = ctx.createOscillator();
-      const og = ctx.createGain();
-      o.type = 'sine';
-      o.frequency.setValueAtTime(58, t);
-      o.frequency.exponentialRampToValueAtTime(34, t + 0.42);
-      og.gain.setValueAtTime(0.0001, t);
-      og.gain.exponentialRampToValueAtTime(0.22, t + 0.03);
-      og.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
-      o.connect(og);
-      og.connect(this.master);
-      o.start(t);
-      o.stop(t + 0.6);
+      // v2.2: real recorded heartbeat under the blackout (no oscillator)
+      this._playFoley('heartbeat_slow', { vol: 1.0, rate: 1.05 });
     } catch (_) {}
     if (this._cutTimer) clearTimeout(this._cutTimer);
     this._cutTimer = setTimeout(() => {
@@ -785,6 +785,7 @@ class AudioEngine {
 
   click() {
     this._lastClickAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (this._playFoley('switch_click', { vol: 0.3, rate: 1.4, dur: 0.09 })) return;
     this.tone({ freq: 540, toFreq: 360, type: 'triangle', dur: 0.055, vol: 0.07 });
   }
 
@@ -797,25 +798,34 @@ class AudioEngine {
     if (now - (this._lastUiAt || -9999) < 34) return;
     this._lastUiAt = now;
     if (primary) {
+      const ok1 = this._playFoley('chip_clink', { vol: 0.32, rate: 1.25, dur: 0.14 });
+      this._playFoley('mag_click', { vol: 0.2, rate: 1.35, delay: 0.01, dur: 0.09 });
+      if (ok1) return;
       this.tone({ freq: 1240, toFreq: 1400, type: 'triangle', dur: 0.05, vol: 0.05 });
       this.tone({ freq: 1860, type: 'sine', dur: 0.075, vol: 0.045, t: 0.032 });
-      this.noiseHit({ filter: 'highpass', freq: 4200, dur: 0.02, vol: 0.035 });
     } else {
+      if (this._playFoley('switch_click', { vol: 0.26, rate: 1.5, dur: 0.07 })) return;
       this.tone({ freq: 1500, toFreq: 1080, type: 'triangle', dur: 0.032, vol: 0.036 });
-      this.noiseHit({ filter: 'highpass', freq: 3400, dur: 0.018, vol: 0.04 });
     }
   }
 
   chip(t = 0, count = 3) {
+    let real = false;
+    for (let k = 0; k < count; k++) {
+      if (this._playFoley('chip_clink', { vol: 0.5, rate: 0.95 + k * 0.11 + Math.random() * 0.08, delay: t + k * 0.026 })) real = true;
+    }
+    if (real) return;
     for (let k = 0; k < count; k++) {
       const f = 1900 + Math.random() * 1100 + k * 180;
       this.tone({ freq: f, type: 'triangle', dur: 0.06, vol: 0.11, t: t + k * 0.026 });
-      this.tone({ freq: f * 1.48, type: 'sine', dur: 0.045, vol: 0.06, t: t + k * 0.026 + 0.008 });
     }
-    this.noiseHit({ filter: 'highpass', freq: 5200, dur: 0.045, vol: 0.08, t });
   }
 
   chipCascade() {
+    if (this._foley.get('chip_clink')) {
+      for (let k = 0; k < 5; k++) this._playFoley('chip_clink', { vol: 0.42, rate: 0.92 + k * 0.07, delay: 0.045 * k });
+      return;
+    }
     for (let k = 0; k < 7; k++) this.chip(0.045 * k, 2);
   }
 
@@ -838,49 +848,51 @@ class AudioEngine {
   }
 
   cupSlam() {
+    if (this._playFoley('slam', { vol: 0.78 })) return;
     this.tone({ freq: 160, toFreq: 54, type: 'sine', dur: 0.22, vol: 0.5 });
     this.noiseHit({ filter: 'lowpass', freq: 600, toFreq: 200, dur: 0.12, vol: 0.26 });
-    this.noiseHit({ filter: 'highpass', freq: 3000, dur: 0.025, vol: 0.12 });
   }
 
   thump() {
+    if (this._playFoley('slam', { vol: 0.72, rate: 0.85 })) return;
     this.tone({ freq: 98, toFreq: 42, type: 'sine', dur: 0.3, vol: 0.42 });
-    this.tone({ freq: 62, toFreq: 36, type: 'sine', dur: 0.4, vol: 0.2, t: 0.08 });
   }
 
   heartbeat() {
+    if (this._playFoley('heartbeat_slow', { vol: 0.95 })) return;
     this.thump();
     this.tone({ freq: 86, toFreq: 40, type: 'sine', dur: 0.24, vol: 0.3, t: 0.22 });
   }
 
   liarStab() {
+    if (this._playFoley('metal_hit', { vol: 0.7, rate: 0.7 })) return;
     this.tone({ freq: 220, toFreq: 52, type: 'sawtooth', dur: 0.5, vol: 0.22 });
-    this.tone({ freq: 116, toFreq: 40, type: 'square', dur: 0.46, vol: 0.12, t: 0.02 });
     this.noiseHit({ filter: 'lowpass', freq: 2800, toFreq: 180, dur: 0.42, vol: 0.3 });
   }
 
   diePop() {
+    if (this._playFoley('metal_tick', { vol: 0.4, rate: 1.3 })) return;
     this.tone({ freq: 660 + Math.random() * 240, toFreq: 940, type: 'triangle', dur: 0.05, vol: 0.08 });
   }
 
   matchPing() {
+    if (this._playFoley('phone_beep', { vol: 0.55, rate: 1.22 })) return;
     this.tone({ freq: 1080, type: 'sine', dur: 0.12, vol: 0.12 });
     this.tone({ freq: 1620, type: 'sine', dur: 0.14, vol: 0.09, t: 0.05 });
   }
 
   shellClick() {
+    if (this._playFoley('shot_cock', { vol: 0.52, rate: 1.16 })) { this._playFoley('metal_tick', { vol: 0.42, rate: 1.2 }); return; }
     this._playFoley('shot_cock', { vol: 0.42, rate: 1.16 });
     this.noiseHit({ filter: 'bandpass', freq: 3200, q: 4, dur: 0.03, vol: 0.42 });
-    this.tone({ freq: 920, toFreq: 320, type: 'square', dur: 0.035, vol: 0.08 });
-    this.tone({ freq: 190, toFreq: 130, type: 'sine', dur: 0.05, vol: 0.08 });
   }
 
-  // Crisp metallic empty-chamber click for BLANK shots.
+  // Crisp metallic empty-chamber click for BLANK shots — real recorded sounds only.
   dryFire() {
-    this._playFoley('shot_cock', { vol: 0.72, rate: 1.22 });
-    this._playFoley('metal_hit', { vol: 0.38, rate: 1.5 });
+    const a = this._playFoley('shot_cock', { vol: 0.85, rate: 1.22 });
+    this._playFoley('metal_hit', { vol: 0.5, rate: 1.5, delay: 0.01 });
+    if (a) return;
     this.tone({ freq: 760, toFreq: 260, type: 'square', dur: 0.035, vol: 0.1 });
-    this.tone({ freq: 150, toFreq: 95, type: 'sine', dur: 0.06, vol: 0.09 });
   }
 
   shellInsert(first = false) {
@@ -901,19 +913,12 @@ class AudioEngine {
   }
 
   boom(sawed = false) {
-    // v2.1 audio polish: play the raw CC0 gunfire.mp3 at full crisp volume with NO synthetic
-    // oscillator/noise layer on top. The WebAudio synth blast is ONLY an emergency fallback when
-    // the MP3 buffer failed to load/decode.
-    if (this._bgmGain) this.duckBgm(0.3, sawed ? 1.15 : 0.85);
+    // v2.2 #28543: boosted gunfire gain (1.0 · sawed 1.3) + brief BGM duck → every shot feels MASSIVE.
+    // Real recorded gunfire only; synth blast is an emergency fallback when the MP3 buffer failed to load.
+    if (this._bgmGain) this.duckBgm(0.18, 0.9);
     const synthFallback = () => {
       this.noiseHit({ filter: 'lowpass', freq: 2600, toFreq: 120, dur: 0.55, vol: 0.72 });
-      this.noiseHit({ filter: 'bandpass', freq: 420, q: 0.6, dur: 0.32, vol: 0.36 });
       this.tone({ freq: 148, toFreq: 30, type: 'sine', dur: 0.62, vol: 0.72 });
-      this.tone({ freq: 84, toFreq: 26, type: 'sawtooth', dur: 0.5, vol: sawed ? 0.55 : 0.26 });
-      if (sawed) {
-        this.tone({ freq: 58, toFreq: 22, type: 'sine', dur: 0.85, vol: 0.65, t: 0.03 });
-        this.noiseHit({ filter: 'lowpass', freq: 900, toFreq: 70, dur: 0.5, vol: 0.45, t: 0.04 });
-      }
     };
     const playReal = (buf) => {
       if (!buf || this.muted) return false;
@@ -923,10 +928,16 @@ class AudioEngine {
         const src = ctx.createBufferSource();
         src.buffer = buf;
         src.playbackRate.value = sawed ? 0.86 : 1;
+        const comp = ctx.createDynamicsCompressor ? ctx.createDynamicsCompressor() : null;
         const g = ctx.createGain();
-        g.gain.value = sawed ? 1.0 : 0.92;
+        g.gain.value = sawed ? 1.3 : 1.0;
         src.connect(g);
-        g.connect(this.master);
+        if (comp) {
+          comp.threshold.value = -10; comp.knee.value = 18; comp.ratio.value = 5; comp.attack.value = 0.002; comp.release.value = 0.18;
+          g.connect(comp); comp.connect(this.master);
+        } else {
+          g.connect(this.master);
+        }
         src.start();
         return true;
       } catch (_) {
@@ -946,16 +957,24 @@ class AudioEngine {
   }
 
   win() {
+    if (this._playFoley('chip_clink', { vol: 0.5, rate: 0.9 })) {
+      [1.0, 1.12, 1.26, 1.4, 1.6].forEach((r, i) => this._playFoley('chip_clink', { vol: 0.46, rate: r * 1.15, delay: 0.085 * i }));
+      this.chipCascade();
+      return;
+    }
     const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
     notes.forEach((f, i) => {
       this.tone({ freq: f, type: 'triangle', dur: 0.3, vol: 0.19, t: i * 0.085 });
-      this.tone({ freq: f * 2, type: 'sine', dur: 0.22, vol: 0.06, t: i * 0.085 });
     });
-    this.noiseHit({ filter: 'highpass', freq: 6000, dur: 0.45, vol: 0.07, t: 0.1 });
     this.chipCascade();
   }
 
   cashout() {
+    if (this._playFoley('chip_clink', { vol: 0.46, rate: 1.0 })) {
+      this._playFoley('chip_clink', { vol: 0.42, rate: 1.22, delay: 0.07 });
+      this._playFoley('phone_beep', { vol: 0.4, rate: 1.3, delay: 0.14, dur: 0.12 });
+      return;
+    }
     const notes = [659.25, 880, 1108.7, 1318.5, 1760];
     notes.forEach((f, i) => {
       this.tone({ freq: f, type: 'sine', dur: 0.2, vol: 0.17, t: i * 0.06 });
@@ -965,77 +984,87 @@ class AudioEngine {
   }
 
   lose() {
+    if (this._playFoley('slam', { vol: 0.7, rate: 0.8 })) {
+      this._playFoley('heartbeat_slow', { vol: 0.8, delay: 0.25 });
+      return;
+    }
     this.tone({ freq: 330, toFreq: 170, type: 'sawtooth', dur: 0.3, vol: 0.15 });
-    this.tone({ freq: 246, toFreq: 108, type: 'sawtooth', dur: 0.42, vol: 0.15, t: 0.18 });
     this.noiseHit({ filter: 'lowpass', freq: 900, toFreq: 140, dur: 0.5, vol: 0.14, t: 0.1 });
   }
 
   saw() {
-    this._playFoley('saw_cut', { vol: 0.74 });
-    this._playFoley('saw', { vol: 0.55, delay: 0.05 });
+    const a = this._playFoley('saw_cut', { vol: 0.85 });
+    this._playFoley('saw', { vol: 0.62, delay: 0.05 });
+    this._playFoley('tool_scrape', { vol: 0.42, delay: 0.22, rate: 1.15 });
+    if (a) return;
     this.noiseHit({ filter: 'bandpass', freq: 900, toFreq: 2600, q: 3, dur: 0.26, vol: 0.2 });
-    this.noiseHit({ filter: 'bandpass', freq: 1800, toFreq: 600, q: 3, dur: 0.2, vol: 0.16, t: 0.16 });
   }
 
   cuff() {
-    this._playFoley('cuffs_lock', { vol: 0.78 });
-    this._playFoley(Math.random() < 0.5 ? 'cuffs' : 'cuffs_2', { vol: 0.56, delay: 0.04 });
+    const a = this._playFoley('cuffs_lock', { vol: 0.88 });
+    this._playFoley(Math.random() < 0.5 ? 'cuffs' : 'cuffs_2', { vol: 0.62, delay: 0.04 });
+    if (a) return;
     this.tone({ freq: 1400, type: 'square', dur: 0.03, vol: 0.1 });
-    this.tone({ freq: 1650, type: 'square', dur: 0.03, vol: 0.1, t: 0.09 });
-    this.noiseHit({ filter: 'highpass', freq: 3600, dur: 0.025, vol: 0.18, t: 0.05 });
   }
 
   beer() {
-    // 음료 캔: crisp open pop + fizz + gulp.
-    this._playFoley('can_open', { vol: 0.78 });
-    this._playFoley('can_fizz', { vol: 0.5, delay: 0.12 });
-    this._playFoley('can_gulp', { vol: 0.5, delay: 0.34 });
+    // 음료 캔: crisp open pop + fizz + gulp (real recorded SFX only).
+    const a = this._playFoley('can_open', { vol: 0.88 });
+    this._playFoley('can_fizz', { vol: 0.58, delay: 0.12 });
+    this._playFoley('can_gulp', { vol: 0.58, delay: 0.34 });
+    if (a) return;
     this.noiseHit({ filter: 'highpass', freq: 3200, dur: 0.26, vol: 0.1 });
-    this.tone({ freq: 250, toFreq: 88, type: 'sine', dur: 0.13, vol: 0.2 });
   }
 
   peek() {
-    // 돋보기: crisp metallic casing click + lens shimmer
-    this._playFoley('mag_click', { vol: 0.66 });
-    this._playFoley('lens', { vol: 0.5, delay: 0.05 });
+    // 돋보기: crisp metallic casing click + lens shimmer (real recorded SFX)
+    const a = this._playFoley('mag_click', { vol: 0.78 });
+    this._playFoley('lens', { vol: 0.58, delay: 0.05 });
+    if (a) return;
     this.tone({ freq: 880, toFreq: 1320, type: 'sine', dur: 0.18, vol: 0.09 });
-    this.tone({ freq: 1760, type: 'sine', dur: 0.14, vol: 0.06, t: 0.08 });
   }
 
   medkit() {
     // 충전팩: electric fizz + medkit foley + recovery beep
-    this._playFoley('charge_fizz', { vol: 0.7 });
-    this._playFoley('medkit', { vol: 0.56, delay: 0.08 });
+    const a = this._playFoley('charge_fizz', { vol: 0.8 });
+    this._playFoley('medkit', { vol: 0.66, delay: 0.08 });
+    this._playFoley('phone_beep', { vol: 0.45, rate: 1.25, delay: 0.2, dur: 0.14 });
+    if (a) return;
     this.matchPing();
   }
   phone() {
-    this._playFoley('phone_beep', { vol: 0.9 });
-    this._playFoley('phone', { vol: 0.5, delay: 0.06 });
+    const a = this._playFoley('phone_beep', { vol: 0.95 });
+    this._playFoley('phone', { vol: 0.55, delay: 0.06 });
+    this._playFoley('phone_beep', { vol: 0.6, delay: 0.33, rate: 1.26, dur: 0.12 });
+    if (a) return;
     this.tone({ freq: 1180, type: 'square', dur: 0.05, vol: 0.04, t: 0.2 });
-    this.tone({ freq: 1480, type: 'square', dur: 0.05, vol: 0.04, t: 0.33 });
   }
   invert() {
-    this._playFoley('switch_click', { vol: 0.85 });
-    this._playFoley('invert', { vol: 0.5, delay: 0.03 });
+    const a = this._playFoley('switch_click', { vol: 0.92 });
+    this._playFoley('invert', { vol: 0.58, delay: 0.03 });
+    if (a) return;
     this.tone({ freq: 420, toFreq: 880, type: 'triangle', dur: 0.16, vol: 0.08 });
   }
   steal() {
-    this._playFoley('chip_clink', { vol: 0.52 });
-    this._playFoley('steal', { vol: 0.56, delay: 0.04 });
+    const a = this._playFoley('chip_clink', { vol: 0.62 });
+    this._playFoley('steal', { vol: 0.66, delay: 0.04 });
+    if (a) return;
     this.tone({ freq: 1320, toFreq: 760, type: 'triangle', dur: 0.12, vol: 0.06 });
   }
-  // v2.1 defibrillator revive: slow → fast heartbeat + sharp electric zap
+  // v2.1 defibrillator revive: slow → fast heartbeat + sharp electric zap (real recorded SFX)
   heartbeatSfx(kind = 'slow') {
-    this._playFoley(kind === 'fast' ? 'heartbeat_fast' : 'heartbeat_slow', { vol: 0.95 });
+    this._playFoley(kind === 'fast' ? 'heartbeat_fast' : 'heartbeat_slow', { vol: 1.0 });
   }
   zapSfx() {
-    this._playFoley('zap', { vol: 0.95 });
+    const a = this._playFoley('zap', { vol: 1.0 });
+    this._playFoley('metal_hit', { vol: 0.4, delay: 0.02, rate: 1.3 });
+    if (a) return;
     this.noiseHit({ filter: 'highpass', freq: 2600, dur: 0.14, vol: 0.3 });
     this.tone({ freq: 90, toFreq: 40, type: 'sawtooth', dur: 0.3, vol: 0.4 });
   }
   tool() {
-    this._playFoley('tool_scrape', { vol: 0.42 });
-    this._playFoley('lock', { vol: 0.42, delay: 0.04 });
+    this._playFoley('tool_scrape', { vol: 0.5 });
+    this._playFoley('lock', { vol: 0.48, delay: 0.04 });
   }
 
   spin() {
@@ -1050,17 +1079,20 @@ class AudioEngine {
   }
 
   tick() {
+    if (this._playFoley('metal_tick', { vol: 0.42, rate: 1.1 })) return;
     this.tone({ freq: 1240, type: 'square', dur: 0.018, vol: 0.05 });
   }
 
   skip() {
+    const a = this._playFoley('cuffs_lock', { vol: 0.55, rate: 1.2 });
+    this._playFoley('lock', { vol: 0.42, delay: 0.08 });
+    if (a) return;
     this.tone({ freq: 700, toFreq: 300, type: 'triangle', dur: 0.14, vol: 0.12 });
-    this.tone({ freq: 420, toFreq: 200, type: 'triangle', dur: 0.18, vol: 0.1, t: 0.1 });
   }
 
   error() {
+    if (this._playFoley('lock', { vol: 0.4, rate: 0.78 })) return;
     this.tone({ freq: 180, toFreq: 120, type: 'square', dur: 0.14, vol: 0.09 });
-    this.tone({ freq: 150, toFreq: 100, type: 'square', dur: 0.16, vol: 0.09, t: 0.1 });
   }
 }
 

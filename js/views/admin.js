@@ -1,6 +1,9 @@
-// BLUFF CLUB — Singmingee-only ADMIN CONSOLE (dark-gold modal).
+// BLUFF CLUB v2.2 — Singmingee-only ADMIN CONSOLE (dark-gold modal).
 // This module is only ever invoked while state.isAdmin === true. Nothing here is mounted
-// into the DOM for guests or any other account.
+// into the DOM for guests or any other account. NEVER mentioned in public What's New / patch notes.
+//
+// Tabs: 칩 관리(self) · 유저 관리(cloud accounts) · 상점 올해금(self) · 계정·보너스(self) ·
+//       공지/점검 배너 · 멀티 방 · 유저 로그 · 버그 제보함
 
 import { icon } from '../core/icons.js';
 import { esc, fmt, timeHM } from '../core/util.js';
@@ -9,6 +12,23 @@ import { GAME_META } from '../core/state.js';
 import { SHOP, SHOP_CATS } from '../core/shop.js';
 import { loadNotice, saveNotice, clearNotice, cachedNotice } from '../core/notice.js';
 import { Net } from '../multi/net.js';
+import {
+  adminListUsers,
+  adminUserPreview,
+  adminModifyUser,
+  listAdminLogs,
+  clearAdminLogs,
+  listBugReports,
+  setBugReportStatus,
+  deleteBugReport,
+  LOG_TYPES,
+  adminListCodes,
+  adminSaveCode,
+  adminToggleCode,
+  adminDeleteCode,
+  normalizeCode,
+  adminGrantAll,
+} from '../core/social.js';
 
 function gameKr(id) {
   return (GAME_META[id] && GAME_META[id].kr) || id || '?';
@@ -22,6 +42,22 @@ function relTime(ts) {
   return Math.floor(s / 86400) + '일 전';
 }
 
+function fullTime(ts) {
+  try {
+    const d = new Date(Number(ts) || 0);
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mi = String(d.getMinutes()).padStart(2, '0');
+    const ss = String(d.getSeconds()).padStart(2, '0');
+    return `${mm}-${dd} ${hh}:${mi}:${ss}`;
+  } catch (_) {
+    return '';
+  }
+}
+
+const REPORT_CATS = { bug: '버그 · 오류', balance: '밸런스', suggest: '건의', other: '기타' };
+
 export function openAdminConsole(ctx) {
   const { state, audio, fx } = ctx;
   if (!state || !state.isAdmin) return null; // hard guard: never build DOM for non-admins
@@ -33,7 +69,29 @@ export function openAdminConsole(ctx) {
   let roomsError = '';
   let noticeDirty = false;
   let noticeLoading = false;
+  let noticeMaint = false;
   let confirmArm = null; // { key, until }
+  // users tab
+  let userList = null;
+  let userListBusy = false;
+  let selectedUser = null;
+  let selectedPreview = null;
+  // logs tab
+  let logsList = null;
+  let logsBusy = false;
+  let logFilterType = 'all';
+  let logFilterQuery = '';
+  // reports tab
+  let reportsList = null;
+  let reportsBusy = false;
+  let reportFilter = 'open';
+  // codes tab
+  let codesList = null;
+  let codesBusy = false;
+  // spectate
+  let specCode = null;
+  let specTimer = null;
+  let specRoom = null;
 
   const shopCountHTML = () => {
     const shop = state.profile.shop;
@@ -59,10 +117,14 @@ export function openAdminConsole(ctx) {
 
       <div class="adm-tabs" role="tablist">
         <button type="button" class="adm-tab active" data-adm-tab="chips" role="tab">${icon('coin', 13)} 칩 관리</button>
+        <button type="button" class="adm-tab" data-adm-tab="users" role="tab">${icon('users', 13)} 유저 관리</button>
         <button type="button" class="adm-tab" data-adm-tab="shop" role="tab">${icon('unlock', 13)} 상점 올해금</button>
         <button type="button" class="adm-tab" data-adm-tab="account" role="tab">${icon('sliders', 13)} 계정 · 보너스</button>
-        <button type="button" class="adm-tab" data-adm-tab="notice" role="tab">${icon('megaphone', 13)} 공지 배너</button>
-        <button type="button" class="adm-tab" data-adm-tab="rooms" role="tab">${icon('users', 13)} 멀티 방 <span class="adm-tab-badge tabular" id="admRoomBadge">–</span></button>
+        <button type="button" class="adm-tab" data-adm-tab="notice" role="tab">${icon('megaphone', 13)} 공지 · 점검</button>
+        <button type="button" class="adm-tab" data-adm-tab="rooms" role="tab">${icon('door', 13)} 멀티 방 <span class="adm-tab-badge tabular" id="admRoomBadge">–</span></button>
+        <button type="button" class="adm-tab" data-adm-tab="logs" role="tab">${icon('clock', 13)} 유저 로그 <span class="adm-tab-badge tabular" id="admLogBadge">–</span></button>
+        <button type="button" class="adm-tab" data-adm-tab="reports" role="tab">${icon('chat', 13)} 버그 제보함 <span class="adm-tab-badge tabular" id="admReportBadge">–</span></button>
+        <button type="button" class="adm-tab" data-adm-tab="codes" role="tab">${icon('gift', 13)} 코드 관리 <span class="adm-tab-badge tabular" id="admCodeBadge">–</span></button>
       </div>
 
       <div class="adm-body">
@@ -86,7 +148,32 @@ export function openAdminConsole(ctx) {
               <button type="button" class="btn btn-ghost btn-sm" data-adm-quick="1000000">+1M</button>
               <button type="button" class="btn btn-gold btn-sm" data-adm-quick="10000000">+10M</button>
             </div>
-            <p class="adm-hint">${icon('shield', 12)} 모든 칩 조작은 내 계정(현재 프로필)에만 적용되며 최근 기록에 남습니다.</p>
+            <p class="adm-hint">${icon('shield', 12)} 모든 칩 조작은 내 계정(현재 프로필)에만 적용되며 최근 기록에 남습니다. 다른 유저는 [유저 관리] 탭에서 조작하세요.</p>
+          </div>
+        </section>
+
+        <section class="adm-pane" data-adm-pane="users">
+          <div class="adm-box">
+            <h4 class="adm-box-title">USER SEARCH · 유저 검색</h4>
+            <div class="adm-input-row">
+              <input class="field-input" id="admUserQuery" placeholder="닉네임 / 아이디 (비우면 전체)" autocomplete="off" spellcheck="false" aria-label="유저 검색">
+              <button type="button" class="btn btn-gold btn-sm" data-adm="user-search" id="admUserSearch">${icon('magnifyingGlass', 13)} 검색</button>
+            </div>
+            <div class="adm-users-status" id="admUsersStatus">검색어를 입력하고 [검색]을 누르세요.</div>
+            <ul class="adm-users" id="admUserList"></ul>
+          </div>
+          <div class="adm-box" id="admUserCard">
+            <h4 class="adm-box-title">SELECTED USER · 선택한 유저</h4>
+            <div class="adm-usercard-empty" id="admUserCardEmpty">${icon('user', 15)} 검색 결과에서 유저를 선택하세요.</div>
+            <div id="admUserCardBody" hidden></div>
+          </div>
+          <div class="adm-box">
+            <h4 class="adm-box-title">EVENT REWARD · 전체 유저 이벤트 보상</h4>
+            <div class="adm-input-row">
+              <input class="field-input tabular" id="admEventAmount" type="number" min="0" step="1000" placeholder="전체 지급 칩 (예: 5000)" aria-label="이벤트 보상 칩">
+              <button type="button" class="btn btn-gold btn-sm" data-adm="event-grant" id="admEventGrant">${icon('gift', 13)} 전체 유저에게 지급</button>
+            </div>
+            <p class="adm-hint">${icon('megaphone', 12)} 모든 클라우드 계정의 칩에 금액을 더합니다(관리자 제외). 한 번 더 누르면 실행됩니다.</p>
           </div>
         </section>
 
@@ -98,7 +185,7 @@ export function openAdminConsole(ctx) {
               <button type="button" class="btn btn-gold" data-adm="unlock-all" id="admUnlockAll">${icon('unlock', 14)} 전 품목 즉시 해금</button>
               <button type="button" class="btn btn-crimson" data-adm="shop-reset" id="admShopReset">${icon('refresh', 14)} 초기화</button>
             </div>
-            <p class="adm-hint">${icon('sparkles', 12)} 테이블 펠트 · 카드 뒷면 · 주사위/실린더 스킨 · 칭호 전 품목을 한 번에 해금합니다. 초기화는 기본 보유 상태로 되돌립니다.</p>
+            <p class="adm-hint">${icon('sparkles', 12)} 탁자 펠트 5종 · 샷건 스킨 4종 · CRT 컬러 4종 · 칭호 10종 전 품목을 한 번에 해금합니다. 초기화는 기본 보유 상태로 되돌립니다.</p>
           </div>
         </section>
 
@@ -128,13 +215,16 @@ export function openAdminConsole(ctx) {
 
         <section class="adm-pane" data-adm-pane="notice">
           <div class="adm-box">
-            <h4 class="adm-box-title">LOUNGE NOTICE · 라운지 상단 한 줄 공지</h4>
+            <h4 class="adm-box-title">LOUNGE NOTICE · 상단 한 줄 공지 배너</h4>
             <div class="adm-input-row">
               <input class="field-input" id="admNoticeText" maxlength="80" placeholder="예: 오늘 밤 12시 시즌 오픈! 모두 접속하세요" autocomplete="off" spellcheck="false">
               <button type="button" class="btn btn-gold btn-sm" data-adm="notice-save" id="admNoticeSave">${icon('megaphone', 13)} 공지 저장</button>
               <button type="button" class="btn btn-crimson btn-sm" data-adm="notice-clear" id="admNoticeClear">${icon('trash', 13)} 공지 삭제</button>
             </div>
-            <p class="adm-hint" id="admNoticeState">${icon('link', 12)} <span>Firebase /bluffClub/notice에 저장되며, 연결이 안 되면 로컬 저장소에 보관됩니다. (최대 80자)</span></p>
+            <div class="adm-btnrow">
+              <button type="button" class="btn btn-ghost btn-sm" data-adm="maint-toggle" id="admMaintToggle">${icon('shield', 13)} 점검 모드: <b id="admMaintState">OFF</b></button>
+            </div>
+            <p class="adm-hint" id="admNoticeState">${icon('link', 12)} <span>Firebase /bluffClub/notice에 저장되며, 연결이 안 되면 로컬 저장소에 보관됩니다. (최대 80자) · 점검 모드를 켜면 모든 화면 상단에 붉은 점검 배너가 표시됩니다.</span></p>
           </div>
         </section>
 
@@ -149,7 +239,77 @@ export function openAdminConsole(ctx) {
           </div>
           <p class="adm-hint">${icon('shield', 12)} Firebase /bluffClub/rooms 기준 · 2.5초마다 자동 갱신 · [방 닫기]는 방과 비밀 데이터를 즉시 삭제합니다.</p>
         </section>
+
+        <section class="adm-pane" data-adm-pane="logs">
+          <div class="adm-box">
+            <div class="adm-rooms-head">
+              <h4 class="adm-box-title">USER ACTIVITY LOG · 유저 로그</h4>
+              <button type="button" class="btn btn-ghost btn-sm" data-adm="logs-refresh" id="admLogsRefresh">${icon('refresh', 13)} 새로고침</button>
+            </div>
+            <div class="adm-input-row">
+              <select class="field-input adm-select" id="admLogType" aria-label="이벤트 종류">
+                <option value="all">전체 이벤트</option>
+                ${Object.entries(LOG_TYPES).map(([k, v]) => `<option value="${k}">${esc(v)} (${k})</option>`).join('')}
+              </select>
+              <input class="field-input" id="admLogQuery" placeholder="유저 닉네임 / 아이디 필터" autocomplete="off" spellcheck="false" aria-label="유저 필터">
+              <button type="button" class="btn btn-crimson btn-sm" data-adm="logs-clear" id="admLogsClear">${icon('trash', 13)} 로그 전체 삭제</button>
+            </div>
+            <div class="adm-rooms-status" id="admLogsStatus">불러오는 중…</div>
+            <ul class="adm-logs" id="admLogsList"></ul>
+          </div>
+          <p class="adm-hint">${icon('shield', 12)} Firebase /bluffClub/adminLogs · 로그인 · 게임 시작/종료(승패·칩 증감) · 상점 구매 · 방 생성/입장 · 닉네임 변경이 기록됩니다.</p>
+        </section>
+
+        <section class="adm-pane" data-adm-pane="reports">
+          <div class="adm-box">
+            <div class="adm-rooms-head">
+              <h4 class="adm-box-title">BUG REPORTS · 버그 제보함</h4>
+              <button type="button" class="btn btn-ghost btn-sm" data-adm="reports-refresh" id="admReportsRefresh">${icon('refresh', 13)} 새로고침</button>
+            </div>
+            <div class="adm-filterbtns">
+              <button type="button" class="btn btn-ghost btn-sm ${reportFilter === 'open' ? 'active' : ''}" data-adm-report-filter="open">미해결</button>
+              <button type="button" class="btn btn-ghost btn-sm ${reportFilter === 'resolved' ? 'active' : ''}" data-adm-report-filter="resolved">해결됨</button>
+              <button type="button" class="btn btn-ghost btn-sm ${reportFilter === 'all' ? 'active' : ''}" data-adm-report-filter="all">전체</button>
+            </div>
+            <div class="adm-rooms-status" id="admReportsStatus">불러오는 중…</div>
+            <ul class="adm-reports" id="admReportsList"></ul>
+          </div>
+          <p class="adm-hint">${icon('shield', 12)} Firebase /bluffClub/bugReports · 메인 로비 [버그 제보]로 접수된 내용입니다. [해결]은 상태만 바꾸고, [삭제]는 즉시 지웁니다.</p>
+        </section>
+
+        <section class="adm-pane" data-adm-pane="codes">
+          <div class="adm-box">
+            <div class="adm-rooms-head">
+              <h4 class="adm-box-title">CREATE / EDIT CODE · 코드 생성 · 수정</h4>
+              <button type="button" class="btn btn-ghost btn-sm" data-adm="codes-refresh" id="admCodesRefresh">${icon('refresh', 13)} 새로고침</button>
+            </div>
+            <div class="adm-input-row">
+              <input class="field-input en tabular" id="admCodeValue" maxlength="24" placeholder="코드 (예: BUCKSHOT22)" autocomplete="off" spellcheck="false" aria-label="코드">
+              <input class="field-input tabular" id="admCodeChips" type="number" min="0" step="1000" placeholder="보상 칩 (예: 5000)" aria-label="보상 칩">
+              <input class="field-input tabular" id="admCodeMax" type="number" min="0" step="1" placeholder="선착순 인원 (0=무제한)" aria-label="선착순 인원">
+            </div>
+            <div class="adm-input-row">
+              <select class="field-input adm-select" id="admCodeItem" aria-label="보상 아이템">
+                <option value="">보상 아이템 없음</option>
+                ${SHOP_CATS.map((cat) => SHOP[cat].items.map((it) => `<option value="${cat}:${it.id}">[${esc(SHOP[cat].kr)}] ${esc(it.name)}</option>`).join('')).join('')}
+              </select>
+              <input class="field-input tabular" id="admCodeExpiresH" type="number" min="0" step="1" placeholder="유효 시간 (0=무기한)" aria-label="유효 시간">
+              <button type="button" class="btn btn-gold btn-sm" data-adm="code-save" id="admCodeSave">${icon('check', 13)} 저장</button>
+            </div>
+            <p class="adm-hint">${icon('shield', 12)} Firebase /bluffClub/codes/{CODE} · 코드는 대문자로 정규화 · 계정당 코드 1회(/bluffClub/codeUses/{userId}/{CODE}) · 기존 코드를 다시 저장하면 수정됩니다(사용 횟수 유지).</p>
+          </div>
+          <div class="adm-box">
+            <div class="adm-rooms-head">
+              <h4 class="adm-box-title">CODES · 등록된 코드 목록</h4>
+            </div>
+            <div class="adm-rooms-status" id="admCodesStatus">불러오는 중…</div>
+            <ul class="adm-rooms" id="admCodesList"></ul>
+          </div>
+          <p class="adm-hint">${icon('shield', 12)} [중지]하면 코드는 남아 있지만 등록할 수 없습니다 · [삭제]는 즉시 지웁니다.</p>
+        </section>
       </div>
+
+      <div class="adm-spectate" id="admSpectate" hidden></div>
 
       <div class="adm-status" id="admStatus">관리자 콘솔 준비됨 · ${esc(state.username || '')}</div>
     </div>`;
@@ -163,6 +323,7 @@ export function openAdminConsole(ctx) {
     actions: [{ label: '닫기', cls: 'btn-ghost' }],
     onClose() {
       stopRoomPoll();
+      stopSpectate();
     },
   });
   if (!modal) return null;
@@ -205,13 +366,18 @@ export function openAdminConsole(ctx) {
   function refreshNoticeState() {
     const cur = cachedNotice();
     const el = q('#admNoticeState');
-    if (el && cur && cur.text) {
-      el.innerHTML = `${icon('megaphone', 12)} <span>게시 중: <b>"${esc(cur.text)}"</b> · ${cur.source === 'cloud' ? 'Firebase 동기화됨' : '로컬 저장'}${cur.ts ? ' · ' + timeHM(cur.ts) : ''}</span>`;
+    const ms = q('#admMaintState');
+    if (ms) ms.textContent = noticeMaint ? 'ON' : 'OFF';
+    const tg = q('#admMaintToggle');
+    if (tg) tg.classList.toggle('on', noticeMaint);
+    if (el && cur && (cur.text || cur.maintenance)) {
+      el.innerHTML = `${icon('megaphone', 12)} <span>게시 중: <b>"${esc(cur.text || '')}"</b>${cur.maintenance ? ' · <b class="adm-maint-on">점검 모드 ON</b>' : ''} · ${cur.source === 'cloud' ? 'Firebase 동기화됨' : '로컬 저장'}${cur.ts ? ' · ' + timeHM(cur.ts) : ''}</span>`;
     } else if (el && !noticeLoading) {
-      el.innerHTML = `${icon('link', 12)} <span>게시 중인 공지가 없습니다. Firebase /bluffClub/notice에 저장되며, 연결이 안 되면 로컬 저장소에 보관됩니다. (최대 80자)</span>`;
+      el.innerHTML = `${icon('link', 12)} <span>게시 중인 공지가 없습니다. Firebase /bluffClub/notice에 저장되며, 연결이 안 되면 로컬 저장소에 보관됩니다. (최대 80자) · 점검 모드를 켜면 모든 화면 상단에 붉은 점검 배너가 표시됩니다.</span>`;
     }
   }
 
+  // ---------------- rooms ----------------
   function stopRoomPoll() {
     if (roomsTimer) {
       clearInterval(roomsTimer);
@@ -251,12 +417,73 @@ export function openAdminConsole(ctx) {
             <b>${esc(gameKr(r.game))} <small class="en">${esc(r.game || '')}</small></b>
             <span class="adm-room-players">${names.length ? esc(names.join(' · ')) : '—'} <small>(${names.length}/${esc(String(r.maxPlayers || '?'))}명)</small></span>
           </div>
-          <span class="adm-room-state ${stateCls}">${r.status === 'playing' ? '게임 중' : '대기 중'}</span>
+          <span class="adm-room-state ${stateCls}">${r.status === 'playing' ? '게임 중' : '대기 중'}${r.paused ? ' · ⏸ 일시정지' : ''}</span>
           <span class="adm-room-time">${esc(relTime(r.updatedAt))}</span>
-          <button type="button" class="btn btn-crimson btn-sm" data-adm-close-room="${esc(r.code)}" ${r.closing ? 'disabled' : ''}>${icon('close', 12)} 방 닫기</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-adm-spectate="${esc(r.code)}">👀 관전</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-adm-room-pause="${esc(r.code)}" data-paused="${r.paused ? '1' : '0'}">${r.paused ? '▶ 재개' : '⏸ 일시정지'}</button>
+          <button type="button" class="btn btn-crimson btn-sm" data-adm-close-room="${esc(r.code)}" ${r.closing ? 'disabled' : ''}>${icon('close', 12)} 강제 종료</button>
         </li>`;
       })
       .join('');
+  }
+
+  // ---------------- read-only live spectate (👀) ----------------
+  function stopSpectate() {
+    if (specTimer) { clearInterval(specTimer); specTimer = null; }
+    specCode = null;
+    const el = q('#admSpectate');
+    if (el) { el.hidden = true; el.innerHTML = ''; }
+  }
+
+  function renderSpectate() {
+    const el = q('#admSpectate');
+    if (!el || !specCode) return;
+    const r = specRoom;
+    if (!r || !r.players) {
+      el.innerHTML = `<div class="adm-spec-card"><div class="adm-spec-head"><b class="en">👀 SPECTATE · 관전</b><span class="adm-room-code en tabular">${esc(specCode)}</span><button type="button" class="btn btn-ghost btn-sm" data-adm-spec-close="1">닫기</button></div><p class="adm-rooms-status">방 정보를 불러올 수 없어요 (방이 닫혔을 수 있어요).</p></div>`;
+      return;
+    }
+    const st = r.state || {};
+    const plist = Object.values(r.players).map((p) => {
+      const id = p.pid;
+      const hp = st.hp && st.hp[id] !== undefined ? st.hp[id] : null;
+      const isTurn = st.turn === id && !st.finished;
+      return `<li class="adm-spec-player ${isTurn ? 'turn' : ''}"><b>${esc(p.name || '?')}${p.isHost ? ' <em class="lb-tag host">HOST</em>' : ''}</b><span>${p.ready ? 'READY' : '대기'}${hp !== null ? ` · ⚡ ${hp} HP` : ''}${isTurn ? ' · ▶ TURN' : ''}</span></li>`;
+    }).join('');
+    const logs = (st.log || []).slice(0, 6).map((l) => `<li>${esc(l)}</li>`).join('');
+    const chat = (st.chat || []).slice(-6).map((c) => `<li><b>${esc(c.name || '?')}</b> ${esc(c.text || '')}</li>`).join('');
+    el.innerHTML = `<div class="adm-spec-card">
+      <div class="adm-spec-head">
+        <b class="en">👀 SPECTATE · 관전 (읽기 전용)</b>
+        <span class="adm-room-code en tabular">${esc(specCode)}</span>
+        <span class="adm-room-state ${r.status === 'playing' ? 'playing' : 'lobby'}">${r.status === 'playing' ? '게임 중' : '대기 중'}${r.paused ? ' · ⏸' : ''}</span>
+        <button type="button" class="btn btn-ghost btn-sm" data-adm-spec-close="1">닫기</button>
+      </div>
+      <div class="adm-spec-meta">${esc(r.roomName || (r.hostName || '?') + '의 방')} · ${esc(gameKr(r.game))} · ${Object.keys(r.players).length}/${esc(String(r.maxPlayers || '?'))}명${r.roomPass ? ' · 🔒 비밀번호 방' : ''}${st.phase ? ` · phase ${esc(st.phase)}` : ''}${st.pot ? ` · POT ${fmt(st.pot)}` : ''}${st.remaining ? ` · LIVE ${st.remaining.live} / BLANK ${st.remaining.blank}` : ''}</div>
+      <ul class="adm-spec-players">${plist}</ul>
+      ${logs ? `<div class="adm-spec-sub en">GAME LOG</div><ul class="adm-spec-log">${logs}</ul>` : ''}
+      ${chat ? `<div class="adm-spec-sub en">CHAT</div><ul class="adm-spec-log">${chat}</ul>` : ''}
+      <p class="adm-hint">${icon('shield', 11)} 1초마다 자동 갱신 · 읽기 전용(관전자는 게임에 영향을 주지 않습니다)</p>
+    </div>`;
+  }
+
+  async function specTick() {
+    if (!specCode) return;
+    const r = await Net.adminGetRoom(specCode);
+    if (!specCode) return;
+    specRoom = r;
+    renderSpectate();
+  }
+
+  function openSpectate(code) {
+    specCode = code;
+    specRoom = null;
+    const el = q('#admSpectate');
+    if (el) el.hidden = false;
+    renderSpectate();
+    if (specTimer) clearInterval(specTimer);
+    specTick();
+    specTimer = setInterval(specTick, 1000);
   }
 
   async function fetchRooms() {
@@ -279,6 +506,282 @@ export function openAdminConsole(ctx) {
     renderRooms();
   }
 
+  // ---------------- users ----------------
+  function renderUserList() {
+    const list = q('#admUserList');
+    const st = q('#admUsersStatus');
+    if (!list || !st) return;
+    const query = String((q('#admUserQuery') || {}).value || '').trim().toLowerCase();
+    if (!userList) {
+      st.textContent = userListBusy ? '불러오는 중…' : '검색어를 입력하고 [검색]을 누르세요.';
+      list.innerHTML = '';
+      return;
+    }
+    const rows = userList.filter((u) => !query || String(u.name || '').toLowerCase().includes(query) || String(u.id || '').toLowerCase().includes(query));
+    st.textContent = `${rows.length}명 표시 · 전체 ${userList.length}명 (닉네임 / 아이디 기준)`;
+    if (!rows.length) {
+      list.innerHTML = `<li class="adm-room-empty">${icon('user', 15)} 일치하는 유저가 없어요.</li>`;
+      return;
+    }
+    list.innerHTML = rows
+      .slice(0, 60)
+      .map((u) => `<li class="adm-user ${selectedUser === u.id ? 'sel' : ''}">
+          <span class="adm-user-av">${esc(String(u.name || '?').slice(0, 1).toUpperCase())}</span>
+          <div class="adm-user-main"><b>${esc(u.name || u.id)}</b><small class="tabular">${esc(u.id)}</small></div>
+          <span class="adm-user-tags">
+            ${u.hasAccount ? '<em class="adm-tag acct">계정</em>' : ''}
+            ${u.local ? '<em class="adm-tag local">로컬</em>' : ''}
+            ${u.isGuest ? '<em class="adm-tag guest">게스트</em>' : ''}
+            <small>${esc(relTime(u.updatedAt))}</small>
+          </span>
+          <button type="button" class="btn btn-gold btn-sm" data-adm-user="${esc(u.id)}">관리</button>
+        </li>`)
+      .join('');
+  }
+
+  async function loadUsers() {
+    if (userListBusy) return;
+    userListBusy = true;
+    renderUserList();
+    try {
+      userList = await adminListUsers();
+    } catch (_) {
+      userList = [];
+    }
+    userListBusy = false;
+    renderUserList();
+  }
+
+  function renderUserCard() {
+    const empty = q('#admUserCardEmpty');
+    const body = q('#admUserCardBody');
+    if (!empty || !body) return;
+    if (!selectedUser || !selectedPreview) {
+      empty.hidden = false;
+      body.hidden = true;
+      body.innerHTML = '';
+      return;
+    }
+    empty.hidden = true;
+    body.hidden = false;
+    const p = selectedPreview;
+    body.innerHTML = `
+      <div class="adm-usercard">
+        <span class="adm-user-av lg">${esc(String(p.nickname || '?').slice(0, 1).toUpperCase())}</span>
+        <div class="adm-user-main">
+          <b>${esc(p.nickname)} <small class="tabular">(${esc(p.norm)})</small></b>
+          <small>${p.hasCloud ? 'Firebase 계정' : ''}${p.hasCloud && p.hasLocal ? ' + ' : ''}${p.hasLocal ? '로컬 계정' : ''}${p.hasCloud || p.hasLocal ? '' : ' 계정 데이터 없음(디렉터리만)'} · 갱신 ${esc(relTime(p.updatedAt))}</small>
+        </div>
+        <div class="adm-user-chips"><span>보유 칩</span><b class="tabular" id="admUserChips">${esc(p.chipsText)}</b></div>
+      </div>
+      <p class="adm-hint">${icon('gift', 12)} 상점 보유: ${esc(p.owned)}</p>
+      <div class="adm-input-row">
+        <input class="field-input tabular" id="admUserAmount" type="number" inputmode="numeric" min="0" step="1000" placeholder="금액 (예: 50000)" aria-label="유저 칩 금액">
+        <button type="button" class="btn btn-gold btn-sm" data-adm="user-add" id="admUserAdd">+ 지급</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-adm="user-set" id="admUserSet">= 설정</button>
+        <button type="button" class="btn btn-crimson btn-sm" data-adm="user-zero" id="admUserZero">0 초기화</button>
+      </div>
+      <div class="adm-quick">
+        <button type="button" class="btn btn-ghost btn-sm" data-adm-user-quick="10000">+10K</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-adm-user-quick="100000">+100K</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-adm-user-quick="1000000">+1M</button>
+        <button type="button" class="btn btn-gold btn-sm" data-adm="user-unlock" id="admUserUnlock">${icon('unlock', 13)} 상점 전 품목 해금</button>
+      </div>
+      <p class="adm-hint">${icon('shield', 12)} 원격 계정(/bluffClub/accounts/${esc(p.norm)})에 바로 저장됩니다. 유저가 다시 로그인하면 변경된 칩 · 상점이 적용됩니다.</p>`;
+  }
+
+  async function selectUser(norm) {
+    selectedUser = norm;
+    renderUserList();
+    setStatus(`유저 ${norm} 불러오는 중…`);
+    selectedPreview = await adminUserPreview(norm);
+    renderUserCard();
+    if (selectedPreview) setStatus(`유저 ${selectedPreview.nickname} (${norm}) · 보유 칩 ${selectedPreview.chipsText}`, 'ok');
+    else setStatus(`유저 ${norm}의 계정 데이터를 찾을 수 없습니다.`, 'err');
+  }
+
+  async function runUserAction(kind, amount) {
+    if (!selectedUser) return;
+    setStatus('적용 중…');
+    const r = await adminModifyUser(selectedUser, { kind, amount });
+    if (!r.ok) {
+      audio.error();
+      setStatus(r.error || '적용 실패', 'err');
+      return;
+    }
+    audio.cashout();
+    selectedPreview = await adminUserPreview(selectedUser);
+    renderUserCard();
+    setStatus(`${selectedUser} · ${r.msg} 완료 · 현재 ${fmt(r.chips)} CHIPS`, 'ok');
+  }
+
+  // ---------------- logs ----------------
+  function renderLogs() {
+    const list = q('#admLogsList');
+    const st = q('#admLogsStatus');
+    const badge = q('#admLogBadge');
+    if (!list || !st) return;
+    if (logsList === null) {
+      if (badge) badge.textContent = '–';
+      st.textContent = logsBusy ? '불러오는 중…' : '새로고침을 눌러 유저 로그를 불러오세요.';
+      list.innerHTML = '';
+      return;
+    }
+    const qq = String(logFilterQuery || '').trim().toLowerCase();
+    const rows = logsList.filter((r) => {
+      if (logFilterType !== 'all' && r.type !== logFilterType) return false;
+      if (qq && !(String(r.name || '').toLowerCase().includes(qq) || String(r.uid || '').toLowerCase().includes(qq))) return false;
+      return true;
+    });
+    if (badge) badge.textContent = String(logsList.length);
+    st.textContent = `${rows.length}건 표시 · 전체 ${logsList.length}건${logsBusy ? ' · 갱신 중…' : ''}`;
+    if (!rows.length) {
+      list.innerHTML = `<li class="adm-room-empty">${icon('clock', 15)} 표시할 로그가 없어요.</li>`;
+      return;
+    }
+    list.innerHTML = rows
+      .slice(0, 160)
+      .map((r) => `<li class="adm-log">
+          <span class="adm-log-time tabular" title="${esc(fullTime(r.ts))}">${esc(fullTime(r.ts))}</span>
+          <span class="adm-log-type t-${esc(r.type || 'etc')}">${esc(LOG_TYPES[r.type] || r.type || '?')}</span>
+          <span class="adm-log-name">${esc(r.name || '?')} <small class="tabular">${esc(r.uid || '')}</small></span>
+          <span class="adm-log-detail">${esc(r.detail || '')}</span>
+        </li>`)
+      .join('');
+  }
+
+  async function loadLogs() {
+    if (logsBusy) return;
+    logsBusy = true;
+    renderLogs();
+    const res = await listAdminLogs();
+    logsBusy = false;
+    if (res === null) {
+      logsList = [];
+      setStatus('유저 로그를 불러오지 못했어요 (Firebase 연결 실패).', 'err');
+    } else {
+      logsList = res;
+      setStatus(`유저 로그 ${res.length}건 불러옴`, 'ok');
+    }
+    renderLogs();
+  }
+
+  // ---------------- bug reports ----------------
+  function renderReports() {
+    const list = q('#admReportsList');
+    const st = q('#admReportsStatus');
+    const badge = q('#admReportBadge');
+    if (!list || !st) return;
+    const all = reportsList || [];
+    const openCount = all.filter((r) => r.status !== 'resolved').length;
+    if (badge) badge.textContent = reportsList === null ? '–' : String(openCount);
+    if (reportsList === null) {
+      st.textContent = reportsBusy ? '불러오는 중…' : '새로고침을 눌러 제보함을 불러오세요.';
+      list.innerHTML = '';
+      return;
+    }
+    const rows = all.filter((r) => (reportFilter === 'all' ? true : reportFilter === 'open' ? r.status !== 'resolved' : r.status === 'resolved'));
+    st.textContent = `${rows.length}건 표시 · 미해결 ${openCount}건 / 전체 ${all.length}건${reportsBusy ? ' · 갱신 중…' : ''}`;
+    if (!rows.length) {
+      list.innerHTML = `<li class="adm-room-empty">${icon('chat', 15)} ${reportFilter === 'open' ? '새로운 버그 제보가 없어요 — 깨끗합니다!' : '표시할 제보가 없어요.'}</li>`;
+      return;
+    }
+    list.innerHTML = rows
+      .map((r) => {
+        const resolved = r.status === 'resolved';
+        return `<li class="adm-report ${resolved ? 'resolved' : ''}" data-report="${esc(r.key)}">
+          <div class="adm-report-head">
+            <span class="adm-report-cat cat-${esc(r.cat || 'bug')}">${esc(REPORT_CATS[r.cat] || r.cat || '기타')}</span>
+            <b class="adm-report-name">${esc(r.name || '?')} <small class="tabular">${esc(r.uid || '')}</small></b>
+            <span class="adm-report-time" title="${esc(fullTime(r.ts))}">${esc(fullTime(r.ts))} · ${esc(relTime(r.ts))}</span>
+            <span class="adm-report-state ${resolved ? 'done' : 'open'}">${resolved ? '해결됨' : '미해결'}</span>
+          </div>
+          <p class="adm-report-text">${esc(r.text || '')}</p>
+          ${r.shot ? `<a class="adm-report-shot" href="${esc(r.shot)}" target="_blank" rel="noopener" title="원본 보기"><img src="${esc(r.shot)}" alt="제보 스크린샷" loading="lazy"></a>` : ''}
+          ${r.device ? `<div class="adm-report-dev">${icon('shield', 10)} ${esc(r.device)}</div>` : ''}
+          <div class="adm-report-acts">
+            <button type="button" class="btn ${resolved ? 'btn-ghost' : 'btn-gold'} btn-sm" data-adm-report-resolve="${esc(r.key)}" data-state="${resolved ? 'open' : 'resolved'}">${icon(resolved ? 'refresh' : 'check', 12)} ${resolved ? '다시 열기' : '해결 표시'}</button>
+            <button type="button" class="btn btn-crimson btn-sm" data-adm-report-del="${esc(r.key)}">${icon('trash', 12)} 삭제</button>
+          </div>
+        </li>`;
+      })
+      .join('');
+  }
+
+  async function loadReports() {
+    if (reportsBusy) return;
+    reportsBusy = true;
+    renderReports();
+    const res = await listBugReports();
+    reportsBusy = false;
+    reportsList = res || [];
+    renderReports();
+  }
+
+  // ---------------- redeem codes ----------------
+  function codeItemLabel(rewardItemId) {
+    if (!rewardItemId) return '';
+    const [cat, id] = String(rewardItemId).includes(':') ? String(rewardItemId).split(':') : ['title', String(rewardItemId)];
+    const it = SHOP[cat] ? SHOP[cat].items.find((x) => x.id === id) : null;
+    return it ? `${SHOP[cat].kr.split(' ')[0]} · ${it.name}` : rewardItemId;
+  }
+
+  function renderCodes() {
+    const list = q('#admCodesList');
+    const st = q('#admCodesStatus');
+    const badge = q('#admCodeBadge');
+    if (!list || !st) return;
+    if (codesList === null) {
+      if (badge) badge.textContent = '–';
+      st.textContent = codesBusy ? '불러오는 중…' : '새로고침을 눌러 코드 목록을 불러오세요.';
+      list.innerHTML = '';
+      return;
+    }
+    if (badge) badge.textContent = String(codesList.length);
+    st.textContent = `${codesList.length}개 코드${codesBusy ? ' · 갱신 중…' : ''}`;
+    if (!codesList.length) {
+      list.innerHTML = `<li class="adm-room-empty">${icon('gift', 15)} 아직 등록된 코드가 없어요 — 위에서 첫 코드를 만들어 보세요.</li>`;
+      return;
+    }
+    const now = Date.now();
+    list.innerHTML = codesList
+      .map((c) => {
+        const maxUses = Number(c.maxUses) || 0;
+        const used = Number(c.usedCount) || 0;
+        const exp = Number(c.expiresAt) || 0;
+        const expired = exp > 0 && now > exp;
+        const dead = c.active === false || expired || (maxUses > 0 && used >= maxUses);
+        const rew = [Number(c.rewardChips) > 0 ? `${fmt(c.rewardChips)} CHIPS` : '', codeItemLabel(c.rewardItemId)].filter(Boolean).join(' + ') || '보상 없음';
+        return `<li class="adm-room adm-code ${dead ? 'dead' : ''}" data-code="${esc(c.code)}">
+          <span class="adm-room-code en tabular">${esc(c.code)}</span>
+          <div class="adm-room-main">
+            <b>${esc(rew)}</b>
+            <span class="adm-room-players">사용 <b class="tabular">${used}${maxUses > 0 ? '/' + maxUses : ''}</b>${exp > 0 ? ` · ${expired ? '만료됨' : '~' + esc(fullTime(exp))}` : ' · 무기한'}${used > 0 ? ` · 남은 ${maxUses > 0 ? Math.max(0, maxUses - used) : '∞'}` : ''}</span>
+          </div>
+          <span class="adm-room-state ${c.active === false ? 'playing' : 'lobby'}">${c.active === false ? '중지됨' : expired ? '만료' : maxUses > 0 && used >= maxUses ? '소진' : '활성'}</span>
+          <button type="button" class="btn btn-ghost btn-sm" data-adm-code-edit="${esc(c.code)}">${icon('edit', 12)} 수정</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-adm-code-toggle="${esc(c.code)}" data-active="${c.active === false ? '1' : '0'}">${c.active === false ? '활성화' : '중지'}</button>
+          <button type="button" class="btn btn-crimson btn-sm" data-adm-code-del="${esc(c.code)}">${icon('trash', 12)} 삭제</button>
+        </li>`;
+      })
+      .join('');
+  }
+
+  async function loadCodes() {
+    if (codesBusy) return;
+    codesBusy = true;
+    renderCodes();
+    const res = await adminListCodes();
+    codesBusy = false;
+    if (res === null) {
+      codesList = [];
+      setStatus('코드 목록을 불러오지 못했어요 (Firebase 연결 실패).', 'err');
+    } else {
+      codesList = res;
+    }
+    renderCodes();
+  }
+
   function switchTab(tab) {
     activeTab = tab;
     back.querySelectorAll('.adm-tab').forEach((t) => t.classList.toggle('active', t.getAttribute('data-adm-tab') === tab));
@@ -288,11 +791,15 @@ export function openAdminConsole(ctx) {
     if (tab === 'chips') refreshChips();
     if (tab === 'shop') refreshShop();
     if (tab === 'account') refreshAccount();
-    if (tab === 'notice') refreshNoticeState();
+    if (tab === 'notice') { noticeLoading = true; loadNotice(true).then((cur) => { noticeLoading = false; noticeMaint = !!(cur && cur.maintenance); const inp = q('#admNoticeText'); if (inp && !noticeDirty) inp.value = cur && cur.text ? cur.text : ''; refreshNoticeState(); }); refreshNoticeState(); }
+    if (tab === 'users' && !userList && !userListBusy) loadUsers();
+    if (tab === 'logs') loadLogs();
+    if (tab === 'reports') loadReports();
+    if (tab === 'codes') loadCodes();
   }
 
-  function readAmount() {
-    const inp = q('#admChipAmount');
+  function readAmount(sel = '#admChipAmount') {
+    const inp = q(sel);
     const raw = inp ? String(inp.value).trim() : '';
     if (raw === '') return null;
     const n = Number(raw);
@@ -326,11 +833,123 @@ export function openAdminConsole(ctx) {
     }, 2700);
   }
 
+  back.addEventListener('change', (e) => {
+    if (e.target && e.target.id === 'admLogType') {
+      logFilterType = e.target.value || 'all';
+      renderLogs();
+    }
+  });
+  back.addEventListener('input', (e) => {
+    if (e.target && e.target.id === 'admLogQuery') {
+      logFilterQuery = e.target.value || '';
+      renderLogs();
+    }
+  });
+
   back.addEventListener('click', async (e) => {
     const tabBtn = e.target.closest('[data-adm-tab]');
     if (tabBtn) {
       audio.click();
       switchTab(tabBtn.getAttribute('data-adm-tab'));
+      return;
+    }
+    const rf = e.target.closest('[data-adm-report-filter]');
+    if (rf) {
+      audio.click();
+      reportFilter = rf.getAttribute('data-adm-report-filter');
+      back.querySelectorAll('[data-adm-report-filter]').forEach((b) => b.classList.toggle('active', b === rf));
+      renderReports();
+      return;
+    }
+    const pickUser = e.target.closest('[data-adm-user]');
+    if (pickUser) {
+      audio.click();
+      selectUser(pickUser.getAttribute('data-adm-user'));
+      return;
+    }
+    const uq = e.target.closest('[data-adm-user-quick]');
+    if (uq) {
+      if (!state.isAdmin || !selectedUser) return;
+      runUserAction('add', Number(uq.getAttribute('data-adm-user-quick')) || 0);
+      return;
+    }
+    const rsv = e.target.closest('[data-adm-report-resolve]');
+    if (rsv) {
+      if (!state.isAdmin) return;
+      audio.click();
+      const key = rsv.getAttribute('data-adm-report-resolve');
+      const next = rsv.getAttribute('data-state');
+      rsv.disabled = true;
+      const ok = await setBugReportStatus(key, next);
+      if (ok) {
+        const r = (reportsList || []).find((x) => x.key === key);
+        if (r) r.status = next;
+        setStatus(`제보 ${key} → ${next === 'resolved' ? '해결됨' : '미해결'}`, 'ok');
+      } else setStatus('상태 변경 실패', 'err');
+      renderReports();
+      return;
+    }
+    const rdel = e.target.closest('[data-adm-report-del]');
+    if (rdel) {
+      if (!state.isAdmin) return;
+      const key = rdel.getAttribute('data-adm-report-del');
+      armOrRun('report-del:' + key, rdel, '삭제', async () => {
+        const ok = await deleteBugReport(key);
+        if (ok) {
+          reportsList = (reportsList || []).filter((x) => x.key !== key);
+          audio.chip();
+          setStatus(`제보 ${key} 삭제 완료`, 'ok');
+        } else setStatus('삭제 실패', 'err');
+        renderReports();
+      });
+      return;
+    }
+    const cEdit = e.target.closest('[data-adm-code-edit]');
+    if (cEdit) {
+      if (!state.isAdmin) return;
+      audio.click();
+      const c = (codesList || []).find((x) => x.code === cEdit.getAttribute('data-adm-code-edit'));
+      if (c) {
+        const setV = (sel, v) => { const el = q(sel); if (el) el.value = v; };
+        setV('#admCodeValue', c.code);
+        setV('#admCodeChips', Number(c.rewardChips) || '');
+        setV('#admCodeMax', Number(c.maxUses) || '');
+        setV('#admCodeItem', c.rewardItemId || '');
+        setV('#admCodeExpiresH', c.expiresAt ? Math.max(1, Math.round((Number(c.expiresAt) - Date.now()) / 3600000)) : '');
+        setStatus(`코드 ${c.code} 수정 중 — 값을 바꾸고 [저장]을 누르세요. (사용 ${Number(c.usedCount) || 0}회 유지)`, 'ok');
+      }
+      return;
+    }
+    const cTog = e.target.closest('[data-adm-code-toggle]');
+    if (cTog) {
+      if (!state.isAdmin) return;
+      audio.click();
+      const code = cTog.getAttribute('data-adm-code-toggle');
+      const next = cTog.getAttribute('data-active') === '1';
+      cTog.disabled = true;
+      const ok = await adminToggleCode(code, next);
+      if (ok) {
+        const c = (codesList || []).find((x) => x.code === code);
+        if (c) c.active = next;
+        setStatus(`코드 ${code} ${next ? '활성화' : '중지'} 완료`, 'ok');
+      } else setStatus('상태 변경 실패', 'err');
+      renderCodes();
+      return;
+    }
+    const cDel = e.target.closest('[data-adm-code-del]');
+    if (cDel) {
+      if (!state.isAdmin) return;
+      const code = cDel.getAttribute('data-adm-code-del');
+      armOrRun('code-del:' + code, cDel, '삭제', async () => {
+        const ok = await adminDeleteCode(code);
+        if (ok) {
+          codesList = (codesList || []).filter((x) => x.code !== code);
+          audio.chip();
+          setStatus(`코드 ${code} 삭제 완료`, 'ok');
+          toast(`코드 ${code} 삭제됨`, 'gold', 1500);
+        } else setStatus('삭제 실패', 'err');
+        renderCodes();
+      });
       return;
     }
     const quick = e.target.closest('[data-adm-quick]');
@@ -423,13 +1042,13 @@ export function openAdminConsole(ctx) {
       } else if (act === 'notice-save') {
         const inp = q('#admNoticeText');
         const text = inp ? inp.value : '';
-        if (!String(text).trim()) {
+        if (!String(text).trim() && !noticeMaint) {
           audio.error();
           setStatus('공지 내용을 입력해 주세요.', 'err');
           return;
         }
         setStatus('공지 저장 중…');
-        const r = await saveNotice(text);
+        const r = await saveNotice(text, { maintenance: noticeMaint });
         if (r.ok) {
           audio.cashout();
           noticeDirty = false;
@@ -445,15 +1064,134 @@ export function openAdminConsole(ctx) {
         const r = await clearNotice();
         audio.chip();
         noticeDirty = false;
+        noticeMaint = false;
         const inp = q('#admNoticeText');
         if (inp) inp.value = '';
         refreshNoticeState();
         setStatus(r.cloud ? '공지 삭제 완료 — Firebase에서도 제거됨' : '공지 삭제 완료 — 로컬 저장됨(Firebase 연결 실패)', 'ok');
+      } else if (act === 'maint-toggle') {
+        noticeMaint = !noticeMaint;
+        audio.chip();
+        refreshNoticeState();
+        setStatus(`점검 모드 ${noticeMaint ? 'ON' : 'OFF'} — [공지 저장]을 눌러 적용하세요.`, 'ok');
       } else if (act === 'rooms-refresh') {
         audio.click();
         roomsBusy = false;
         fetchRooms();
+      } else if (act === 'user-search') {
+        audio.click();
+        loadUsers();
+      } else if (act === 'user-add' || act === 'user-set' || act === 'user-zero') {
+        if (!selectedUser) return;
+        if (act === 'user-zero') { runUserAction('zero'); return; }
+        const amt = readAmount('#admUserAmount');
+        if (amt === null || Number.isNaN(amt) || (act === 'user-add' && amt <= 0)) {
+          audio.error();
+          setStatus('금액을 0 이상으로 입력해 주세요.', 'err');
+          return;
+        }
+        runUserAction(act === 'user-add' ? 'add' : 'set', amt);
+      } else if (act === 'user-unlock') {
+        if (!selectedUser) return;
+        runUserAction('unlock');
+      } else if (act === 'event-grant') {
+        const amt = readAmount('#admEventAmount');
+        if (amt === null || Number.isNaN(amt) || amt <= 0) {
+          audio.error();
+          setStatus('전체 지급할 금액을 1 이상으로 입력해 주세요.', 'err');
+          return;
+        }
+        armOrRun('event-grant', actEl, '전체 유저에게 지급', async () => {
+          setStatus(`전체 유저 ${fmt(amt)} CHIPS 지급 중…`);
+          const r = await adminGrantAll(amt);
+          if (r.ok) {
+            audio.cashout();
+            setStatus(`이벤트 보상 완료 — ${r.done}/${r.total}명에게 +${fmt(r.amt)} CHIPS${r.failed && r.failed.length ? ` · 실패 ${r.failed.length}명` : ''}`, 'ok');
+            if (userList) loadUsers();
+          } else setStatus(r.error || '전체 지급 실패', 'err');
+        });
+      } else if (act === 'logs-refresh') {
+        audio.click();
+        logsBusy = false;
+        loadLogs();
+      } else if (act === 'logs-clear') {
+        armOrRun('logs-clear', actEl, '로그 전체 삭제', async () => {
+          const ok = await clearAdminLogs();
+          if (ok) { logsList = []; audio.chip(); setStatus('유저 로그를 모두 삭제했습니다.', 'ok'); }
+          else setStatus('로그 삭제 실패', 'err');
+          renderLogs();
+        });
+      } else if (act === 'reports-refresh') {
+        audio.click();
+        reportsBusy = false;
+        loadReports();
+      } else if (act === 'codes-refresh') {
+        audio.click();
+        codesBusy = false;
+        loadCodes();
+      } else if (act === 'code-save') {
+        const codeV = normalizeCode((q('#admCodeValue') || {}).value || '');
+        if (codeV.length < 3) {
+          audio.error();
+          setStatus('코드를 영문·숫자 3자 이상으로 입력해 주세요.', 'err');
+          return;
+        }
+        const chipsV = Math.max(0, Math.floor(Number((q('#admCodeChips') || {}).value) || 0));
+        const maxV = Math.max(0, Math.floor(Number((q('#admCodeMax') || {}).value) || 0));
+        const itemV = String((q('#admCodeItem') || {}).value || '');
+        const hrsV = Math.max(0, Number((q('#admCodeExpiresH') || {}).value) || 0);
+        if (!chipsV && !itemV) {
+          audio.error();
+          setStatus('보상 칩 또는 보상 아이템을 하나 이상 지정해 주세요.', 'err');
+          return;
+        }
+        const prev = (codesList || []).find((x) => x.code === codeV);
+        const r = await adminSaveCode(codeV, {
+          rewardChips: chipsV,
+          rewardItemId: itemV,
+          maxUses: maxV,
+          expiresAt: hrsV > 0 ? Date.now() + Math.round(hrsV * 3600000) : 0,
+          active: prev ? prev.active !== false : true,
+          usedCount: prev ? Number(prev.usedCount) || 0 : 0,
+          createdAt: prev ? Number(prev.createdAt) || Date.now() : Date.now(),
+        });
+        if (r.ok) {
+          audio.cashout();
+          setStatus(`코드 ${codeV} 저장 완료 — 보상 ${chipsV ? fmt(chipsV) + ' CHIPS' : ''}${chipsV && itemV ? ' + ' : ''}${itemV ? codeItemLabel(itemV) : ''}${maxV ? ` · 선착순 ${maxV}명` : ' · 무제한'}`, 'ok');
+          await loadCodes();
+        } else {
+          audio.error();
+          setStatus(r.error || '코드 저장 실패', 'err');
+        }
       }
+      return;
+    }
+    const specBtn = e.target.closest('[data-adm-spectate]');
+    if (specBtn) {
+      if (!state.isAdmin) return;
+      audio.click();
+      openSpectate(specBtn.getAttribute('data-adm-spectate'));
+      return;
+    }
+    if (e.target.closest('[data-adm-spec-close]')) {
+      audio.click();
+      stopSpectate();
+      return;
+    }
+    const pauseBtn = e.target.closest('[data-adm-room-pause]');
+    if (pauseBtn) {
+      if (!state.isAdmin) return;
+      audio.click();
+      const code = pauseBtn.getAttribute('data-adm-room-pause');
+      const next = pauseBtn.getAttribute('data-paused') !== '1';
+      pauseBtn.disabled = true;
+      const r = await Net.adminPatchRoom(code, { paused: next });
+      if (r && r.ok) {
+        const row = roomsList.find((x) => x.code === code);
+        if (row) row.paused = next;
+        setStatus(`방 ${code} ${next ? '일시정지 ⏸' : '재개 ▶'}`, 'ok');
+      } else setStatus(`방 ${code} 상태 변경 실패`, 'err');
+      renderRooms();
       return;
     }
     const closeBtn = e.target.closest('[data-adm-close-room]');
@@ -487,12 +1225,16 @@ export function openAdminConsole(ctx) {
   refreshShop();
   refreshAccount();
   noticeLoading = true;
-  loadNotice().then((cur) => {
+  loadNotice(true).then((cur) => {
     noticeLoading = false;
+    noticeMaint = !!(cur && cur.maintenance);
     if (noticeInp && !noticeDirty) noticeInp.value = cur && cur.text ? cur.text : '';
     refreshNoticeState();
   });
   refreshNoticeState();
+  // background badge counts (non-blocking)
+  loadLogs().catch(() => {});
+  loadReports().catch(() => {});
 
   return modal;
 }

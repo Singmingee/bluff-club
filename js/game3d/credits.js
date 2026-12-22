@@ -21,6 +21,12 @@ export const CREDITS = [
   { file: 'steal_chip.glb', title: 'Chip Style 1', author: 'Jack Jaeger (jh.4amm)', handle: 'jh.4amm', url: 'https://sketchfab.com/3d-models/chip-style-1-c16763e8e8a34389b6cc40d85537f04d' },
   { file: 'stage_spotlight.glb', title: 'Stage Spotlight', author: 'JOT4ROO', handle: 'jot4roo', url: 'https://sketchfab.com/3d-models/stage-spotlight-6a9fae0deff849619a5d6f1e08bfaa0e' },
   { file: 'hifi_stack.glb', title: 'Vintage Stereo Hi-Fi Stack w/ Speakers', author: 'Glowbox 3D', handle: 'ra3id', url: 'https://sketchfab.com/3d-models/vintage-stereo-hi-fi-stack-w-speakers-31f5862ac47b436f8db70f8aa47d2b07' },
+  // v2.2 additions
+  { file: 'fps_arms_remington.glb', title: 'FPS Arms remington (shotgun)', author: 'Cransh', handle: 'cransh', url: 'https://sketchfab.com/', anim: 'Idle · Walk · Shot · Reload' },
+  { file: 'br_screens_console.glb', title: 'Buckshot Roulette Screens, Systems, Devices', author: 'Razribx', handle: 'razribx', url: 'https://sketchfab.com/' },
+  { file: 'br_waiver_numpad.glb', title: 'Release Of Liability & Numpad', author: 'Razribx', handle: 'razribx', url: 'https://sketchfab.com/' },
+  { file: 'br_dealer_lowpoly.glb', title: 'The Dealer (Low Poly) - Buckshot Roulette', author: 'VibaPop', handle: 'vibapop', url: 'https://sketchfab.com/' },
+  { file: 'br_defibrillator.glb', title: 'Buckshot Roulette Defibrillator', author: 'Infrared', handle: 'infrared', url: 'https://sketchfab.com/', license: 'Free Standard' },
 ];
 
 export function openCreditsModal() {
@@ -29,7 +35,7 @@ export function openCreditsModal() {
       <span class="cr-ic">3D</span>
       <div class="cr-txt">
         <b>${esc(c.title)}</b>
-        <small>by <a href="${c.url}" target="_blank" rel="noopener noreferrer">${esc(c.author)}</a> · <span class="en">CC BY 4.0</span> · <code>${esc(c.file)}</code></small>
+        <small>by <a href="${c.url}" target="_blank" rel="noopener noreferrer">${esc(c.author)}</a> · <span class="en">${esc(c.license || 'CC BY 4.0')}</span> · <code>${esc(c.file)}</code>${c.anim ? ` · <span class="en">${esc(c.anim)}</span>` : ''}</small>
       </div>
     </li>`
   ).join('');
@@ -39,8 +45,8 @@ export function openCreditsModal() {
     html: `<div class="credits-card">
       <p class="cr-note">BUCKSHOT ROULETTE의 3D 테이블은 아래 아티스트의 Sketchfab 모델을 <b>CC BY 4.0</b> 라이선스로 사용하며, 원본 모델·텍스처를 웹용으로 최적화했습니다. 각 아티스트의 원본 페이지에서 라이선스 전문을 확인할 수 있습니다.</p>
       <ul class="cr-list">${rows}</ul>
-      <div class="cr-sfx"><b>VFX · FOLEY AUDIO</b> <span>발사 연기는 Kenney <b>smokeParticleAssets</b> (CC0) · 탄화 섬광은 leftshoe18 <b>muzzleFlash0</b> (CC0) 스프라이트를 WebP로 변환해 사용했습니다. 효과음은 CC0 퍼블릭 도메인 실녹음 팩(샷건 · 유리 · 금속 · 도구 · 수갑 · 쇠톱 · 심박 · 전기 충격) + Web Audio 신스를 섞어 <code>assets/sfx/</code>에 압축 보관합니다.</span></div>
-      <p class="cr-foot">BUCKSHOT ROULETTE v2.1 · 100% 가상 칩 전용 아케이드 · 실제 화폐·결제·환전 없음</p>
+      <div class="cr-sfx"><b>VFX · FOLEY AUDIO</b> <span>발사 연기는 Kenney <b>smokeParticleAssets</b> (CC0) · 탄화 섬광은 leftshoe18 <b>muzzleFlash0</b> (CC0) 스프라이트를 WebP로 변환해 사용했습니다. 효과음은 CC0 퍼블릭 도메인 실녹음 팩(샷건 · 유리 · 금속 · 도구 · 수갑 · 쇠톱 · 심박 · 전기 충격)만을 사용하며(신스는 파일 로드 실패 시 비상 용도로만), <code>assets/sfx/</code>에 ffmpeg 라우드니스 정규화 후 보관합니다.</span></div>
+      <p class="cr-foot">BUCKSHOT ROULETTE v2.2 · 100% 가상 칩 전용 아케이드 · 실제 화폐·결제·환전 없음</p>
     </div>`,
     panelCls: 'modal-credits',
     actions: [{ label: '닫기', cls: 'btn-gold' }],

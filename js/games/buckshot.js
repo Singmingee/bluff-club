@@ -12,6 +12,7 @@ import { icon } from '../core/icons.js';
 import { RULES } from '../core/ui.js';
 import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js';
 import { disposeHomeStage } from '../game3d/home.js';
+import { logEvent } from '../core/social.js';
 
 const ITEMS = {
   magnifier: { name: '돋보기', en: 'MAGNIFIER', icon: 'magnifier', short: '이번 탄 확인' },
@@ -60,13 +61,14 @@ const ROUNDS = [
   },
 ];
 
+// v2.2 #28684: cold, restrained, eerie dealer lines — short deadpan statements ending with '.', no teasing '!'
 const DEALER_TAUNTS = {
-  hitPlayer: ['간이 꾨 큰데?', '어우, 아프겠다!', '이번엔 못 피해!'],
-  hitDealer: ['크윽… 제법인데?', '어우, 살았다…', '한 번 더 기회를 줬네'],
-  blankSelf: ['생각보다 운이 좋네', '뭐, 한 판 더 돌려주지'],
-  item: ['이 도구… 쓸모가 있긴 하네', '도구는 제대로 써야지'],
-  blackout: ['블랙아웃… 이제 끝을 보자!'],
-  roundClear: ['여기까지인가… 다음은 다르다'],
+  hitPlayer: ['예상대로다.', '잘못된 선택이었다.', '다음은 너다.'],
+  hitDealer: ['운이 좋군.', '방심하지 마라.', '한 번 더 기회를 줬다.'],
+  blankSelf: ['운이 좋군.', '규칙은 하나다.'],
+  item: ['규칙은 하나다.', '어디 써 보아라.', '시간은 없다.'],
+  blackout: ['여기서 끝낸다.'],
+  roundClear: ['여기까지다. 다음은 다르다.'],
 };
 
 const GUN_SVG = `
@@ -265,6 +267,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     audio.startAmbience();
     audio.startIngameBgm();
     state.take(B.ante);
+    try { logEvent('game_start', `솔로 벅샷 룰렛 · 판돈 ${B.ante} CHIPS`); } catch (_) {}
     B.setIndex = 0;
     B.pot = B.ante * 2;
     B.settled = false;
@@ -526,8 +529,9 @@ export function mountBuckshot(root, ctx, query = {}) {
       // (OFFLINE / 회복 불가) and healing can NEVER restore HP again for the rest of the round.
       B.blackout[who] = true;
       B.log.unshift(`제세동기 오프라인! ${whoKr(who)} HP ${B.hp[who]} — 회복 아이템 사용 불가!`);
-      if (who === 'player') showSubtitle('제세동기 오프라인 — 회복 불가', 2500);
-      else say(pick(DEALER_TAUNTS.blackout));
+      // v2.2 #28659: this stark line triggers ONLY here — R3 when someone drops to ≤ 2 HP (defibrillator locks out)
+      showSubtitle('더 이상의 제세동기는 없다. 더 이상의 회복도 없다.', 3000);
+      if (who !== 'player') say(pick(DEALER_TAUNTS.blackout));
       audio.thump();
       if (B.sceneReady && B.scene && B.scene.focusMonitor) B.scene.focusMonitor(1.1);
     }
@@ -602,6 +606,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (!k || !ITEMS[k] || !canUseItem(k)) {
       el.classList.remove('show');
       el.innerHTML = '';
+      syncBottomBars();
       return;
     }
     const desc = String((PROP_TIPS[k] && PROP_TIPS[k].desc) || ITEMS[k].short).replace(/\n/g, ' ');
@@ -613,6 +618,25 @@ export function mountBuckshot(root, ctx, query = {}) {
       </div>
     </div>`;
     el.classList.add('show');
+    syncBottomBars();
+  }
+
+  // v2.2 #28424: strict mutual exclusion at bottom center — while the item confirm bar / hover tooltip /
+  // subtitle bar is visible, the "샷건을 눌러 대상 선택" prompt is hidden so two bottom bars NEVER overlap.
+  function syncBottomBars() {
+    const confirmEl = root.querySelector('#bs3dItemConfirm');
+    const subEl = root.querySelector('#bs3dSubtitle');
+    const tipEl = root.querySelector('#bs3dTip');
+    const promptEl = root.querySelector('#bs3dPrompt');
+    const cancelEl = root.querySelector('#bs3dCancel');
+    const busy = !!(confirmEl && confirmEl.classList.contains('show')) || !!(subEl && subEl.classList.contains('show')) || !!(tipEl && tipEl.classList.contains('show'));
+    const setSup = (node, want) => {
+      if (!node) return;
+      if (want && !node.classList.contains('suppressed')) node.classList.add('suppressed');
+      else if (!want && node.classList.contains('suppressed')) node.classList.remove('suppressed');
+    };
+    setSup(promptEl, busy);
+    setSup(cancelEl, !!(confirmEl && confirmEl.classList.contains('show')));
   }
 
   function cancelStealMode() {
@@ -635,7 +659,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.tipHoldUntil = 0;
     const tipEl = root.querySelector('#bs3dTip');
     if (tipEl) tipEl.classList.remove('show');
-    showSubtitle('상대 아이템을 눌러 훔쳐 사용하세요', 3000);
+    showSubtitle('훔칠 아이템을 선택하세요', 3000);
     audio.click();
     renderArena();
   }
@@ -690,6 +714,7 @@ export function mountBuckshot(root, ctx, query = {}) {
         B.log.unshift('딜러가 돋보기를 사용했습니다.');
       }
       audio.peek();
+      try { if (B.sceneReady && B.scene && B.scene.peekShell) B.scene.peekShell(isP ? B.peeked : B.shells[0]); } catch (_) {}
       renderArena();
       if (!(await scope.wait(700))) return { ejectedLast: false };
     } else if (key === 'drink') {
@@ -948,8 +973,9 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (B.sceneReady && B.scene && B.scene.dealerAct) {
       if (key === 'magnifier') {
         B.scene.dealerAct('magnifier');
-        say('흥미롭군...');
-        showSubtitle('흥미롭군...', 2100);
+        const line = pick(['흥미롭군.', '운이 없군.']);
+        say(line);
+        showSubtitle(line, 2100);
       } else if (key === 'saw') {
         B.scene.dealerAct('saw');
         showSubtitle('딜러가 쇠톱을 꺼내 든다…', 1900);
@@ -1159,6 +1185,7 @@ export function mountBuckshot(root, ctx, query = {}) {
         if (!scope.alive || B.phase !== 'intermission') return;
         B.skipIntro = true;
         startRound(next);
+        if (next === 3) setTimeout(() => { if (scope.alive) showSubtitle('최후의 라운드', 2200); }, 260);
       }, 1650);
     } else {
       // Cleared Round 3 → DOUBLE OR NOTHING
@@ -1241,7 +1268,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (B.phase === 'intro' && B.intro) return `ROUND ${B.intro.round} 시작 — ${B.intro.cfg.rule}`;
     if (B.phase === 'reload') return B.loading ? '탄창에 탄을 장전하는 중…' : '재장전 중… 탄창 구성을 확인하세요!';
     if (B.phase === 'draw') return '아이템 상자를 여는 중… 새 도구가 하나씩 도착합니다!';
-    if (B.phase === 'player') return B.stealMode ? '상대 아이템을 눌러 훔쳐 사용하세요' : B.selectedItem ? `${ITEMS[B.selectedItem].name} — [사용]을 누르면 발동합니다` : '샷건을 눌러 대상을 선택하세요';
+    if (B.phase === 'player') return B.stealMode ? '훔칠 아이템을 선택하세요' : B.selectedItem ? `${ITEMS[B.selectedItem].name} — [사용]을 누르면 발동합니다` : '샷건을 눌러 대상을 선택하세요';
     if (B.phase === 'dealer') return B.dealerThink ? '딜러가 생각 중…' : '딜러가 도구를 사용합니다…';
     if (B.phase === 'anim') return B.aim === 'player' && B.tension ? '내 조준선… 장전된 탄을 발사!' : B.tension ? '딜러의 총구가 나를 향한다…' : '발사!';
     if (B.phase === 'intermission') return '라운드 클리어! 다음 라운드 준비 중…';
@@ -1429,10 +1456,12 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (!el) return;
     el.textContent = text;
     el.classList.add('show');
+    syncBottomBars();
     if (B.subTimer) clearTimeout(B.subTimer);
     B.subTimer = setTimeout(() => {
       const cur = root.querySelector('#bs3dSubtitle');
       if (cur) cur.classList.remove('show');
+      syncBottomBars();
     }, pace(ms));
   }
 
@@ -1528,8 +1557,8 @@ export function mountBuckshot(root, ctx, query = {}) {
   function monitorBeat(target) {
     if (B.sceneReady && B.scene) B.scene.focusMonitor(1.25);
     const lines = target === 'player'
-      ? ['조심해...', '이번엔 못 피해.', '어우, 아프겠다!']
-      : ['크윽… 제법인데?', '한 번 더 기회를 줬네', '아직 끝나지 않았어.'];
+      ? ['움직이지 마라.', '다음은 너다.', '기회는 없었다.']
+      : ['운이 좋군.', '방심하지 마라.', '아직 끝나지 않았다.'];
     showSubtitle(pick(lines));
   }
 
@@ -1537,7 +1566,13 @@ export function mountBuckshot(root, ctx, query = {}) {
     const tip = root.querySelector('#bs3dTip');
     if (!tip) return;
     // v2.1: while the 2-step confirm panel or steal-pick is active, the hover tooltip yields to it
-    if (info && (B.selectedItem || B.stealMode)) info = null;
+    // v2.2 #28596: the bottom 샷건 hover tooltip also hides during DEALER / YOU target-select
+    if (info && (B.selectedItem || B.stealMode || B.aimSelect)) info = null;
+    if (B.aimSelect) {
+      if (B.tipTimer) clearTimeout(B.tipTimer);
+      tip.classList.remove('show');
+      return;
+    }
     if (info) {
       if (B.tipTimer) clearTimeout(B.tipTimer);
       tip.innerHTML = `<b>${esc(info.title)}</b>${String(info.desc || '').split('\n').map((l) => `<span>${esc(l)}</span>`).join('')}`;
@@ -1587,6 +1622,14 @@ export function mountBuckshot(root, ctx, query = {}) {
       </div>
       <div class="bs-hud" id="bsHud"></div>
     </section>`;
+    try {
+      const mo = new MutationObserver(() => syncBottomBars());
+      ['#bs3dItemConfirm', '#bs3dSubtitle', '#bs3dTip', '#bs3dCancel'].forEach((sel) => {
+        const n = root.querySelector(sel);
+        if (n) mo.observe(n, { attributes: true, attributeFilter: ['class'] });
+      });
+      scope.add(() => mo.disconnect());
+    } catch (_) {}
     const host = root.querySelector('#bs3dCanvasHost');
     const stage = root.querySelector('#bs3dStage');
     try {
@@ -1636,6 +1679,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (promptEl) {
       promptEl.classList.toggle('show', !!(B.sceneReady && !B.sceneFallback && B.phase === 'player' && !B.busy && !B.tension && B.shells.length > 0 && !B.aimSelect && !B.selectedItem && !B.stealMode));
     }
+    syncBottomBars();
     const cancelEl = root.querySelector('#bs3dCancel');
     if (cancelEl) cancelEl.classList.toggle('show', !!(B.stealMode && B.phase === 'player' && !B.busy));
     if (!B.scene || !B.sceneReady) return;

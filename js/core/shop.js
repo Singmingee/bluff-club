@@ -1,44 +1,50 @@
-// BLUFF CLUB — VIP SHOP catalog, daily deals (KST 00:00 rotation) & cosmetic helpers (pure CSS previews)
+// BLUFF CLUB v2.2 — VIP SHOP catalog: 3D-native Buckshot cosmetics only (zero ♠ card items).
+//   felt   : table felt themes (3D table mat + 4P round turntable)
+//   finish : Remington 870 shotgun material/tint finishes
+//   crt    : CRT monitor phosphor colors (health bolts, LIVE/BLANK, round banner)
+//   title  : nickname titles + avatar frames
+// Daily deals (KST 00:00 rotation, 20~35% OFF) are derived automatically from every priced item below.
 
 import { kstDay } from './util.js';
 
-export const SHOP_CATS = ['felt', 'finish', 'shell', 'title'];
+export const SHOP_CATS = ['felt', 'finish', 'crt', 'title'];
 
 export const SHOP = {
   felt: {
     cat: 'felt',
     en: 'TABLE FELT THEME',
     kr: '테이블 펠트 테마',
-    desc: '3D 테이블의 에메랄드 전술 매트 색조를 바꿔요.',
+    desc: '3D 테이블 매트와 4인용 원형 테이블의 펠트 색조를 바꿔요.',
     items: [
       { id: 'emerald', name: '클래식 에메랄드', en: 'CLASSIC EMERALD', price: 0 },
-      { id: 'obsidian', name: '옵시디언 골드', en: 'OBSIDIAN GOLD', price: 5000 },
-      { id: 'crimson', name: '크림슨 벨벳', en: 'CRIMSON VELVET', price: 15000 },
-      { id: 'sapphire', name: '로열 사파이어', en: 'ROYAL SAPPHIRE', price: 35000 },
+      { id: 'burgundy', name: '블러드 버건디', en: 'BLOOD BURGUNDY', price: 6000 },
+      { id: 'obsidian', name: '옵시디언 블랙', en: 'OBSIDIAN BLACK', price: 14000 },
+      { id: 'brass', name: '브라스 빈티지', en: 'BRASS VINTAGE', price: 26000 },
+      { id: 'navy', name: '딥 네이비', en: 'DEEP NAVY', price: 44000 },
     ],
   },
   finish: {
     cat: 'finish',
     en: 'SHOTGUN FINISH',
-    kr: '샷건 피니시',
-    desc: '테이블 위 3D 샷건의 금속 마감을 바꿔요.',
+    kr: '샷건 스킨',
+    desc: '테이블 위 Remington 870 3D 샷건의 재질과 틴트를 바꿔요.',
     items: [
-      { id: 'steel', name: '웜 스틸', en: 'WARM STEEL', price: 0 },
-      { id: 'brass', name: '에이징 브라스', en: 'AGED BRASS', price: 6000 },
-      { id: 'blued', name: '블루드 스틸', en: 'BLUED STEEL', price: 16000 },
-      { id: 'gold', name: '골드 플레이트', en: 'GOLD PLATE', price: 32000 },
+      { id: 'gunmetal', name: '오리지널 건메탈', en: 'ORIGINAL GUNMETAL', price: 0 },
+      { id: 'matte', name: '매트 블랙 택티컬', en: 'MATTE BLACK TACTICAL', price: 7000 },
+      { id: 'gold', name: '앤틱 골드 인그레이빙', en: 'ANTIQUE GOLD ENGRAVED', price: 20000 },
+      { id: 'rust', name: '녹슨 인더스트리얼', en: 'RUSTED INDUSTRIAL', price: 38000 },
     ],
   },
-  shell: {
-    cat: 'shell',
-    en: 'SHELL RIM ACCENT',
-    kr: '탄피 림 액센트',
-    desc: '3D 탄피의 실탄·공탄 림 컬러를 바꿔요.',
+  crt: {
+    cat: 'crt',
+    en: 'CRT MONITOR COLOR',
+    kr: 'CRT 모니터 컬러',
+    desc: 'CRT 모니터의 형광 인광 색을 바꿔요 — 체력 ⚡ · LIVE/BLANK · 라운드 배너까지.',
     items: [
-      { id: 'classic', name: '클래식 레드/블루', en: 'CLASSIC RED/BLUE', price: 0 },
-      { id: 'emerald', name: '에메랄드 라임', en: 'EMERALD LIME', price: 5000 },
-      { id: 'amber', name: '앰버 스트라이크', en: 'AMBER STRIKE', price: 14000 },
-      { id: 'violet', name: '바이올렛 로드', en: 'VIOLET LOAD', price: 28000 },
+      { id: 'emerald', name: '형광 에메랄드', en: 'PHOSPHOR EMERALD', price: 0 },
+      { id: 'amber', name: '앰버 올드터미널', en: 'AMBER OLD TERMINAL', price: 5000 },
+      { id: 'crimson', name: '크림슨 알람', en: 'CRIMSON ALARM', price: 15000 },
+      { id: 'cyan', name: '아이스 시안', en: 'ICE CYAN', price: 28000 },
     ],
   },
   title: {
@@ -49,8 +55,13 @@ export const SHOP = {
     items: [
       { id: 'rookie', name: '신입 도박사', en: 'ROOKIE', price: 0 },
       { id: 'heart', name: '강심장', en: 'IRON HEART', price: 6000 },
-      { id: 'master', name: '블러프 마스터', en: 'BLUFF MASTER', price: 18000 },
+      { id: 'deadeye', name: '백발백중', en: 'DEADEYE', price: 10000 },
+      { id: 'lastshot', name: '마지막 한 발', en: 'LAST SHOT', price: 16000 },
+      { id: 'master', name: '블러프 마스터', en: 'BLUFF MASTER', price: 22000 },
+      { id: 'undertaker', name: '밤의 장의사', en: 'NIGHT UNDERTAKER', price: 30000 },
       { id: 'allin', name: '올인의 화신', en: 'ALL-IN AVATAR', price: 50000 },
+      { id: 'plague', name: '역병 의사', en: 'PLAGUE DOCTOR', price: 70000 },
+      { id: 'midnight', name: '자정의 테이블', en: 'MIDNIGHT TABLE', price: 95000 },
       { id: 'legend', name: 'VIP 레전드', en: 'VIP LEGEND', price: 120000 },
     ],
   },
@@ -60,14 +71,14 @@ export function defaultShop() {
   return {
     owned: {
       felt: ['emerald'],
-      finish: ['steel'],
-      shell: ['classic'],
+      finish: ['gunmetal'],
+      crt: ['emerald'],
       title: ['rookie'],
     },
     equipped: {
       felt: 'emerald',
-      finish: 'steel',
-      shell: 'classic',
+      finish: 'gunmetal',
+      crt: 'emerald',
       title: 'rookie',
     },
   };

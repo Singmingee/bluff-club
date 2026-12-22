@@ -208,6 +208,9 @@ export function openRules(key) {
       <div class="rules-special-title">SPECIAL · 꼭 알아둘 규칙</div>
       <div class="rule-specials">${specials}</div>
       <p class="rules-foot">모든 칩은 100% 가상 칩! 부담 없이 즐기세요.</p>
+      <div class="rules-whatsnew">
+        <button type="button" class="btn btn-ghost btn-sm" id="rulesWhatsNewLink">v2.2 업데이트 내역 보기</button>
+      </div>
       <div class="rules-credits">
         <button type="button" class="rules-credit-link" id="rulesCreditLink">3D 에셋 · 효과음 크레딧 (CC BY 4.0 / CC0)</button>
         <span>사용된 모든 3D 모델·사운드의 출처와 라이선스 표기</span>
@@ -222,6 +225,8 @@ export function openRules(key) {
   });
   const cl = document.getElementById('rulesCreditLink');
   if (cl) cl.onclick = () => { closeModal(); try { window.dispatchEvent(new CustomEvent('bluff:open-credits')); } catch (_) {} };
+  const wl = document.getElementById('rulesWhatsNewLink');
+  if (wl) wl.onclick = () => { closeModal(); try { window.dispatchEvent(new CustomEvent('bluff:open-whatsnew')); } catch (_) {} };
 }
 
 export function confirmDialog({ title = '확인', html = '', confirmLabel = '확인', cancelLabel = '취소', danger = false } = {}) {

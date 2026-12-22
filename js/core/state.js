@@ -16,6 +16,7 @@ import {
 import { shopItem, titleIdOf, titleTextOf, SHOP, SHOP_CATS, defaultShop, effectivePrice } from './shop.js';
 import { kstDay, fmt } from './util.js';
 import { queueLeaderboardSync } from './leaderboard.js';
+import { logEvent } from './social.js';
 
 export const GAME_META = {
   'lucky-wheel': { en: 'LUCKY WHEEL', kr: '골드 휠' },
@@ -178,6 +179,7 @@ class State {
 
     this.save();
     this.emit();
+    try { logEvent('game_end', `${game || '?'} · ${win ? '승리' : '패배'} · ${n >= 0 ? '+' : ''}${n} CHIPS`); } catch (_) {}
   }
 
   // ---- daily / bailout ----
@@ -239,6 +241,7 @@ class State {
     const err = validateNickname(name);
     if (err) return { ok: false, error: err };
     const t = cleanNickname(name);
+    const prevNick = this.profile.nickname;
     this.profile.nickname = t;
     if (Array.isArray(this.profile.history)) {
       for (const h of this.profile.history) {
@@ -247,6 +250,7 @@ class State {
     }
     this.save();
     this.emit();
+    if (prevNick !== t) { try { logEvent('nickname_change', `${prevNick} → ${t}`); } catch (_) {} }
     return { ok: true, nickname: t };
   }
 
@@ -364,6 +368,7 @@ class State {
     });
     this.save();
     this.emit();
+    try { logEvent('shop_buy', `${item.name} · -${price} CHIPS`); } catch (_) {}
     return true;
   }
   equipItem(cat, id) {
@@ -390,7 +395,10 @@ class State {
     const r = await Storage.signup(username, pin, nickname);
     if (!r.ok) return r;
     this._switch(r.identity);
-    if (this.isLoggedIn) queueLeaderboardSync(this.leaderboardMe());
+    if (this.isLoggedIn) {
+      queueLeaderboardSync(this.leaderboardMe());
+      try { logEvent('login', `회원가입 · ${r.identity.username}`); } catch (_) {}
+    }
     return { ok: true, username: r.identity.username, nickname: this.nickname };
   }
   async login(username, pin, nickname) {
@@ -409,6 +417,7 @@ class State {
     } else if (this.isLoggedIn) {
       queueLeaderboardSync(this.leaderboardMe());
     }
+    if (this.isLoggedIn) { try { logEvent('login', `로그인 · ${r.identity.username}`); } catch (_) {} }
     return { ok: true, username: r.identity.username, nickname: this.nickname };
   }
   logout() {

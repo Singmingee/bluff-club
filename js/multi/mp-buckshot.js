@@ -10,6 +10,8 @@ import { RULES, toast } from '../core/ui.js';
 import { mpHeaderHTML, ensureAnte, settleOnce, leaveMp } from './common.js';
 import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js';
 import { disposeHomeStage } from '../game3d/home.js';
+import { setPresenceStatus } from '../core/presence.js';
+import { logEvent } from '../core/social.js';
 
 const ITEMS = {
   magnifier: { name: '돋보기', en: 'MAGNIFIER', icon: 'magnifier', short: '이번 탄 확인' },
@@ -106,6 +108,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     audio.startIngameBgm();
     audio.startAmbience();
   } catch (_) {}
+  try { setPresenceStatus('playing', code); } catch (_) {}
 
   // ================= HOST ENGINE =================
 
@@ -813,6 +816,14 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       </div>
       <div class="bs-hud" id="mpBsHud"></div>
     </section>`;
+    try {
+      const mo = new MutationObserver(() => syncBottomBars());
+      ['#mpBsItemConfirm', '#mpBsSubtitle', '#mpBsTip', '#mpBsTurnCue', '#mpBsCancel'].forEach((sel) => {
+        const n = root.querySelector(sel);
+        if (n) mo.observe(n, { attributes: true, attributeFilter: ['class'] });
+      });
+      scope.add(() => mo.disconnect());
+    } catch (_) {}
     const hostEl = root.querySelector('#mpBsCanvasHost');
     const stage = root.querySelector('#mpBsStage');
     try {
@@ -850,15 +861,38 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     }
   }
 
+  // v2.2 #28424: strict mutual exclusion at bottom center — while the item confirm bar / hover tooltip /
+  // subtitle bar is visible, the turn cue (and steal-pick cancel button) hides so two bottom bars NEVER overlap.
+  function syncBottomBars() {
+    const confirmEl = root.querySelector('#mpBsItemConfirm');
+    const subEl = root.querySelector('#mpBsSubtitle');
+    const tipEl = root.querySelector('#mpBsTip');
+    const cueEl = root.querySelector('#mpBsTurnCue');
+    const cancelEl = root.querySelector('#mpBsCancel');
+    const confirmOn = !!(confirmEl && confirmEl.classList.contains('show'));
+    const subOn = !!(subEl && subEl.classList.contains('show'));
+    const tipOn = !!(tipEl && tipEl.classList.contains('show'));
+    const busy = confirmOn || subOn || tipOn;
+    const setSup = (node, want) => {
+      if (!node) return;
+      if (want && !node.classList.contains('suppressed')) node.classList.add('suppressed');
+      else if (!want && node.classList.contains('suppressed')) node.classList.remove('suppressed');
+    };
+    setSup(cueEl, busy);
+    setSup(cancelEl, confirmOn || subOn);
+  }
+
   function showSubtitle(text, ms = 1750) {
     const el = root.querySelector('#mpBsSubtitle');
     if (!el) return;
     el.textContent = text;
     el.classList.add('show');
+    syncBottomBars();
     if (subTimer) clearTimeout(subTimer);
     subTimer = setTimeout(() => {
       const cur = root.querySelector('#mpBsSubtitle');
       if (cur) cur.classList.remove('show');
+      syncBottomBars();
     }, ms);
   }
 
@@ -965,6 +999,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       </div>
     </div>`;
     el.classList.add('show');
+    syncBottomBars();
   }
 
   function activateSelected() {
@@ -995,7 +1030,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     tipHoldUntil = 0;
     const tipEl = root.querySelector('#mpBsTip');
     if (tipEl) tipEl.classList.remove('show');
-    showSubtitle('상대 아이템을 눌러 훔쳐 사용하세요', 3400);
+    showSubtitle('훔칠 아이템을 선택하세요', 3400);
     render();
   }
 
@@ -1036,7 +1071,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     if (st && !st.finished && st.phase !== 'vote') {
       if (st.phase === 'play' && st.turn === pid) {
         mine = true;
-        txt = stealMode ? '상대 아이템을 눌러 훔쳐 사용하세요'
+        txt = stealMode ? '훔칠 아이템을 선택하세요'
           : selectedItem ? `${ITEMS[selectedItem].name} — [사용]을 누르면 발동합니다`
           : targeting ? '대상을 선택하세요'
           : '내 턴 — 샷건을 눌러 대상 선택';
@@ -1053,6 +1088,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     el.classList.toggle('mine', mine);
     const cancelEl = root.querySelector('#mpBsCancel');
     if (cancelEl) cancelEl.classList.toggle('show', !!(stealMode && st && st.turn === pid && st.phase === 'play'));
+    syncBottomBars();
   }
 
   function renderChooser(st) {
@@ -1255,7 +1291,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       audio.beer();
       audio.shellRack();
       if (sceneReady && scene) scene.ejectShell(ev.shell || 'L');
-    } else if (ev.kind === 'item') audio.peek();
+    } else if (ev.kind === 'item') { audio.peek(); try { if (scene && scene.peekShell && ev.item === 'magnifier') scene.peekShell(ev.shell || 'L'); } catch (_) {} }
     else if (ev.kind === 'phone') audio.phone();
     else if (ev.kind === 'invert') audio.invert();
     else if (ev.kind === 'steal') audio.steal();
@@ -1565,8 +1601,17 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     if (st) {
       ensureAnte(code, st.gameNo, st.ante || ante);
       if (st.finished) settleFinished(st);
+      if (Net.isHost() && st.gameNo) {
+        const gk = `bc.mp.gstart.${code}.${st.gameNo}`;
+        try {
+          if (!sessionStorage.getItem(gk)) {
+            sessionStorage.setItem(gk, '1');
+            logEvent('game_start', `멀티 ${(st.order || []).length}인 벅샷 룰렛 · 판돈 ${st.ante || ante} CHIPS`);
+          }
+        } catch (_) {}
+      }
     }
-    if (priv && priv.peek && priv.peek !== lastPrivPeek) audio.peek();
+    if (priv && priv.peek && priv.peek !== lastPrivPeek) { audio.peek(); try { if (scene && scene.peekShell) scene.peekShell(priv.peek); } catch (_) {} }
     lastPrivPeek = priv ? priv.peek : null;
     render();
   }

@@ -24,6 +24,10 @@ import { mountMultiLobby } from './multi/lobby.js';
 import { mountMpBuckshot } from './multi/mp-buckshot.js';
 import { openCreditsModal } from './game3d/credits.js';
 import { startUpdateWatch, showWhatsNew } from './core/update.js';
+import { setSocialMe, guestUserId, syncDirectory, socialMe } from './core/social.js';
+import { initPresence, refreshPresenceNow, updatePresenceBadges, presenceBadgeHTML, subscribePresence, setPresenceStatus } from './core/presence.js';
+import { startSocialWatcher, bindDuelBanner } from './views/friends.js';
+import { loadNotice as loadGlobalNotice, subscribeNotice as subscribeGlobalNotice, cachedNotice as cachedGlobalNotice } from './core/notice.js';
 
 // QA hook: tests may set window.__BLUFF_QA__.speed = 0.2 to shorten AI/reveal delays.
 globalThis.__BLUFF_QA__ = globalThis.__BLUFF_QA__ || { speed: 1 };
@@ -75,6 +79,12 @@ function renderRoute() {
   } catch (_) {}
   document.body.dataset.screen = path;
   const ctx = makeCtx();
+  // v2.2 live presence status per screen (로비 / 대기실 / 게임 중)
+  try {
+    if (path === 'multi') setPresenceStatus('room', '');
+    else if (path === 'buckshot') setPresenceStatus('playing', '');
+    else setPresenceStatus('lobby', '');
+  } catch (_) {}
 
   if (path === 'multi') {
     currentView = mountMultiLobby(screen, ctx, query);
@@ -102,14 +112,15 @@ function renderRoute() {
     currentView = mountLobby(screen, ctx);
   }
   window.__bluff.currentView = currentView;
+  try { renderGlobalNotice(cachedGlobalNotice()); } catch (_) {}
 }
 
 function applyCosmetics() {
   const shop = state.profile.shop;
   if (!shop) return;
   document.body.dataset.felt = shop.equipped.felt || 'emerald';
-  document.body.dataset.finish = shop.equipped.finish || 'steel';
-  document.body.dataset.shell = shop.equipped.shell || 'classic';
+  document.body.dataset.finish = shop.equipped.finish || 'gunmetal';
+  document.body.dataset.crt = shop.equipped.crt || 'emerald';
   document.body.dataset.title = shop.equipped.title || 'rookie';
   const tc = $('#titleChip');
   if (tc) {
@@ -331,6 +342,7 @@ function boot() {
   } catch (_) {}
 
   state.boot();
+  try { loadGlobalNotice(true); } catch (_) {}
   if (state.statsResetV21) {
     // v2.1 #28182: the local one-time stats reset just ran → also clear the cloud leaderboard's stale profit/loss.
     try { resetCloudLeaderboardV21().catch(() => {}); } catch (_) {}
@@ -340,8 +352,21 @@ function boot() {
   initTopbar();
   loadNotice().catch(() => {});
   shownChips = state.chips;
+  // v2.2: bind social identity + live presence + duel invite watcher
+  syncSocialIdentity();
+  initPresence();
+  startSocialWatcher(makeCtx());
+  bindDuelBanner(makeCtx());
   refreshTopbar(false);
-  state.subscribe(() => refreshTopbar(true));
+  state.subscribe(() => {
+    refreshTopbar(true);
+    syncSocialIdentity();
+  });
+  subscribePresence(() => {
+    try { updatePresenceBadges(document); } catch (_) {}
+    try { renderGlobalNotice(cachedGlobalNotice()); } catch (_) {}
+  });
+  subscribeGlobalNotice((n) => { try { renderGlobalNotice(n); } catch (_) {} });
   window.addEventListener('hashchange', renderRoute);
   if (!location.hash) {
     try {
@@ -350,11 +375,45 @@ function boot() {
   }
   renderRoute();
   startUpdateWatch();
-  setTimeout(() => {
-    try {
-      showWhatsNew(false);
-    } catch (_) {}
-  }, 420);
+  // v2.2 #28375: NO automatic full-screen What's New popup — the compact top banner announces a new
+  // version instead, and the patch notes live behind the banner link / ? rules modal.
+}
+
+function syncSocialIdentity() {
+  try {
+    const ti = state.titleInfo();
+    const id = state.isLoggedIn && state.norm ? state.norm : guestUserId();
+    const before = socialMe();
+    const me = setSocialMe({ id, name: state.nickname, isGuest: !state.isLoggedIn, titleId: ti.id, titleText: ti.text });
+    if (before.id && (before.id !== me.id || before.name !== me.name || before.titleId !== me.titleId)) refreshPresenceNow();
+  } catch (e) { console.error(e); }
+}
+
+// Global top strip: maintenance mode (all screens) / notice outside lobby.
+function renderGlobalNotice(n) {
+  const host = document.getElementById('app');
+  if (!host) return;
+  let bar = document.getElementById('globalNotice');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'globalNotice';
+    bar.className = 'global-notice';
+    const screen = document.getElementById('screen');
+    if (screen) screen.parentNode.insertBefore(bar, screen);
+    else host.appendChild(bar);
+  }
+  const path = (parseHash().path || 'lobby');
+  const has = !!(n && (n.text || n.maintenance));
+  if (!has || (!n.maintenance && path === 'lobby')) {
+    bar.hidden = true;
+    bar.innerHTML = '';
+    return;
+  }
+  bar.hidden = false;
+  bar.classList.toggle('maint', !!n.maintenance);
+  bar.innerHTML = n.maintenance
+    ? `${icon('shield', 14)}<span><b class="en">MAINTENANCE</b> · 점검 중${n.text ? ' — ' + esc(n.text) : ''}</span>`
+    : `${icon('megaphone', 14)}<span>${esc(n.text)}</span>`;
 }
 
 // public hooks (debug, leaderboard adapter, cloud sync, multiplayer net)
@@ -382,5 +441,6 @@ window.__bluff = {
 };
 
 try { window.addEventListener('bluff:open-credits', () => openCreditsModal()); } catch (_) {}
+try { window.addEventListener('bluff:open-whatsnew', () => { try { showWhatsNew(); } catch (_) {} }); } catch (_) {}
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();

@@ -9,6 +9,9 @@ import { toast } from '../core/ui.js';
 import { Net } from './net.js';
 import { resetMpKeys } from './common.js';
 import { disposeHomeStage } from '../game3d/home.js';
+import { presenceBadgeHTML, updatePresenceBadges, subscribePresence, setPresenceStatus } from '../core/presence.js';
+import { openFriendsModal, addFriendById, updateFriendBadges, refreshFriendsCache } from '../views/friends.js';
+import { logEvent, socialMe, cancelDuelInvite } from '../core/social.js';
 
 export const MP_GAMES = [
   {
@@ -46,6 +49,9 @@ export function mountMultiLobby(root, ctx, query = {}) {
     fillBots: true,
     lives: 1,
     codeInput: codeParam,
+    roomName: '',
+    roomPass: '',
+    passInput: '',
     busy: false,
     joining: false,
     room: null,
@@ -58,6 +64,7 @@ export function mountMultiLobby(root, ctx, query = {}) {
 
   let roomsTimer = null;
   let roomsBusy = false;
+  let duelAutoTimer = null;
 
   function roomsHTML() {
     if (UI.roomsErr && !UI.rooms.length) {
@@ -73,10 +80,10 @@ export function mountMultiLobby(root, ctx, query = {}) {
       .map((r) => {
         const g = gameOf(r.game);
         const ago = Math.max(0, Math.round((Date.now() - (r.updatedAt || r.createdAt || Date.now())) / 1000));
-        return `<button type="button" class="me-room ${r.full ? 'full' : ''}" data-act="join-room" data-code="${esc(r.code)}" ${r.full ? 'disabled' : ''}>
+        return `<button type="button" class="me-room ${r.full ? 'full' : ''}" data-act="join-room" data-code="${esc(r.code)}" data-locked="${r.hasPass ? '1' : '0'}" ${r.full ? 'disabled' : ''}>
           <span class="me-room-code en tabular">${esc(r.code)}</span>
           <span class="me-room-info">
-            <b>${esc(r.hostName || '?')}의 방</b>
+            <b>${esc(r.roomName || `${r.hostName || '?'}의 방`)}${r.hasPass ? ` <span class="me-room-lock" title="비밀번호 방">${icon('lock', 11)}</span>` : ''}</b>
             <small>${esc(g.kr)} · ${Number(r.count) || 1}/${Number(r.maxPlayers) || 2}인 · 판돈 ${fmt(Number(r.ante) || 0)} CHIPS</small>
           </span>
           <span class="me-room-side">
@@ -170,14 +177,28 @@ export function mountMultiLobby(root, ctx, query = {}) {
       if (!navigating) {
         navigating = true;
         cleanupSub();
+        setPresenceStatus('playing', room.code);
         ctx.go(`#/${room.game}?room=${room.code}`);
       }
       return;
+    }
+    // v2.2 duel room: as soon as the challenged friend joins, the host starts the 1v1 immediately
+    if (room.config && room.config.duel && Net.isHost() && room.status === 'lobby' && !duelAutoTimer) {
+      const humans = (room.order || Object.keys(room.players || {})).filter((id) => room.players[id]);
+      if (humans.length >= 2) {
+        duelAutoTimer = setTimeout(() => {
+          duelAutoTimer = null;
+          if (!scope.alive) return;
+          const cur = Net.getRoom();
+          if (cur && cur.code === room.code && cur.status === 'lobby' && Net.isHost()) Net.hostPatch({ status: 'playing', actions: {} });
+        }, 650);
+      }
     }
     const sig = JSON.stringify(room);
     if (sig === lastRoomSig) return;
     lastRoomSig = sig;
     stopRoomsPoll();
+    setPresenceStatus('room', room.code);
     UI.view = 'lobby';
     UI.room = room;
     UI.busy = false;
@@ -190,6 +211,7 @@ export function mountMultiLobby(root, ctx, query = {}) {
     return `<div class="gbar">
       <button class="btn btn-ghost btn-sm gbar-back" type="button" data-act="back">${icon('arrowLeft', 14)} <span>LOBBY</span></button>
       <div class="gbar-title"><span class="en">MULTI · FRIEND ROOMS</span><small>친구 방 · 실시간 멀티</small></div>
+      <span class="gbar-presence" id="multiPresence">${presenceBadgeHTML()}</span>
       <span class="gbar-chips">${icon('coin', 13)} <b class="tabular">${fmt(state.chips)}</b></span>
     </div>`;
   }
@@ -219,6 +241,14 @@ export function mountMultiLobby(root, ctx, query = {}) {
             <h2 class="me-title en">CREATE ROOM <span>친구 방 만들기</span></h2>
             <div class="me-games">${gameTiles}</div>
             <p class="me-gdesc">${esc(g.desc)}</p>
+            <div class="me-row">
+              <span class="setup-label">방 이름 <small>(선택)</small></span>
+              <input class="field-input me-roomname" id="meRoomName" maxlength="20" placeholder="예: 승민의 1v1" autocomplete="off" value="${esc(UI.roomName)}" aria-label="방 이름 (선택)">
+            </div>
+            <div class="me-row">
+              <span class="setup-label">방 비밀번호 <small>(선택)</small></span>
+              <input class="field-input me-roompass" id="meRoomPass" maxlength="12" placeholder="비워두면 공개 방" autocomplete="off" value="${esc(UI.roomPass)}" aria-label="방 비밀번호 (선택)">
+            </div>
             <div class="me-row">
               <span class="setup-label">최대 인원</span>
               <div class="seg me-maxseg">${maxSeg}</div>
@@ -255,9 +285,12 @@ export function mountMultiLobby(root, ctx, query = {}) {
               <input class="field-input me-codein en tabular" id="meCodeInput" maxlength="4" placeholder="ABCD" autocomplete="off" spellcheck="false" aria-label="4자리 방 코드" value="${esc(UI.codeInput || '')}" ${UI.joining ? 'disabled' : ''}>
               <button type="button" class="btn btn-gold btn-lg" data-act="join" ${UI.joining ? 'disabled' : ''}>${UI.joining ? '입장 중…' : `입장하기 ${icon('arrowRight', 15)}`}</button>
             </div>
+            <div class="me-passrow">
+              <input class="field-input me-passin" id="mePassInput" maxlength="12" placeholder="방 비밀번호 (비밀번호 방만)" autocomplete="off" aria-label="방 비밀번호" value="${esc(UI.passInput || '')}" ${UI.joining ? 'disabled' : ''}>
+            </div>
             <div class="me-conn">
-              <span class="conn-badge ${tp === 'firebase' ? 'online' : 'local'}">${icon(tp === 'firebase' ? 'shield' : 'bolt', 12)} ${tp === 'firebase' ? 'ONLINE · Firebase 실시간 동기화' : 'LOCAL · 같은 브라우저 탭끼리 연결'}</span>
-              <p class="me-conn-note">${tp === 'firebase' ? '4자리 코드 하나로 다른 기기·다른 장소에서도 함께 플레이할 수 있어요. (bluffClub/ 네임스페이스)' : 'Firebase 서버에 연결되지 않아 지금은 같은 브라우저의 다른 탭끼리만 연결됩니다. 온라인이 되면 자동으로 Firebase 모드로 동작해요.'}</p>
+              <span class="conn-badge ${tp === 'firebase' ? 'online' : 'local'}">${icon(tp === 'firebase' ? 'shield' : 'bolt', 12)} ${tp === 'firebase' ? 'ONLINE · 실시간 동기화' : 'LOCAL · 같은 브라우저 탭끼리 연결'}</span>
+              <p class="me-conn-note">${tp === 'firebase' ? '4자리 코드 하나로 다른 기기·다른 장소에서도 함께 플레이할 수 있어요.' : '서버에 연결되지 않아 지금은 같은 브라우저의 다른 탭끼리만 연결됩니다. 온라인이 되면 자동으로 실시간 모드로 동작해요.'}</p>
             </div>
             <ul class="me-tips">
               <li>${icon('check', 12)} 2~4인 서바이벌 — 자기 차례에 생존자 누구든 지목해 쏘기</li>
@@ -271,7 +304,10 @@ export function mountMultiLobby(root, ctx, query = {}) {
         <div class="me-rooms" id="meRooms">
           <div class="me-rooms-head">
             <h2 class="me-title en">OPEN ROOMS <span>열린 방 목록 · 자동 새로고침</span></h2>
-            <button type="button" class="btn btn-ghost btn-sm me-rooms-refresh" data-act="rooms-refresh">${icon('refresh', 13)} 새로고침</button>
+            <div class="me-rooms-acts">
+              <button type="button" class="btn btn-ghost btn-sm me-friends-btn" id="meFriendsBtn">${icon('users', 13)} 친구 · 대결 <span class="friend-req-badge" data-friend-req-badge></span></button>
+              <button type="button" class="btn btn-ghost btn-sm me-rooms-refresh" data-act="rooms-refresh">${icon('refresh', 13)} 새로고침</button>
+            </div>
           </div>
           <div class="me-room-list" id="meRoomList">${roomsHTML()}</div>
         </div>
@@ -304,12 +340,15 @@ export function mountMultiLobby(root, ctx, query = {}) {
         }
         const isMe = p.pid === myPid;
         const isHostP = p.pid === room.hostId;
+        const myUid = socialMe().id;
+        const showAdd = !isMe && p.uid && p.uid !== myUid;
         return `<div class="seat ${isMe ? 'me' : ''} ${p.ready || isHostP ? 'ready' : ''}">
           <span class="seat-av ring-${p.titleId || 'rookie'}">${esc(String(p.name || '?').slice(0, 1).toUpperCase())}</span>
           <div class="seat-info">
             <b class="seat-name">${esc(p.name)} ${isMe ? '<em class="lb-tag you">YOU</em>' : ''}${isHostP ? '<em class="lb-tag host">HOST</em>' : ''}</b>
             <span class="seat-title title-chip title-${p.titleId || 'rookie'}">${esc(p.titleText || '신입 도박사')}</span>
           </div>
+          ${showAdd ? `<button type="button" class="seat-addfr" data-act="add-friend" data-id="${esc(p.uid)}" data-name="${esc(p.name)}" title="친구 추가">+ 친구</button>` : ''}
           <span class="seat-state ${p.ready || isHostP ? 'on' : ''}">${isHostP ? '방장' : p.ready ? 'READY ✓' : '대기 중'}</span>
         </div>`;
       })
@@ -323,13 +362,17 @@ export function mountMultiLobby(root, ctx, query = {}) {
           <div class="room-codebox">
             <span class="rc-label en">ROOM CODE · 초대 코드</span>
             <span class="rc-code en tabular" id="roomCodeText">${esc(room.code)}</span>
+            ${room.roomName ? `<span class="rc-name">${esc(room.roomName)}${room.roomPass ? ` ${icon('lock', 11)}` : ''}</span>` : ''}
           </div>
           <div class="room-gamebox" style="--accent:${g.accent}">
             <span class="rg-ic">${icon(g.icon, 22)}</span>
             <div><b class="en">${esc(g.en)}</b><small>${esc(g.kr)} · 최대 ${room.maxPlayers}인 · 판돈 ${fmt(room.ante)} CHIPS</small></div>
           </div>
+          <span class="room-count-badge" id="roomCountBadge" title="현재 이 방에 참가 중인 인원 (실시간)"><i class="pb-dot"></i><b class="tabular">${humans.length}</b>명 참가 중</span>
           <span class="conn-badge ${tp === 'firebase' ? 'online' : 'local'}">${icon(tp === 'firebase' ? 'shield' : 'bolt', 12)} ${tp === 'firebase' ? 'ONLINE' : 'LOCAL'}</span>
         </div>
+
+        ${room.config && room.config.duel ? `<div class="room-duelwait">${icon('shotgun', 15)} <span>${iAmHost ? `<b>${esc(room.config.duelName || '친구')}</b>님에게 1v1 대결 신청을 보냈어요 — 수락을 기다리는 중…` : '1v1 대결 방입니다 — 곧 자동으로 게임이 시작됩니다!'}</span></div>` : ''}
 
         <div class="room-invite">
           <span class="ri-label en">INVITE LINK</span>
@@ -376,6 +419,15 @@ export function mountMultiLobby(root, ctx, query = {}) {
         if (e.key === 'Enter') doJoin(inp.value);
       });
     }
+    const rn = root.querySelector('#meRoomName');
+    if (rn) rn.addEventListener('input', () => { UI.roomName = rn.value.slice(0, 20); });
+    const rp = root.querySelector('#meRoomPass');
+    if (rp) rp.addEventListener('input', () => { UI.roomPass = rp.value.slice(0, 12); });
+    const pp = root.querySelector('#mePassInput');
+    if (pp) {
+      pp.addEventListener('input', () => { UI.passInput = pp.value.slice(0, 12); });
+      pp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const ci = root.querySelector('#meCodeInput'); doJoin(ci ? ci.value : UI.codeInput); } });
+    }
   }
 
   // ---------------- ACTIONS ----------------
@@ -393,9 +445,12 @@ export function mountMultiLobby(root, ctx, query = {}) {
       name: state.nickname,
       titleId: t.id,
       titleText: t.text,
+      uid: socialMe().id,
       maxPlayers: maxP,
       fillBots: g.bots ? UI.fillBots : false,
       ante: g.ante,
+      roomName: UI.roomName || '',
+      roomPass: UI.roomPass || '',
       config: g.livesOptions ? { lives: UI.lives } : {},
     });
     UI.busy = false;
@@ -405,6 +460,7 @@ export function mountMultiLobby(root, ctx, query = {}) {
       render();
       return;
     }
+    try { logEvent('room_create', `방 ${res.code} 생성 · ${g.kr} · ${maxP}인`); } catch (_) {}
     audio.cashout();
     fx.coinsFrom(fx.w / 2, fx.h * 0.5, '#chipPill', 10);
     toast(`친구 방 생성! 코드 ${res.code} — 초대 링크를 공유하세요`, 'gold', 2600);
@@ -431,14 +487,20 @@ export function mountMultiLobby(root, ctx, query = {}) {
     UI.error = '';
     render();
     const t = state.titleInfo();
-    const res = await Net.joinRoom(code, { name: state.nickname, titleId: t.id, titleText: t.text });
+    const passEl = root.querySelector('#mePassInput');
+    const pass = passEl ? passEl.value : UI.passInput || '';
+    UI.passInput = pass;
+    const res = await Net.joinRoom(code, { name: state.nickname, titleId: t.id, titleText: t.text, uid: socialMe().id, pass });
     UI.joining = false;
     if (!res || !res.ok) {
       UI.error = (res && res.error) || '입장하지 못했어요.';
       audio.error();
       render();
+      const pe = root.querySelector('#mePassInput');
+      if (pe && /비밀번호/.test(UI.error)) { try { pe.focus(); } catch (_) {} }
       return;
     }
+    try { logEvent('room_join', `방 ${res.code} 입장`); } catch (_) {}
     audio.chip();
     toast(`방 ${res.code}에 입장했어요!`, 'gold');
     try {
@@ -453,6 +515,10 @@ export function mountMultiLobby(root, ctx, query = {}) {
   async function doLeave() {
     const room = Net.getRoom();
     const code = room ? room.code : null;
+    if (room && room.config && room.config.duel && room.config.duelWith && Net.isHost()) {
+      try { cancelDuelInvite(room.config.duelWith); } catch (_) {}
+    }
+    if (duelAutoTimer) { clearTimeout(duelAutoTimer); duelAutoTimer = null; }
     await Net.leaveRoom();
     if (code) resetMpKeys(code);
     cleanupSub();
@@ -491,6 +557,17 @@ export function mountMultiLobby(root, ctx, query = {}) {
 
   scope.on(root, 'click', (e) => {
     audio.unlock();
+    if (e.target.closest('#meFriendsBtn')) {
+      audio.click();
+      openFriendsModal(ctx);
+      return;
+    }
+    const addFr = e.target.closest('[data-act="add-friend"]');
+    if (addFr) {
+      audio.click();
+      addFriendById(addFr.getAttribute('data-id'), addFr.getAttribute('data-name'), ctx);
+      return;
+    }
     const el = e.target.closest('[data-act]');
     if (!el || el.disabled) return;
     const act = el.getAttribute('data-act');
@@ -529,6 +606,16 @@ export function mountMultiLobby(root, ctx, query = {}) {
       doCreate();
     } else if (act === 'join-room') {
       const c = el.getAttribute('data-code');
+      const locked = el.getAttribute('data-locked') === '1';
+      if (locked && !(UI.passInput || '').trim()) {
+        audio.click();
+        UI.codeInput = c || '';
+        UI.error = `방 ${c}은(는) 비밀번호가 걸린 방이에요 — 방 비밀번호를 입력하고 [입장하기]를 눌러 주세요.`;
+        render();
+        const pe = root.querySelector('#mePassInput');
+        if (pe) { try { pe.focus(); } catch (_) {} }
+        return;
+      }
       if (c) { audio.click(); doJoin(c); }
     } else if (act === 'rooms-refresh') {
       audio.click();
@@ -576,6 +663,7 @@ export function mountMultiLobby(root, ctx, query = {}) {
     await Net.init();
     UI.transport = Net.transport();
     UI.booted = true;
+    setPresenceStatus('room', Net.getCode() || '');
     const activeRoom = Net.getRoom();
     if (activeRoom && activeRoom.code && Net.getCode() && activeRoom.status !== 'playing') {
       lastRoomSig = '';
@@ -604,10 +692,17 @@ export function mountMultiLobby(root, ctx, query = {}) {
     });
   })();
 
+  try { updatePresenceBadges(root); } catch (_) {}
+  updateFriendBadges();
+  refreshFriendsCache().then(() => updateFriendBadges()).catch(() => {});
+  const offPresence = subscribePresence(() => { try { updatePresenceBadges(root); } catch (_) {} });
+  scope.add(offPresence);
+
   return {
     name: 'multi-lobby',
     destroy() {
       stopRoomsPoll();
+      if (duelAutoTimer) { clearTimeout(duelAutoTimer); duelAutoTimer = null; }
       cleanupSub();
       scope.destroy();
     },

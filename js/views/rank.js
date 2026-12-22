@@ -5,6 +5,7 @@ import { esc, fmt, signed, timeHM, createScope } from '../core/util.js';
 import { fetchLeaderboard, EMPTY_RANK_MSG } from '../core/leaderboard.js';
 import { GAME_META } from '../core/state.js';
 import { disposeHomeStage } from '../game3d/home.js';
+import { addFriendById } from './friends.js';
 
 const GAME_ICON = {
   'lucky-wheel': 'wheel',
@@ -78,7 +79,7 @@ export function mountRank(root, ctx) {
           <ul class="hist-list hist-full" id="rankHistList"></ul>
         </section>
       </div>
-      <p class="lobby-foot">BUCKSHOT ROULETTE v2.1 · 100% 가상 칩 전용 — 실제 화폐·충전·환전·거래 없음</p>
+      <p class="lobby-foot">BUCKSHOT ROULETTE v2.2 · 100% 가상 칩 전용 — 실제 화폐·충전·환전·거래 없음</p>
     </section>`;
 
   const elLb = root.querySelector('#rankLbList');
@@ -135,6 +136,7 @@ export function mountRank(root, ctx) {
           <span class="lb-name">${esc(r.name)}${r.me ? `<em class="lb-tag you">YOU</em><span class="title-chip title-${tiNow.id} sm">${esc(tiNow.text)}</span>` : ''}</span>
           <span class="lb-meta tabular">${r.wins}승 · ${r.played}판</span>
           <span class="lb-net tabular ${r.net >= 0 ? 'pos' : 'neg'}">${signed(r.net)}</span>
+          ${!r.me && r.norm ? `<button type="button" class="lb-addfr" data-rank-addfr="${esc(r.norm)}" data-name="${esc(r.name)}" title="친구 추가">+ 친구</button>` : ''}
         </li>`;
       })
       .join('');
@@ -161,6 +163,12 @@ export function mountRank(root, ctx) {
     if (e.target.closest('[data-act="back"]')) {
       audio.click();
       ctx.go('#/lobby');
+      return;
+    }
+    const fr = e.target.closest('[data-rank-addfr]');
+    if (fr) {
+      audio.click();
+      addFriendById(fr.getAttribute('data-rank-addfr'), fr.getAttribute('data-name'), ctx);
     }
   });
 

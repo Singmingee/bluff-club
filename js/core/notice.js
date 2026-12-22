@@ -1,5 +1,7 @@
 // BLUFF CLUB — lounge one-line notice banner (Firebase /bluffClub/notice + local fallback).
 // Only the Singmingee admin console writes here; every client reads & renders it.
+// v2.2: notice object also carries a `maintenance` flag → the top banner switches to a red 점검 mode
+// and is shown on every screen while maintenance is ON.
 
 import { fbBase } from '../multi/net.js';
 
@@ -14,7 +16,10 @@ function readLocal() {
     if (!raw) return null;
     const v = JSON.parse(raw);
     const text = v && typeof v === 'object' ? String(v.text || '') : String(v || '');
-    return text.trim() ? { text: text.trim().slice(0, 80), ts: Number(v.ts) || 0, source: 'local' } : null;
+    const maintenance = !!(v && typeof v === 'object' && v.maintenance);
+    return text.trim() || maintenance
+      ? { text: text.trim().slice(0, 80), ts: Number(v.ts) || 0, maintenance, source: 'local' }
+      : null;
   } catch (_) {
     return null;
   }
@@ -22,7 +27,7 @@ function readLocal() {
 
 function writeLocal(val) {
   try {
-    if (val) localStorage.setItem(LOCAL_KEY, JSON.stringify({ text: val.text, ts: val.ts }));
+    if (val) localStorage.setItem(LOCAL_KEY, JSON.stringify({ text: val.text || '', ts: val.ts, maintenance: !!val.maintenance }));
     else localStorage.removeItem(LOCAL_KEY);
   } catch (_) {}
 }
@@ -64,7 +69,8 @@ export async function loadNotice(force = false) {
         const data = await res.json();
         cloudOk = true;
         const text = data && typeof data === 'object' ? String(data.text || '') : String(data || '');
-        if (text.trim()) cloud = { text: text.trim().slice(0, 80), ts: Number(data && data.ts) || 0, source: 'cloud' };
+        const maintenance = !!(data && typeof data === 'object' && data.maintenance);
+        if (text.trim() || maintenance) cloud = { text: text.trim().slice(0, 80), ts: Number(data && data.ts) || 0, maintenance, source: 'cloud' };
       }
     } catch (_) {}
     if (cloud) cache = cloud;
@@ -83,22 +89,23 @@ export async function loadNotice(force = false) {
   }
 }
 
-export async function saveNotice(textRaw) {
+export async function saveNotice(textRaw, opts = {}) {
   const text = String(textRaw || '').replace(/\s+/g, ' ').trim().slice(0, 80);
-  if (!text) return { ok: false, error: '공지 내용을 입력해 주세요.' };
+  const maintenance = !!opts.maintenance;
+  if (!text && !maintenance) return { ok: false, error: '공지 내용을 입력해 주세요.' };
   const ts = Date.now();
   let cloud = false;
   try {
     const res = await fetchWithTimeout(
       `${fbBase()}/notice.json`,
-      { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, ts }) },
+      { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, ts, maintenance }) },
       4500
     );
     cloud = res.ok;
   } catch (_) {
     cloud = false;
   }
-  cache = { text, ts, source: cloud ? 'cloud' : 'local' };
+  cache = { text, ts, maintenance, source: cloud ? 'cloud' : 'local' };
   writeLocal(cache);
   notify();
   return { ok: true, cloud, notice: cache };

@@ -26,6 +26,11 @@ const MODEL_FILES = {
   crt_monitor: 'crt_monitor.glb',
   spotlight: 'stage_spotlight.glb',
   hifi: 'hifi_stack.glb',
+  // v2.2 assets (textures compressed to WebP)
+  dealer_head: 'br_dealer_lowpoly.glb',
+  crt_console: 'br_screens_console.glb',
+  defib: 'br_defibrillator.glb',
+  waiver: 'br_waiver_numpad.glb',
 };
 
 // v2.1 CC0 sprite VFX (Kenney smokeParticleAssets + leftshoe18 muzzleFlash0, converted to WebP)
@@ -254,18 +259,28 @@ function disposeGroup(g) {
   if (g.parent) g.parent.remove(g);
 }
 
-// Emerald tactical steel mat base texture (felt gradient + grime only — NO grid lines).
+// v2.2 table felt themes (3D table mat + 4P round turntable). Each theme drives a real regenerated canvas
+// texture so burgundy / obsidian / brass / navy read as true felt colors (not a green base with a tint).
+export const FELT_THEMES = {
+  emerald: { top: '#174737', mid: '#123f31', bot: '#0c2d25', em: 0x164535, emI: 0.95, light: 'rgba(195,215,165,' },
+  burgundy: { top: '#5e1622', mid: '#45101a', bot: '#2a0910', em: 0x47101a, emI: 0.9, light: 'rgba(235,190,175,' },
+  obsidian: { top: '#2a2d32', mid: '#1a1c20', bot: '#0b0c0e', em: 0x17191c, emI: 0.72, light: 'rgba(210,214,220,' },
+  brass: { top: '#6f5624', mid: '#523d18', bot: '#33250d', em: 0x46320f, emI: 0.85, light: 'rgba(240,220,170,' },
+  navy: { top: '#1a396b', mid: '#11274c', bot: '#081631', em: 0x10264c, emI: 0.9, light: 'rgba(180,205,240,' },
+};
+
+// Felt base texture (felt gradient + grime only — NO grid lines).
 // The white grid lives on its own permanently-locked overlay texture (makeGridTexture).
-function makeFeltTexture() {
+function makeFeltTexture(pal = FELT_THEMES.emerald) {
   const c = document.createElement('canvas');
   c.width = 1000;
   c.height = 900;
   const W = c.width, H = c.height;
   const g = c.getContext('2d');
   const grad = g.createLinearGradient(0, 0, 0, H);
-  grad.addColorStop(0, '#174737');
-  grad.addColorStop(0.5, '#123f31');
-  grad.addColorStop(1, '#0c2d25');
+  grad.addColorStop(0, pal.top);
+  grad.addColorStop(0.5, pal.mid);
+  grad.addColorStop(1, pal.bot);
   g.fillStyle = grad;
   g.fillRect(0, 0, W, H);
   let seed = 1337;
@@ -275,7 +290,7 @@ function makeFeltTexture() {
   };
   for (let i = 0; i < 3600; i++) {
     const x = rnd() * W, y = rnd() * H, w = 2 + rnd() * 34;
-    g.strokeStyle = rnd() < 0.55 ? `rgba(3,10,8,${0.08 + rnd() * 0.18})` : `rgba(195,215,165,${0.03 + rnd() * 0.08})`;
+    g.strokeStyle = rnd() < 0.55 ? `rgba(3,10,8,${0.08 + rnd() * 0.18})` : `${pal.light}${0.03 + rnd() * 0.08})`;
     g.lineWidth = 0.5 + rnd() * 1.5;
     g.beginPath();
     g.moveTo(x, y);
@@ -294,6 +309,56 @@ function makeFeltTexture() {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
   return tex;
+}
+
+// v2.2 round 4P turntable felt: theme-aware base + armillary rings + seat dividers + ENLARGED 2×4 trays
+// (each cell 96×78 px = 0.32×0.26 m · one 3D item fits strictly inside one cell, zero crossing).
+function makeRoundFeltTexture(themeId = 'emerald') {
+  const pal = FELT_THEMES[themeId] || FELT_THEMES.emerald;
+  const c = document.createElement('canvas');
+  c.width = 900; c.height = 900;
+  const x = c.getContext('2d');
+  x.fillStyle = pal.mid; x.fillRect(0, 0, 900, 900);
+  const rad0 = x.createRadialGradient(450, 450, 40, 450, 450, 450);
+  rad0.addColorStop(0, pal.top); rad0.addColorStop(0.55, pal.mid); rad0.addColorStop(1, pal.bot);
+  x.fillStyle = rad0; x.fillRect(0, 0, 900, 900);
+  // scratches
+  let sd = 99;
+  const rn = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  for (let i = 0; i < 1200; i++) { x.strokeStyle = rn() < 0.5 ? 'rgba(0,0,0,0.12)' : `${pal.light}0.05)`; x.lineWidth = 0.7; x.beginPath(); const px = rn() * 900, py = rn() * 900; x.moveTo(px, py); x.lineTo(px + 4 + rn() * 26, py + (rn() - 0.5) * 8); x.stroke(); }
+  // armillary rings
+  x.strokeStyle = 'rgba(232,235,196,0.8)'; x.lineWidth = 5;
+  x.beginPath(); x.arc(450, 450, 405, 0, Math.PI * 2); x.stroke();
+  x.lineWidth = 3; x.strokeStyle = 'rgba(232,235,196,0.45)';
+  x.beginPath(); x.arc(450, 450, 385, 0, Math.PI * 2); x.stroke();
+  x.beginPath(); x.arc(450, 450, 178, 0, Math.PI * 2); x.stroke();
+  // radial seat dividers
+  x.setLineDash([12, 10]); x.lineWidth = 3; x.strokeStyle = 'rgba(232,235,196,0.4)';
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; x.beginPath(); x.moveTo(450 + Math.cos(a) * 180, 450 + Math.sin(a) * 180); x.lineTo(450 + Math.cos(a) * 385, 450 + Math.sin(a) * 385); x.stroke(); }
+  x.setLineDash([]);
+  // v2.2 #28275: enlarged 2×4 item tray per seat (cell 96×78 px = 0.32×0.26 m, tray centre 0.98 m from centre).
+  // Outer edge 1.24 m · corners r=1.395 m stay inside the 1.48 m rim · HP panels sit at 1.37 m just outside.
+  const tray = (cx, cy, rot) => {
+    x.save(); x.translate(cx, cy); x.rotate(rot);
+    const cw = 96, ch = 78, tw = cw * 4, th = ch * 2;
+    x.strokeStyle = 'rgba(232,235,196,0.88)'; x.lineWidth = 5;
+    x.strokeRect(-tw / 2, -th / 2, tw, th);
+    for (let r = 0; r < 2; r++) for (let col = 0; col < 4; col++) {
+      const px = -tw / 2 + col * cw, py = -th / 2 + r * ch;
+      x.strokeStyle = 'rgba(232,235,196,0.7)'; x.lineWidth = 2.6;
+      x.strokeRect(px + 3, py + 3, cw - 6, ch - 6);
+      x.strokeStyle = 'rgba(232,235,196,0.22)'; x.lineWidth = 1.6;
+      x.strokeRect(px + 12, py + 12, cw - 24, ch - 24);
+    }
+    x.restore();
+  };
+  tray(450, 450 + 294, 0);          // YOU bottom
+  tray(450, 450 - 294, Math.PI);    // top opponent
+  tray(450 - 294, 450, Math.PI / 2); // left
+  tray(450 + 294, 450, -Math.PI / 2); // right
+  const feltTex = new THREE.CanvasTexture(c);
+  feltTex.colorSpace = THREE.SRGBColorSpace; feltTex.anisotropy = 8;
+  return feltTex;
 }
 
 // v2.1 PERMANENT WHITE GRID OVERLAY — transparent texture with the 2×2 trays, SHELL RACK, SUPPLY,
@@ -435,6 +500,22 @@ function makeNoiseTexture() {
   return tex;
 }
 
+// v2.2 CRT monitor phosphor palettes (health ⚡ bolts, LIVE/BLANK, round banner, scanlines, glow light).
+export const CRT_PALETTES = {
+  emerald: { id: 'emerald', main: '#5cff7a', bright: '#f2fff4', soft: '#c9ffd6', dim: '#1f7a48', dim2: '#2c7a52', scan: 'rgba(92,255,122,0.045)', scan2: 'rgba(92,255,122,0.06)', glow: 'rgba(92,255,122,0.95)', light: '#5cff8a', border: '#63ff86', out: '#5d3a3a', deadBorder: '#3a1414' },
+  amber: { id: 'amber', main: '#ffb454', bright: '#fff3dd', soft: '#ffe0b0', dim: '#7a5018', dim2: '#6e5024', scan: 'rgba(255,180,84,0.05)', scan2: 'rgba(255,180,84,0.065)', glow: 'rgba(255,180,84,0.95)', light: '#ffb454', border: '#ffb454', out: '#6a4a2a', deadBorder: '#3a2a14' },
+  crimson: { id: 'crimson', main: '#ff5c6c', bright: '#ffecee', soft: '#ffc2c8', dim: '#7a1820', dim2: '#6e242c', scan: 'rgba(255,92,108,0.05)', scan2: 'rgba(255,92,108,0.065)', glow: 'rgba(255,92,108,0.95)', light: '#ff5c6c', border: '#ff5c6c', out: '#5d2a2e', deadBorder: '#3a1414' },
+  cyan: { id: 'cyan', main: '#7fe7ff', bright: '#effcff', soft: '#c4f3ff', dim: '#175a76', dim2: '#22566c', scan: 'rgba(127,231,255,0.05)', scan2: 'rgba(127,231,255,0.065)', glow: 'rgba(127,231,255,0.95)', light: '#7fe7ff', border: '#7fe7ff', out: '#2a4a5a', deadBorder: '#14303a' },
+};
+
+// v2.2 shotgun finish tints (multiplicative on the Remington 870 PBR textures).
+const FINISH_TINTS = {
+  gunmetal: { tint: '#ffffff', env: 0.85 },
+  matte: { tint: '#4f555c', env: 0.62 },
+  gold: { tint: '#f2c574', env: 1.15 },
+  rust: { tint: '#c48a5a', env: 0.72 },
+};
+
 export class BuckshotScene {
   constructor(container, opts = {}) {
     this.container = container;
@@ -492,8 +573,11 @@ export class BuckshotScene {
     this.pumpT = 0;
     this.crateRaise = 0;
     this.crateOpen = 0;
+    // dealer hands relax/aim: fingers droop gently when idle (see _handPose)
     this.crateBaseY = 0.02;
     this.crateSinkY = -0.46;
+    // v2.2 fps rig calibration (tuned against screenshots: model normalized to 1.0 m inside holder)
+    this._fpsCal = { rx: 0, ry: Math.PI, rz: 0, sc: 1.0 };
     this.blackoutAt = 0;
     this.dealerGunAnim = { mode: 'idle', t: 0, dur: 0, from: 'idle' };
     this.aimSeatGlow = 0;
@@ -592,6 +676,8 @@ export class BuckshotScene {
     this._buildStageProps();
     this._applyCosmetics();
     if (this.mode === 'home') this._scatterHomeShells();
+    // v2.2 #29052: player first-person arms are HIDDEN per user request — only the clean remington_870.glb is shown
+    this.fpsRig = null;
 
     this.resize();
     this._bindEvents();
@@ -724,8 +810,12 @@ export class BuckshotScene {
     const d = 3.0;
 
     // emerald felt base (theme-tintable) + PERMANENT white grid overlay (never cleared)
-    const matTex = makeFeltTexture();
-    const matMat = new THREE.MeshStandardMaterial({ map: matTex, roughness: 0.52, metalness: 0.16, envMapIntensity: 0.55, emissive: 0x164535, emissiveIntensity: 0.95 });
+    const feltId0 = this._feltThemeId();
+    const pal0 = FELT_THEMES[feltId0] || FELT_THEMES.emerald;
+    const matTex = makeFeltTexture(pal0);
+    const matMat = new THREE.MeshStandardMaterial({ map: matTex, roughness: 0.52, metalness: 0.16, envMapIntensity: 0.55, emissive: pal0.em, emissiveIntensity: pal0.emI });
+    this.matTheme = feltId0;
+    this._feltTexCache = this._feltTexCache || {}
     const mat = new THREE.Mesh(new THREE.PlaneGeometry(w, d), matMat);
     mat.rotation.x = -Math.PI / 2;
     mat.position.set(0, 0.016, MAT_CZ);
@@ -778,45 +868,13 @@ export class BuckshotScene {
     // 3–4 player octagonal/circular metal-rimmed turntable (IMG_1081). Hidden for 1v1/home.
     const g = new THREE.Group();
     g.visible = false;
-    const c = document.createElement('canvas');
-    c.width = 900; c.height = 900;
-    const x = c.getContext('2d');
-    x.fillStyle = '#0d3328'; x.fillRect(0, 0, 900, 900);
-    const rad0 = x.createRadialGradient(450, 450, 40, 450, 450, 450);
-    rad0.addColorStop(0, 'rgba(130,240,170,0.16)'); rad0.addColorStop(0.55, 'rgba(10,45,32,0.35)'); rad0.addColorStop(1, 'rgba(0,0,0,0.55)');
-    x.fillStyle = rad0; x.fillRect(0, 0, 900, 900);
-    // scratches
-    let sd = 99;
-    const rn = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
-    for (let i = 0; i < 1200; i++) { x.strokeStyle = rn() < 0.5 ? 'rgba(0,0,0,0.12)' : 'rgba(200,230,180,0.05)'; x.lineWidth = 0.7; x.beginPath(); const px = rn() * 900, py = rn() * 900; x.moveTo(px, py); x.lineTo(px + 4 + rn() * 26, py + (rn() - 0.5) * 8); x.stroke(); }
-    // armillary rings
-    x.strokeStyle = 'rgba(232,235,196,0.8)'; x.lineWidth = 5;
-    x.beginPath(); x.arc(450, 450, 405, 0, Math.PI * 2); x.stroke();
-    x.lineWidth = 3; x.strokeStyle = 'rgba(232,235,196,0.45)';
-    x.beginPath(); x.arc(450, 450, 385, 0, Math.PI * 2); x.stroke();
-    x.beginPath(); x.arc(450, 450, 178, 0, Math.PI * 2); x.stroke();
-    // radial seat dividers
-    x.setLineDash([12, 10]); x.lineWidth = 3; x.strokeStyle = 'rgba(232,235,196,0.4)';
-    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; x.beginPath(); x.moveTo(450 + Math.cos(a) * 180, 450 + Math.sin(a) * 180); x.lineTo(450 + Math.cos(a) * 385, 450 + Math.sin(a) * 385); x.stroke(); }
-    x.setLineDash([]);
-    // 4 cardinal item tray grids (2×4 compact slots fanning beside each seat)
-    const tray = (cx, cy, rot) => {
-      x.save(); x.translate(cx, cy); x.rotate(rot);
-      x.strokeStyle = 'rgba(232,235,196,0.8)'; x.lineWidth = 4;
-      for (let r = 0; r < 2; r++) for (let col = 0; col < 4; col++) {
-        x.strokeStyle = 'rgba(232,235,196,0.62)'; x.lineWidth = 2.5;
-        x.strokeRect(-150 + col * 75, -50 + r * 50, 66, 42);
-      }
-      x.restore();
-    };
-    tray(450, 715, 0);          // YOU bottom  (pulled inward so the HP panel sits outside the slots)
-    tray(450, 185, Math.PI);    // top opponent
-    tray(185, 450, Math.PI / 2); // left
-    tray(715, 450, -Math.PI / 2); // right
-    const feltTex = new THREE.CanvasTexture(c);
-    feltTex.colorSpace = THREE.SRGBColorSpace; feltTex.anisotropy = 8;
-    const felt = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.035, 48), new THREE.MeshStandardMaterial({ map: feltTex, roughness: 0.55, metalness: 0.16, emissive: 0x113a2d, emissiveIntensity: 0.75 }));
+    const feltTheme0 = this._feltThemeId();
+    const feltTex = makeRoundFeltTexture(feltTheme0);
+    this.roundFeltTheme = feltTheme0;
+    const feltPal0 = FELT_THEMES[feltTheme0] || FELT_THEMES.emerald;
+    const felt = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.035, 48), new THREE.MeshStandardMaterial({ map: feltTex, roughness: 0.55, metalness: 0.16, emissive: feltPal0.em, emissiveIntensity: feltPal0.emI * 0.8, color: 0xffffff }));
     felt.position.y = 0.022; felt.receiveShadow = true; g.add(felt);
+    this.roundFeltMat = felt.material;
     const rimSteel = new THREE.MeshStandardMaterial({ color: 0x181c1f, metalness: 0.9, roughness: 0.32 });
     const skirt = new THREE.Mesh(new THREE.CylinderGeometry(1.63, 1.58, 0.18, 48), rimSteel);
     skirt.position.y = -0.07; skirt.castShadow = true; skirt.receiveShadow = true; g.add(skirt);
@@ -829,9 +887,9 @@ export class BuckshotScene {
     pedTop.position.y = 0.137; g.add(pedTop);
     const pedRing = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.022, 8, 36), new THREE.MeshStandardMaterial({ color: 0xa58a54, metalness: 0.85, roughness: 0.3, emissive: 0x3a2a10, emissiveIntensity: 0.6 }));
     pedRing.rotation.x = Math.PI / 2; pedRing.position.y = 0.148; g.add(pedRing);
-    // v2.1 compact chamfered ⚡ HP panels — OUTSIDE the 2x4 item trays, on the outer rim lip (IMG_1081 spot)
+    // v2.2: compact chamfered ⚡ HP panels — OUTSIDE the enlarged 2×4 trays, on the outer rim lip (r=1.37)
     const dispDefs = [
-      [0, 1.335, 0], [0, -1.335, Math.PI], [-1.335, 0, -Math.PI / 2], [1.335, 0, Math.PI / 2],
+      [0, 1.37, 0], [0, -1.37, Math.PI], [-1.37, 0, -Math.PI / 2], [1.37, 0, Math.PI / 2],
     ];
     this.roundDisplays = [];
     for (const [dx, dz, rz] of dispDefs) {
@@ -850,6 +908,7 @@ export class BuckshotScene {
 
   _updateRoundDisplays(st) {
     if (!this.roundTable || !this.roundTable.visible || !Array.isArray(this.roundDisplays)) return;
+    const pal = this._crtPalette();
     const seats = st && st.seats ? st.seats : [];
     const activeId = st && st.activeSeatId ? st.activeSeatId : null;
     const now = performance.now();
@@ -874,13 +933,13 @@ export class BuckshotScene {
       x.fillStyle = '#050906';
       framePath(3); x.fill();
       // faint scanlines
-      x.fillStyle = 'rgba(92,255,122,0.06)';
+      x.fillStyle = pal.scan2;
       for (let yy = 6; yy < H - 4; yy += 4) x.fillRect(5, yy, W - 10, 1);
-      const borderCol = !alive ? '#3a1414' : bo ? (((now / 140) | 0) % 2 ? '#ff5c5c' : '#5c1616') : isActive ? '#d9ffe3' : '#5cff7a';
+      const borderCol = !alive ? pal.deadBorder : bo ? (((now / 140) | 0) % 2 ? '#ff5c5c' : '#5c1616') : isActive ? '#ffffff' : pal.main;
       framePath(3); x.strokeStyle = borderCol; x.lineWidth = isActive ? 5 : 4; x.stroke();
 
       if (!alive) {
-        x.fillStyle = '#5d3a3a';
+        x.fillStyle = pal.out;
         x.font = '700 40px "Galmuri11", "IBM Plex Mono", monospace';
         x.textAlign = 'center'; x.textBaseline = 'middle';
         x.fillText('OUT', W / 2, H / 2);
@@ -890,12 +949,12 @@ export class BuckshotScene {
       // name tag
       const nm = i === 0 ? 'YOU' : String((seat && seat.name) || 'CPU').toUpperCase().slice(0, 8);
       x.textBaseline = 'top'; x.textAlign = 'left';
-      x.fillStyle = isActive ? '#ffffff' : '#c9ffd6';
+      x.fillStyle = isActive ? '#ffffff' : pal.soft;
       x.font = '700 22px "Galmuri11", "IBM Plex Mono", monospace';
       x.fillText(nm, 16, 8);
       // right-aligned numeric HP
       x.textAlign = 'right';
-      x.fillStyle = '#5cff7a';
+      x.fillStyle = pal.main;
       x.font = '700 24px "Galmuri11", "IBM Plex Mono", monospace';
       x.fillText(bo ? 'OFFLINE' : `${hp}/${maxHp}`, W - 16, 8);
       // big bright phosphor ⚡ bolts
@@ -910,10 +969,10 @@ export class BuckshotScene {
         x.beginPath();
         x.moveTo(10, 0); x.lineTo(0, 20); x.lineTo(9, 20); x.lineTo(4, 38); x.lineTo(20, 14); x.lineTo(11, 14); x.closePath();
         if (k < hp) {
-          x.fillStyle = bo ? '#ff6b6b' : '#5cff7a';
+          x.fillStyle = bo ? '#ff6b6b' : pal.main;
           x.fill();
         } else {
-          x.strokeStyle = '#1c3a26'; x.lineWidth = 3; x.stroke();
+          x.strokeStyle = pal.dim; x.lineWidth = 3; x.stroke();
         }
         x.restore();
       }
@@ -921,7 +980,131 @@ export class BuckshotScene {
     });
   }
 
+  // v2.2: prepare the glove templates once and attach a pair of posed hands to a dealer figure
+  _attachHands(g) {
+    if (!this._handsTemplate && this.models && this.models.dealer_hands) {
+      try {
+        const meshes = [];
+        this.models.dealer_hands.traverse((o) => {
+          if (o.isMesh) meshes.push(o);
+        });
+        this._handsTemplate = meshes.slice(0, 2).map((m) => {
+          const h = normalizeModel(m, { maxDim: 0.44, ground: false, center: true });
+          prepareReadableMaterials(h, { env: 0.45, rough: 0.68, metal: 0.06 });
+          prepMeshMaterial(h, { cast: true, receive: false, env: 0.55 });
+          h.traverse((o) => {
+            if (!o.isMesh) return;
+            const mats = Array.isArray(o.material) ? o.material : [o.material];
+            for (const mat of mats) {
+              if (!mat) continue;
+              if (mat.color) mat.color.multiplyScalar(0.62);
+              if (mat.roughness !== undefined) mat.roughness = Math.max(0.58, mat.roughness);
+              mat.envMapIntensity = 0.75;
+            }
+          });
+          return h;
+        });
+      } catch (e) {
+        console.warn('[BLUFF CLUB] dealer hands failed:', e && e.message ? e.message : e);
+      }
+    }
+    if (this._handsTemplate && this._handsTemplate.length >= 2) {
+      const hands = [];
+      for (let i = 0; i < 2; i++) {
+        const h = this._handsTemplate[i].clone(true);
+        h.traverse((o) => { if (o.isMesh) o.raycast = () => {}; });
+        const hp = this._handPose(i, null, false);
+        h.position.set(hp.x, hp.y, hp.z);
+        h.quaternion.copy(hp.q);
+        g.add(h);
+        hands.push(h);
+      }
+      g.userData.hands = hands;
+    } else {
+      // fallback dark gloved hands resting on the far edge
+      const gloveMat = new THREE.MeshStandardMaterial({ color: 0x2a2b2e, roughness: 0.62, metalness: 0.08, emissive: 0x0a0b0d, emissiveIntensity: 0.6 });
+      const hands = [];
+      for (const sx of [-1, 1]) {
+        const hand = new THREE.Group();
+        const palm = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 9), gloveMat);
+        palm.scale.set(1.15, 0.42, 1.05);
+        palm.position.set(sx * 0.34, 0.12, 1.1);
+        hand.add(palm);
+        for (let i = 0; i < 4; i++) {
+          const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.021, 0.1, 4, 8), gloveMat);
+          finger.rotation.x = Math.PI / 2.1;
+          finger.position.set(sx * (0.24 + i * 0.07), 0.11, 1.2 + (i % 2) * 0.02);
+          hand.add(finger);
+        }
+        g.add(hand);
+        hands.push(hand);
+      }
+      g.userData.hands = hands;
+    }
+  }
+
   _makeDealerFigure(tint = '#ff5a3c', opts = {}) {
+    // v2.2 #28840: solo 1v1 — iconic grinning low-poly Dealer head (br_dealer_lowpoly.glb, VibaPop CC BY 4.0)
+    if (opts.useHead && this.models && this.models.dealer_head) {
+      try {
+        if (!this._dealerHeadTemplate) {
+          // v2.2 #28840/#28845: keep ONLY the grinning Dealer head mesh ('TheDealer') — strip the promo
+          // diorama shell/handcuffs/cigarette/beer ring ('BuckshotProps').
+          const msrc = this.models.dealer_head;
+          const headOnly = new THREE.Group();
+          let picked = 0;
+          msrc.updateMatrixWorld(true);
+          msrc.traverse((o) => {
+            if (!o.isMesh) return;
+            const mn = (o.material && o.material.name) || '';
+            const on = `${o.name || ''} ${mn}`;
+            if (/TheDealer|head/i.test(on) || (!/Props/i.test(on) && (msrc.children.length === 1 || true) && /dealer/i.test(on))) {
+              const c = cloneDetachedMesh(o);
+              headOnly.add(c);
+              picked += 1;
+            }
+          });
+          if (!picked) {
+            msrc.traverse((o) => {
+              if (o.isMesh && /TheDealer/i.test((o.material && o.material.name) || '')) headOnly.add(cloneDetachedMesh(o));
+            });
+          }
+          const dh = normalizeModel(headOnly.children.length ? headOnly : msrc, { maxDim: 1.3, ground: false, center: true });
+          prepareReadableMaterials(dh, { env: 0.55, rough: 0.6, metal: 0.04 });
+          prepMeshMaterial(dh, { cast: true, receive: false, env: 0.65 });
+          // v2.2: single lightweight material (albedo map only) — keeps SwiftShader / iPad texture units low
+          let headMap = null;
+          dh.traverse((o) => { if (o.isMesh && o.material && o.material.map && !headMap) headMap = o.material.map; });
+          const headMat = new THREE.MeshStandardMaterial({ map: headMap || null, color: headMap ? 0xffffff : 0xc9b39c, roughness: 0.62, metalness: 0.05, envMapIntensity: 0.7 });
+          headMat.name = 'TheDealer';
+          dh.traverse((o) => {
+            if (!o.isMesh) return;
+            o.raycast = () => {};
+            o.material = headMat;
+          });
+          this._dealerHeadTemplate = dh;
+        }
+        const g = new THREE.Group();
+        const head = this._dealerHeadTemplate.clone(true);
+        head.position.set(0, 1.04, 0.42);
+        g.add(head);
+        g.userData.maskModel = head;
+        // warm front-top key light so the iconic grin & eye hollows read clearly against the void
+        // no extra light (keeps the SwiftShader light budget intact) — use soft emissive lift for the grin
+        head.traverse((o) => {
+          if (!o.isMesh) return;
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          for (const m of mats) {
+            if (m && m.emissive) { m.emissive.setHex(0x4a3628); m.emissiveIntensity = 0.9; }
+          }
+        });
+        g.userData.headModel = head;
+        this._attachHands(g);
+        return g;
+      } catch (e) {
+        console.warn('[BLUFF CLUB] dealer head failed:', e && e.message ? e.message : e);
+      }
+    }
     // Real compressed Plague Doctor Mask template
     if (!this._dealerMaskTemplate && this.models && this.models.dealer_mask) {
       try {
@@ -1018,44 +1201,44 @@ export class BuckshotScene {
       eyeGlow.position.set(0, 0.78, 0.74);
       g.add(eyeGlow);
     }
-    if (this._handsTemplate && this._handsTemplate.length >= 2) {
-      const hands = [];
-      for (let i = 0; i < 2; i++) {
-        const sx = i === 0 ? -1 : 1;
-        const h = this._handsTemplate[i].clone(true);
-        h.position.set(sx * 0.46, 0.16, 1.06);
-        h.rotation.set(Math.PI / 2.05, Math.PI + sx * 0.22, -sx * 0.14);
-        g.add(h);
-        hands.push(h);
-      }
-      g.userData.hands = hands;
-    } else {
-      // fallback dark gloved hands resting on the far edge
-      const gloveMat = new THREE.MeshStandardMaterial({ color: 0x2a2b2e, roughness: 0.62, metalness: 0.08, emissive: 0x0a0b0d, emissiveIntensity: 0.6 });
-      const hands = [];
-      for (const sx of [-1, 1]) {
-        const hand = new THREE.Group();
-        const palm = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 9), gloveMat);
-        palm.scale.set(1.15, 0.42, 1.05);
-        palm.position.set(sx * 0.48, 0.12, 0.98);
-        hand.add(palm);
-        for (let i = 0; i < 4; i++) {
-          const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.021, 0.14, 4, 8), gloveMat);
-          finger.rotation.x = Math.PI / 2.1;
-          finger.rotation.z = sx * (0.03 + i * 0.08);
-          finger.position.set(sx * (0.4 + i * 0.07), 0.115, 1.1 + (i % 2) * 0.02);
-          hand.add(finger);
-        }
-        g.add(hand);
-        hands.push(hand);
-      }
-      g.userData.hands = hands;
-    }
+    this._attachHands(g);
     return g;
   }
 
+  // v2.2 dealer glove poses in dealer-local space.
+  // Glove template local axes: +Y = fingertips, +Z = back of hand (knuckles), −Z = palm.
+  _handPose(i, mode = null, cuffed = false) {
+    const sx = i === 0 ? -1 : 1;
+    const AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0), AZ = new THREE.Vector3(0, 0, 1);
+    const qY = (a) => new THREE.Quaternion().setFromAxisAngle(AY, a);
+    const qX = (a) => new THREE.Quaternion().setFromAxisAngle(AX, a);
+    const qZ = (a) => new THREE.Quaternion().setFromAxisAngle(AZ, a);
+    // R0: knuckles UP (+Z_l → +Y), fingers toward the player (+Y_l → +Z), palm flat DOWN (−Z_l → −Y)
+    const R0 = qY(Math.PI).multiply(qX(-Math.PI / 2));
+    if (mode === 'raise' || mode === 'self' || mode === 'pump') {
+      // gun muzzle direction & centre in dealer-local space (mirrors the dealerGun pose block)
+      let fw, gc;
+      if (mode === 'raise') { fw = [0.581, 0.814]; gc = [0.06, 0.57, 1.3]; }
+      else if (mode === 'self') { fw = [-0.951, 0.309]; gc = [0.08, 0.57, 1.22]; }
+      else { fw = [-1, 0]; gc = [0.02, 0.57, 1.3]; }
+      const yaw = Math.atan2(fw[0], fw[1]);
+      // hand 0 (sx=-1) grips the front/forend, hand 1 (sx=+1) grips the rear stock; palms face INWARD
+      const along = i === 0 ? 0.17 : -0.24;
+      const x = gc[0] + fw[0] * along + sx * 0.015;
+      const z = gc[2] + fw[1] * along;
+      const q = qY(yaw).multiply(qZ(sx * (-Math.PI / 2) * 0.86)).multiply(R0);
+      return { x, y: 0.545, z, q };
+    }
+    // relaxed resting pose — flat palm-down on the far table edge, fingers drooping gently onto the felt
+    const x = sx * (cuffed ? 0.155 : 0.31);
+    const y = 0.118;
+    const z = cuffed ? 1.10 : 1.115;
+    const q = qY(Math.PI + sx * (cuffed ? 0.24 : 0.10)).multiply(qX(-Math.PI / 2 + 0.14)).multiply(qZ(sx * 0.06));
+    return { x, y, z, q };
+  }
+
   _buildDealerAndSeats() {
-    this.dealer = this._makeDealerFigure('#ff6a48');
+    this.dealer = this._makeDealerFigure('#ff6a48', { useHead: this.mode !== 'multi' });
     // cleared cleanly BEHIND the table's far lip (table far edge ~z=-0.69; cloak/mask front stays < -0.89)
     this.dealer.position.set(0, -0.02, -2.56);
     this.dealer.scale.set(1.35, 1.1, 0.95);
@@ -1126,6 +1309,29 @@ export class BuckshotScene {
     pivot.add(gun);
     this.gun = gun;
     this._gunBaseScale = gun.scale.clone();
+    // v2.2 #28532: measure the shotgun lying FLAT on its side (roll 1.44) so it rests flush on the felt
+    try {
+      const probe = new THREE.Group();
+      probe.add(gun.clone(true));
+      probe.rotation.set(0, 0.9, 1.44);
+      probe.updateMatrixWorld(true);
+      const fb = new THREE.Box3().setFromObject(probe);
+      this._gunFlatY = Math.max(0.002, 0.006 - fb.min.y);
+    } catch (_) { this._gunFlatY = 0.1; }
+    // soft contact shadow under the resting gun so it feels heavy & seated on the felt
+    try {
+      const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
+      const cx2 = cv.getContext('2d');
+      const gr = cx2.createRadialGradient(64, 64, 6, 64, 64, 62);
+      gr.addColorStop(0, 'rgba(0,0,0,0.7)'); gr.addColorStop(0.55, 'rgba(0,0,0,0.34)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      cx2.fillStyle = gr; cx2.fillRect(0, 0, 128, 128);
+      const stex = new THREE.CanvasTexture(cv);
+      const sh = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.6), new THREE.MeshBasicMaterial({ map: stex, transparent: true, depthWrite: false, opacity: 0.9 }));
+      sh.rotation.x = -Math.PI / 2; sh.rotation.z = -0.9; sh.position.set(0, 0.003, CIRCLE_WORLD_Z);
+      sh.renderOrder = 1;
+      this.scene.add(sh);
+      this.gunRestShadow = sh;
+    } catch (_) {}
     // collect gun materials for the hover/tap + selected-item highlight pulse
     this._gunMats = [];
     gun.traverse((o) => {
@@ -1241,7 +1447,50 @@ export class BuckshotScene {
     this.scene.add(stand);
     this.monitorStand = stand;
     let screenMesh;
-    if (this.models.crt_monitor) {
+    if (this.models.crt_console) {
+      // v2.2 #28766: authentic rusted 3-tube CRT console (Razribx, CC BY 4.0) replaces the beige CRT.
+      // Live phosphor CanvasTexture is mapped flush onto its front recessed glass pane.
+      try {
+        const src = this.models.crt_console.clone(true);
+        src.traverse((o) => {
+          if (!o.isMesh) return;
+          const on = `${o.name || ''} ${(o.material && o.material.name) || ''}`;
+          if (/SomeObstacle|Counter/i.test(on)) o.visible = false;
+        });
+        const con = normalizeModel(src, { maxDim: 0.92, ground: true, center: true });
+        con.updateMatrixWorld(true);
+        const cb = new THREE.Box3().setFromObject(con);
+        const cs = cb.getSize(new THREE.Vector3());
+        prepareReadableMaterials(con, { env: 0.35, rough: 0.72, metal: 0.3 });
+        prepMeshMaterial(con, { cast: true, receive: true, env: 0.4 });
+        con.traverse((o) => {
+          if (!o.isMesh) return;
+          o.raycast = () => {};
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          for (const m of mats) {
+            if (m && m.color) m.color.multiplyScalar(1.0);
+            if (m && m.roughness !== undefined) m.roughness = Math.max(0.55, Math.min(0.8, m.roughness));
+            if (m && m.emissive) { m.emissive.setHex(0x140f0a); m.emissiveIntensity = 0.5; }
+            if (m) m.envMapIntensity = 0.9;
+          }
+        });
+        wrap.add(con);
+        // live phosphor canvas floats just in front of the console's front face (toward the player)
+        screenMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.46, 0.34),
+          new THREE.MeshBasicMaterial({ map: this.monitorTex, toneMapped: false, side: THREE.DoubleSide, depthTest: false })
+        );
+        screenMesh.position.set(-0.04, 0.44, 0.56);
+        screenMesh.renderOrder = 12;
+        wrap.add(screenMesh);
+        this.scene.add(wrap);
+        wrap.userData.screen = screenMesh;
+      } catch (e) {
+        console.warn('[BLUFF CLUB] crt console failed:', e && e.message ? e.message : e);
+        this.models.crt_console = null;
+      }
+    }
+    if (!screenMesh && this.models.crt_monitor) {
       const src = this.models.crt_monitor.clone(true);
       src.updateMatrixWorld(true);
       // find monitor glass to know which way the screen faces
@@ -1306,7 +1555,7 @@ export class BuckshotScene {
       wrap.add(mon);
       this.scene.add(wrap);
       wrap.userData.screen = screenMesh;
-    } else {
+    } else if (!screenMesh) {
       const body = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.38, 0.34), new THREE.MeshStandardMaterial({ color: 0x272a2c, roughness: 0.6, metalness: 0.25 }));
       body.position.y = 0.19;
       wrap.add(body);
@@ -1414,9 +1663,21 @@ export class BuckshotScene {
   }
 
   _buildCrate() {
+    // v2.2 #28478: DUAL supply crates — player's front crate + a matching crate on the Dealer's far side.
+    // Each rises on its own side, flips open, deals ONLY its own owner's items, then closes & sinks.
+    const a = this._buildOneCrate(1.02, 0);
+    const b = this._buildOneCrate(-1.24, Math.PI);
+    this.crateObjs = [a, b];
+    this.crate = a.g; this.crateLid = a.lid; this.crateGlow = a.glow; this.crateLight = a.light; this.crateHit = a.hit;
+    this.crateDealer = b.g;
+    this.crateOpen = 0; this.crateRaise = 0; this.crateTarget = 0; this.cratePop = 0;
+  }
+
+  _buildOneCrate(z = 1.02, rotY = 0) {
     // v2.1 rising-hatch supply crate: nests recessed below the SUPPLY hatch, rises up → lid opens → deals → sinks back.
     const g = new THREE.Group();
-    g.position.set(0, this.crateSinkY, 1.02);
+    g.position.set(0, this.crateSinkY, z);
+    g.rotation.y = rotY;
     g.visible = false;
     const steel = new THREE.MeshStandardMaterial({ color: 0x242a2c, metalness: 0.82, roughness: 0.36 });
     const steelDark = new THREE.MeshStandardMaterial({ color: 0x14181a, metalness: 0.88, roughness: 0.32 });
@@ -1440,9 +1701,8 @@ export class BuckshotScene {
     glow.rotation.x = -Math.PI / 2;
     glow.position.set(0, 0.132, 0.01);
     g.add(glow);
-    const crateLight = new THREE.PointLight('#ffcf8a', 0, 1.5, 2);
-    crateLight.position.set(0, 0.25, 0.02);
-    g.add(crateLight);
+    const crateLight = z > 0 ? new THREE.PointLight('#ffcf8a', 0, 1.5, 2) : null;
+    if (crateLight) { crateLight.position.set(0, 0.25, 0.02); g.add(crateLight); }
     const lidPivot = new THREE.Group();
     lidPivot.position.set(0, 0.135, -0.155);
     const lid = new THREE.Mesh(new THREE.BoxGeometry(0.455, 0.032, 0.325), steel);
@@ -1489,31 +1749,22 @@ export class BuckshotScene {
         base.visible = false;
         bands.forEach((bnd) => (bnd.visible = false));
         g.add(bm);
-        this.crateModel = bm;
-        this.crateModelTop = topY;
+        if (z > 0) { this.crateModel = bm; this.crateModelTop = topY; }
         glow.position.set(0, topY + 0.008, 0.01);
         lidPivot.position.set(0, topY + 0.018, -0.145);
         latch.position.set(0, Math.max(0.06, topY - 0.035), 0.166);
-        crateLight.position.set(0, topY + 0.17, 0.02);
+        if (crateLight) crateLight.position.set(0, topY + 0.17, 0.02);
       } catch (e) {
         console.warn('[BLUFF CLUB] supply box failed:', e && e.message ? e.message : e);
       }
     }
-    this.crate = g;
-    this.crateLid = lidPivot;
-    this.crateGlow = glow;
-    this.crateLight = crateLight;
-    this.crateOpen = 0;
-    this.crateRaise = 0;
-    this.crateTarget = 0;
-    this.cratePop = 0;
     this.scene.add(g);
     const chit = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.32, 0.36), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
     chit.position.set(0, 0.16, 0);
     chit.userData.tipKey = 'crate';
     chit.userData.tipOwner = 'crate';
     g.add(chit);
-    this.crateHit = chit;
+    return { g, lid: lidPivot, glow, light: crateLight, hit: chit, z, raise: 0, open: 0 };
   }
 
   _registerStaticHoverTargets() {
@@ -1553,8 +1804,8 @@ export class BuckshotScene {
     // 3D handcuff prop around the dealer's / opponents' wrists when cuffed (crisp wrist-sized ~0.28 m)
     if (this.templates && this.templates.cuffs) {
       const cu = normalizeObjectToSize(this.templates.cuffs.clone(true), 0.28);
-      cu.position.set(0, 0.2, 1.05);
-      cu.rotation.x = 0.1;
+      cu.position.set(0, 0.125, 0.93);
+      cu.rotation.x = 0.12;
       cu.visible = false;
       this.dealer.add(cu);
       this.dealerCuff = cu;
@@ -1986,39 +2237,73 @@ export class BuckshotScene {
     this._applyState();
   }
 
+  _feltThemeId() {
+    const ds = (typeof document !== 'undefined' && document.body && document.body.dataset) || {};
+    return FELT_THEMES[ds.felt] ? ds.felt : 'emerald';
+  }
+
+  _crtId() {
+    const ds = (typeof document !== 'undefined' && document.body && document.body.dataset) || {};
+    return CRT_PALETTES[ds.crt] ? ds.crt : 'emerald';
+  }
+
+  _crtPalette() {
+    return CRT_PALETTES[this._crtId()] || CRT_PALETTES.emerald;
+  }
+
   _applyCosmetics() {
     if (!this.ready) return;
     const ds = (typeof document !== 'undefined' && document.body && document.body.dataset) || {};
-    const feltTint = { emerald: '#ffffff', obsidian: '#f0d49a', crimson: '#ffb0a4', sapphire: '#a8c8ff' }[ds.felt] || '#ffffff';
-    if (this.mat && this.mat.material && this.mat.material.color) this.mat.material.color.set(feltTint);
-    const finTint = { steel: '#ffffff', brass: '#f0d19a', blued: '#a9c1e8', gold: '#ffdf9a' }[ds.finish] || '#ffffff';
-    if (this.gun) {
-      this.gun.traverse((o) => {
-        if (!o.isMesh) return;
-        const mats = Array.isArray(o.material) ? o.material : [o.material];
-        for (const m of mats) if (m && m.color) m.color.set(finTint);
-      });
+    // ---- table felt theme (regenerate real canvas texture only when the theme changes) ----
+    const feltId = this._feltThemeId();
+    const pal = FELT_THEMES[feltId] || FELT_THEMES.emerald;
+    if (this.matTheme !== feltId) {
+      this.matTheme = feltId;
+      this._feltTexCache = this._feltTexCache || {};
+      if (!this._feltTexCache[feltId]) this._feltTexCache[feltId] = makeFeltTexture(pal);
+      if (this.mat && this.mat.material) {
+        this.mat.material.map = this._feltTexCache[feltId];
+        this.mat.material.emissive.setHex(pal.em);
+        this.mat.material.emissiveIntensity = pal.emI;
+        this.mat.material.color.set('#ffffff');
+        this.mat.material.needsUpdate = true;
+      }
     }
-    const shellPair = {
-      classic: ['#b72028', '#255cc4'],
-      emerald: ['#27c27f', '#b9f06b'],
-      amber: ['#ff9f38', '#ffe2a0'],
-      violet: ['#a55cff', '#63c8ff'],
-    }[ds.shell] || ['#b72028', '#255cc4'];
-    const paintShell = (g, col) => {
+    if (this.roundFeltMat && this.roundFeltTheme !== feltId) {
+      this.roundFeltTheme = feltId;
+      this.roundFeltMat.map = makeRoundFeltTexture(feltId);
+      this.roundFeltMat.emissive.setHex(pal.em);
+      this.roundFeltMat.emissiveIntensity = pal.emI * 0.8;
+      this.roundFeltMat.needsUpdate = true;
+    }
+    // ---- shotgun finish (table gun + dealer gun share the chosen tint) ----
+    const fin = FINISH_TINTS[ds.finish] || FINISH_TINTS.gunmetal;
+    const paintGun = (g) => {
       if (!g) return;
       g.traverse((o) => {
         if (!o.isMesh) return;
         const mats = Array.isArray(o.material) ? o.material : [o.material];
         for (const m of mats) {
           if (!m) continue;
-          if (m.color) m.color.set(col);
-          if (m.emissive) m.emissive.set(col);
+          if (m.color) m.color.set(fin.tint);
+          if ('envMapIntensity' in m) m.envMapIntensity = fin.env;
         }
       });
     };
-    paintShell(this.shellRed, shellPair[0]);
-    paintShell(this.shellBlue, shellPair[1]);
+    if (this._finishApplied !== ds.finish) {
+      this._finishApplied = ds.finish;
+      paintGun(this.gun);
+      paintGun(this.dealerGunModel);
+    }
+    // ---- CRT monitor phosphor palette ----
+    const crtId = this._crtId();
+    const cp = CRT_PALETTES[crtId] || CRT_PALETTES.emerald;
+    if (this.monitorLight) this.monitorLight.color.set(cp.light);
+    if (this.crtTheme !== crtId) {
+      this.crtTheme = crtId;
+      try { this._drawMonitor(this.state || null); } catch (_) {}
+      try { this._updateRoundDisplays(this.state || {}); } catch (_) {}
+    }
   }
 
   _applyState() {
@@ -2047,14 +2332,14 @@ export class BuckshotScene {
     // selection is invalidated whenever the table is no longer interactive
     if (this.selectedItemKey && !st.interactive) this.setSelectedItem(null);
     this._updateRoundDisplays(st);
-    // CRT display
-    this._drawMonitor(st);
+    // CRT display — don't let a state update overwrite the round-transition banner takeover
+    if (!this.roundBanner || performance.now() > this.roundBanner.until) this._drawMonitor(st);
     // aim
     // state.aim: 'self' | 'dealer' | seat id.
     this.setAim(st.aim || null);
   }
 
-  _makeSlotGroup(key, template, index, side, pos) {
+  _makeSlotGroup(key, template, index, side, pos, fit = null) {
     const g = new THREE.Group();
     g.position.copy(pos);
     const prop = template ? template.clone(true) : new THREE.Group();
@@ -2073,16 +2358,21 @@ export class BuckshotScene {
     prop.scale.multiplyScalar(slotScale[key] || 1.4);
     prop.rotation.y = ((index * 37 + (side === 'player' ? 0 : 19)) % 41) * 0.02 - 0.4;
     g.add(prop);
+    if (fit && fit.maxFoot) {
+      // v2.2 #28275: round 4P table — fit & centre every 3D item strictly inside its own single cell
+      this._fitPropInSlot(g, prop, fit.maxFoot, fit.maxHeight || 0.22);
+    }
     const ring = new THREE.Mesh(this.itemRingGeo, this.itemRingMat.clone());
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.004;
-    ring.scale.setScalar(1.5);
+    ring.scale.setScalar(fit && fit.ringScale ? fit.ringScale : 1.5);
     g.add(ring);
-    // v2.1 raycast precision: a THIN, strictly cell-bounded plate (0.46 × 0.07 × 0.30) centred in the
-    // 0.578 × 0.39 grid cell → 4.5–6 cm gap to every neighbouring cell and no tall wall that could
-    // block an item behind it from the seated camera.
+    // v2.1 raycast precision: a THIN, strictly cell-bounded plate centred in the grid cell — gap to every
+    // neighbouring cell and no tall wall that could block an item behind it from the seated camera.
+    const hitW = fit && fit.hitW ? fit.hitW : 0.46;
+    const hitD = fit && fit.hitD ? fit.hitD : 0.30;
     const slotHit = new THREE.Mesh(
-      new THREE.BoxGeometry(0.46, 0.07, 0.30),
+      new THREE.BoxGeometry(hitW, 0.07, hitD),
       new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false })
     );
     slotHit.position.y = 0.055;
@@ -2102,6 +2392,32 @@ export class BuckshotScene {
       o.userData.itemKey = key;
     });
     return g;
+  }
+
+  // Measure a cloned prop in the slot-group's local space, scale it so its footprint / height fit the
+  // cell, then re-centre it horizontally and rest it on the felt (min.y = 0).
+  _fitPropInSlot(g, prop, maxFoot, maxHeight) {
+    try {
+      const saved = g.position.clone();
+      g.position.set(0, 0, 0);
+      g.updateMatrixWorld(true);
+      prop.updateMatrixWorld(true);
+      let b = new THREE.Box3().setFromObject(prop);
+      let sz = b.getSize(new THREE.Vector3());
+      const foot = Math.max(sz.x, sz.z, 0.0001);
+      const k = Math.min(maxFoot / foot, maxHeight / Math.max(0.0001, sz.y));
+      if (Number.isFinite(k) && k > 0) prop.scale.multiplyScalar(k);
+      prop.updateMatrixWorld(true);
+      b = new THREE.Box3().setFromObject(prop);
+      const c = b.getCenter(new THREE.Vector3());
+      prop.position.x -= c.x;
+      prop.position.z -= c.z;
+      prop.position.y -= b.min.y;
+      prop.userData.fitScale = k;
+      g.position.copy(saved);
+      g.updateMatrixWorld(true);
+      prop.updateMatrixWorld(true);
+    } catch (_) {}
   }
 
   _clearTrayGroup(group) {
@@ -2139,10 +2455,12 @@ export class BuckshotScene {
       const j = i - 4;
       return new THREE.Vector3(xRight[j % 2], 0.02, zRows[Math.floor(j / 2)]);
     };
-    // 3-4P round turntable: each cardinal seat owns a 2×4 tray at radius 0.98 m (matches _buildRoundTable)
-    const ROUND_XS = [-0.433, -0.156, 0.122, 0.400];
-    const ROUND_D0 = 0.873;
-    const ROUND_DSTEP = 0.185;
+    // v2.2 #28275: 3-4P round turntable — each cardinal seat owns an ENLARGED 2×4 tray (cell 0.32×0.26 m,
+    // tray centre 0.98 m from centre, matching makeRoundFeltTexture). One 3D item fits strictly per cell.
+    const ROUND_XS = [-0.48, -0.16, 0.16, 0.48];
+    const ROUND_D0 = 0.85;
+    const ROUND_DSTEP = 0.26;
+    const ROUND_FIT = { maxFoot: 0.235, maxHeight: 0.215, hitW: 0.29, hitD: 0.235, ringScale: 1.15 };
     const ROUND_TH = { 0: 0, 1: Math.PI, 2: -Math.PI / 2, 3: Math.PI / 2 };
     const roundPos = (si, i) => {
       const xs = ROUND_XS[i % 4];
@@ -2152,14 +2470,14 @@ export class BuckshotScene {
       return new THREE.Vector3(xs * cs + d * sn, 0.02, -xs * sn + d * cs);
     };
 
-    const addItems = (inv, placeFn, pickable, sideLabel) => {
+    const addItems = (inv, placeFn, pickable, sideLabel, fitOpt = null) => {
       let slot = 0;
       for (const key of ['magnifier', 'drink', 'cuffs', 'saw', 'charge', 'invert', 'phone', 'steal']) {
         const count = Math.min(4, Number(inv && inv[key]) || 0);
         for (let n = 0; n < count && slot < 8; n++) {
           const tpl = this.templates[key] || null;
           const pos = placeFn(slot);
-          const g = this._makeSlotGroup(key, tpl, slot, sideLabel, pos);
+          const g = this._makeSlotGroup(key, tpl, slot, sideLabel, pos, fitOpt);
           this.scene.add(g);
           this.raycastTargets.push(g);
           this.trayGroups.push(g);
@@ -2185,7 +2503,7 @@ export class BuckshotScene {
           placeFn = (i) => roundPos(si, i);
         } else if (si === 0) placeFn = (i) => gridPos(true, i);
         else placeFn = (i) => gridPos(false, i);
-        addItems(inv, placeFn, isMe, isMe ? 'player' : `seat${si}`);
+        addItems(inv, placeFn, isMe, isMe ? 'player' : `seat${si}`, roundM ? ROUND_FIT : null);
       }
     }
   }
@@ -2266,6 +2584,7 @@ export class BuckshotScene {
     }
     // LIVE: warm-white muzzle flash sprite + billowing gunsmoke + heavy recoil
     this.recoil = 1;
+    this._fpsShoot();
     this.flashT = sawed ? 0.14 : 0.1;
     this.flashDur = this.flashT;
     this.shake = sawed ? 0.065 : 0.038;
@@ -2419,7 +2738,8 @@ export class BuckshotScene {
       }
       if (target) {
         target.userData.dealT = 1;
-        target.userData.dealFrom = new THREE.Vector3(0, 0.34, 1.02);
+        // v2.2 #28478: YOU crate (front, z 1.02) → player items · DEALER crate (far, z -1.24) → dealer items
+        target.userData.dealFrom = new THREE.Vector3(0, 0.34, d.who === 'player' ? 1.02 : -1.24);
       } else {
         remaining.push(d);
       }
@@ -2632,11 +2952,36 @@ export class BuckshotScene {
     return out;
   }
 
-  // Round-transition CRT takeover: big ROUND II/III title + sequential HP lightning bars.
+  // Round-transition CRT takeover: iconic phosphor round row + progress circles.
   showRoundBanner(text, hpCount = 4, dur = 2300) {
     const now = performance.now();
-    this.roundBanner = { text: String(text || 'ROUND'), hpCount: Math.max(1, hpCount | 0), start: now + 260, step: 175, until: now + dur };
+    const t = String(text || 'ROUND');
+    const roundNo = /III|3/.test(t) ? 3 : /II|2/.test(t) ? 2 : /I|1/.test(t) ? 1 : null;
+    this.roundBanner = { text: t, roundNo, hpCount: Math.max(1, hpCount | 0), start: now + 260, step: 175, until: now + dur };
     if (this.ready) this._drawMonitor(this.state || {});
+  }
+
+  // v2.2 #28352 (m_01): magnifier peek — brief close-up of the real shell.glb (red LIVE / blue BLANK)
+  // floating beside the chamber (no bulky modal).
+  peekShell(kind = 'L') {
+    try {
+      const key = kind === 'B' ? 'B' : 'L';
+      const slot = key === 'L' ? '_peekMeshL' : '_peekMeshB';
+      if (!this[slot]) {
+        const tpl = key === 'L' ? this.shellRed : this.shellBlue;
+        if (!tpl) return;
+        const grp = new THREE.Group();
+        const m = normalizeShellClone(tpl.clone(true), 0.34);
+        m.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.raycast = () => {}; } });
+        grp.add(m);
+        const gl = new THREE.PointLight(key === 'L' ? 0xff6a5c : 0x7fb8ff, 1.1, 1.4, 2);
+        grp.add(gl);
+        grp.visible = false;
+        this.scene.add(grp);
+        this[slot] = grp;
+      }
+      this.peekAnim = { t: 0, dur: 1.05, kind: key };
+    } catch (_) {}
   }
 
   // Cinematic camera beat toward the CRT monitor (+ black subtitle bar handled by the view).
@@ -2675,12 +3020,85 @@ export class BuckshotScene {
       }
       return out;
     }
-    // solo: dealer across the table, you near side
-    const d = fit(this.projectToScreen(new THREE.Vector3(0, 1.26, -2.42)));
-    const y = fit(this.projectToScreen(new THREE.Vector3(0, 0.2, 1.2)));
-    out.push({ id: 'dealer', label: 'DEALER', sub: '딜러', x: d.x, y: d.y });
-    out.push({ id: 'self', label: 'YOU', sub: '나', x: y.x, y: y.y });
+    // solo: DEALER label sits LOW at the far table edge on the right (keeping the grinning mask fully visible);
+    // YOU sits bottom-centre near side.
+    // v2.2 #28596: DEALER sits lower-right over the far table edge (never covering the grinning mask) and
+    // YOU sits bottom-centre — fixed, crisp, readable like the reference frame.
+    out.push({ id: 'dealer', label: 'DEALER', sub: '딜러', x: Math.round(vw * 0.63), y: Math.round(vh * 0.61) });
+    out.push({ id: 'self', label: 'YOU', sub: '나', x: Math.round(vw * 0.5), y: Math.round(vh * 0.78) });
     return out;
+  }
+
+  // v2.2 #28513/#28519: rigged FPS arms (Cransh, CC BY 4.0) — real gloved hands hold / shoot / reload
+  // the Remington 870 via AnimationMixer. Shown in 1st-person express/aim/shot beats; while shown the
+  // tabletop gun MUST stay hidden (strictly ONE shotgun visible at any moment).
+  _buildFpsRig() {
+    try {
+      const gltf = this._fpsGltf;
+      if (!gltf || !gltf.scene) return;
+      const root = gltf.scene;
+      root.updateMatrixWorld(true);
+      let box = new THREE.Box3().setFromObject(root);
+      const size = box.getSize(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z) || 1;
+      const k = 1.0 / maxDim; // normalize longest dim to 1.0 m in rig space
+      const holder = new THREE.Group();
+      const inner = new THREE.Group();
+      inner.add(root);
+      inner.scale.setScalar(k);
+      const c = box.getCenter(new THREE.Vector3());
+      inner.position.set(-c.x * k, -c.y * k, -c.z * k);
+      holder.add(inner);
+      prepareReadableMaterials(root, { env: 0.6, rough: 0.56, metal: 0.1 });
+      prepMeshMaterial(root, { cast: false, receive: false, env: 0.65 });
+      root.traverse((o) => { if (o.isMesh) o.raycast = () => {}; });
+      // camera-space container: camera looks down -Z, so +X right / +Y up
+      const rig = new THREE.Group();
+      rig.add(holder);
+      rig.visible = false;
+      this.fpsHolder = holder;
+      this.fpsRig = rig;
+      this.scene.add(this.camera);
+      this.camera.add(rig);
+      this.fpsMixer = new THREE.AnimationMixer(root);
+      this.fpsClips = {};
+      for (const clip of gltf.animations || []) {
+        const nm = clip.name || '';
+        const key = /Idle/i.test(nm) ? 'idle' : /Shot/i.test(nm) ? 'shot' : /Reload/i.test(nm) ? 'reload' : /Walk/i.test(nm) ? 'walk' : null;
+        if (!key) continue;
+        const act = this.fpsMixer.clipAction(clip);
+        this.fpsClips[key] = act;
+        if (key === 'idle') { act.play(); this.fpsAction = 'idle'; this.fpsCur = act; }
+      }
+      this.fpsShowT = 0;
+      this.fpsClips.sizes = {};
+      for (const clip of gltf.animations || []) this.fpsClips.sizes[clip.name] = clip.duration;
+    } catch (e) {
+      console.warn('[BLUFF CLUB] fps rig failed:', e && e.message ? e.message : e);
+      this.fpsRig = null;
+    }
+  }
+
+  _fpsPlay(key, once = false) {
+    if (!this.fpsClips || !this.fpsMixer) return;
+    const a = this.fpsClips[key];
+    if (!a) return;
+    if (this.fpsCur === a && once) { /* restart */ }
+    try {
+      if (once) { a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
+      else { a.setLoop(THREE.LoopRepeat, Infinity); a.clampWhenFinished = false; }
+      if (this.fpsCur && this.fpsCur !== a) this.fpsCur.fadeOut(0.1);
+      a.reset().fadeIn(0.06).play();
+      this.fpsCur = a;
+      this.fpsAction = key;
+      this.fpsActionT = 0;
+    } catch (_) {}
+  }
+
+  _fpsShoot() {
+    if (!this.fpsRig) return;
+    this.fpsShowT = Math.max(this.fpsShowT || 0, 0.9);
+    this._fpsPlay('shot', true);
   }
 
   _spawnEjectedShell(shell, sawed) {
@@ -2734,9 +3152,11 @@ export class BuckshotScene {
     const W = c.width;
     const H = c.height;
     const font = (px, w = 800) => `${w} ${px}px "Galmuri11", "IBM Plex Mono", monospace`;
+    const pal = this._crtPalette();
     const BG = '#050906';
-    const GREEN = '#63ff86';
-    const WHITE = '#f2fff4';
+    const GREEN = pal.main;
+    const WHITE = pal.bright;
+    const DIM = pal.dim;
     const stepG = (x, y, size, on, color) => {
       g.save();
       g.translate(x, y);
@@ -2744,8 +3164,8 @@ export class BuckshotScene {
       g.beginPath();
       g.moveTo(9, 0); g.lineTo(0, 19); g.lineTo(8.4, 19); g.lineTo(3.4, 32); g.lineTo(19, 12); g.lineTo(10.4, 12); g.closePath();
       if (on) {
-        // bright phosphor emerald with a soft glow so HP bolts pop from across the room
-        g.shadowColor = color === '#5cff7a' ? 'rgba(92,255,122,0.95)' : 'rgba(255,96,96,0.9)';
+        // bright phosphor bolt with a soft glow so HP bolts pop from across the room
+        g.shadowColor = color === pal.main ? pal.glow : 'rgba(255,96,96,0.9)';
         g.shadowBlur = 22;
         g.fillStyle = color;
         g.fill();
@@ -2754,14 +3174,14 @@ export class BuckshotScene {
         g.strokeStyle = 'rgba(240,255,244,0.92)';
         g.stroke();
       } else {
-        g.strokeStyle = '#2c7a52';
+        g.strokeStyle = pal.dim2;
         g.lineWidth = 4.4;
         g.stroke();
       }
       g.restore();
     };
     const scan = () => {
-      g.fillStyle = 'rgba(92,255,122,0.045)';
+      g.fillStyle = pal.scan;
       for (let y = 0; y < H; y += 8) g.fillRect(0, y, W, 3);
     };
     // ---- Round-transition banner takeover ----
@@ -2775,22 +3195,40 @@ export class BuckshotScene {
         scan();
         g.strokeStyle = GREEN; g.lineWidth = 8; g.strokeRect(16, 16, W - 32, H - 32);
         const revealed = Math.max(0, Math.min(rb.hpCount, Math.floor((now - rb.start) / rb.step) + 1));
-        const n = Math.min(6, rb.hpCount);
-        g.textAlign = 'center'; g.textBaseline = 'top';
-        g.fillStyle = GREEN;
-        g.font = font(150);
-        g.fillText(rb.text, W / 2, 52);
-        g.fillStyle = '#1f7a48'; g.fillRect(70, 232, W - 140, 6);
-        const step = Math.min(130, (W - 330 - 40) / n);
-        g.textAlign = 'left';
-        g.font = font(64);
-        g.fillStyle = WHITE; g.fillText('DEALER', 70, 290);
-        for (let i = 0; i < n; i++) stepG(340 + i * step, 282, 92, i < revealed, GREEN);
-        g.fillStyle = GREEN; g.fillText('YOU', 70, 470);
-        for (let i = 0; i < n; i++) stepG(340 + i * step, 462, 92, i < revealed, GREEN);
-        g.font = font(40); g.fillStyle = GREEN; g.textAlign = 'center';
-        g.fillText(revealed >= rb.hpCount ? 'ALL SYSTEMS READY' : `LOADING HP ${revealed}/${rb.hpCount}`, W / 2, 660);
-        g.textAlign = 'left';
+        // v2.2 #28635: iconic stark glowing row 「I   II   ☠」 above 3 progress circles 「○  ○  ◉」
+        // — the incoming round glyph / filled circle blinks briefly with retro electric beep.
+        const roundNo = rb.roundNo || 2;
+        const glyphs = ['I', 'II', '\u2620'];
+        const gx = [W * 0.22, W * 0.5, W * 0.78];
+        const blinkOn = Math.sin(now / 85) > -0.25;
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        for (let i = 0; i < 3; i++) {
+          const on = i + 1 === roundNo;
+          g.font = font(i === 2 ? 210 : 180);
+          if (on) {
+            g.shadowColor = pal.glow; g.shadowBlur = 34; g.fillStyle = GREEN;
+            if (blinkOn) g.fillText(glyphs[i], gx[i], 220);
+          } else {
+            g.shadowBlur = 0; g.fillStyle = i + 1 < roundNo ? pal.dim2 : pal.dim;
+            g.fillText(glyphs[i], gx[i], 220);
+          }
+        }
+        g.shadowBlur = 0;
+        for (let i = 0; i < 3; i++) {
+          const cx = W * 0.5 + (i - 1) * 180, cy = 500, cr = 46;
+          g.beginPath(); g.arc(cx, cy, cr, 0, Math.PI * 2);
+          if (i + 1 === roundNo) {
+            if (blinkOn) { g.shadowColor = pal.glow; g.shadowBlur = 30; g.fillStyle = GREEN; g.fill(); g.shadowBlur = 0; }
+            g.beginPath(); g.arc(cx, cy, cr + 22, 0, Math.PI * 2); g.strokeStyle = GREEN; g.lineWidth = 6; g.stroke();
+          } else if (i + 1 < roundNo) {
+            g.fillStyle = pal.dim; g.fill();
+          } else {
+            g.strokeStyle = GREEN; g.lineWidth = 6; g.stroke();
+          }
+        }
+        g.textAlign = 'center'; g.fillStyle = GREEN; g.font = font(54);
+        g.fillText(`ROUND ${roundNo === 1 ? 'I' : roundNo === 2 ? 'II' : 'III'} · HP ${rb.hpCount}`, W / 2, 668);
+        g.textAlign = 'left'; g.textBaseline = 'top';
         if (this.monitorTex) this.monitorTex.needsUpdate = true;
         return;
       }
@@ -2809,7 +3247,7 @@ export class BuckshotScene {
       g.textAlign = 'left';
       g.fillStyle = GREEN; g.font = font(56);
       g.fillText(`ALIVE ${alive}/${s.seats.length}`, 34, 22);
-      g.fillStyle = '#1f7a48'; g.fillRect(28, 96, W - 56, 6);
+      g.fillStyle = DIM; g.fillRect(28, 96, W - 56, 6);
       let y = 116;
       s.seats.slice(0, 4).forEach((p) => {
         const hp = s.hpBySeat ? Number(s.hpBySeat[p.id]) || 0 : 0;
@@ -2871,7 +3309,7 @@ export class BuckshotScene {
       }
       if (boP) boBand(352);
       for (let i = 0; i < n; i++) stepG(40 + i * step, 362, 108, i < hpMe, boP ? '#ff6060' : GREEN);
-      g.fillStyle = '#1f7a48'; g.fillRect(28, 502, W - 56, 6);
+      g.fillStyle = DIM; g.fillRect(28, 502, W - 56, 6);
       // BIG LIVE / BLANK counters
       g.font = font(112);
       g.textAlign = 'left';
@@ -2938,8 +3376,19 @@ export class BuckshotScene {
       wantFov = narrow ? 62 : portrait ? 58 : 54;
     } else if (isPlay && roundMode) {
       // v2.1 IMG_1081: LOW SEATED 1st-person view across the round turntable
-      const inspect = !!(this.aimSelect || (this.hover && this.hover.interactive) || this.selectedItemKey);
-      if (inspect) {
+      // v2.2 #28573: hover NO LONGER drives the camera (it caused pointer wobble). Only explicit
+      // selection / aim-select / steal-pick / crate transitions move the camera.
+      if (this.aimSelect) {
+        this.camBase.set(0, narrow ? 3.5 : 3.2, narrow ? 4.4 : 3.1);
+        this.camLookTarget.set(0, 0.04, 0.02);
+      } else if (this.stealPick) {
+        this.camBase.set(0, narrow ? 2.9 : 2.6, narrow ? 2.0 : 1.55);
+        this.camLookTarget.set(0, 0.02, narrow ? -0.05 : -0.14);
+        wantFov = narrow ? 66 : 58;
+      } else if (st.crateActive) {
+        this.camBase.set(0, narrow ? 2.4 : 2.45, narrow ? 3.5 : 2.95);
+        this.camLookTarget.set(0, 0.02, narrow ? 0.78 : 0.86);
+      } else if (this.selectedItemKey) {
         this.camBase.set(0, narrow ? 2.35 : portrait ? 2.15 : 2.02, narrow ? 3.6 : portrait ? 3.05 : 2.68);
         this.camLookTarget.set(0, 0.02, narrow ? 0.18 : 0.12);
         wantFov = narrow ? 74 : portrait ? 70 : 64;
@@ -2958,12 +3407,23 @@ export class BuckshotScene {
       // high-angle table view while choosing a target
       this.camBase.set(0, narrow ? 3.5 : 3.2, narrow ? 4.4 : 3.1);
       this.camLookTarget.set(0, 0.04, 0.02);
+    } else if (isPlay && this.stealPick) {
+      // v2.2 #28435: steal-chip pick — glide forward & down into a top-down close-up over the opponent's trays
+      if (roundMode) {
+        this.camBase.set(0, narrow ? 2.9 : 2.6, narrow ? 2.0 : 1.55);
+        this.camLookTarget.set(0, 0.02, narrow ? -0.05 : -0.14);
+        wantFov = narrow ? 66 : 58;
+      } else {
+        this.camBase.set(0, narrow ? 2.08 : 1.98, narrow ? 0.08 : 0.02);
+        this.camLookTarget.set(0, 0.02, -1.18);
+        wantFov = narrow ? 60 : 54;
+      }
     } else if (isPlay && st.crateActive) {
       // f_03/f_04 crate opening beat: tilt-down onto the front-centre supply crate + trays
       this.camBase.set(0, narrow ? 2.4 : 2.45, narrow ? 3.5 : 2.95);
       this.camLookTarget.set(0, 0.02, narrow ? 0.78 : 0.86);
-    } else if (isPlay && (selfAim || (st.aim && st.aim !== 'self'))) {
-      // eye-level 1st-person aim toward the Dealer / opponent (or knife-edge self aim)
+    } else if (isPlay && st.aim && st.aim !== 'self') {
+      // eye-level 1st-person aim toward the Dealer / opponent (v2.2 #28613: self-shot keeps seated camera)
       let target = new THREE.Vector3(0, 0.82, -2.12);
       let sideX = 0;
       if (this.mode === 'multi' && Array.isArray(this.seats) && st.aim && st.aim !== 'self') {
@@ -2974,15 +3434,15 @@ export class BuckshotScene {
       }
       if (roundMode) {
         this.camBase.set(sideX, narrow ? 1.5 : 1.34, narrow ? 2.5 : 2.1);
-        if (selfAim) target.set(0, 0.8, 0.0);
       } else {
         this.camBase.set(sideX, narrow ? 1.18 : 1.12, narrow ? 1.55 : 1.08);
       }
       this.camLookTarget.copy(target);
       wantFov = narrow ? 62 : 56;
     } else if (isPlay && !roundMode) {
-      // iconic low seated 1st-person eye-level view; gently tilts down ONLY while inspecting items or just after deal
-      const hoverItem = !!(this.hover && this.hover.interactive) || !!this.selectedItemKey;
+      // v2.2 #28573: only an explicit item selection / post-deal hold tilts down — hovering an item NEVER
+      // moves the camera (so the pointer can never wobble the view on/off a hitbox).
+      const hoverItem = !!this.selectedItemKey;
       const inspect = (hoverItem || now < (this.inspectHoldUntil || 0)) && this.pickables && this.pickables.length > 0;
       if (inspect) {
         this.camBase.set(0, narrow ? 2.65 : 2.45, narrow ? 4.15 : 3.05);
@@ -2996,8 +3456,9 @@ export class BuckshotScene {
       this.camera.fov += (wantFov - this.camera.fov) * Math.min(1, dt * 5.5);
       this.camera.updateProjectionMatrix();
     }
-    this.camPos.lerp(this.camBase, 1 - Math.pow(0.002, dt));
-    this.camLook.lerp(this.camLookTarget, 1 - Math.pow(0.002, dt));
+    // v2.2 #28695: crisp fast-start / slow-settle ease-out camera transitions (no hover feedback)
+    this.camPos.lerp(this.camBase, 1 - Math.pow(0.00004, dt));
+    this.camLook.lerp(this.camLookTarget, 1 - Math.pow(0.00004, dt));
     if (this.mode === 'gliding' && now >= this.glideUntil) {
       this.mode = 'home-done';
       const cb = this.glideCb;
@@ -3007,6 +3468,10 @@ export class BuckshotScene {
       }
     }
     this.camera.position.copy(this.camPos);
+    // ultra-gentle slow seated breathing drift (≤ 0.005 m, vertical only — never enough to wobble a hover)
+    if ((isPlay || this.mode === 'home') && !this.stealPick && !this.aimSelect) {
+      this.camera.position.y += Math.sin(this.time * 0.7) * 0.004;
+    }
     if (this.shake > 0.0005) {
       this.camera.position.x += (Math.random() - 0.5) * this.shake;
       this.camera.position.y += (Math.random() - 0.5) * this.shake;
@@ -3033,26 +3498,41 @@ export class BuckshotScene {
         const swayY = Math.cos(this.time * 0.86) * 0.006;
         const rec = this.recoil;
         const eyeAim = !!(st.aim && st.aim !== 'self');
+        let wp, wr;
         if (this.aimSelect) {
-          // IMG_1075: shotgun lifts diagonally across the foreground for target pick
-          this.gunPivot.position.set(-0.02 + swayX, 0.46 + swayY, 1.12);
-          this.gunPivot.rotation.set(-0.26, 0.9, 0.4);
+          // v2.2 #28329/#28352 (m_02): classic 1st-person pickup — the Remington lifts UP HUGE into the
+          // lower-right foreground angled diagonally up-left across the table while DEALER / YOU appear.
+          wp = [0.46 + swayX, 1.16 + swayY, 2.0];
+          wr = [0.12, 1.0, 0.58];
         } else if (selfAim) {
-          // v2.1 SELF-AIM: muzzle pulls close to the player's face with tense hand tremor
-          const trX = (Math.sin(this.time * 53) + Math.sin(this.time * 87) * 0.6) * 0.0055;
-          const trY = (Math.cos(this.time * 47) + Math.sin(this.time * 79) * 0.5) * 0.0045;
-          const trR = Math.sin(this.time * 61) * 0.022 + Math.sin(this.time * 113) * 0.009;
-          this.gunPivot.position.set(0.13 + swayX + trX, 0.44 + swayY + trY - rec * 0.02, 0.30 + rec * 0.2 + pumpOff);
-          this.gunPivot.rotation.set(-0.22 + rec * 0.34, Math.PI - 0.015 + trX * 2.2, 0.05 + trR + rec * 0.08);
+          // v2.2 #28613: camera STAYS at the seated chair — the player lifts the shotgun BACK toward the lens,
+          // muzzle flipped straight toward the viewer with a tense micro-tremor.
+          const trX = (Math.sin(this.time * 53) + Math.sin(this.time * 87) * 0.6) * 0.006;
+          const trY = (Math.cos(this.time * 47) + Math.sin(this.time * 79) * 0.5) * 0.005;
+          const trR = Math.sin(this.time * 61) * 0.03 + Math.sin(this.time * 113) * 0.012;
+          wp = [0.30 + swayX + trX, 0.98 + swayY + trY - rec * 0.03, 2.16 + rec * 0.2 + pumpOff];
+          wr = [-0.42 + rec * 0.34, Math.PI - 0.06 + trX * 2.4, 0.34 + trR + rec * 0.08];
         } else if (eyeAim) {
-          // IMG_1077: close barrel-down-the-middle eye-level aim (stock safely in front of camera, never clipping)
-          this.gunPivot.position.set(0.2 + swayX, 0.5 + swayY - rec * 0.02, 0.28 + rec * 0.2 + pumpOff);
-          this.gunPivot.rotation.set(-this.gunPitch - 0.06 + rec * 0.34, this.gunYaw - 0.04, 0.06 + Math.sin(this.time * 0.7) * 0.01 + rec * 0.08);
+          // IMG_1077 / m_03: close barrel-down-the-middle eye-level aim toward the Dealer (stock safely in front of camera)
+          // m_04: LIVE fire — the shotgun kicks down-left in a heavy recoil beat
+          wp = [0.2 + swayX - rec * 0.08, 0.5 + swayY - rec * 0.1, 0.28 + rec * 0.16 + pumpOff];
+          wr = [-this.gunPitch - 0.06 + rec * 0.42, this.gunYaw - 0.04 + rec * 0.1, 0.06 + Math.sin(this.time * 0.7) * 0.01 + rec * 0.22];
         } else {
-          // default tactical table view: shotgun rests diagonally dead-centre inside the enlarged circle (IMG_1074)
-          this.gunPivot.position.set(swayX, 0.022 + swayY, CIRCLE_WORLD_Z + pumpOff);
-          this.gunPivot.rotation.set(0.02 - pumpOff * 0.3, 0.9, 0.04);
+          // v2.2 #28532: resting shotgun lies completely FLAT & flush on the felt (on its side, roll 1.44)
+          wp = [swayX, (this._gunFlatY || 0.1) + swayY, CIRCLE_WORLD_Z + pumpOff];
+          wr = [0.0, 0.9, 1.44 - pumpOff * 0.3];
         }
+        // v2.2: smooth swing between poses (table rest ↔ huge pickup ↔ eye-level aim ↔ recoil ↔ self aim)
+        if (!this._gunPose) this._gunPose = { p: new THREE.Vector3(wp[0], wp[1], wp[2]), r: { x: wr[0], y: wr[1], z: wr[2] } };
+        const gk = 1 - Math.pow(0.00001, dt);
+        this._gunPose.p.x += (wp[0] - this._gunPose.p.x) * gk;
+        this._gunPose.p.y += (wp[1] - this._gunPose.p.y) * gk;
+        this._gunPose.p.z += (wp[2] - this._gunPose.p.z) * gk;
+        this._gunPose.r.x += (wr[0] - this._gunPose.r.x) * gk;
+        this._gunPose.r.y += (wr[1] - this._gunPose.r.y) * gk;
+        this._gunPose.r.z += (wr[2] - this._gunPose.r.z) * gk;
+        this.gunPivot.position.copy(this._gunPose.p);
+        this.gunPivot.rotation.set(this._gunPose.r.x, this._gunPose.r.y, this._gunPose.r.z);
         this.recoil = Math.max(0, this.recoil - dt * 5.2);
         // BLANK dry-fire twitch: barely a flinch of the receiver (never recoil)
         if (this.dryTwitch > 0) {
@@ -3079,7 +3559,9 @@ export class BuckshotScene {
         this.gunRing.scale.set(1.0 * rs, 1.0 * rs, 1);
       }
       if (this.gun && this._gunMats && this._gunMats.length) {
-        const sc = 1 + amt * 0.05;
+        const stA_ = this.state || {};
+        const aimLift = this.mode !== 'home' && this.mode !== 'gliding' && this.mode !== 'home-done' && (this.aimSelect || stA_.aim) ? (this.aimSelect ? 1.55 : 1.5) : 1;
+        const sc = (1 + amt * 0.05) * aimLift;
         if (this._gunBaseScale) this.gun.scale.copy(this._gunBaseScale).multiplyScalar(sc); else this.gun.scale.setScalar(sc);
         for (const m of this._gunMats) {
           const base = (m.userData && m.userData._baseEmissive) || 0;
@@ -3102,7 +3584,7 @@ export class BuckshotScene {
     // animate round-transition CRT takeover (sequential HP pips)
     if (this.roundBanner) {
       this._rbTick = (this._rbTick || 0) + 1;
-      if (this._rbTick % 4 === 0) this._drawMonitor(st);
+      if (this._rbTick % 2 === 0) this._drawMonitor(st);
     }
     // flicker CRT into the blackout/offline state during R3 danger zone
     if (st.blackout && (st.blackout.player || st.blackout.dealer)) {
@@ -3152,24 +3634,28 @@ export class BuckshotScene {
     }
     // v2.1 SHELL REVEAL timeline
     if (this.reveal) this._updateReveal(now);
-    // v2.1 rising-hatch supply crate (rise → open lid → deal → close → sink back into the table)
-    if (this.crate) {
-      const wantUp = this.mode === 'home' ? 1 : this.crateActiveNow ? 1 : 0;
-      if (wantUp) {
-        this.crateRaise = Math.min(1, this.crateRaise + dt * 2.2);
-        if (this.crateRaise > 0.7) this.crateOpen = Math.min(1, this.crateOpen + dt * 3.6);
-      } else {
-        if (this.crateOpen > 0.02) this.crateOpen = Math.max(0, this.crateOpen - dt * 4.4);
-        else this.crateRaise = Math.max(0, this.crateRaise - dt * 1.9);
-      }
-      const er = 1 - Math.pow(1 - this.crateRaise, 3);
-      if (this.crateLid) this.crateLid.rotation.x = -this.crateOpen * 1.85;
-      if (this.crateGlow) this.crateGlow.material.opacity = this.crateOpen * (0.72 + Math.sin(this.time * 5) * 0.12);
-      if (this.crateLight) this.crateLight.intensity = this.crateOpen * 2.8;
-      const wobble = this.crateOpen > 0.05 ? Math.sin(this.time * 1.3) * 0.0015 : 0;
-      this.crate.position.set(0, this.crateSinkY + (this.crateBaseY - this.crateSinkY) * er + wobble, 1.02);
-      this.crate.rotation.z = Math.sin(this.crateRaise * Math.PI * 3) * 0.012 * (1 - this.crateRaise) * wantUp;
-      this.crate.visible = this.mode === 'home' || this.crateActiveNow || this.crateRaise > 0.001 || this.crateOpen > 0.02;
+    // v2.2 #28478: dual rising-hatch supply crates (player front + dealer far side)
+    if (this.crateObjs && this.crateObjs.length) {
+      this.crateObjs.forEach((c, idx) => {
+        const wantUp = this.mode === 'home' ? (idx === 0 ? 1 : 0) : this.crateActiveNow ? 1 : 0;
+        if (wantUp) {
+          c.raise = Math.min(1, c.raise + dt * 2.2);
+          if (c.raise > 0.7) c.open = Math.min(1, c.open + dt * 3.6);
+        } else {
+          if (c.open > 0.02) c.open = Math.max(0, c.open - dt * 4.4);
+          else c.raise = Math.max(0, c.raise - dt * 1.9);
+        }
+        const er = 1 - Math.pow(1 - c.raise, 3);
+        if (c.lid) c.lid.rotation.x = -c.open * 1.85;
+        if (c.glow) c.glow.material.opacity = c.open * (0.72 + Math.sin(this.time * 5) * 0.12);
+        if (c.light) c.light.intensity = c.open * 2.8;
+        const wobble = c.open > 0.05 ? Math.sin(this.time * 1.3) * 0.0015 : 0;
+        c.g.position.set(0, this.crateSinkY + (this.crateBaseY - this.crateSinkY) * er + wobble, c.z);
+        c.g.rotation.z = Math.sin(c.raise * Math.PI * 3) * 0.012 * (1 - c.raise) * wantUp;
+        c.g.visible = (idx === 0 && this.mode === 'home') || this.crateActiveNow || c.raise > 0.001 || c.open > 0.02;
+      });
+      this.crateRaise = this.crateObjs[0].raise;
+      this.crateOpen = this.crateObjs[0].open;
     }
     // shell physics
     for (let i = this.shells.length - 1; i >= 0; i--) {
@@ -3226,40 +3712,17 @@ export class BuckshotScene {
       if (fig.userData.hands) {
         const cuffed = !!(fig === this.dealer && this.state && this.state.cuffed);
         const hm = fig === this.dealer && this.dealerGun && this.dealerGun.visible ? (this.dealerGunAnim && this.dealerGunAnim.mode) : null;
-        const kk = Math.min(1, dt * 9);
-        let targets = null;
-        // v2.1 #28233: hands pulled close together cradling the stock (left) and pump forend (right) of the
-        // angled shotgun — natural shotgun grip, NOT wide palm-up presenting hands.
-        if (hm === 'raise') {
-          targets = [
-            { x: -0.05, y: 0.525, z: 1.2, rx: 1.92, rz: 0.98, ry: 0.5 },
-            { x: 0.115, y: 0.525, z: 1.35, rx: 1.86, rz: -0.94, ry: -0.44 },
-          ];
-        } else if (hm === 'self') {
-          targets = [
-            { x: -0.05, y: 0.58, z: 1.33, rx: 1.2, rz: 0.6, ry: 0.32 },
-            { x: 0.2, y: 0.56, z: 1.26, rx: 1.15, rz: -0.56, ry: -0.32 },
-          ];
-        } else if (hm === 'pump') {
-          targets = [
-            { x: -0.15, y: 0.555, z: 1.335, rx: 1.14, rz: 0.56, ry: 0.4 },
-            { x: 0.13, y: 0.545, z: 1.315, rx: 1.1, rz: -0.52, ry: -0.4 },
-          ];
-        }
+        const kk = Math.min(1, dt * 7.5);
+        // v2.2 #28286/#28295/#28413: relaxed palm-down resting hands on the far table edge (knuckles up,
+        // fingers gently drooping), cuffed hands neatly together, and natural inward vertical grip
+        // on the stock & pump forend while the dealer holds the shotgun (zero palm-up platter poses).
         fig.userData.hands.forEach((h, i) => {
-          const sx = i === 0 ? -1 : 1;
-          const tx = targets ? targets[i].x : sx * (cuffed ? 0.17 : 0.42);
-          const ty = targets ? targets[i].y : 0.16;
-          const tz = targets ? targets[i].z : cuffed ? 1.06 : 1.02;
-          const trz = targets ? targets[i].rz : sx * (cuffed ? 0.3 : 0.14);
-          const trx = targets ? targets[i].rx : Math.PI / 2.05;
-          const try_ = targets ? targets[i].ry : 0;
-          h.position.x += (tx - h.position.x) * kk;
-          h.position.y += (ty - h.position.y) * kk;
-          h.position.z += (tz - h.position.z) * kk;
-          h.rotation.x += (trx - h.rotation.x) * kk;
-          h.rotation.z += (trz - h.rotation.z) * kk;
-          h.rotation.y += (try_ - h.rotation.y) * kk;
+          const tp = this._handPose(i, hm, cuffed);
+          h.position.x += (tp.x - h.position.x) * kk;
+          h.position.y += (tp.y - h.position.y) * kk;
+          h.position.z += (tp.z - h.position.z) * kk;
+          if (!h.quaternion) h.quaternion = tp.q.clone();
+          h.quaternion.slerp(tp.q, kk);
         });
       }
     };
@@ -3358,6 +3821,68 @@ export class BuckshotScene {
       }
       // v2.1 STRICT: ONLY ONE shotgun mesh visible at a time — the tabletop gun hides while the dealer holds theirs
       if (this.gunPivot) this.gunPivot.visible = !(this.dealerGun && this.dealerGun.visible);
+      // v2.2 #28513/#28519: rigged 1st-person arms + Remington during express/aim/shot beats
+      if (this.fpsRig) {
+        const stt = this.state || {};
+        const express = !!(stt.aim || this.aimSelect) && this.mode !== 'home' && this.mode !== 'gliding' && this.mode !== 'home-done';
+        if (this.fpsShowT > 0) this.fpsShowT = Math.max(0, this.fpsShowT - dt);
+        const show = express || this.fpsShowT > 0.001;
+        this.fpsRig.visible = show;
+        if (this.fpsMixer) {
+          if (express && !this.fpsAction) this._fpsPlay('idle');
+          if (express && this.fpsAction === 'shot' && this.fpsShowT <= 0.001 && this.fpsCur && this.fpsCur.time >= (this.fpsCur.getClip().duration - 0.02)) this._fpsPlay('idle');
+          this.fpsMixer.update(dt);
+        }
+        if (show) {
+          // strictly ONE shotgun: tabletop gun + its contact shadow hide while the rig is up
+          if (this.gunPivot) this.gunPivot.visible = false;
+          if (this.gunRestShadow) this.gunRestShadow.visible = false;
+          const holder = this.fpsHolder;
+          const selfA = !!(stt.aim === 'self' && !this.aimSelect);
+          const rec = this.recoil || 0;
+          if (holder) {
+            // calibrated so the Remington points straight down -Z (forward) in camera space
+            holder.rotation.set(this._fpsCal.rx, this._fpsCal.ry, this._fpsCal.rz);
+            holder.scale.setScalar(this._fpsCal.sc);
+            if (selfA) {
+              this.fpsRig.position.set(0.30, -0.26, -0.40);
+              this.fpsRig.rotation.set(0.05, Math.PI - 0.06 + Math.sin(this.time * 55) * 0.012, 0.12 + Math.sin(this.time * 61) * 0.02);
+            } else if (this.aimSelect) {
+              this.fpsRig.position.set(0.27 + Math.sin(this.time * 1.15) * 0.006, -0.27 + Math.cos(this.time * 0.86) * 0.005, -0.40);
+              this.fpsRig.rotation.set(0.16, 0.24, 0.44);
+            } else {
+              this.fpsRig.position.set(0.17, -0.24 - rec * 0.02, -0.34 + rec * 0.14);
+              this.fpsRig.rotation.set(0.04 + rec * 0.34, 0.04, 0.05 + rec * 0.2);
+            }
+          }
+        }
+      }
+      // v2.2 #28532: soft contact shadow only while the shotgun lies flat at rest on the felt
+      if (this.gunRestShadow) {
+        const stt = this.state || {};
+        this.gunRestShadow.visible = this.mode !== 'home' && this.mode !== 'gliding' && this.mode !== 'home-done' && !this.aimSelect && !stt.aim && !(this.dealerGun && this.dealerGun.visible) && !(this.reveal && this.reveal.active);
+      }
+      // v2.2 #28352 (m_01): magnifier shell peek close-up floating beside the chamber
+      if (this.peekAnim) {
+        const pa = this.peekAnim; pa.t += dt;
+        const mesh = pa.kind === 'L' ? this._peekMeshL : this._peekMeshB;
+        if (mesh && this.camera) {
+          const p = Math.min(1, pa.t / pa.dur);
+          const env = Math.sin(Math.min(1, p * 2.4) * Math.PI * 0.5) * (1 - Math.max(0, (p - 0.7) / 0.3));
+          const fwd = new THREE.Vector3(); this.camera.getWorldDirection(fwd);
+          const right = new THREE.Vector3().crossVectors(fwd, this.camera.up).normalize();
+          const upv = new THREE.Vector3().crossVectors(right, fwd).normalize();
+          mesh.position.copy(this.camera.position).addScaledVector(fwd, 0.86).addScaledVector(right, 0.24).addScaledVector(upv, -0.06 + Math.sin(this.time * 2) * 0.008);
+          mesh.rotation.set(0.55 + Math.sin(this.time * 1.2) * 0.1, this.time * 1.1, 0.25);
+          mesh.scale.setScalar(0.55 + 0.55 * env);
+          mesh.visible = env > 0.02;
+        }
+        if (pa.t >= pa.dur) {
+          if (this._peekMeshL) this._peekMeshL.visible = false;
+          if (this._peekMeshB) this._peekMeshB.visible = false;
+          this.peekAnim = null;
+        }
+      }
       // dealer acting props (magnifier peek / saw barrel)
       if (this.dealerPropAnim) {
         const pa = this.dealerPropAnim;
@@ -3428,8 +3953,8 @@ export class BuckshotScene {
       }
       g.position.y = ud.baseY + Math.sin(this.time * 2 + (ud.baseY * 17)) * 0.004 + (ud.hover ? 0.025 : 0) + (sel ? 0.05 + Math.sin(this.time * 6.5) * 0.008 : 0) + (stealHi ? 0.02 + Math.sin(this.time * 5.5 + (base ? base.x * 8 : 0)) * 0.006 : 0);
       g.rotation.y = isMine ? Math.sin(this.time * 0.8 + (base ? base.x * 9 : 0)) * 0.04 : Math.sin(this.time * 0.6 + (base ? base.z * 9 : 0)) * 0.03;
-      if (ud.ring) ud.ring.material.opacity = sel || stealHi ? 1.0 : ud.hover ? 1.0 : isMine ? 0.42 : 0.2;
-      if (ud.ring) ud.ring.material.color.set(sel || stealHi || ud.hover ? 0xffe9bd : isMine ? 0xf2c46d : 0xc25a5a);
+      if (ud.ring) ud.ring.material.opacity = sel ? 1.0 : stealHi ? 0.82 + Math.sin(this.time * 5.5 + (base ? base.x * 8 : 0)) * 0.18 : ud.hover ? 1.0 : isMine ? 0.42 : 0.2;
+      if (ud.ring) ud.ring.material.color.set(sel || ud.hover ? 0xffe9bd : stealHi ? 0xffb63c : isMine ? 0xf2c46d : 0xc25a5a);
     }
 
     // dust drift

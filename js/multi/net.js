@@ -145,6 +145,7 @@ function closeBC() {
 function mkPlayer(cfg) {
   return {
     pid: getPid(),
+    uid: String(cfg.uid || ''),
     name: String(cfg.name || 'PLAYER').trim().slice(0, 12) || 'PLAYER',
     titleId: cfg.titleId || 'rookie',
     titleText: cfg.titleText || '',
@@ -218,6 +219,7 @@ function localRegistryUpsert(room) {
     if (room && room.status === 'lobby') {
       all[room.code] = {
         code: room.code, hostName: room.hostName || '?', game: room.game || 'buckshot',
+        roomName: room.roomName || '', hasPass: !!room.roomPass,
         maxPlayers: Number(room.maxPlayers) || 2, count: Object.keys(room.players || {}).length,
         ante: Number(room.ante) || 0, fillBots: !!room.fillBots, status: room.status,
         createdAt: room.createdAt || Date.now(), updatedAt: Date.now(),
@@ -264,6 +266,10 @@ function onBCMessage(m) {
     if (m.type === 'join') {
       const p = m.player;
       if (!p || !p.pid) return;
+      if (r.roomPass && String(m.pass || '') !== String(r.roomPass)) {
+        bcPost({ type: 'reject', pid: p.pid, error: '비밀번호가 필요해요.' });
+        return;
+      }
       if (r.status !== 'lobby') {
         bcPost({ type: 'reject', pid: p.pid, error: '이미 게임이 시작된 방이에요.' });
         return;
@@ -342,7 +348,7 @@ function waitersResolve(room, error) {
   for (const w of ws) w(room ? { room } : { error });
 }
 
-function localJoinHandshake(code, player) {
+function localJoinHandshake(code, player, pass) {
   return new Promise((resolve) => {
     let done = false;
     const finish = (res) => {
@@ -356,7 +362,7 @@ function localJoinHandshake(code, player) {
     const timer = setTimeout(() => finish(null), 1800);
     const waiter = (res) => finish(res);
     N.joinWaiters.push(waiter);
-    bcPost({ type: 'join', player });
+    bcPost({ type: 'join', player, pass: String(pass || '') });
     // repeat hello in case host missed the join
     setTimeout(() => {
       if (!done) bcPost({ type: 'hello' });
@@ -476,6 +482,8 @@ export const Net = {
       game: cfg.game,
       hostId: getPid(),
       hostName: me.name,
+      roomName: String(cfg.roomName || '').replace(/\s+/g, ' ').trim().slice(0, 20),
+      roomPass: String(cfg.roomPass || '').slice(0, 12),
       maxPlayers: Number(cfg.maxPlayers) || 2,
       fillBots: !!cfg.fillBots,
       ante: Number(cfg.ante) || 0,
@@ -532,6 +540,10 @@ export const Net = {
         resetState();
         return { ok: false, error: '방을 찾을 수 없어요. 4자리 코드를 확인해 주세요.' };
       }
+      if (room.roomPass && String(cfg.pass || '') !== String(room.roomPass)) {
+        resetState();
+        return { ok: false, error: '비밀번호가 필요해요. 방 비밀번호를 입력해 주세요.' };
+      }
       if (Date.now() - (room.updatedAt || 0) > ROOM_TTL) {
         resetState();
         return { ok: false, error: '오래 닫힌 방이에요.' };
@@ -539,7 +551,7 @@ export const Net = {
       const existing = room.players[getPid()];
       if (existing) {
         // rejoining
-        room.players[getPid()] = Object.assign({}, existing, { name: me.name, titleId: me.titleId, titleText: me.titleText, lastSeen: Date.now() });
+        room.players[getPid()] = Object.assign({}, existing, { uid: me.uid || existing.uid || '', name: me.name, titleId: me.titleId, titleText: me.titleText, lastSeen: Date.now() });
       } else {
         if (room.status !== 'lobby') {
           resetState();
@@ -573,7 +585,7 @@ export const Net = {
 
     // local (BroadcastChannel)
     openBC();
-    const room = await localJoinHandshake(code, me);
+    const room = await localJoinHandshake(code, me, cfg.pass || '');
     if (!room) {
       resetState();
       return { ok: false, error: 'LOCAL 모드: 방장 탭이 열려 있어야 입장할 수 있어요. (같은 브라우저의 다른 탭에서 방을 열어 주세요)' };
@@ -637,6 +649,9 @@ export const Net = {
           ante: Number(r.ante) || 0,
           maxPlayers: Number(r.maxPlayers) || 2,
           hostName: r.hostName || (r.players[r.hostId] && r.players[r.hostId].name) || '?',
+          roomName: r.roomName || '',
+          hasPass: !!r.roomPass,
+          paused: !!r.paused,
           players: Object.values(r.players).map((p) => ({ name: p && p.name ? p.name : '?', ready: !!(p && p.ready) })),
           updatedAt: Number(r.updatedAt) || Number(r.createdAt) || 0,
           createdAt: Number(r.createdAt) || 0,
@@ -662,6 +677,34 @@ export const Net = {
       return { ok: res.ok || res.status === 204, code };
     } catch (e) {
       return { ok: false, error: '연결할 수 없어요' };
+    }
+  },
+
+  // v2.2: admin pause / force-close helpers (Singmingee console only)
+  async adminPatchRoom(codeRaw, patch) {
+    const code = String(codeRaw || '').trim().toUpperCase();
+    if (!/^[A-Z0-9]{4}$/.test(code)) return { ok: false, error: 'invalid code' };
+    try {
+      const res = await fetch(`${fbBase()}/rooms/${code}.json`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.assign({ updatedAt: Date.now() }, patch || {})),
+      });
+      return { ok: res.ok, code };
+    } catch (_) {
+      return { ok: false, error: '연결할 수 없어요' };
+    }
+  },
+
+  async adminGetRoom(codeRaw) {
+    const code = String(codeRaw || '').trim().toUpperCase();
+    if (!/^[A-Z0-9]{4}$/.test(code)) return null;
+    try {
+      const res = await fetch(`${fbBase()}/rooms/${code}.json`, { cache: 'no-store' });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (_) {
+      return null;
     }
   },
 
@@ -808,6 +851,7 @@ export const Net = {
           const maxPlayers = Number(r.maxPlayers) || 2;
           out.push({
             code: r.code || code, hostName: r.hostName || '?', game: r.game || 'buckshot', maxPlayers,
+            roomName: r.roomName || '', hasPass: !!r.roomPass,
             count, ante: Number(r.ante) || 0, fillBots: !!r.fillBots, full: count >= maxPlayers,
             createdAt: r.createdAt || 0, updatedAt: r.updatedAt || 0,
           });

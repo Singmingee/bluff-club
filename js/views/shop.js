@@ -6,6 +6,7 @@ import { esc, fmt, createScope, animateNumber, kstDay } from '../core/util.js';
 import { toast } from '../core/ui.js';
 import { SHOP, SHOP_CATS, shopItem, getDailyDeals, effectivePrice, msUntilKstMidnight, fmtCountdown } from '../core/shop.js';
 import { disposeHomeStage } from '../game3d/home.js';
+import { openCodeModal } from './codes.js';
 
 export function mountShop(root, ctx) {
   const { state, audio, fx } = ctx;
@@ -32,8 +33,12 @@ export function mountShop(root, ctx) {
     if (cat === 'finish') {
       return `<div class="shop-prev finish-prev fin-${item.id}"><span class="fin-gun"><i></i><b></b></span><span class="fin-spark"></span></div>`;
     }
-    if (cat === 'shell') {
-      return `<div class="shop-prev shell-prev shl-${item.id}"><span class="shl-cart live"><i></i><b>L</b></span><span class="shl-cart blank"><i></i><b>B</b></span></div>`;
+    if (cat === 'crt') {
+      // v2.2: CRT monitor phosphor color preview (no obsolete shell/spade art)
+      return `<div class="shop-prev crt-prev crt-${item.id}">
+        <span class="crt-mon"><i class="crt-screen"><b class="crt-bolt"></b><b class="crt-bolt second"></b><u class="crt-bar"></u></i><em class="crt-neck"></em><span class="crt-base"></span></span>
+        <span class="crt-glow"></span>
+      </div>`;
     }
     return `<div class="shop-prev title-prev"><span class="avatar-demo ring-${item.id}">${icon('crown', 16)}</span><span class="title-chip title-${item.id}">${esc(item.name)}</span></div>`;
   }
@@ -126,6 +131,7 @@ export function mountShop(root, ctx) {
     return `<div class="gbar">
       <button class="btn btn-ghost btn-sm gbar-back" type="button" data-act="back">${icon('arrowLeft', 14)} <span>LOBBY</span></button>
       <div class="gbar-title"><span class="en">VIP SHOP</span><small>상점 · 가상 칩으로 꾸미기</small></div>
+      <button class="btn btn-ghost btn-sm gbar-code" type="button" data-act="code">${icon('gift', 13)} 코드 입력</button>
       <span class="gbar-chips">${icon('coin', 13)} <b class="tabular" id="shopChips">${fmt(state.chips)}</b></span>
     </div>`;
   }
@@ -142,7 +148,7 @@ export function mountShop(root, ctx) {
         <div class="shop-hero-txt">
           <div class="hero-kicker">${icon('crown', 12)} VIP COSMETICS · 100% VIRTUAL CHIPS</div>
           <h1 class="shop-h1 en">SHOP <em>상점</em></h1>
-          <p class="shop-hsub">게임에서 번 가상 칩으로 테이블 매트 틴트 · 샷건 피니시 · 탄피 림 액센트 · 칭호를 사서 즉시 장착하세요. 구매한 아이템은 계정에 영구 저장됩니다.</p>
+          <p class="shop-hsub">게임에서 번 가상 칩으로 탁자 펠트 테마 · 샷건 스킨 · CRT 모니터 컬러 · 칭호·테두리를 사서 즉시 장착하세요. 구매한 아이템은 계정에 영구 저장됩니다.</p>
         </div>
         <div class="shop-hero-chips">
           <span class="wc-label">MY CHIPS · 내 칩</span>
@@ -177,6 +183,11 @@ export function mountShop(root, ctx) {
     if (act === 'back') {
       audio.click();
       ctx.go('#/lobby');
+      return;
+    }
+    if (act === 'code') {
+      audio.click();
+      openCodeModal(ctx);
       return;
     }
     const cat = el.getAttribute('data-cat');
