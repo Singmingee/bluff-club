@@ -2,9 +2,12 @@
 import { openModal } from './ui.js';
 import { icon } from './icons.js';
 
-export const APP_VERSION = 2;
-export const APP_LABEL = 'v2.0';
+export const APP_VERSION = 3;
+export const APP_LABEL = 'v2.0.1';
 export const WHATS_NEW = [
+  '핫픽스: 숨겨진 보급 상자·빈 격자 칸이 툴팁·탭을 가로채던 문제 수정 — 보이지 않는 3D 오브젝트는 더 이상 조준/터치를 받지 않습니다.',
+  '핫픽스: 3D 샷건을 탭/클릭해 조준(DEALER / YOU)을 열고 바로 발사할 수 있도록 수정 — 샷건 히트 영역 확대, 턴마다 황금 링 하이라이트.',
+  '핫픽스: iPad Safari에서도 홈·인게임 BGM이 또렷하게 들리도록 재생 잠금 해제와 볼륨 밸런스를 조정했습니다 (지하실 바람 앰비언스는 낮춤).',
   'BLUFF CLUB이 단 하나의 3D 1인칭 「벅샷 룰렛」 테이블에 100% 집중합니다.',
   '실제 3D 지하 테이블 — 에메랄드 전술 격자 매트 · CRT 체력 모니터 · 어둡고 으스스한 딜러 실루엣 · 11종 3D 모델(GLB)',
   '홈·설정 화면이 살아 움직이는 3D 지하실 피드로 바뀌었습니다. 시작하면 좌석으로 카메라가 미끄러지듯 들어갑니다.',
@@ -34,7 +37,7 @@ export function showWhatsNew(force = false) {
   const rows = WHATS_NEW.map((n, i) => `<li class="wn-item"><span class="wn-num en tabular">${String(i + 1).padStart(2, '0')}</span><span>${n}</span></li>`).join('');
   openModal({
     title: `WHAT'S NEW <span class="modal-kr">${APP_LABEL} 업데이트</span>`,
-    sub: '새로운 3D 테이블 · 버전 2.0 공개 패치노트',
+    sub: '새로운 3D 테이블 · 버전 2.0.1 핫픽스 패치노트',
     html: `<div class="wn-card">
       <div class="wn-hero"><b class="en">BUCKSHOT ROULETTE 3D</b><span>마지막 한 발이 당신의 차례입니다.</span></div>
       <ol class="wn-list">${rows}</ol>

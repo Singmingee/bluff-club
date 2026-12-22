@@ -1225,6 +1225,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.sceneReady = false;
     B.sceneFallback = false;
     B.aimSelect = false;
+    stopAimRaf();
     if (B.tipTimer) clearTimeout(B.tipTimer);
     if (B.subTimer) clearTimeout(B.subTimer);
   }
@@ -1241,19 +1242,58 @@ export function mountBuckshot(root, ctx, query = {}) {
     }, ms);
   }
 
+  let aimRaf = 0;
+  function stopAimRaf() {
+    if (aimRaf) {
+      try { cancelAnimationFrame(aimRaf); } catch (_) {}
+    }
+    aimRaf = 0;
+  }
+  function positionAimLabels() {
+    const wrap = root.querySelector('#bs3dAimLabels');
+    if (!wrap || !B.aimSelect || !B.sceneReady || !B.scene) return;
+    const labels = B.scene.getAimLabels();
+    for (const l of labels) {
+      const btn = wrap.querySelector(`.aim-label[data-aim-target="${String(l.id).replace(/"/g, '')}"]`);
+      if (btn) {
+        btn.style.left = `${Math.round(l.x)}px`;
+        btn.style.top = `${Math.round(l.y)}px`;
+      }
+    }
+  }
   function renderAimLabels() {
     const wrap = root.querySelector('#bs3dAimLabels');
     if (!wrap) return;
     if (!B.aimSelect || !B.sceneReady || !B.scene) {
+      stopAimRaf();
       wrap.classList.remove('show');
       wrap.innerHTML = '';
+      delete wrap.dataset.sig;
       return;
     }
     const labels = B.scene.getAimLabels();
-    wrap.innerHTML = labels
-      .map((l) => `<button type="button" class="aim-label ${l.id === 'self' ? 'self' : ''}" data-aim-target="${esc(l.id)}" style="left:${Math.round(l.x)}px;top:${Math.round(l.y)}px"><b class="en">${esc(l.label)}</b><span>${esc(l.sub)}</span></button>`)
-      .join('') + `<button type="button" class="aim-cancel" data-aim-target="cancel">취소</button>`;
+    const sig = labels.map((l) => l.id).join(',');
+    if (wrap.dataset.sig !== sig) {
+      wrap.dataset.sig = sig;
+      wrap.innerHTML = labels
+        .map((l) => `<button type="button" class="aim-label ${l.id === 'self' ? 'self' : ''}" data-aim-target="${esc(l.id)}" style="left:${Math.round(l.x)}px;top:${Math.round(l.y)}px"><b class="en">${esc(l.label)}</b><span>${esc(l.sub)}</span></button>`)
+        .join('') + `<button type="button" class="aim-cancel" data-aim-target="cancel">취소</button>`;
+    } else {
+      positionAimLabels();
+    }
     wrap.classList.add('show');
+    // keep the giant DEALER / YOU labels glued to their 3D anchors while the camera swings up to aim view
+    if (!aimRaf && typeof requestAnimationFrame === 'function') {
+      const tick = () => {
+        if (!B.aimSelect || !scope.alive) {
+          aimRaf = 0;
+          return;
+        }
+        positionAimLabels();
+        aimRaf = requestAnimationFrame(tick);
+      };
+      aimRaf = requestAnimationFrame(tick);
+    }
   }
 
   function enterAimSelect() {
@@ -1262,9 +1302,10 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (B.sceneReady && B.scene) {
       B.scene.setAimSelect(true);
       B.scene.setAim(null);
-      setTimeout(renderAimLabels, 60);
+      try { B.scene.clearHover(); } catch (_) {}
     }
     renderAimLabels();
+    updateScene();
   }
 
   function exitAimSelect() {
@@ -1274,6 +1315,7 @@ export function mountBuckshot(root, ctx, query = {}) {
       B.scene.setAim(null);
     }
     renderAimLabels();
+    updateScene();
   }
 
   function triggerHitBlackout(hold = 950) {
@@ -1338,6 +1380,7 @@ export function mountBuckshot(root, ctx, query = {}) {
           <span class="bs3d-fb-note en">2D FALLBACK · WEBGL OFF</span>
         </div>
         <div class="bs3d-tip" id="bs3dTip" aria-live="polite"></div>
+        <div class="bs3d-prompt" id="bs3dPrompt">샷건을 탭해 조준</div>
         <div class="bs3d-aimlabels" id="bs3dAimLabels"></div>
         <div class="bs3d-subtitle" id="bs3dSubtitle"></div>
       </div>
@@ -1378,6 +1421,10 @@ export function mountBuckshot(root, ctx, query = {}) {
   }
 
   function updateScene() {
+    const promptEl = root.querySelector('#bs3dPrompt');
+    if (promptEl) {
+      promptEl.classList.toggle('show', !!(B.sceneReady && !B.sceneFallback && B.phase === 'player' && !B.busy && !B.tension && B.shells.length > 0 && !B.aimSelect));
+    }
     if (!B.scene || !B.sceneReady) return;
     B.scene.update({
       mode: 'solo',

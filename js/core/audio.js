@@ -20,27 +20,57 @@ class AudioEngine {
     this._ambNode = null;
     this._ambGain = null;
     this._ambWanted = false;
+    this._ambPending = false;
+    this._ambLevel = 0.07; // v2.0.1: trimmed from 0.16 — subtle basement hum under the music bed
     this._bgmNode = null;
     this._bgmGain = null;
+    this._bgmAudioEl = null;
+    this._bgmAudioPool = {};
     this._bgmWanted = false;
     this._bgmKind = null;
+    this._bgmActiveKind = null;
     this._bgmToken = 0;
-    this._bgmLevel = 0.11;
+    this._bgmPendingStart = false;
+    // v2.0.1: real audible BGM gains (was 0.11 / 0.085 — ~10 dB quieter than the wind ambience on iPad speaker)
+    this._bgmLevels = { home: 0.55, ingame: 0.72 };
+    this._bgmLevel = 0.55;
     this._bgmDuckTimer = null;
     this._cutTimer = null;
+
+    // v2.0.1: arm unlock on the very first pointer/touch/click anywhere (iPadOS Safari needs resume() inside a gesture)
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      this._gestureHook = () => {
+        try {
+          this.unlock();
+        } catch (_) {}
+      };
+      for (const evt of ['pointerdown', 'touchend', 'mousedown', 'keydown']) {
+        document.addEventListener(evt, this._gestureHook, { capture: true, passive: true });
+      }
+      document.addEventListener('click', this._gestureHook, { capture: true, passive: true });
+    }
   }
 
   setMuted(m) {
     this.muted = !!m;
     try {
       if (this.master) this.master.gain.value = this.muted ? 0 : 0.5;
-      if (this._ambGain) this._ambGain.gain.value = this.muted ? 0 : 0.16;
-      if (this._bgmGain) this._bgmGain.gain.value = this.muted ? 0 : 0.11;
+      if (this._ambGain) this._ambGain.gain.value = this.muted ? 0 : this._ambLevel;
+      if (this._bgmGain) this._bgmGain.gain.value = this.muted ? 0 : (this._bgmLevel || this._bgmLevels[this._bgmKind] || 0.55);
+      if (this._bgmAudioEl) this._bgmAudioEl.muted = this.muted;
+      for (const el of Object.values(this._bgmAudioPool || {})) el.muted = this.muted;
     } catch (_) {}
-    if (!this.muted && this._ambWanted) {
+    if (!this.muted) {
       const ctx = this.ensure();
-      if (ctx && !this._ambNode) this.startAmbience();
-      if (ctx && this._bgmKind) this._switchBgm(this._bgmKind);
+      if (ctx) {
+        try {
+          const pr = ctx.resume();
+          if (pr && pr.catch) pr.catch(() => {});
+        } catch (_) {}
+        if (this._ambWanted && !this._ambNode) this.startAmbience();
+        if (this._bgmKind && !this._bgmNode && !this._bgmAudioEl) this._switchBgm(this._bgmKind);
+        else this._kickBgmPlayback();
+      }
     }
   }
 
@@ -61,9 +91,15 @@ class AudioEngine {
         comp.release.value = 0.22;
         this.master.connect(comp);
         comp.connect(this.ctx.destination);
+        this.ctx.onstatechange = () => {
+          if (this.ctx && this.ctx.state === 'running') this._onRunning();
+        };
       }
       if (this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
+        try {
+          const pr = this.ctx.resume();
+          if (pr && pr.catch) pr.catch(() => {});
+        } catch (_) {}
       }
       if (this.muted && this.master) this.master.gain.value = 0;
       return this.ctx;
@@ -72,14 +108,101 @@ class AudioEngine {
     }
   }
 
+  // Context just became 'running' (unlocked by a gesture): flush any track that was waiting on it.
+  _onRunning() {
+    if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+    if (this._ambWanted && !this._ambNode) {
+      const ab = this._foley.get('amb_freezer');
+      if (ab) this._startAmbBuffer(ab);
+    }
+    if (this._bgmWanted && this._bgmKind && !this._bgmNode && !this._bgmAudioEl) {
+      const k = this._bgmKind;
+      const b = this._foley.get(this._bgmFile(k));
+      if (b) this._startBgmBuffer(k, b, 0.6);
+    }
+  }
+
   unlock() {
     this._unlocked = true;
     if (this.muted) return;
-    this.ensure();
+    const ctx = this.ensure();
+    if (ctx) {
+      // v2.0.1 iOS/iPadOS Safari: resume + silent primer + start the active BGM RIGHT HERE inside the gesture.
+      try {
+        const pr = ctx.resume();
+        if (pr && pr.catch) pr.catch(() => {});
+      } catch (_) {}
+      this._silentUnlock(ctx);
+    }
     this.preloadFoley();
+    this._primeFromGesture();
+  }
+
+  _silentUnlock(ctx) {
+    try {
+      const buf = ctx.createBuffer(1, 1, 22050);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(ctx.destination);
+      src.start(0);
+    } catch (_) {}
+  }
+
+  // Starts whatever track is wanted from an already-decoded buffer, synchronously within the current gesture.
+  _primeFromGesture() {
+    if (this.muted || !this.ctx) return;
+    if (this._ambWanted && !this._ambNode) {
+      const ab = this._foley.get('amb_freezer');
+      if (ab) this._startAmbBuffer(ab);
+    }
+    if (this._bgmWanted && this._bgmKind && !this._bgmNode && !this._bgmAudioEl) {
+      const k = this._bgmKind;
+      const b = this._foley.get(this._bgmFile(k));
+      if (b) this._startBgmBuffer(k, b, 0.35);
+    } else {
+      this._kickBgmPlayback();
+    }
+  }
+
+  _kickBgmPlayback() {
+    try {
+      if (this._bgmAudioEl && this._bgmAudioEl.paused) {
+        const pr = this._bgmAudioEl.play();
+        if (pr && pr.catch) pr.catch(() => {});
+      }
+      if (this._bgmNode && this.ctx && this.ctx.state === 'suspended') {
+        const pr = this.ctx.resume();
+        if (pr && pr.catch) pr.catch(() => {});
+      }
+    } catch (_) {}
   }
 
   // ---------------- CC0 foley samples (fetched + decoded once) ----------------
+
+  _decode(ctx, buf) {
+    // Supports both the promise form and the legacy callback form (older Safari).
+    return new Promise((resolve, reject) => {
+      let done = false;
+      const ok = (b) => {
+        if (!done) {
+          done = true;
+          resolve(b);
+        }
+      };
+      const err = (e) => {
+        if (!done) {
+          done = true;
+          reject(e);
+        }
+      };
+      try {
+        const p = ctx.decodeAudioData(buf, ok, err);
+        if (p && typeof p.then === 'function') p.then(ok, err);
+      } catch (e) {
+        err(e);
+      }
+    });
+  }
 
   _loadFoley(name) {
     if (this._foley.has(name)) return Promise.resolve(this._foley.get(name));
@@ -91,10 +214,17 @@ class AudioEngine {
         if (!r.ok) throw new Error('sfx ' + r.status);
         return r.arrayBuffer();
       })
-      .then((buf) => ctx.decodeAudioData(buf))
+      .then((buf) => this._decode(ctx, buf))
       .then((audioBuf) => {
         this._foley.set(name, audioBuf);
         this._loading.delete(name);
+        if (name === 'bgm_home' || name === 'bgm_ingame') {
+          const k = name === 'bgm_ingame' ? 'ingame' : 'home';
+          if (this._bgmKind === k && this._bgmWanted && !this._bgmNode && !this._bgmAudioEl) {
+            this._startBgmBuffer(k, audioBuf, 0.6);
+          }
+        }
+        if (name === 'amb_freezer' && this._ambWanted && !this._ambNode) this._startAmbBuffer(audioBuf);
         return audioBuf;
       })
       .catch(() => {
@@ -154,25 +284,42 @@ class AudioEngine {
     if (this.muted) return;
     const ctx = this.ensure();
     if (!ctx || this._ambNode) return;
-    this._loadFoley('amb_freezer').then((buf) => {
-      if (!buf || !this._ambWanted || this._ambNode || this.muted) return;
-      try {
-        const src = ctx.createBufferSource();
-        src.buffer = buf;
-        src.loop = true;
-        const g = ctx.createGain();
-        g.gain.value = this.muted ? 0 : 0.16;
-        src.connect(g);
-        g.connect(this.master);
-        src.start();
-        this._ambNode = src;
-        this._ambGain = g;
-      } catch (_) {}
+    const buf = this._foley.get('amb_freezer');
+    if (buf) {
+      this._startAmbBuffer(buf);
+      return;
+    }
+    this._loadFoley('amb_freezer').then((b) => {
+      if (b) this._startAmbBuffer(b);
     });
+  }
+
+  _startAmbBuffer(buf) {
+    if (!buf || !this._ambWanted || this._ambNode || this.muted) return;
+    const ctx = this.ensure();
+    if (!ctx) return;
+    if (ctx.state !== 'running') {
+      this._ambPending = true;
+      return;
+    }
+    this._ambPending = false;
+    try {
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      const g = ctx.createGain();
+      g.gain.value = this.muted ? 0 : this._ambLevel;
+      src.connect(g);
+      g.connect(this.master);
+      src.start();
+      this._ambNode = src;
+      this._ambGain = g;
+    } catch (_) {}
   }
 
   stopAmbience() {
     this._ambWanted = false;
+    this._ambPending = false;
     try {
       if (this._ambNode) this._ambNode.stop();
       if (this._ambGain) this._ambGain.disconnect();
@@ -182,19 +329,37 @@ class AudioEngine {
   }
 
   // Seamless BGM manager: home loop (#1 - Blank Shell) ↔ in-game loop (Before Every Load 1),
-  // both trimmed + equal-power crossfaded tail→head, with smooth crossfade between tracks.
+  // crossfaded between tracks. Web Audio buffer first; <audio> element fallback if decode fails.
+  _bgmFile(kind) {
+    return kind === 'ingame' ? 'bgm_ingame' : 'bgm_home';
+  }
+
   _switchBgm(kind, fade = 0.85) {
     if (!kind) return this.fadeOutBgm(fade);
-    this._bgmKind = kind;
+    const k = kind === 'ingame' ? 'ingame' : 'home';
+    const alreadyActive = this._bgmActiveKind === k && (this._bgmNode || this._bgmAudioEl);
+    this._bgmKind = k;
     this._bgmWanted = true;
     if (this.muted) return;
     const ctx = this.ensure();
     if (!ctx) return;
-    if (this._bgmNode && this._bgmKind === kind && this._bgmActiveKind === kind) return;
+    if (alreadyActive) {
+      // already running: keep its level healthy and nudge playback (iOS may pause elements on tab switches)
+      this._bgmLevel = this._bgmLevels[k] || 0.55;
+      try {
+        if (this._bgmGain) this._bgmGain.gain.value = this.muted ? 0 : this._bgmLevel;
+        if (this._bgmAudioEl) this._bgmAudioEl.volume = Math.min(1, this._bgmLevel * 1.15);
+      } catch (_) {}
+      this._kickBgmPlayback();
+      return;
+    }
     const oldNode = this._bgmNode;
     const oldGain = this._bgmGain;
+    const oldEl = this._bgmAudioEl;
     this._bgmNode = null;
     this._bgmGain = null;
+    this._bgmAudioEl = null;
+    this._bgmActiveKind = null;
     if (oldNode && oldGain) {
       try {
         const t = ctx.currentTime;
@@ -211,28 +376,86 @@ class AudioEngine {
         } catch (_) {}
       }, fade * 1000 + 90);
     }
-    const token = ++this._bgmToken;
-    const file = kind === 'ingame' ? 'bgm_ingame' : 'bgm_home';
-    const level = kind === 'ingame' ? 0.085 : 0.11;
-    this._loadFoley(file).then((buf) => {
-      if (!buf || this._bgmKind !== kind || this._bgmToken !== token || this.muted) return;
+    if (oldEl) {
       try {
-        const src = ctx.createBufferSource();
-        src.buffer = buf;
-        src.loop = true;
-        const g = ctx.createGain();
-        const t = ctx.currentTime;
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.linearRampToValueAtTime(level, t + fade);
-        src.connect(g);
-        g.connect(this.master);
-        src.start();
-        this._bgmNode = src;
-        this._bgmGain = g;
-        this._bgmActiveKind = kind;
-        this._bgmLevel = level;
+        oldEl.pause();
       } catch (_) {}
+    }
+    const token = ++this._bgmToken;
+    const file = this._bgmFile(k);
+    // Cached buffer → start synchronously (inside the user gesture whenever possible — required on iPadOS Safari)
+    const cached = this._foley.get(file);
+    if (cached) {
+      this._startBgmBuffer(k, cached, fade);
+      return;
+    }
+    this._loadFoley(file).then((buf) => {
+      if (this._bgmKind !== k || this._bgmToken !== token || this.muted) return;
+      if (!buf) {
+        // decodeAudioData failed on this browser (long mp3 on older Safari) → native <audio> fallback
+        this._startBgmElement(k);
+        return;
+      }
+      this._startBgmBuffer(k, buf, fade);
     });
+  }
+
+  _startBgmBuffer(k, buf, fade = 0.85) {
+    if (this.muted || this._bgmKind !== k || !buf || this._bgmNode) return;
+    const ctx = this.ensure();
+    if (!ctx) return;
+    if (ctx.state !== 'running') {
+      // Never leave a source scheduled on a suspended context (iOS silently drops it) — _onRunning() starts it.
+      this._bgmPendingStart = true;
+      return;
+    }
+    this._bgmPendingStart = false;
+    try {
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      const g = ctx.createGain();
+      const level = this._bgmLevels[k] || 0.55;
+      const t = ctx.currentTime;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(level, t + Math.max(0.04, fade));
+      src.connect(g);
+      g.connect(this.master);
+      src.start(t);
+      this._bgmNode = src;
+      this._bgmGain = g;
+      this._bgmActiveKind = k;
+      this._bgmLevel = level;
+      this._bgmAudioEl = null;
+    } catch (_) {}
+  }
+
+  _startBgmElement(k) {
+    if (this.muted || this._bgmKind !== k || this._bgmAudioEl) return;
+    try {
+      let el = this._bgmAudioPool[k];
+      if (!el) {
+        el = new Audio(`${SFX_BASE}${this._bgmFile(k)}.mp3`);
+        el.loop = true;
+        el.preload = 'auto';
+        el.setAttribute('playsinline', '');
+        this._bgmAudioPool[k] = el;
+      }
+      el.muted = this.muted;
+      try {
+        el.volume = Math.min(1, (this._bgmLevels[k] || 0.55) * 1.15);
+      } catch (_) {}
+      try {
+        el.currentTime = 0;
+      } catch (_) {}
+      const pr = el.play();
+      if (pr && typeof pr.catch === 'function') pr.catch(() => {});
+      this._bgmAudioEl = el;
+      this._bgmActiveKind = k;
+      this._bgmLevel = this._bgmLevels[k] || 0.55;
+      this._bgmNode = null;
+      this._bgmGain = null;
+    } catch (_) {}
   }
 
   startHomeBgm() {
@@ -245,39 +468,46 @@ class AudioEngine {
   stopBgm() {
     this._bgmKind = null;
     this._bgmWanted = false;
+    this._bgmPendingStart = false;
+    this._bgmToken += 1;
     if (this._bgmDuckTimer) clearTimeout(this._bgmDuckTimer);
     this._bgmDuckTimer = null;
     try {
       if (this._bgmNode) this._bgmNode.stop();
       if (this._bgmGain) this._bgmGain.disconnect();
+      if (this._bgmAudioEl) this._bgmAudioEl.pause();
     } catch (_) {}
     this._bgmNode = null;
     this._bgmGain = null;
+    this._bgmAudioEl = null;
     this._bgmActiveKind = null;
   }
 
   fadeOutBgm(dur = 0.75) {
     this._bgmKind = null;
     this._bgmWanted = false;
+    this._bgmPendingStart = false;
     this._bgmToken += 1;
     const node = this._bgmNode;
     const g = this._bgmGain;
+    const el = this._bgmAudioEl;
     const ctx = this.ctx;
-    if (!node || !g || !ctx) {
-      this._bgmNode = null;
-      this._bgmGain = null;
-      this._bgmActiveKind = null;
-      return;
+    this._bgmNode = null;
+    this._bgmGain = null;
+    this._bgmAudioEl = null;
+    this._bgmActiveKind = null;
+    if (el) {
+      try {
+        el.pause();
+      } catch (_) {}
     }
+    if (!node || !g || !ctx) return;
     try {
       const t = ctx.currentTime;
       g.gain.cancelScheduledValues(t);
       g.gain.setValueAtTime(g.gain.value, t);
       g.gain.linearRampToValueAtTime(0.0001, t + dur);
     } catch (_) {}
-    this._bgmNode = null;
-    this._bgmGain = null;
-    this._bgmActiveKind = null;
     setTimeout(() => {
       try {
         node.stop();
@@ -376,27 +606,30 @@ class AudioEngine {
         try {
           this._bgmGain.gain.cancelScheduledValues(t);
           this._bgmGain.gain.setValueAtTime(0.0001, t);
-          this._bgmGain.gain.linearRampToValueAtTime(this._bgmLevel || 0.085, t + 0.7);
+          this._bgmGain.gain.linearRampToValueAtTime(this._bgmLevel || this._bgmLevels[this._bgmKind] || 0.55, t + 0.7);
         } catch (_) {}
       }
       if (this._ambGain && this._ambWanted) {
         try {
           this._ambGain.gain.cancelScheduledValues(t);
           this._ambGain.gain.setValueAtTime(0.0001, t);
-          this._ambGain.gain.linearRampToValueAtTime(0.16, t + 0.55);
+          this._ambGain.gain.linearRampToValueAtTime(this._ambLevel, t + 0.55);
         } catch (_) {}
       }
     }, hold * 1000);
   }
 
   // Gently duck the active BGM under a gunshot, then ease back to the soft bed level.
-  duckBgm(to = 0.035, backIn = 0.85) {
+  // levelFrac: fraction of the active BGM level to dip to (0.35 = 35% of normal).
+  duckBgm(levelFrac = 0.35, backIn = 0.85) {
     const g = this._bgmGain;
     const ctx = this.ctx;
     if (!g || !ctx || this.muted) return;
     try {
       const t = ctx.currentTime;
-      const back = this._bgmLevel || 0.11;
+      const back = this._bgmLevel || this._bgmLevels[this._bgmKind] || 0.55;
+      const frac = Math.max(0.02, Math.min(1, levelFrac));
+      const to = Math.max(0.0001, back * frac);
       g.gain.cancelScheduledValues(t);
       g.gain.setValueAtTime(g.gain.value, t);
       g.gain.linearRampToValueAtTime(to, t + 0.06);
@@ -591,7 +824,7 @@ class AudioEngine {
 
   boom(sawed = false) {
     // Real punchy gunshot foley + synth low-end. Sawed-off 2x adds extra sub punch.
-    if (this._bgmGain) this.duckBgm(0.028, sawed ? 1.15 : 0.85);
+    if (this._bgmGain) this.duckBgm(0.3, sawed ? 1.15 : 0.85);
     this._playFoley('gunfire', { vol: sawed ? 1.0 : 0.82, rate: sawed ? 0.88 : 1 });
     this._playFoley('shell_rack', { vol: 0.34, delay: 0.34, rate: 1.05 });
     this.noiseHit({ filter: 'lowpass', freq: 2600, toFreq: 120, dur: 0.55, vol: 0.72 });

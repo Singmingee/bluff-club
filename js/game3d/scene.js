@@ -115,6 +115,26 @@ function findMeshByMaterial(root, re) {
   return found;
 }
 
+// v2.0.1: shell.glb raw geometry is huge (meters). EVERY shell clone (reload bar, 1v1 eject, multiplayer) goes through
+// this helper so its longest side is strictly a real 12-gauge shell length (~0.11–0.14 m), centred on its own origin.
+function normalizeShellClone(clone, target = 0.12) {
+  if (!clone) return clone;
+  clone.position.set(0, 0, 0);
+  clone.rotation.set(0, 0, 0);
+  clone.scale.set(1, 1, 1);
+  clone.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(clone);
+  const sz = b.getSize(new THREE.Vector3());
+  const max = Math.max(sz.x, sz.y, sz.z) || 1;
+  const k = target / max;
+  clone.scale.setScalar(k);
+  const c = b.getCenter(new THREE.Vector3());
+  clone.position.set(-c.x * k, -c.y * k, -c.z * k);
+  clone.updateMatrixWorld(true);
+  clone.userData.shellMax = target;
+  return clone;
+}
+
 function cloneDetachedMesh(mesh) {
   const tmp = mesh.clone(true);
   mesh.updateMatrixWorld(true);
@@ -918,16 +938,42 @@ export class BuckshotScene {
     }
     pivot.add(gun);
     this.gun = gun;
+    this._gunBaseScale = gun.scale.clone();
+    // collect gun materials for the hover/tap highlight pulse
+    this._gunMats = [];
+    gun.traverse((o) => {
+      if (!o.isMesh) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of mats) {
+        if (m && m.emissive) {
+          m.userData = m.userData || {};
+          if (m.userData._baseEmissive === undefined) m.userData._baseEmissive = m.emissiveIntensity === undefined ? 1 : m.emissiveIntensity;
+          if (m.userData._baseEmissiveColor === undefined) m.userData._baseEmissiveColor = m.emissive.getHex();
+          this._gunMats.push(m);
+        }
+      }
+    });
+    this._gunHoverAmt = 0;
+    // v2.0.1: generous tap target for the shotgun (iPad touch + mouse) — spans the whole visible barrel/stock
     const gHit = new THREE.Mesh(
-      new THREE.BoxGeometry(0.24, 0.2, 1.12),
+      new THREE.BoxGeometry(0.46, 0.3, 1.36),
       new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false })
     );
-    gHit.position.set(0, 0.02, -0.1);
+    gHit.position.set(0, 0.04, -0.08);
     gHit.userData.tipKey = 'shotgun';
     gHit.userData.tipOwner = 'gun';
     pivot.add(gHit);
     this.gunHit = gHit;
     this.scene.add(pivot);
+    // golden floor ring under the shotgun: subtle pulse on the player's turn, bright on hover/tap
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    const gunRing = new THREE.Mesh(new THREE.RingGeometry(0.19, 0.29, 44), ringMat);
+    gunRing.rotation.x = -Math.PI / 2;
+    gunRing.scale.set(1.0, 1.92, 1);
+    gunRing.position.set(0, 0.048, 0.06);
+    gunRing.renderOrder = 4;
+    this.scene.add(gunRing);
+    this.gunRing = gunRing;
 
     // muzzle flash rig
     const flashMat = new THREE.MeshBasicMaterial({ color: 0xffc46b, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
@@ -1331,14 +1377,18 @@ export class BuckshotScene {
       this._down = null;
       if (!d) return;
       if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) return;
+      // re-pick at the release point so the tap resolves against exactly what is under the finger
+      pickFromEvent(e);
       const h = this.hover;
       if (!h) return;
-      if (h.key === 'shotgun') {
+      const key = h.key || h.tipKey; // v2.0.1: _pickAt stores tipKey; h.key was undefined before → taps never fired
+      if (!key) return;
+      if (key === 'shotgun') {
         try { this.onShotgun(); } catch (_) {}
         return;
       }
       if (h.interactive && this.state && this.state.interactive) {
-        this.onItem(h.key);
+        this.onItem(key);
       }
     };
     this._onMove = (e) => pickFromEvent(e);
@@ -1370,13 +1420,19 @@ export class BuckshotScene {
     const hits = this._ray.intersectObjects(this.raycastTargets, true);
     let rec = null;
     for (const h of hits) {
+      // v2.0.1: Three.js r160 raycasts hidden meshes too — skip ANY hit whose object or ancestor is invisible
+      // (idle supply crate, hidden dealer figure in multi, removed props, etc.)
+      if (!this._isVisibleChain(h.object)) continue;
       let o = h.object;
       while (o) {
         if (o.userData && o.userData.tipKey) {
+          const key = o.userData.tipKey;
           rec = {
-            tipKey: o.userData.tipKey,
+            key,
+            tipKey: key,
             owner: o.userData.tipOwner || '',
             interactive: !!o.userData.tipInteractive,
+            clickable: !!o.userData.tipInteractive || (key === 'shotgun' && !!o.userData.tipKey),
             anchor: o,
           };
           break;
@@ -1386,6 +1442,15 @@ export class BuckshotScene {
       if (rec) break;
     }
     this._setHoverTip(rec);
+  }
+
+  _isVisibleChain(obj) {
+    let o = obj;
+    while (o) {
+      if (o.visible === false) return false;
+      o = o.parent;
+    }
+    return true;
   }
 
   _projectTip(rec) {
@@ -1425,7 +1490,7 @@ export class BuckshotScene {
     ];
     this.homeShells = [];
     for (const [x, y, z, ry, t] of spots) {
-      const s = (t === 'L' ? this.shellRed : this.shellBlue).clone(true);
+      const s = normalizeShellClone((t === 'L' ? this.shellRed : this.shellBlue).clone(true), 0.1);
       s.position.set(x, y, z);
       s.rotation.set(Math.PI / 2, ry, 0);
       s.traverse((o) => {
@@ -1454,9 +1519,11 @@ export class BuckshotScene {
     const prevAnchor = this.hover ? this.hover.anchor : null;
     this.hover = rec;
     const key = rec ? rec.tipKey : null;
-    this.hoverKey = rec && rec.interactive ? rec.tipKey : null;
+    const canTap = !!(this.state && this.state.interactive);
+    const pointerKey = rec && (rec.interactive || rec.tipKey === 'shotgun') && canTap ? rec.tipKey : null;
+    this.hoverKey = pointerKey;
     const el = this.renderer && this.renderer.domElement;
-    if (el) el.style.cursor = key && rec.interactive && this.state && this.state.interactive ? 'pointer' : 'default';
+    if (el) el.style.cursor = pointerKey ? 'pointer' : 'default';
     // highlight hovered 3D item (own or opponent)
     for (const g of this.raycastTargets) {
       if (!g.userData || !g.userData.tipKey || g.userData.tipKey === 'shotgun' || g.userData.tipKey === 'dealer' || g.userData.tipKey === 'crt') continue;
@@ -1467,6 +1534,10 @@ export class BuckshotScene {
 
   _setHover(key) {
     if (!key) this._setHoverTip(null);
+  }
+
+  clearHover() {
+    this._setHoverTip(null);
   }
 
   resize() {
@@ -1866,10 +1937,9 @@ export class BuckshotScene {
     if (!loading || !this.shellRed || !this.shellBlue) return;
     const arr = [...Array(live).fill('L'), ...Array(blank).fill('B')].slice(0, 8);
     arr.forEach((t, i) => {
-      const s = (t === 'L' ? this.shellRed : this.shellBlue).clone(true);
+      const s = normalizeShellClone((t === 'L' ? this.shellRed : this.shellBlue).clone(true), 0.12);
       s.position.set(0.48 + i * 0.1445, 0.065, -0.07);
       s.rotation.set(Math.PI / 2, 0.15, 0);
-      s.scale.multiplyScalar(0.9);
       s.traverse((o) => {
         if (o.isMesh) o.castShadow = true;
       });
@@ -1929,7 +1999,8 @@ export class BuckshotScene {
   _spawnEjectedShell(shell, sawed) {
     if (!this.shellRed || !this.shellBlue) return;
     const tpl = shell === 'L' ? this.shellRed : this.shellBlue;
-    const s = tpl.clone(true);
+    // v2.0.1: normalize via bounding box (was s.scale.setScalar(1.0) → raw shell.glb = bus-sized shell in solo & multi!)
+    const s = normalizeShellClone(tpl.clone(true), sawed ? 0.1 : 0.12);
     s.traverse((o) => {
       if (o.isMesh) {
         o.castShadow = true;
@@ -1940,7 +2011,6 @@ export class BuckshotScene {
     const start = new THREE.Vector3(0.12, 0.18, -0.15);
     pivot.localToWorld(start);
     s.position.copy(start);
-    s.scale.setScalar(1.0);
     s.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
     this.scene.add(s);
     this.shells.push({
@@ -2290,6 +2360,40 @@ export class BuckshotScene {
           this.gunPivot.rotation.set(0.02, 0.08, 0.05);
         }
         this.recoil = Math.max(0, this.recoil - dt * 5.2);
+      }
+    }
+    // shotgun hover/tap highlight: golden ring pulse under the gun + warm emissive lift
+    {
+      const gunHover = !!(this.hover && this.hover.tipKey === 'shotgun') || this.hoverKey === 'shotgun';
+      const canTapGun = isPlay && !this.aimSelect && !(this.state && this.state.aim) && !!(this.state && this.state.interactive);
+      const want = gunHover && canTapGun ? 1 : canTapGun ? 0.42 + Math.sin(this.time * 3.4) * 0.16 : 0;
+      this._gunHoverAmt = (this._gunHoverAmt || 0) + (want - (this._gunHoverAmt || 0)) * Math.min(1, dt * 10);
+      const amt = this._gunHoverAmt;
+      if (this.gunRing) {
+        this.gunRing.visible = amt > 0.01;
+        this.gunRing.material.opacity = amt * 0.85;
+        const rs = 1 + amt * 0.07 + Math.sin(this.time * 4.2) * 0.015 * amt;
+        this.gunRing.scale.set(1.0 * rs, 1.92 * rs, 1);
+      }
+      if (this.gun && this._gunMats && this._gunMats.length) {
+        const sc = 1 + amt * 0.05;
+        if (this._gunBaseScale) this.gun.scale.copy(this._gunBaseScale).multiplyScalar(sc); else this.gun.scale.setScalar(sc);
+        for (const m of this._gunMats) {
+          const base = (m.userData && m.userData._baseEmissive) || 0;
+          const hex = (m.userData && m.userData._baseEmissiveColor) || 0;
+          const br = ((hex >> 16) & 255) / 255, bg = ((hex >> 8) & 255) / 255, bb = (hex & 255) / 255;
+          try {
+            if (amt > 0.002) {
+              m.emissive.setRGB(br + (0.62 - br) * amt, bg + (0.44 - bg) * amt, bb + (0.16 - bb) * amt);
+              m.emissiveIntensity = base + amt * 0.85;
+              m.userData._emissiveLit = true;
+            } else if (m.userData._emissiveLit) {
+              m.emissive.setHex(hex);
+              m.emissiveIntensity = base;
+              m.userData._emissiveLit = false;
+            }
+          } catch (_) {}
+        }
       }
     }
     // animate round-transition CRT takeover (sequential HP pips)

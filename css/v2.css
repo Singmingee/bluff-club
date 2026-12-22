@@ -374,6 +374,10 @@ body::after {
   width: 100% !important; height: 100% !important; display: block;
   filter: contrast(1.06) brightness(0.95) saturate(0.86) sepia(0.08) blur(0.35px);
   transform: scale(1.01);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
 }
 .bs3d-haze { position: absolute; inset: 0; pointer-events: none; z-index: 1; background: radial-gradient(ellipse at 50% 10%, rgba(120, 150, 190, 0.08), transparent 55%), radial-gradient(ellipse at 50% 110%, rgba(80, 45, 25, 0.18), transparent 60%); }
 .bs3d-grain { z-index: 2; }
@@ -562,6 +566,18 @@ body::after {
     0 2px 0 #000, 2px 0 0 #000, -1px 0 0 #000, 1px 0 0 #000, 0 -1px 0 #000, 0 1px 0 #000, 0 3px 4px #000;
 }
 .bs3d-tip.show { opacity: 1; }
+/* diegetic tap hint under the bottom edge when it's the player's turn (hidden while any tooltip shows) */
+.bs3d-prompt {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 9; pointer-events: none;
+  font-family: var(--font-px); font-size: 13px; letter-spacing: 0.06em; color: #ffe1a1;
+  background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(242, 196, 109, 0.42); border-radius: 2px;
+  padding: 5px 14px; opacity: 0; transition: opacity 0.18s ease; white-space: nowrap;
+  text-shadow: 0 1px 2px #000;
+}
+.bs3d-prompt.show { opacity: 0.92; animation: bsPromptPulse 1.6s ease-in-out infinite; }
+.bs3d-tip.show + .bs3d-prompt,
+.bs3d-tip.show ~ .bs3d-prompt { opacity: 0 !important; animation: none; }
+@keyframes bsPromptPulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 0.98; } }
 .bs3d-tip b { font-family: var(--font-px); font-weight: 700; font-size: clamp(19px, 2.3vw, 28px); line-height: 1.12; letter-spacing: 0.02em; color: #fff; }
 .bs3d-tip span { display: block; font-size: clamp(12px, 1.45vw, 17px); line-height: 1.35; letter-spacing: 0.015em; color: #fff; }
 
