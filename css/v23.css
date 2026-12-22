@@ -101,3 +101,54 @@
   .adm-tab { padding: 0 9px; font-size: 11.5px; height: 30px; }
   .adm-tab-badge { display: inline-flex; }
 }
+
+/* ---- v2.3 #30703: diegetic phosphor HP HUD (replaces the 3D rail wedge) — compact right, below the top bar ---- */
+.bs-hp-hud {
+  position: absolute; top: 58px; right: 14px; z-index: 6; pointer-events: none;
+  display: flex; align-items: center; gap: 9px;
+  padding: 5px 11px 5px 10px; border-radius: 4px;
+  background: linear-gradient(180deg, rgba(8,12,10,0.90), rgba(4,6,5,0.92));
+  border: 1px solid rgba(92,255,138,0.55);
+  box-shadow: 0 0 16px rgba(92,255,138,0.16), inset 0 0 0 1px rgba(0,0,0,0.65);
+  font-family: "Galmuri11", "IBM Plex Mono", monospace; color: #eafff0;
+  background-image: repeating-linear-gradient(0deg, rgba(0,0,0,0.28) 0 1px, transparent 1px 3px), linear-gradient(180deg, rgba(8,12,10,0.90), rgba(4,6,5,0.92));
+}
+.bs-hp-hud .hud-side { display: flex; flex-direction: column; line-height: 1; gap: 2px; align-items: center; }
+.bs-hp-hud .hud-side b { font-size: 11px; letter-spacing: 0.10em; color: #d9ffe4; text-shadow: 0 0 6px rgba(92,255,138,0.35); }
+.bs-hp-hud .hud-b { display: inline-flex; gap: 3px; min-height: 20px; align-items: center; }
+.bs-hp-hud .hud-bolt { font-style: normal; font-size: 20px; line-height: 1; color: #6dff8e; text-shadow: 0 0 8px rgba(92,255,138,0.95), 0 0 16px rgba(92,255,138,0.45); }
+.bs-hp-hud .hud-bolt.off { color: transparent; -webkit-text-stroke: 1px rgba(92,255,138,0.38); text-shadow: none; opacity: 0.7; }
+.bs-hp-hud .hud-div { width: 1px; height: 30px; background: rgba(92,255,138,0.45); box-shadow: 0 0 6px rgba(92,255,138,0.4); }
+.bs-hp-hud .hud-off { font-size: 12px; font-weight: 800; letter-spacing: 0.12em; color: #ff6c6c; text-shadow: 0 0 10px rgba(255,80,80,0.8); animation: hudPulse 0.9s infinite steps(2); }
+@keyframes hudPulse { 0% { opacity: 1; } 100% { opacity: 0.45; } }
+@media (max-width: 520px) {
+  .bs-hp-hud { top: 50px; right: 6px; gap: 6px; padding: 4px 8px; }
+  .bs-hp-hud .hud-side b { font-size: 9.5px; }
+  .bs-hp-hud .hud-bolt { font-size: 16px; }
+  .bs-hp-hud .hud-div { height: 24px; }
+}
+
+/* ---- v2.3 #30870: 390×844 topbar — wordmark never overlaps the chip counter ---- */
+@media (max-width: 560px) {
+  .topbar { padding: 0 7px; gap: 4px; }
+  .brand { gap: 5px; min-width: 0; flex: 0 1 auto; overflow: hidden; }
+  .brand .brand-mark { width: 26px; height: 26px; flex: none; }
+  .brand .brand-en { font-size: 12px; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand .brand-en em { display: none; }       /* BUCKSHOT only */
+  .brand .brand-sub { display: none; }
+  .top-right { gap: 3px; flex: none; }
+  .top-right .title-chip.top-title { display: none; }
+  .top-right #streakPill { display: none; }
+  .top-right .pill { padding: 0 6px; height: 29px; gap: 3px; }
+  .top-right .pill-num { font-size: 12px; }
+  .top-right .acct-btn { padding: 0 5px; gap: 3px; height: 29px; }
+  .top-right .acct-btn .acct-name { display: none; }
+  .top-right .icon-btn { width: 29px; height: 29px; }
+  .topbar-row2, .top-sub { gap: 4px; }
+}
+/* ---- v2.3 #30870: admin active tab — deep obsidian label on the gold pill (razor sharp) ---- */
+.adm-tab.active { color: #120f0a !important; font-weight: 900; text-shadow: none; }
+.adm-tab.active .adm-tab-badge { color: #120f0a; background: rgba(0, 0, 0, 0.14); }
+.adm-tab.active svg { color: #120f0a; }
+.adm-tab.active, .adm-tab.active *, .adm-tab.active span, .adm-tab.active b { color: #120f0a !important; -webkit-text-fill-color: #120f0a !important; text-shadow: none !important; background-clip: border-box !important; -webkit-background-clip: border-box !important; }
+.adm-tab.active .adm-tab-badge { background: rgba(0, 0, 0, 0.16) !important; color: #120f0a !important; }

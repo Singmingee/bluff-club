@@ -28,9 +28,9 @@ const prof = { nickname:'승민', chips: 7777, bestChips: 9999, streak: 0, bestS
 localStorage.setItem('bluffclub.accounts.v1', JSON.stringify({ singmingee: { norm:'singmingee', username:'Singmingee', salt:'x', hash:'y', createdAt:1, updatedAt:1, profile: prof } }));
 localStorage.setItem('bluffclub.session.v1', JSON.stringify({ norm:'singmingee' }));
 localStorage.setItem('bluffclub.whatsnew.shown.v1','v2.3');
-window.__BLUFF_QA__={skippedGlide:true, speed:1, noCloudPush:true};
+window.__BLUFF_QA__={skippedGlide:true, speed:1, dtMax:0.3, noCloudPush:true};
 """
-GUEST = """localStorage.clear(); localStorage.setItem('bluffclub.whatsnew.shown.v1','v2.3'); window.__BLUFF_QA__={skippedGlide:true, speed:1, noCloudPush:true}; """
+GUEST = """localStorage.clear(); localStorage.setItem('bluffclub.whatsnew.shown.v1','v2.3'); window.__BLUFF_QA__={skippedGlide:true, speed:1, dtMax:0.3, noCloudPush:true}; """
 def launch(p, w=1024, h=768, seed=SEED, video=False):
     b = p.chromium.launch(executable_path=CHROME, args=['--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist','--no-sandbox','--disable-dev-shm-usage'], env=ENV)
     kw = dict(viewport={'width':w,'height':h})

@@ -883,32 +883,14 @@ export class BuckshotScene {
       this._slabs.push(c);
       this[key] = c;
     }
-    // v2.3 #29839: br_table.glb's OWN right-rail monitor (housing = Procedural node · front plate = Metal node) —
-    // pivot it toward the seated camera and map the HUD canvases straight onto its glass face (no bulky tower!).
-    {
-      const parts = [pick.monDetail, pick.metal].filter(Boolean);
-      if (parts.length) {
-        const bb = new THREE.Box3();
-        const baked = [];
-        for (const raw of parts) {
-          raw.updateWorldMatrix(true, false);
-          const c = raw.clone(true);
-          raw.matrixWorld.decompose(c.position, c.quaternion, c.scale);
-          c.matrixAutoUpdate = true;
-          bb.union(new THREE.Box3().setFromObject(c));
-          if (raw.parent) raw.parent.remove(raw);
-          baked.push(c);
-        }
-        const ctr = bb.getCenter(new THREE.Vector3());
-        const pivot = new THREE.Group();
-        pivot.position.copy(ctr);
-        for (const c of baked) { c.position.sub(ctr); pivot.add(c); }
-        pivot.rotation.y = 1.02; // v2.3 #30009 (IMG_8822): housing angled ~58° so its front glass faces the seated camera
-        root.add(pivot);
-        this.tableMonPivot = pivot;
-        this._buildTableMonitor(pivot);
-      }
+    // v2.3 #30522: hide br_table.glb's jagged rail monitor sub-meshes; mount our own clean sloped matte-black
+    // HP wedge parallel to the RIGHT rail (IMG_1070), tilted up-left toward the player.
+    for (const k of ['monDetail', 'metal']) {
+      const m = pick[k];
+      if (m && m.parent) m.parent.remove(m);
+      pick[k] = null;
     }
+    this._initHudCanvases();
     this.scene.add(root);
     this.tableRoot = root;
     this.table = root;
@@ -967,6 +949,15 @@ export class BuckshotScene {
       plate.position.set(cx, -0.0024, cz); // TOP at −0.0004 → EXACTLY flush with the slab top (#29855)
       plate.receiveShadow = true;
       this.tableRoot.add(plate);
+    }
+    // #30620: razor-thin slab-matched strip laid over the baked dark line right behind the white 8-slot SHELL RACK outline
+    {
+      const stripMat = mkCoverMat(0.50, 0.04);
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.005, 0.050), stripMat);
+      strip.position.set(0.434, 0.017, -0.028); // #30657: raised to y +0.018 so it hides the baked dark hairline
+      strip.receiveShadow = true;
+      this.tableRoot.add(strip);
+      this.rackLineStrip = strip;
     }
     // SUPPLY pit hinged hatch (long rear edge at z = nearZ − d/2)
     const pcx = (TB.pocket.x0 + TB.pocket.x1) / 2;
@@ -1932,60 +1923,23 @@ export class BuckshotScene {
     }
   }
 
-  // v2.3 #29839: HUD canvases mapped directly on br_table.glb's built-in right-rail monitor glass face.
-  _buildTableMonitor(pivot) {
+  // v2.3 #30395: one HUD canvas set, mapped on the vintage CRT console glass (crt_monitor.glb).
+  _initHudCanvases() {
     this.monitorCanvas = document.createElement('canvas');
-    this.monitorCanvas.width = 512;
-    this.monitorCanvas.height = 448;   // #30289: rail display = HP ONLY (DEALER ⚡⚡ | YOU ⚡⚡)
+    this.monitorCanvas.width = 1024;
+    this.monitorCanvas.height = 320;   // #30657: 3.2:1 long wedge face — DEALER ⚡⚡ | YOU ⚡⚡ side by side
+    this.monitorTex = new THREE.CanvasTexture(this.monitorCanvas);
+    this.monitorTex.colorSpace = THREE.SRGBColorSpace;
+    this.monitorTex.minFilter = THREE.LinearFilter; this.monitorTex.magFilter = THREE.LinearFilter;
+    this.monitorTex.generateMipmaps = false; this.monitorTex.anisotropy = 4;
     this.monitorSubCanvas = document.createElement('canvas');
     this.monitorSubCanvas.width = 640;
-    this.monitorSubCanvas.height = 480; // vintage CRT = LIVE / BLANK · ROUND only
-    const mkTex = (cv) => {
-      const t = new THREE.CanvasTexture(cv);
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.minFilter = THREE.LinearFilter;
-      t.magFilter = THREE.LinearFilter;
-      t.generateMipmaps = false;
-      t.anisotropy = 4;
-      return t;
-    };
-    this.monitorTex = mkTex(this.monitorCanvas);
-    this.monitorSubTex = mkTex(this.monitorSubCanvas);
-    const wrap = new THREE.Group();
-    // #30009: measured from br_table.glb — the Metal front plate (0.333 wide along z × 0.307 tall) sits at
-    // pivot-local x = −0.173 facing −X (toward the table centre). Mount BOTH phosphor screens 4 mm in front of
-    // that plate (x = −0.177), rotated to face −X — flush inside the housing bezel, zero floating planes.
-    const mkScr = (tex, w, h, y) => {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, side: THREE.DoubleSide }));
-      m.position.set(-0.177, y, 0);
-      m.rotation.y = -Math.PI / 2;
-      m.renderOrder = 7;
-      m.raycast = () => {};
-      wrap.add(m);
-      return m;
-    };
-    this.monitorScreen = mkScr(this.monitorTex, 0.310, 0.271, 0.0); // one clean HP faceplate inside the rail bezel
-    this.monitorSubScreen = null; // LIVE/BLANK moved to the vintage CRT console (image below)
-    const mHit = new THREE.Mesh(
-      new THREE.BoxGeometry(0.06, 0.34, 0.38),
-      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false })
-    );
-    mHit.position.set(-0.20, 0.0, 0);
-    mHit.userData.tipKey = 'crt';
-    mHit.userData.tipOwner = 'crt';
-    wrap.add(mHit);
-    this.monitorHit = mHit;
-    pivot.add(wrap);
-    this.monitorWrap = wrap;
-    const gl = new THREE.PointLight('#5cff8a', 0.5, 1.6, 2);
-    gl.position.set(-0.34, 0.02, 0);
-    wrap.add(gl);
-    this.monitorLight = gl;
-    pivot.updateWorldMatrix(true, true);
-    const wp = new THREE.Vector3();
-    this.monitorScreen.getWorldPosition(wp);
-    this.monitorWorld = wp.clone();
-    this.monitorStand = null;
+    this.monitorSubCanvas.height = 480; // left vintage CRT: LIVE N · BLANK M · ROUND + banner
+    this.monitorSubTex = new THREE.CanvasTexture(this.monitorSubCanvas);
+    this.monitorSubTex.colorSpace = THREE.SRGBColorSpace;
+    this.monitorSubTex.minFilter = THREE.LinearFilter; this.monitorSubTex.magFilter = THREE.LinearFilter;
+    this.monitorSubTex.generateMipmaps = false; this.monitorSubTex.anisotropy = 4;
+    this.monitorWrap = null; this.monitorScreen = null; this.monitorHit = null; this.monitorLight = null;
     this._drawMonitor(null);
   }
 
@@ -2000,8 +1954,9 @@ export class BuckshotScene {
     if (!this.models.crt_monitor) return;
     try {
       const wrap = new THREE.Group();
-      wrap.position.set(1.36, 0.0, -0.62);
-      wrap.rotation.y = -0.64;
+      // #30726: off the table — grounded on its own floor stand outside the LEFT table edge, angled to the player
+      wrap.position.set(-1.50, 0.02, -0.32);
+      wrap.rotation.y = 0.72;
       const src = this.models.crt_monitor.clone(true);
       src.updateMatrixWorld(true);
       let glass = findMeshByMaterial(src, /glass/i);
@@ -2011,7 +1966,7 @@ export class BuckshotScene {
         const gb = new THREE.Box3().setFromObject(glass);
         frontSign = gb.getCenter(new THREE.Vector3()).z >= wholeBox.getCenter(new THREE.Vector3()).z ? 1 : -1;
       }
-      const mon = normalizeModel(src, { maxDim: 0.82, ground: true, center: true });
+      const mon = normalizeModel(src, { maxDim: 0.82, ground: true, center: true }); // #30800: ~0.82× so every glyph reads crisply
       mon.updateMatrixWorld(true);
       prepareReadableMaterials(mon, { env: 0.45, rough: 0.72 });
       prepMeshMaterial(mon, { cast: true, receive: true, env: 0.45 });
@@ -2045,13 +2000,11 @@ export class BuckshotScene {
         this.crtScreen = screen;
       }
       wrap.add(mon);
-      // dark pedestal down to the basement floor (fully grounded, no floating)
-      const stand = new THREE.Mesh(new THREE.BoxGeometry(0.52, 1.02, 0.44), new THREE.MeshStandardMaterial({ color: 0x181a1d, metalness: 0.78, roughness: 0.44 }));
-      stand.position.set(0.0, -0.51, -0.04);
-      stand.receiveShadow = true;
+      const stand = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.98, 0.38), new THREE.MeshStandardMaterial({ color: 0x17191c, metalness: 0.78, roughness: 0.44 }));
+      stand.position.set(0, -0.49, -0.02); stand.castShadow = true; stand.receiveShadow = true;
       wrap.add(stand);
-      const gl = new THREE.PointLight('#5cff8a', 0.45, 1.5, 2);
-      gl.position.set(0.0, 0.55, 0.45);
+      const gl = new THREE.PointLight('#5cff8a', 0.4, 1.6, 2);
+      gl.position.set(0.0, 0.62, 0.55);
       wrap.add(gl);
       this.crtLight = gl;
       this.scene.add(wrap);
@@ -3544,45 +3497,22 @@ export class BuckshotScene {
   // ---------- CRT canvas ----------
 
   _drawMonitor(st) {
-    // v2.3 #30289 TWO-DISPLAY SPLIT (IMG_1070):
-    //   RAIL display (512×448)  → HP ONLY:  DEALER ⚡⚡  /  YOU ⚡⚡   (or OFFLINE / round banner)
-    //   CRT console (640×480)   → LIVE N · BLANK M · ROUND I/II/☠ · OFFLINE notice
-    const c = this.monitorCanvas;
-    const cs = this.monitorSubCanvas;
+    // v2.3 #30800: ONE canvas on the grounded left vintage CRT — DEALER ⚡⚡ / YOU ⚡⚡ (top rows) +
+    // LIVE N · BLANK M (middle) + ROUND n/3 · POT (bottom). Round banner takeover · OFFLINE flash.
+    const c = this.monitorSubCanvas || this.monitorCanvas;
     if (!c) return;
     const g = c.getContext('2d');
-    const gs = cs ? cs.getContext('2d') : null;
     const W = c.width, H = c.height;
-    const WS = cs ? cs.width : 640, HS = cs ? cs.height : 480;
     const font = (px, w = 800) => `${w} ${px}px "Galmuri11", "IBM Plex Mono", monospace`;
     const pal = this._crtPalette();
     const BG = '#050906';
     const GREEN = pal.main, WHITE = pal.bright, DIM = pal.dim;
-    const stepG = (ctx, x, y, size, on, color) => {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.scale(size / 32, size / 32);
-      ctx.beginPath();
-      ctx.moveTo(9, 0); ctx.lineTo(0, 19); ctx.lineTo(8.4, 19); ctx.lineTo(3.4, 32); ctx.lineTo(19, 12); ctx.lineTo(10.4, 12); ctx.closePath();
-      if (on) {
-        ctx.shadowColor = color === pal.main || color === pal.bright ? pal.glow : 'rgba(255,96,96,0.9)';
-        ctx.shadowBlur = 16;
-        ctx.fillStyle = color;
-        ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.lineWidth = 2.4;
-        ctx.strokeStyle = 'rgba(240,255,244,0.92)';
-        ctx.stroke();
-      } else {
-        ctx.strokeStyle = pal.dim2;
-        ctx.lineWidth = 4.4;
-        ctx.stroke();
-      }
-      ctx.restore();
-    };
-    const scan = (ctx, w, h) => {
-      ctx.fillStyle = pal.scan;
-      for (let y = 0; y < h; y += 6) ctx.fillRect(0, y, w, 2.5);
+    const stepG = (x, y, size, on, color) => {
+      g.save(); g.translate(x, y); g.scale(size / 32, size / 32);
+      g.beginPath(); g.moveTo(9, 0); g.lineTo(0, 19); g.lineTo(8.4, 19); g.lineTo(3.4, 32); g.lineTo(19, 12); g.lineTo(10.4, 12); g.closePath();
+      if (on) { g.shadowColor = pal.glow; g.shadowBlur = 20; g.fillStyle = color; g.fill(); g.fill(); g.shadowBlur = 0; g.lineWidth = 2.4; g.strokeStyle = 'rgba(240,255,244,0.95)'; g.stroke(); }
+      else { g.strokeStyle = pal.dim2; g.lineWidth = 4.4; g.stroke(); }
+      g.restore();
     };
     const s = st || {};
     const maxHp = Math.max(1, Math.min(6, Number(s.maxHp) || 1));
@@ -3599,98 +3529,76 @@ export class BuckshotScene {
     const bannerActive = !!(rb && performance.now() <= rb.until);
     if (rb && !bannerActive) this.roundBanner = null;
 
-    // ================= RAIL DISPLAY (HP ONLY) =================
     g.fillStyle = BG; g.fillRect(0, 0, W, H);
-    scan(g, W, H);
-    g.strokeStyle = DIM; g.lineWidth = 4; g.strokeRect(6, 6, W - 12, H - 12);
+    g.fillStyle = pal.scan; for (let y = 0; y < H; y += 6) g.fillRect(0, y, W, 2.5);
+    g.strokeStyle = DIM; g.lineWidth = 4; g.strokeRect(8, 8, W - 16, H - 16);
     g.textBaseline = 'middle';
     if (bannerActive) {
       const roundNo = rb.roundNo || 2;
+      const revealed = Math.max(0, Math.min(rb.hpCount, Math.floor((performance.now() - rb.start) / rb.step) + 1));
+      const blinkOn = Math.sin(performance.now() / 85) > -0.25;
       const glyphs = ['I', 'II', '\u2620'];
+      const gx = [W * 0.2, W * 0.5, W * 0.8];
       g.textAlign = 'center';
-      g.fillStyle = GREEN; g.font = font(150);
-      g.shadowColor = pal.glow; g.shadowBlur = 22;
-      g.fillText(glyphs[Math.max(0, Math.min(2, roundNo - 1))], W / 2, H * 0.42);
-      g.shadowBlur = 0;
-      g.fillStyle = WHITE; g.font = font(56);
-      g.fillText(`HP ${rb.hpCount}`, W / 2, H * 0.78);
+      for (let i = 0; i < 3; i++) {
+        const on = i + 1 === roundNo;
+        g.font = font(i === 2 ? 118 : 112);
+        if (on) { g.shadowColor = pal.glow; g.shadowBlur = 22; g.fillStyle = GREEN; if (blinkOn) g.fillText(glyphs[i], gx[i], 120); g.shadowBlur = 0; }
+        else { g.fillStyle = i + 1 < roundNo ? pal.dim2 : pal.dim; g.fillText(glyphs[i], gx[i], 120); }
+      }
+      for (let i = 0; i < 3; i++) {
+        const cx = W * 0.5 + (i - 1) * 130, cy = 290, cr = 32;
+        g.beginPath(); g.arc(cx, cy, cr, 0, Math.PI * 2);
+        if (i + 1 === roundNo) {
+          if (blinkOn) { g.shadowColor = pal.glow; g.shadowBlur = 22; g.fillStyle = GREEN; g.fill(); g.shadowBlur = 0; }
+          g.beginPath(); g.arc(cx, cy, cr + 14, 0, Math.PI * 2); g.strokeStyle = GREEN; g.lineWidth = 6; g.stroke();
+        } else if (i + 1 < roundNo) { g.fillStyle = pal.dim; g.fill(); }
+        else { g.strokeStyle = GREEN; g.lineWidth = 6; g.stroke(); }
+      }
+      g.fillStyle = WHITE; g.font = font(60);
+      g.fillText(`⚡ HP ${rb.hpCount}  ·  ${revealed}/${rb.hpCount}`, W / 2, 420);
+      g.textAlign = 'left';
     } else {
-      const rowH = H / 2;
+      // rows 1-2: DEALER / YOU with green bolts
       const drawSide = (y0, label, hp, bo) => {
         g.textAlign = 'left';
-        g.fillStyle = WHITE; g.font = font(64);
-        g.fillText(label, 18, y0 + 44);
+        g.fillStyle = WHITE; g.font = font(54);
+        g.fillText(label, 24, y0 + 34);
         if (bo) {
-          g.fillStyle = boFlick ? 'rgba(110,14,18,0.96)' : 'rgba(44,8,10,0.92)';
-          g.fillRect(14, y0 + 84, W - 28, 110);
-          g.strokeStyle = boFlick ? '#ff6060' : '#8a2a2e'; g.lineWidth = 4; g.strokeRect(14, y0 + 84, W - 28, 110);
-          g.textAlign = 'center'; g.fillStyle = boFlick ? '#ff7070' : '#b03a3e'; g.font = font(52);
-          g.fillText('OFFLINE', W / 2, y0 + 140);
+          g.fillStyle = boFlick ? 'rgba(120,16,20,0.96)' : 'rgba(46,9,11,0.92)';
+          g.fillRect(W - 250, y0 + 2, 226, 62);
+          g.strokeStyle = boFlick ? '#ff6060' : '#8a2a2e'; g.lineWidth = 4; g.strokeRect(W - 250, y0 + 2, 226, 62);
+          g.textAlign = 'center'; g.fillStyle = boFlick ? '#ff7070' : '#b03a3e'; g.font = font(40);
+          g.fillText('OFFLINE', W - 137, y0 + 34);
         } else {
-          const step = Math.min(118, (W - 60) / n);
-          const total = step * n - (step - 78);
-          const x0 = (W - total) / 2;
-          for (let i = 0; i < n; i++) stepG(g, x0 + i * step, y0 + 92, 88, i < hp, GREEN);
+          const step = Math.min(62, 230 / n);
+          for (let i = 0; i < n; i++) stepG(W - 20 - (n - i) * step + 10, y0 + 6, 54, i < hp, GREEN);
         }
       };
-      drawSide(0, 'DEALER', hpDealer, boD);
-      g.fillStyle = DIM; g.fillRect(14, rowH - 2, W - 28, 4);
-      drawSide(rowH, 'YOU', hpMe, boP);
-    }
-    if (this.monitorTex) this.monitorTex.needsUpdate = true;
-
-    // ================= VINTAGE CRT (LIVE / BLANK · ROUND) =================
-    if (gs) {
-      gs.fillStyle = BG; gs.fillRect(0, 0, WS, HS);
-      scan(gs, WS, HS);
-      gs.strokeStyle = DIM; gs.lineWidth = 4; gs.strokeRect(8, 8, WS - 16, HS - 16);
-      gs.textBaseline = 'middle';
-      if (bannerActive) {
-        const roundNo = rb.roundNo || 2;
-        const revealed = Math.max(0, Math.min(rb.hpCount, Math.floor((performance.now() - rb.start) / rb.step) + 1));
-        const blinkOn = Math.sin(performance.now() / 85) > -0.25;
-        const glyphs = ['I', 'II', '\u2620'];
-        const gx = [WS * 0.2, WS * 0.5, WS * 0.8];
-        gs.textAlign = 'center';
-        for (let i = 0; i < 3; i++) {
-          const on = i + 1 === roundNo;
-          gs.font = font(i === 2 ? 118 : 112);
-          if (on) {
-            gs.shadowColor = pal.glow; gs.shadowBlur = 22; gs.fillStyle = GREEN;
-            if (blinkOn) gs.fillText(glyphs[i], gx[i], 120);
-            gs.shadowBlur = 0;
-          } else { gs.fillStyle = i + 1 < roundNo ? pal.dim2 : pal.dim; gs.fillText(glyphs[i], gx[i], 120); }
-        }
-        for (let i = 0; i < 3; i++) {
-          const cx = WS * 0.5 + (i - 1) * 130, cy = 300, cr = 32;
-          gs.beginPath(); gs.arc(cx, cy, cr, 0, Math.PI * 2);
-          if (i + 1 === roundNo) {
-            if (blinkOn) { gs.shadowColor = pal.glow; gs.shadowBlur = 22; gs.fillStyle = GREEN; gs.fill(); gs.shadowBlur = 0; }
-            gs.beginPath(); gs.arc(cx, cy, cr + 14, 0, Math.PI * 2); gs.strokeStyle = GREEN; gs.lineWidth = 6; gs.stroke();
-          } else if (i + 1 < roundNo) { gs.fillStyle = pal.dim; gs.fill(); }
-          else { gs.strokeStyle = GREEN; gs.lineWidth = 6; gs.stroke(); }
-        }
-        gs.fillStyle = WHITE; gs.font = font(64);
-        gs.fillText(`⚡ HP ${rb.hpCount}  ·  ${revealed}/${rb.hpCount}`, WS / 2, 420);
+      drawSide(22, 'DEALER', hpDealer, boD);
+      drawSide(96, 'YOU', hpMe, boP);
+      g.fillStyle = DIM; g.fillRect(24, 168, W - 48, 4);
+      g.textAlign = 'center';
+      g.font = font(64, 700);
+      g.fillStyle = '#ff646c'; g.shadowColor = 'rgba(255,80,90,0.85)'; g.shadowBlur = 16;
+      g.fillText(`LIVE ${liveN}`, W * 0.26, 232);
+      g.fillStyle = '#86d2ff'; g.shadowColor = 'rgba(120,200,255,0.85)';
+      g.fillText(`BLANK ${blankN}`, W * 0.74, 232);
+      g.shadowBlur = 0;
+      g.fillStyle = DIM; g.fillRect(24, 296, W - 48, 4);
+      g.fillStyle = GREEN; g.font = font(46);
+      g.fillText(`ROUND ${s.round || 1}/3 · POT ${Number(s.pot) || 0}`, W / 2, 346);
+      if (boD || boP) {
+        g.fillStyle = boFlick ? '#ff6060' : '#8a2a2e'; g.font = font(34);
+        g.fillText(boD && boP ? '⚡ BOTH OFFLINE' : boD ? '⚡ DEALER OFFLINE' : '⚡ YOU OFFLINE', W / 2, 416);
       } else {
-        gs.textAlign = 'center';
-        gs.font = font(116, 700);
-        gs.fillStyle = '#ff646c'; gs.shadowColor = 'rgba(255,80,90,0.85)'; gs.shadowBlur = 18;
-        gs.fillText(`LIVE ${liveN}`, WS / 2, 132);
-        gs.fillStyle = '#86d2ff'; gs.shadowColor = 'rgba(120,200,255,0.85)';
-        gs.fillText(`BLANK ${blankN}`, WS / 2, 268);
-        gs.shadowBlur = 0;
-        gs.fillStyle = DIM; gs.fillRect(30, 342, WS - 60, 4);
-        gs.fillStyle = GREEN; gs.font = font(56);
-        gs.fillText(`ROUND ${s.round || 1}/3 · POT ${Number(s.pot) || 0}`, WS / 2, 400);
-        const boAny = boD || boP;
-        if (boAny) {
-          gs.fillStyle = boFlick ? '#ff6060' : '#8a2a2e'; gs.font = font(40);
-          gs.fillText(boD && boP ? '⚡ BOTH OFFLINE — DOSES LOCKED' : boD ? '⚡ DEALER OFFLINE — DOSES LOCKED' : '⚡ YOU OFFLINE — DOSES LOCKED', WS / 2, 452);
-        }
+        g.fillStyle = DIM; g.font = font(26, 600);
+        g.fillText('CHOOSE YOUR TARGET', W / 2, 416);
       }
-      if (this.monitorSubTex) this.monitorSubTex.needsUpdate = true;
+      g.textAlign = 'left';
     }
+    if (this.monitorSubTex) this.monitorSubTex.needsUpdate = true;
+    if (this.monitorTex && this.monitorTex !== this.monitorSubTex) this.monitorTex.needsUpdate = true;
   }
 
   // ---------- v2.3 sequence API (called by the duel view) ----------
@@ -3911,9 +3819,9 @@ export class BuckshotScene {
       } else {
         // v2.3 #30095: seated EYE-LEVEL across the table (level horizon, zero roll, x=0) — portrait table fills the frame
         // #30127: pulled slightly back (low eye-level, roll 0) so ALL 8 player slots (YOU L/R) + front rim stay in frame
-        this.camBase.set(0, narrow ? 1.36 : portrait ? 1.16 : 1.02, narrow ? 4.35 : portrait ? 3.55 : 2.95);
-        this.camLookTarget.set(0, narrow ? 0.50 : 0.44, narrow ? -0.30 : -0.45);
-        wantFov = narrow ? 70 : portrait ? 68 : 60;
+        this.camBase.set(0, narrow ? 1.22 : portrait ? 1.05 : 0.92, narrow ? 4.05 : portrait ? 3.28 : 2.62);
+        this.camLookTarget.set(0, narrow ? 0.45 : 0.41, narrow ? -0.26 : -0.36);
+        wantFov = narrow ? 72 : portrait ? 68 : 66;
       }
     }
     if (this._qaCam) {
@@ -4146,6 +4054,8 @@ export class BuckshotScene {
       R.open += (tgt - R.open) * Math.min(1, dt * (tgt > R.open ? 10 : 15));
       if (Math.abs(tgt - R.open) < 0.002) R.open = tgt;
       R.hinge.rotation.x = -1.92 * R.open;
+      // at rest ONLY the crisp flat painted 8-slot outline shows — the 3D rack (well/lid/rails) is hidden
+      if (R.g) R.g.visible = R.open > 0.02;
     }
     // waiver clipboard + numpad fades away once the duel starts
     if (this.waiver) {
