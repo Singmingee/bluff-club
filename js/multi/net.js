@@ -366,6 +366,13 @@ function onBCMessage(m) {
       waitersResolve(m.room);
       emit();
     }
+  } else if (m.type === 'chat' && m.msg && m.msg.id) {
+    // v2.4 fix: local-mode guest must accept raw chat broadcasts from the host (host→guest waiting-room chat)
+    if (N.room) {
+      if (!N.room.chat || typeof N.room.chat !== 'object') N.room.chat = {};
+      N.room.chat[m.msg.id] = m.msg;
+      emit();
+    }
   } else if (m.type === 'priv' && m.pid === getPid()) {
     N.priv = m.data;
     emit();

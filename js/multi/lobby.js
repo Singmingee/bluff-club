@@ -200,7 +200,7 @@ export function mountMultiLobby(root, ctx, query = {}) {
         }, 650);
       }
     }
-    if (lobbyChat) { try { lobbyChat.update(room); } catch (_) {} }
+    if (lobbyChat) { try { lobbyChat.widget.update(room); } catch (_) {} }
     // v2.4: chat messages must NOT rebuild the whole lobby DOM (keeps the chat input focused)
     const sig = JSON.stringify(Object.assign({}, room, { chat: undefined }));
     if (sig === lastRoomSig) return;
