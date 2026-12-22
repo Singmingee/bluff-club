@@ -4,6 +4,7 @@ import { icon } from '../core/icons.js';
 import { esc, fmt, signed, timeHM, createScope } from '../core/util.js';
 import { fetchLeaderboard, EMPTY_RANK_MSG } from '../core/leaderboard.js';
 import { GAME_META } from '../core/state.js';
+import { disposeHomeStage } from '../game3d/home.js';
 
 const GAME_ICON = {
   'lucky-wheel': 'wheel',
@@ -20,6 +21,11 @@ const GAME_ICON = {
 export function mountRank(root, ctx) {
   const { state, audio } = ctx;
   const scope = createScope();
+  try {
+    disposeHomeStage();
+    audio.startAmbience();
+    audio.startHomeBgm();
+  } catch (_) {}
   let boardToken = 0;
   let board = { rows: [], total: 0, me: null };
   let boardLoaded = false;

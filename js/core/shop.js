@@ -2,14 +2,14 @@
 
 import { kstDay } from './util.js';
 
-export const SHOP_CATS = ['felt', 'cardBack', 'dice', 'title'];
+export const SHOP_CATS = ['felt', 'finish', 'shell', 'title'];
 
 export const SHOP = {
   felt: {
     cat: 'felt',
     en: 'TABLE FELT THEME',
     kr: '테이블 펠트 테마',
-    desc: '모든 게임 테이블의 펠트 레이아웃을 즉시 바꿔요.',
+    desc: '3D 테이블의 에메랄드 전술 매트 색조를 바꿔요.',
     items: [
       { id: 'emerald', name: '클래식 에메랄드', en: 'CLASSIC EMERALD', price: 0 },
       { id: 'obsidian', name: '옵시디언 골드', en: 'OBSIDIAN GOLD', price: 5000 },
@@ -17,27 +17,28 @@ export const SHOP = {
       { id: 'sapphire', name: '로열 사파이어', en: 'ROYAL SAPPHIRE', price: 35000 },
     ],
   },
-  cardBack: {
-    cat: 'cardBack',
-    en: 'CARD BACK DESIGN',
-    kr: '카드 뒷면 디자인',
-    desc: '하이로우 러시 등 카드 게임의 뒷면 패턴을 바꿔요.',
+  finish: {
+    cat: 'finish',
+    en: 'SHOTGUN FINISH',
+    kr: '샷건 피니시',
+    desc: '테이블 위 3D 샷건의 금속 마감을 바꿔요.',
     items: [
-      { id: 'gold', name: '골드 모노그램', en: 'GOLD MONOGRAM', price: 0 },
-      { id: 'diamond', name: '블랙 다이아', en: 'BLACK DIAMOND', price: 4000 },
-      { id: 'emerald', name: '에메랄드 라인', en: 'EMERALD LINE', price: 12000 },
-      { id: 'crown', name: '크림슨 크라운', en: 'CRIMSON CROWN', price: 30000 },
+      { id: 'steel', name: '웜 스틸', en: 'WARM STEEL', price: 0 },
+      { id: 'brass', name: '에이징 브라스', en: 'AGED BRASS', price: 6000 },
+      { id: 'blued', name: '블루드 스틸', en: 'BLUED STEEL', price: 16000 },
+      { id: 'gold', name: '골드 플레이트', en: 'GOLD PLATE', price: 32000 },
     ],
   },
-  dice: {
-    cat: 'dice',
-    en: 'DICE & CYLINDER SKIN',
-    kr: '주사위 · 실린더 스킨',
-    desc: '게임 테이블의 주사위와 러시안 룰렛 실린더를 바꿔요.',
+  shell: {
+    cat: 'shell',
+    en: 'SHELL RIM ACCENT',
+    kr: '탄피 림 액센트',
+    desc: '3D 탄피의 실탄·공탄 림 컬러를 바꿔요.',
     items: [
-      { id: 'leather', name: '다크 레더', en: 'DARK LEATHER', price: 0 },
-      { id: 'gold', name: '브러시드 골드', en: 'BRUSHED GOLD', price: 8000 },
-      { id: 'chrome', name: '옵시디언 크롬', en: 'OBSIDIAN CHROME', price: 25000 },
+      { id: 'classic', name: '클래식 레드/블루', en: 'CLASSIC RED/BLUE', price: 0 },
+      { id: 'emerald', name: '에메랄드 라임', en: 'EMERALD LIME', price: 5000 },
+      { id: 'amber', name: '앰버 스트라이크', en: 'AMBER STRIKE', price: 14000 },
+      { id: 'violet', name: '바이올렛 로드', en: 'VIOLET LOAD', price: 28000 },
     ],
   },
   title: {
@@ -59,14 +60,14 @@ export function defaultShop() {
   return {
     owned: {
       felt: ['emerald'],
-      cardBack: ['gold'],
-      dice: ['leather'],
+      finish: ['steel'],
+      shell: ['classic'],
       title: ['rookie'],
     },
     equipped: {
       felt: 'emerald',
-      cardBack: 'gold',
-      dice: 'leather',
+      finish: 'steel',
+      shell: 'classic',
       title: 'rookie',
     },
   };

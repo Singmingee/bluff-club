@@ -1,5 +1,5 @@
-// BLUFF CLUB — Home lobby: clean minimal hub (hero balance bar + 4 big hub cards + live leaderboard).
-// Hub routes: 대전 → #/play · 멀티플레이 → #/multi · 상점 → #/shop · 랭킹 · 기록 → #/rank
+// BLUFF CLUB v2.0 — Home: living 3D basement backdrop + one focused 3D Buckshot Roulette table.
+// Keeps accounts, nickname pill, chips/streak, daily bonus, bailout, real leaderboard, shop deals & credits.
 
 import { icon } from '../core/icons.js';
 import { $, esc, fmt, signed, createScope, animateNumber } from '../core/util.js';
@@ -7,10 +7,15 @@ import { fetchLeaderboard, EMPTY_RANK_MSG } from '../core/leaderboard.js';
 import { getDailyDeals, SHOP, SHOP_CATS } from '../core/shop.js';
 import { loadNotice, subscribeNotice, cachedNotice } from '../core/notice.js';
 import { openNicknameModal } from './nickname.js';
+import { mountHomeStage } from '../game3d/home.js';
 
 export function mountLobby(root, ctx) {
   const { state, audio, fx, toast } = ctx;
   const scope = createScope();
+  try {
+    audio.startAmbience();
+    audio.startHomeBgm();
+  } catch (_) {}
   const ti0 = state.titleInfo();
   const initial = String(state.nickname || '?').slice(0, 1).toUpperCase();
   const deals = getDailyDeals();
@@ -29,76 +34,72 @@ export function mountLobby(root, ctx) {
   const so = shopOwnedCount();
 
   root.innerHTML = `
-    <section class="lobby home" data-screen="lobby">
-      <div id="noticeBanner" class="notice-banner" hidden></div>
+    <section class="lobby home home-v2" data-screen="lobby">
+      <div id="homeStageRoot" class="home-stage-root"></div>
+      <div class="home-shade"></div>
+      <div class="home-content">
+        <div id="noticeBanner" class="notice-banner" hidden></div>
 
-      <div class="hub-hero">
-        <button class="home-profile" id="nickBtn" type="button" title="닉네임 변경 (1탭)" aria-label="닉네임 변경">
-          <span class="profile-av ring-${ti0.id}" id="homeNickAv">${esc(initial)}</span>
-          <span class="profile-txt">
-            <small class="en">PLAYER · 내 프로필</small>
-            <b id="nickLabel">${esc(state.nickname)}</b>
-          </span>
-          <span class="profile-edit">${icon('edit', 14)}</span>
-        </button>
+        <header class="hv2-hero">
+          <div class="hv2-kicker"><span class="hv2-dot"></span> LIVE TABLE FEED · BASEMENT 01 · 100% VIRTUAL CHIPS</div>
+          <h1 class="hv2-title">BLUFF <em>CLUB</em></h1>
+          <p class="hv2-sub">벅샷 룰렛 3D <span>— 마지막 한 발이 당신의 차례입니다.</span></p>
+          <div class="hv2-cta">
+            <button class="btn btn-gold btn-xl hv2-start" id="hubPlay" data-hub="play" type="button">
+              <span class="en">시작하기</span><small>ENTER THE TABLE</small> ${icon('arrowRight', 17)}
+            </button>
+            <button class="btn btn-ghost hv2-multi" id="hubMulti" data-hub="multi" type="button">${icon('users', 15)} 멀티 2~4인</button>
+            <button class="btn btn-ghost hv2-mini" id="hubShop" data-hub="shop" type="button">${icon('shop', 15)} 상점${topDeal ? `<i class="hv2-deal">-${topDeal.percent}%</i>` : ''}</button>
+            <button class="btn btn-ghost hv2-mini" id="hubRank" data-hub="rank" type="button">${icon('trophy', 15)} 랭킹</button>
+          </div>
+        </header>
 
-        <div class="hub-balance">
-          <span class="wc-label">MY CHIPS · 내 칩</span>
-          <span class="wc-num tabular" id="heroChips" data-val="0">0</span>
-        </div>
-
-        <div class="hub-meta">
-          <span class="hub-streak" id="streakBox">${icon('flame', 14)} <b class="tabular" id="heroStreakNum">0</b><span class="en">STREAK</span></span>
-          <button class="btn btn-gold hub-daily" id="dailyBtn" type="button"></button>
+        <div class="hv2-strip">
+          <button class="home-profile hv2-profile" id="nickBtn" type="button" title="닉네임 변경 (1탭)" aria-label="닉네임 변경">
+            <span class="profile-av ring-${ti0.id}" id="homeNickAv">${esc(initial)}</span>
+            <span class="profile-txt"><small class="en">PLAYER · 서약자</small><b id="nickLabel">${esc(state.nickname)}</b></span>
+            <span class="profile-edit">${icon('edit', 13)}</span>
+          </button>
+          <div class="hv2-wallet">
+            <span class="wc-label en">MY CHIPS</span>
+            <b class="wc-num tabular" id="heroChips" data-val="0">0</b>
+          </div>
+          <span class="hub-streak hv2-streak" id="streakBox">${icon('flame', 13)} <b class="tabular" id="heroStreakNum">0</b><span class="en">STREAK</span></span>
+          <button class="btn btn-gold btn-sm hub-daily" id="dailyBtn" type="button"></button>
           <button class="btn btn-crimson btn-sm" id="bailoutBtn" type="button" hidden>${icon('shield', 13)} 구제 충전 +3,000</button>
         </div>
-      </div>
 
-      <div class="hub-grid">
-        <button class="hub-card hub-play" id="hubPlay" data-hub="play" type="button" style="--accent:#f2c46d; --accent2:#2ed689;">
-          <span class="hub-ic">${icon('gamepad', 30)}</span>
-          <span class="hub-kicker en">PLAY · AI</span>
-          <b class="hub-title">대전</b>
-          <span class="hub-sub">5종 심리전 아케이드 — 골드 휠 · 하이로우 러시 · 인디언 포커 · 벅샷 룰렛 · 러시안 룰렛</span>
-          <span class="hub-foot"><span class="hub-stat" id="hubPlayStat">0판 플레이</span><span class="hub-go">입장 ${icon('arrowRight', 13)}</span></span>
-        </button>
-
-        <button class="hub-card hub-multi" id="hubMulti" data-hub="multi" type="button" style="--accent:#6fb1ff; --accent2:#2ed689;">
-          <span class="hub-ic">${icon('users', 30)}</span>
-          <span class="hub-kicker en">MULTI · FRIEND ROOMS</span>
-          <b class="hub-title">멀티플레이</b>
-          <span class="hub-sub">4자리 코드 · 초대 링크 하나로 친구와 실시간 대결 (2~6인)</span>
-          <span class="hub-foot"><span class="hub-stat">실시간 Firebase 동기화</span><span class="hub-go">방 만들기 ${icon('arrowRight', 13)}</span></span>
-        </button>
-
-        <button class="hub-card hub-shop" id="hubShop" data-hub="shop" type="button" style="--accent:#ff9b54; --accent2:#f2c46d;">
-          ${topDeal ? `<span class="hub-deal-badge" id="hubDealBadge">${icon('sparkles', 11)} 특가 -${topDeal.percent}%</span>` : ''}
-          <span class="hub-ic">${icon('shop', 30)}</span>
-          <span class="hub-kicker en">VIP SHOP</span>
-          <b class="hub-title">상점</b>
-          <span class="hub-sub">테이블 펠트 · 카드 뒷면 · 주사위/실린더 스킨 · 칭호</span>
-          <span class="hub-foot"><span class="hub-stat" id="hubShopStat">보유 ${so.owned}/${so.total}</span><span class="hub-go">구경하기 ${icon('arrowRight', 13)}</span></span>
-        </button>
-
-        <button class="hub-card hub-rank" id="hubRank" data-hub="rank" type="button" style="--accent:#2ed689; --accent2:#f2c46d;">
-          <span class="hub-ic">${icon('trophy', 30)}</span>
-          <span class="hub-kicker en">RANK · RECORDS</span>
-          <b class="hub-title">랭킹 · 기록</b>
-          <span class="hub-sub">실제 플레이어 순위와 최근 전적 — 순이익 기준</span>
-          <span class="hub-foot"><span class="hub-stat" id="hubRankStat">내 순위 —</span><span class="hub-go">보기 ${icon('arrowRight', 13)}</span></span>
-        </button>
-      </div>
-
-      <section class="panel home-rank" id="homeRankPanel" role="button" tabindex="0" aria-label="전체 랭킹과 최근 기록 보기">
-        <div class="panel-head">
-          <h2 class="panel-title en">${icon('trophy', 14)} LEADERBOARD <span>랭킹</span></h2>
-          <button class="home-rank-more" id="homeRankMore" type="button">전체 랭킹 · 최근 기록 ${icon('arrowRight', 12)}</button>
+        <div class="hv2-cards">
+          <div class="hv2-info">
+            <span class="hv2-info-ic">${icon('shotgun', 20)}</span>
+            <div><b>3라운드 상승</b><small>R1 HP 2 → R2 HP 4 · 도구 2 → R3 HP 5 · 도구 4 + 블랙아웃</small></div>
+          </div>
+          <div class="hv2-info">
+            <span class="hv2-info-ic">${icon('saw', 20)}</span>
+            <div><b>도구 8종 · 3D 트레이</b><small>돋보기 · 음료 캔 · 수갑 · 쇠톱 · 구급함 · 반전기 · 예언폰 · 스틸칩</small></div>
+          </div>
+          <div class="hv2-info">
+            <span class="hv2-info-ic">${icon('users', 20)}</span>
+            <div><b>2~4인 서바이벌 멀티</b><small>마지막 생존자가 판돈 독식 — 초대 코드 하나로 친구와 실시간</small></div>
+          </div>
         </div>
-        <ol class="lb-list home-lb-list" id="lbList"><li class="lb-empty"><span>불러오는 중…</span></li></ol>
-      </section>
 
-      <p class="lobby-foot">BLUFF CLUB v1.1 · 100% 가상 칩 전용 — 실제 화폐·충전·환전·거래 없음</p>
+        <section class="panel home-rank hv2-rank" id="homeRankPanel" role="button" tabindex="0" aria-label="전체 랭킹과 최근 기록 보기">
+          <div class="panel-head">
+            <h2 class="panel-title en">${icon('trophy', 14)} LEADERBOARD <span>실제 플레이어 랭킹</span></h2>
+            <button class="home-rank-more" id="homeRankMore" type="button">전체 랭킹 · 최근 기록 ${icon('arrowRight', 12)}</button>
+          </div>
+          <ol class="lb-list home-lb-list" id="lbList"><li class="lb-empty"><span>불러오는 중…</span></li></ol>
+        </section>
+
+        <footer class="lobby-foot hv2-foot">
+          <span>BLUFF CLUB v2.0 · 100% 가상 칩 전용 — 실제 화폐·충전·환전·거래 없음</span>
+          <button type="button" class="hv2-credit" id="openCredits">${icon('sparkles', 11)} 3D 모델 · CC BY 4.0 크레딧</button>
+        </footer>
+      </div>
     </section>`;
+
+  const stage = mountHomeStage(root.querySelector('#homeStageRoot'));
 
   const elChips = $('#heroChips', root);
   const elStreakNum = $('#heroStreakNum', root);
@@ -108,14 +109,12 @@ export function mountLobby(root, ctx) {
   const elNickAv = $('#homeNickAv', root);
   const elLb = $('#lbList', root);
   const elNotice = $('#noticeBanner', root);
+  const elRankStat = $('#hubRankStat', root);
   const elPlayStat = $('#hubPlayStat', root);
   const elShopStat = $('#hubShopStat', root);
-  const elRankStat = $('#hubRankStat', root);
-  const elPanel = $('#homeRankPanel', root);
 
   let boardToken = 0;
 
-  // ---------- notice banner (admin-written, read-only here) ----------
   function renderNotice(n) {
     if (!elNotice) return;
     if (n && n.text) {
@@ -131,17 +130,14 @@ export function mountLobby(root, ctx) {
   const offNotice = subscribeNotice(renderNotice);
   scope.add(offNotice);
 
-  // ---------- leaderboard (real players only) ----------
   function renderBoard(res) {
     if (!elLb) return;
     const tiNow = state.titleInfo();
     if (elRankStat) {
       if (res.me) {
         const pos = res.rows.findIndex((r) => r.me) + 1;
-        elRankStat.textContent = res.total >= 2 && pos >= 1 ? `내 순위 ${pos}위` : '친구 기록 없음';
-      } else {
-        elRankStat.textContent = '실제 플레이어 순위';
-      }
+        elRankStat.textContent = res.total >= 2 && pos >= 1 ? `내 순위 ${pos}위` : '실제 플레이어 순위';
+      } else elRankStat.textContent = '실제 플레이어 순위';
     }
     if (res.total <= 1) {
       const net = state.lbMe.net;
@@ -172,7 +168,6 @@ export function mountLobby(root, ctx) {
     renderBoard(res);
   }
 
-  // ---------- wallet / profile ----------
   function updateWallet(anim = true) {
     const chips = state.chips;
     const prev = Number(elChips.dataset.val || chips);
@@ -181,10 +176,10 @@ export function mountLobby(root, ctx) {
     elChips.dataset.val = String(chips);
     elStreakNum.textContent = String(state.streak);
     const sb = $('#streakBox', root);
-    if (sb) sb.classList.toggle('hot', state.streak >= 2);
-    const sbTitle = sb ? sb.querySelector('small') : null;
-    if (sbTitle) sbTitle.textContent = `최고 ${state.bestStreak}`;
-    if (sb) sb.title = `연속 승리 ${state.streak} · 최고 ${state.bestStreak}`;
+    if (sb) {
+      sb.classList.toggle('hot', state.streak >= 2);
+      sb.title = `연속 승리 ${state.streak} · 최고 ${state.bestStreak}`;
+    }
 
     const av = state.dailyAvailable();
     elDaily.disabled = !av;
@@ -202,16 +197,18 @@ export function mountLobby(root, ctx) {
     if (elPlayStat) elPlayStat.textContent = `${state.lbMe.played}판 · ${state.lbMe.wins}승`;
     const o = shopOwnedCount();
     if (elShopStat) elShopStat.textContent = `보유 ${o.owned}/${o.total}`;
-
     refreshBoard();
   }
 
-  // ---------- events ----------
-  function goHub(hub) {
-    if (hub === 'play') ctx.go('#/play');
-    else if (hub === 'multi') ctx.go('#/multi');
-    else if (hub === 'shop') ctx.go('#/shop');
-    else if (hub === 'rank') ctx.go('#/rank');
+  function goWithGlide(hash) {
+    if (hash === '#/play') {
+      audio.startAmbience();
+      stage.glide(() => {
+        if (scope.alive) ctx.go(hash);
+      }, 0.95);
+    } else {
+      ctx.go(hash);
+    }
   }
 
   scope.on(root, 'click', async (e) => {
@@ -219,12 +216,17 @@ export function mountLobby(root, ctx) {
     const hub = e.target.closest('[data-hub]');
     if (hub) {
       audio.click();
-      goHub(hub.getAttribute('data-hub'));
+      goWithGlide(hub.getAttribute('data-hub') === 'play' ? '#/play' : `#/${hub.getAttribute('data-hub')}`);
       return;
     }
-    if (e.target.closest('#homeRankMore') || e.target.closest('#homeRankPanel')) {
+    if (e.target.closest('#homeRankMore') || e.target.closest('#homeRankPanel') || e.target.closest('#hubRank')) {
       audio.click();
       ctx.go('#/rank');
+      return;
+    }
+    if (e.target.closest('#openCredits')) {
+      audio.click();
+      if (typeof ctx.openCredits === 'function') ctx.openCredits();
       return;
     }
     if (e.target.closest('#nickBtn')) {
@@ -264,10 +266,11 @@ export function mountLobby(root, ctx) {
   return {
     name: 'lobby',
     destroy() {
+      stage.destroy();
       scope.destroy();
     },
     debug() {
-      return { screen: 'lobby', chips: state.chips, guest: !state.isLoggedIn, admin: state.isAdmin, nickname: state.nickname };
+      return { screen: 'lobby', chips: state.chips, guest: !state.isLoggedIn, admin: state.isAdmin, nickname: state.nickname, scene3d: stage.scene ? { ready: stage.scene.ready, loaded: stage.scene.loaded, errors: stage.scene.errors } : null };
     },
   };
 }

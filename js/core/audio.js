@@ -1,15 +1,47 @@
 // BLUFF CLUB — Web Audio API synth SFX engine (no sample files, zero dependencies)
 
+// CC0 foley pack (assets/sfx/*.mp3) layered on top of the Web Audio synth engine.
+const SFX_BASE = new URL('../../assets/sfx/', import.meta.url).href;
+const FOLEY_FILES = [
+  'amb_freezer', 'bgm_home', 'bgm_ingame', 'shell_insert_1', 'shell_insert_more', 'shell_chamber', 'shell_rack', 'shell_reload',
+  'shot_cock', 'gunfire', 'can_open', 'can_fizz', 'can_gulp', 'cuffs', 'cuffs_2', 'saw', 'lens',
+  'medkit', 'phone', 'invert', 'steal', 'shell_drop', 'lock', 'tool_scrape', 'metal_hit', 'slam',
+];
+
 class AudioEngine {
   constructor() {
     this.ctx = null;
     this.master = null;
     this.muted = false;
     this._unlocked = false;
+    this._foley = new Map();
+    this._loading = new Map();
+    this._preloadStarted = false;
+    this._ambNode = null;
+    this._ambGain = null;
+    this._ambWanted = false;
+    this._bgmNode = null;
+    this._bgmGain = null;
+    this._bgmWanted = false;
+    this._bgmKind = null;
+    this._bgmToken = 0;
+    this._bgmLevel = 0.11;
+    this._bgmDuckTimer = null;
+    this._cutTimer = null;
   }
 
   setMuted(m) {
     this.muted = !!m;
+    try {
+      if (this.master) this.master.gain.value = this.muted ? 0 : 0.5;
+      if (this._ambGain) this._ambGain.gain.value = this.muted ? 0 : 0.16;
+      if (this._bgmGain) this._bgmGain.gain.value = this.muted ? 0 : 0.11;
+    } catch (_) {}
+    if (!this.muted && this._ambWanted) {
+      const ctx = this.ensure();
+      if (ctx && !this._ambNode) this.startAmbience();
+      if (ctx && this._bgmKind) this._switchBgm(this._bgmKind);
+    }
   }
 
   ensure() {
@@ -33,6 +65,7 @@ class AudioEngine {
       if (this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
       }
+      if (this.muted && this.master) this.master.gain.value = 0;
       return this.ctx;
     } catch (_) {
       return null;
@@ -41,7 +74,338 @@ class AudioEngine {
 
   unlock() {
     this._unlocked = true;
+    if (this.muted) return;
     this.ensure();
+    this.preloadFoley();
+  }
+
+  // ---------------- CC0 foley samples (fetched + decoded once) ----------------
+
+  _loadFoley(name) {
+    if (this._foley.has(name)) return Promise.resolve(this._foley.get(name));
+    if (this._loading.has(name)) return this._loading.get(name);
+    const ctx = this.ctx;
+    if (!ctx) return Promise.resolve(null);
+    const job = fetch(`${SFX_BASE}${name}.mp3`)
+      .then((r) => {
+        if (!r.ok) throw new Error('sfx ' + r.status);
+        return r.arrayBuffer();
+      })
+      .then((buf) => ctx.decodeAudioData(buf))
+      .then((audioBuf) => {
+        this._foley.set(name, audioBuf);
+        this._loading.delete(name);
+        return audioBuf;
+      })
+      .catch(() => {
+        this._loading.delete(name);
+        return null;
+      });
+    this._loading.set(name, job);
+    return job;
+  }
+
+  preloadFoley() {
+    if (this._preloadStarted) return;
+    this._preloadStarted = true;
+    const ctx = this.ensure();
+    if (!ctx) return;
+    // Decode a couple at a time so mobile Safari stays happy.
+    const queue = FOLEY_FILES.slice();
+    const next = () => {
+      const n = queue.shift();
+      if (!n) return;
+      this._loadFoley(n).then(() => setTimeout(next, 35));
+    };
+    next();
+  }
+
+  _playFoley(name, o = {}) {
+    if (this.muted) return;
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const play = (buf) => {
+      if (!buf || this.muted) return;
+      try {
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.playbackRate.value = o.rate || 1;
+        src.loop = !!o.loop;
+        const g = ctx.createGain();
+        g.gain.value = Math.max(0, o.vol === undefined ? 0.5 : o.vol);
+        src.connect(g);
+        g.connect(this.master);
+        const t = ctx.currentTime + (o.delay || 0);
+        src.start(t, o.offset || 0);
+        if (o.dur) src.stop(t + o.dur);
+        return src;
+      } catch (_) {
+        return null;
+      }
+    };
+    if (this._foley.has(name)) return play(this._foley.get(name));
+    this._loadFoley(name).then(play);
+    return null;
+  }
+
+  // Low-volume dark basement ambience loop; respects the global mute toggle.
+  startAmbience() {
+    this._ambWanted = true;
+    if (this.muted) return;
+    const ctx = this.ensure();
+    if (!ctx || this._ambNode) return;
+    this._loadFoley('amb_freezer').then((buf) => {
+      if (!buf || !this._ambWanted || this._ambNode || this.muted) return;
+      try {
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        const g = ctx.createGain();
+        g.gain.value = this.muted ? 0 : 0.16;
+        src.connect(g);
+        g.connect(this.master);
+        src.start();
+        this._ambNode = src;
+        this._ambGain = g;
+      } catch (_) {}
+    });
+  }
+
+  stopAmbience() {
+    this._ambWanted = false;
+    try {
+      if (this._ambNode) this._ambNode.stop();
+      if (this._ambGain) this._ambGain.disconnect();
+    } catch (_) {}
+    this._ambNode = null;
+    this._ambGain = null;
+  }
+
+  // Seamless BGM manager: home loop (#1 - Blank Shell) ↔ in-game loop (Before Every Load 1),
+  // both trimmed + equal-power crossfaded tail→head, with smooth crossfade between tracks.
+  _switchBgm(kind, fade = 0.85) {
+    if (!kind) return this.fadeOutBgm(fade);
+    this._bgmKind = kind;
+    this._bgmWanted = true;
+    if (this.muted) return;
+    const ctx = this.ensure();
+    if (!ctx) return;
+    if (this._bgmNode && this._bgmKind === kind && this._bgmActiveKind === kind) return;
+    const oldNode = this._bgmNode;
+    const oldGain = this._bgmGain;
+    this._bgmNode = null;
+    this._bgmGain = null;
+    if (oldNode && oldGain) {
+      try {
+        const t = ctx.currentTime;
+        oldGain.gain.cancelScheduledValues(t);
+        oldGain.gain.setValueAtTime(oldGain.gain.value, t);
+        oldGain.gain.linearRampToValueAtTime(0.0001, t + fade);
+      } catch (_) {}
+      setTimeout(() => {
+        try {
+          oldNode.stop();
+        } catch (_) {}
+        try {
+          oldGain.disconnect();
+        } catch (_) {}
+      }, fade * 1000 + 90);
+    }
+    const token = ++this._bgmToken;
+    const file = kind === 'ingame' ? 'bgm_ingame' : 'bgm_home';
+    const level = kind === 'ingame' ? 0.085 : 0.11;
+    this._loadFoley(file).then((buf) => {
+      if (!buf || this._bgmKind !== kind || this._bgmToken !== token || this.muted) return;
+      try {
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        const g = ctx.createGain();
+        const t = ctx.currentTime;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(level, t + fade);
+        src.connect(g);
+        g.connect(this.master);
+        src.start();
+        this._bgmNode = src;
+        this._bgmGain = g;
+        this._bgmActiveKind = kind;
+        this._bgmLevel = level;
+      } catch (_) {}
+    });
+  }
+
+  startHomeBgm() {
+    this._switchBgm('home');
+  }
+  startIngameBgm() {
+    this._switchBgm('ingame');
+  }
+
+  stopBgm() {
+    this._bgmKind = null;
+    this._bgmWanted = false;
+    if (this._bgmDuckTimer) clearTimeout(this._bgmDuckTimer);
+    this._bgmDuckTimer = null;
+    try {
+      if (this._bgmNode) this._bgmNode.stop();
+      if (this._bgmGain) this._bgmGain.disconnect();
+    } catch (_) {}
+    this._bgmNode = null;
+    this._bgmGain = null;
+    this._bgmActiveKind = null;
+  }
+
+  fadeOutBgm(dur = 0.75) {
+    this._bgmKind = null;
+    this._bgmWanted = false;
+    this._bgmToken += 1;
+    const node = this._bgmNode;
+    const g = this._bgmGain;
+    const ctx = this.ctx;
+    if (!node || !g || !ctx) {
+      this._bgmNode = null;
+      this._bgmGain = null;
+      this._bgmActiveKind = null;
+      return;
+    }
+    try {
+      const t = ctx.currentTime;
+      g.gain.cancelScheduledValues(t);
+      g.gain.setValueAtTime(g.gain.value, t);
+      g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    } catch (_) {}
+    this._bgmNode = null;
+    this._bgmGain = null;
+    this._bgmActiveKind = null;
+    setTimeout(() => {
+      try {
+        node.stop();
+      } catch (_) {}
+      try {
+        g.disconnect();
+      } catch (_) {}
+    }, dur * 1000 + 80);
+  }
+
+  fadeOutHomeBgm(dur = 0.75) {
+    if (this._bgmKind === 'home' || !this._bgmKind) this.fadeOutBgm(dur);
+  }
+
+  // Crisp retro CRT beep for round-up HP bar sequence (rising pitch per pip).
+  retroBeep(i = 0) {
+    if (this.muted) return;
+    const ctx = this.ensure();
+    if (!ctx) return;
+    try {
+      const t = ctx.currentTime;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'square';
+      o.frequency.setValueAtTime(520 + (i || 0) * 110, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.11, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+      o.connect(g);
+      g.connect(this.master);
+      o.start(t);
+      o.stop(t + 0.15);
+    } catch (_) {}
+  }
+
+  // Crisp retro CRT beep for round-up HP bar sequence (rising pitch per pip).
+  retroBeep(i = 0) {
+    if (this.muted) return;
+    const ctx = this.ensure();
+    if (!ctx) return;
+    try {
+      const t = ctx.currentTime;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'square';
+      o.frequency.setValueAtTime(520 + (i || 0) * 110, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.11, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+      o.connect(g);
+      g.connect(this.master);
+      o.start(t);
+      o.stop(t + 0.15);
+    } catch (_) {}
+  }
+
+  // LIVE-hit blackout: cut BGM + basement hum to near-total silence, then swell back in as vision returns.
+  cutForHit(hold = 1.0) {
+    if (this.muted) return;
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const g = this._bgmGain;
+    const ag = this._ambGain;
+    try {
+      const t = ctx.currentTime;
+      if (g) {
+        g.gain.cancelScheduledValues(t);
+        g.gain.setValueAtTime(g.gain.value, t);
+        g.gain.linearRampToValueAtTime(0.0001, t + 0.035);
+      }
+      if (ag) {
+        ag.gain.cancelScheduledValues(t);
+        ag.gain.setValueAtTime(ag.gain.value, t);
+        ag.gain.linearRampToValueAtTime(0.0001, t + 0.06);
+      }
+      // eerie muffled thump under the blackout
+      const o = ctx.createOscillator();
+      const og = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(58, t);
+      o.frequency.exponentialRampToValueAtTime(34, t + 0.42);
+      og.gain.setValueAtTime(0.0001, t);
+      og.gain.exponentialRampToValueAtTime(0.22, t + 0.03);
+      og.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+      o.connect(og);
+      og.connect(this.master);
+      o.start(t);
+      o.stop(t + 0.6);
+    } catch (_) {}
+    if (this._cutTimer) clearTimeout(this._cutTimer);
+    this._cutTimer = setTimeout(() => {
+      this._cutTimer = null;
+      if (this.muted || !this.ctx) return;
+      const t = this.ctx.currentTime;
+      if (this._bgmGain) {
+        try {
+          this._bgmGain.gain.cancelScheduledValues(t);
+          this._bgmGain.gain.setValueAtTime(0.0001, t);
+          this._bgmGain.gain.linearRampToValueAtTime(this._bgmLevel || 0.085, t + 0.7);
+        } catch (_) {}
+      }
+      if (this._ambGain && this._ambWanted) {
+        try {
+          this._ambGain.gain.cancelScheduledValues(t);
+          this._ambGain.gain.setValueAtTime(0.0001, t);
+          this._ambGain.gain.linearRampToValueAtTime(0.16, t + 0.55);
+        } catch (_) {}
+      }
+    }, hold * 1000);
+  }
+
+  // Gently duck the active BGM under a gunshot, then ease back to the soft bed level.
+  duckBgm(to = 0.035, backIn = 0.85) {
+    const g = this._bgmGain;
+    const ctx = this.ctx;
+    if (!g || !ctx || this.muted) return;
+    try {
+      const t = ctx.currentTime;
+      const back = this._bgmLevel || 0.11;
+      g.gain.cancelScheduledValues(t);
+      g.gain.setValueAtTime(g.gain.value, t);
+      g.gain.linearRampToValueAtTime(to, t + 0.06);
+      g.gain.linearRampToValueAtTime(back, t + backIn);
+      if (this._bgmDuckTimer) clearTimeout(this._bgmDuckTimer);
+      this._bgmDuckTimer = setTimeout(() => {
+        this._bgmDuckTimer = null;
+      }, backIn * 1000 + 120);
+    } catch (_) {}
   }
 
   _noise(dur) {
@@ -194,16 +558,50 @@ class AudioEngine {
   }
 
   shellClick() {
+    this._playFoley('shot_cock', { vol: 0.42, rate: 1.16 });
     this.noiseHit({ filter: 'bandpass', freq: 3200, q: 4, dur: 0.03, vol: 0.42 });
     this.tone({ freq: 920, toFreq: 320, type: 'square', dur: 0.035, vol: 0.08 });
     this.tone({ freq: 190, toFreq: 130, type: 'sine', dur: 0.05, vol: 0.08 });
   }
 
-  boom() {
-    this.noiseHit({ filter: 'lowpass', freq: 2600, toFreq: 120, dur: 0.55, vol: 0.82 });
+  // Crisp metallic empty-chamber click for BLANK shots.
+  dryFire() {
+    this._playFoley('shot_cock', { vol: 0.72, rate: 1.22 });
+    this._playFoley('metal_hit', { vol: 0.38, rate: 1.5 });
+    this.tone({ freq: 760, toFreq: 260, type: 'square', dur: 0.035, vol: 0.1 });
+    this.tone({ freq: 150, toFreq: 95, type: 'sine', dur: 0.06, vol: 0.09 });
+  }
+
+  shellInsert(first = false) {
+    this._playFoley(first ? 'shell_insert_1' : 'shell_insert_more', { vol: 0.62 });
+  }
+  shellChamber() {
+    this._playFoley('shell_chamber', { vol: 0.64 });
+  }
+  shellRack() {
+    this._playFoley('shell_rack', { vol: 0.78 });
+    this._playFoley('shot_cock', { vol: 0.42, delay: 0.12 });
+  }
+  shellReload() {
+    this._playFoley('shell_reload', { vol: 0.62 });
+  }
+  shellDrop() {
+    this._playFoley('shell_drop', { vol: 0.5, rate: 0.9 + Math.random() * 0.2 });
+  }
+
+  boom(sawed = false) {
+    // Real punchy gunshot foley + synth low-end. Sawed-off 2x adds extra sub punch.
+    if (this._bgmGain) this.duckBgm(0.028, sawed ? 1.15 : 0.85);
+    this._playFoley('gunfire', { vol: sawed ? 1.0 : 0.82, rate: sawed ? 0.88 : 1 });
+    this._playFoley('shell_rack', { vol: 0.34, delay: 0.34, rate: 1.05 });
+    this.noiseHit({ filter: 'lowpass', freq: 2600, toFreq: 120, dur: 0.55, vol: 0.72 });
     this.noiseHit({ filter: 'bandpass', freq: 420, q: 0.6, dur: 0.32, vol: 0.36 });
-    this.tone({ freq: 148, toFreq: 30, type: 'sine', dur: 0.62, vol: 0.78 });
-    this.tone({ freq: 84, toFreq: 26, type: 'sawtooth', dur: 0.5, vol: 0.26 });
+    this.tone({ freq: 148, toFreq: 30, type: 'sine', dur: 0.62, vol: 0.72 });
+    this.tone({ freq: 84, toFreq: 26, type: 'sawtooth', dur: 0.5, vol: sawed ? 0.55 : 0.26 });
+    if (sawed) {
+      this.tone({ freq: 58, toFreq: 22, type: 'sine', dur: 0.85, vol: 0.65, t: 0.03 });
+      this.noiseHit({ filter: 'lowpass', freq: 900, toFreq: 70, dur: 0.5, vol: 0.45, t: 0.04 });
+    }
   }
 
   win() {
@@ -232,24 +630,53 @@ class AudioEngine {
   }
 
   saw() {
+    this._playFoley('saw', { vol: 0.55 });
     this.noiseHit({ filter: 'bandpass', freq: 900, toFreq: 2600, q: 3, dur: 0.26, vol: 0.2 });
     this.noiseHit({ filter: 'bandpass', freq: 1800, toFreq: 600, q: 3, dur: 0.2, vol: 0.16, t: 0.16 });
   }
 
   cuff() {
+    this._playFoley(Math.random() < 0.5 ? 'cuffs' : 'cuffs_2', { vol: 0.62 });
     this.tone({ freq: 1400, type: 'square', dur: 0.03, vol: 0.1 });
     this.tone({ freq: 1650, type: 'square', dur: 0.03, vol: 0.1, t: 0.09 });
     this.noiseHit({ filter: 'highpass', freq: 3600, dur: 0.025, vol: 0.18, t: 0.05 });
   }
 
   beer() {
+    // 음료 캔: crisp open pop + fizz + gulp.
+    this._playFoley('can_open', { vol: 0.72 });
+    this._playFoley('can_fizz', { vol: 0.5, delay: 0.12 });
+    this._playFoley('can_gulp', { vol: 0.5, delay: 0.34 });
     this.noiseHit({ filter: 'highpass', freq: 3200, dur: 0.26, vol: 0.1 });
     this.tone({ freq: 250, toFreq: 88, type: 'sine', dur: 0.13, vol: 0.2 });
   }
 
   peek() {
+    this._playFoley('lens', { vol: 0.5 });
     this.tone({ freq: 880, toFreq: 1320, type: 'sine', dur: 0.18, vol: 0.09 });
     this.tone({ freq: 1760, type: 'sine', dur: 0.14, vol: 0.06, t: 0.08 });
+  }
+
+  medkit() {
+    this._playFoley('medkit', { vol: 0.6 });
+    this.matchPing();
+  }
+  phone() {
+    this._playFoley('phone', { vol: 0.56 });
+    this.tone({ freq: 1180, type: 'square', dur: 0.05, vol: 0.04, t: 0.15 });
+    this.tone({ freq: 1480, type: 'square', dur: 0.05, vol: 0.04, t: 0.28 });
+  }
+  invert() {
+    this._playFoley('invert', { vol: 0.58 });
+    this.tone({ freq: 420, toFreq: 880, type: 'triangle', dur: 0.16, vol: 0.08 });
+  }
+  steal() {
+    this._playFoley('steal', { vol: 0.56 });
+    this.tone({ freq: 1320, toFreq: 760, type: 'triangle', dur: 0.12, vol: 0.06 });
+  }
+  tool() {
+    this._playFoley('tool_scrape', { vol: 0.42 });
+    this._playFoley('lock', { vol: 0.42, delay: 0.04 });
   }
 
   spin() {

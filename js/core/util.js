@@ -26,6 +26,17 @@ export function randInt(n) {
   return Math.floor(Math.random() * n);
 }
 
+// Shared game speed/pace multiplier — every game's waits & reveal beats route through pace(ms).
+// Profile setting: slow 1.55x · normal 1.0x · fast 0.65x. QA hook can still shrink everything.
+export const PACE_FACTOR = { slow: 1.55, normal: 1, fast: 0.65 };
+export function pace(ms, mode) {
+  const m = mode || globalThis.__BLUFF_PACE__ || 'normal';
+  const k = PACE_FACTOR[m] || 1;
+  const qa = globalThis.__BLUFF_QA__;
+  const qaScale = qa && typeof qa.speed === 'number' ? Math.max(0.01, qa.speed) : 1;
+  return Math.max(12, Math.round(Number(ms || 0) * k * qaScale));
+}
+
 export function randRange(lo, hi) {
   return lo + Math.random() * (hi - lo);
 }
@@ -88,9 +99,7 @@ export function createScope() {
     wait(ms) {
       return new Promise((resolve) => {
         if (!alive) return resolve(false);
-        const qa = globalThis.__BLUFF_QA__;
-        const scale = qa && typeof qa.speed === 'number' ? Math.max(0.01, qa.speed) : 1;
-        const delay = Math.max(12, Math.round(ms * scale));
+        const delay = pace(ms);
         let stop;
         const t = setTimeout(() => {
           cleanups.delete(stop);

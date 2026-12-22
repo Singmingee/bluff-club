@@ -18,33 +18,19 @@ import { openAdminConsole } from './views/admin.js';
 import { loadNotice } from './core/notice.js';
 import { getDailyDeals, effectivePrice, msUntilKstMidnight } from './core/shop.js';
 import { fetchLeaderboard, submitLeaderboard, isRankedPlayer } from './core/leaderboard.js';
-import { mountLuckyWheel } from './games/lucky-wheel.js';
-import { mountHiLo } from './games/hi-lo.js';
-import { mountIndianPoker } from './games/indian-poker.js';
 import { mountBuckshot } from './games/buckshot.js';
-import { mountRussianRoulette } from './games/russian-roulette.js';
 import { Net } from './multi/net.js';
 import { mountMultiLobby } from './multi/lobby.js';
-import { mountMpIndianPoker } from './multi/mp-indian-poker.js';
 import { mountMpBuckshot } from './multi/mp-buckshot.js';
-import { mountMpHiLoLive, mountMpRussianLive } from './multi/mp-live.js';
+import { openCreditsModal } from './game3d/credits.js';
+import { startUpdateWatch, showWhatsNew } from './core/update.js';
 
 // QA hook: tests may set window.__BLUFF_QA__.speed = 0.2 to shorten AI/reveal delays.
 globalThis.__BLUFF_QA__ = globalThis.__BLUFF_QA__ || { speed: 1 };
 
-const GAME_MOUNTS = {
-  'lucky-wheel': mountLuckyWheel,
-  'hi-lo': mountHiLo,
-  'indian-poker': mountIndianPoker,
-  'buckshot': mountBuckshot,
-  'russian-roulette': mountRussianRoulette,
-};
-const MP_MOUNTS = {
-  'indian-poker': mountMpIndianPoker,
-  'buckshot': mountMpBuckshot,
-  'hi-lo': mountMpHiLoLive,
-  'russian-roulette': mountMpRussianLive,
-};
+// v2.0 pivot: ONLY the 3D Buckshot Roulette table remains. Old 4 game routes fall back to the lobby.
+const GAME_MOUNTS = { buckshot: mountBuckshot };
+const MP_MOUNTS = { buckshot: mountMpBuckshot };
 
 let currentView = null;
 let shownChips = 0;
@@ -58,6 +44,7 @@ function makeCtx() {
     openRules: (key) => openRules(key),
     confirm: confirmDialog,
     toast,
+    openCredits: () => openCreditsModal(),
   };
 }
 
@@ -94,7 +81,7 @@ function renderRoute() {
   } else if (path === 'shop') {
     currentView = mountShop(screen, ctx);
   } else if (path === 'play') {
-    currentView = mountPlay(screen, ctx);
+    currentView = mountPlay(screen, ctx, query);
   } else if (path === 'rank') {
     currentView = mountRank(screen, ctx);
   } else if (GAME_MOUNTS[path]) {
@@ -121,8 +108,8 @@ function applyCosmetics() {
   const shop = state.profile.shop;
   if (!shop) return;
   document.body.dataset.felt = shop.equipped.felt || 'emerald';
-  document.body.dataset.cardback = shop.equipped.cardBack || 'gold';
-  document.body.dataset.dice = shop.equipped.dice || 'leather';
+  document.body.dataset.finish = shop.equipped.finish || 'steel';
+  document.body.dataset.shell = shop.equipped.shell || 'classic';
   document.body.dataset.title = shop.equipped.title || 'rookie';
   const tc = $('#titleChip');
   if (tc) {
@@ -358,6 +345,12 @@ function boot() {
     } catch (_) {}
   }
   renderRoute();
+  startUpdateWatch();
+  setTimeout(() => {
+    try {
+      showWhatsNew(false);
+    } catch (_) {}
+  }, 420);
 }
 
 // public hooks (debug, leaderboard adapter, cloud sync, multiplayer net)
@@ -371,6 +364,8 @@ window.BLUFF_CLUB = {
   go,
   shop: { getDailyDeals, effectivePrice, msUntilKstMidnight },
   leaderboard: { fetchLeaderboard, submitLeaderboard, isRankedPlayer },
+  openCredits: openCreditsModal,
+  showWhatsNew: (force = true) => showWhatsNew(force),
 };
 window.__bluff = {
   state,

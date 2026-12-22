@@ -49,6 +49,7 @@ class State {
       this.profile = Storage.loadProfile(null);
     }
     this.profile.bestChips = Math.max(this.profile.bestChips || 0, this.profile.chips || 0);
+    globalThis.__BLUFF_PACE__ = this.pace;
     this.booted = true;
     return this;
   }
@@ -64,6 +65,9 @@ class State {
   get lbMe() { return this.profile.lbMe; }
   get muted() { return !!this.profile.muted; }
   get wildOn() { return this.profile.wildOn !== false; }
+  get difficulty() { return this.profile.difficulty || 'normal'; }
+  get pace() { return this.profile.pace || 'normal'; }
+  get ante() { return Number(this.profile.ante) || 250; }
   get isLoggedIn() { return !this.identity.guest; }
   get isAdmin() { return !!this.identity.isAdmin; }
   get username() { return this.identity.username || null; }
@@ -206,6 +210,26 @@ class State {
   setWildOn(v) {
     this.profile.wildOn = !!v;
     this.save();
+  }
+  setDifficulty(v) {
+    this.profile.difficulty = ['easy', 'normal', 'hard'].includes(v) ? v : 'normal';
+    this.save();
+    this.emit();
+    return this.profile.difficulty;
+  }
+  setPace(v) {
+    this.profile.pace = ['slow', 'normal', 'fast'].includes(v) ? v : 'normal';
+    globalThis.__BLUFF_PACE__ = this.profile.pace;
+    this.save();
+    this.emit();
+    return this.profile.pace;
+  }
+  setAnte(v) {
+    const n = Number(v);
+    this.profile.ante = [100, 250, 500, 1000].includes(n) ? n : 250;
+    this.save();
+    this.emit();
+    return this.profile.ante;
   }
   // Validated display nickname change — reflects in header, lobby, leaderboard, history & room seats.
   setNickname(name) {
@@ -355,6 +379,7 @@ class State {
     this.identity = identity || Object.assign({}, GUEST_IDENTITY);
     this.profile = Storage.loadProfile(identity);
     this.profile.bestChips = Math.max(this.profile.bestChips || 0, this.profile.chips || 0);
+    globalThis.__BLUFF_PACE__ = this.pace;
     this.emit();
   }
   async signup(username, pin, nickname) {

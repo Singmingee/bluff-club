@@ -58,6 +58,9 @@ export function defaultProfile(name) {
     lastBailout: 0,
     muted: false,
     wildOn: true,
+    difficulty: 'normal',
+    pace: 'normal',
+    ante: 250,
     history: [],
     stats: {},
     lbMe: { net: 0, wins: 0, played: 0 },
@@ -77,6 +80,9 @@ function mergeProfile(base, saved) {
   out.streak = Number(out.streak) || 0;
   out.nickname = cleanNickname(out.nickname) || base.nickname;
   out.shop = normalizeShop(out.shop);
+  if (!['easy', 'normal', 'hard'].includes(out.difficulty)) out.difficulty = 'normal';
+  if (!['slow', 'normal', 'fast'].includes(out.pace)) out.pace = 'normal';
+  out.ante = [100, 250, 500, 1000].includes(Number(out.ante)) ? Number(out.ante) : 250;
   return out;
 }
 

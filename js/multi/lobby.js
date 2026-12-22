@@ -8,56 +8,20 @@ import { esc, fmt, createScope, clamp } from '../core/util.js';
 import { toast } from '../core/ui.js';
 import { Net } from './net.js';
 import { resetMpKeys } from './common.js';
+import { disposeHomeStage } from '../game3d/home.js';
 
 export const MP_GAMES = [
   {
-    id: 'indian-poker',
-    en: 'INDIAN POKER',
-    kr: '인디언 포커',
-    icon: 'spade',
-    accent: '#e5484d',
-    maxOptions: [2, 3, 4],
-    defaultMax: 3,
-    bots: true,
-    ante: 200,
-    desc: '내 카드만 모르는 이마 카드 심리전. 호스트가 각자에게 상대 카드만 보내줍니다.',
-  },
-  {
     id: 'buckshot',
-    en: 'BUCKSHOT ROULETTE',
-    kr: '벅샷 룰렛',
+    en: 'BUCKSHOT ROULETTE 3D',
+    kr: '벅샷 룰렛 3D',
     icon: 'shotgun',
     accent: '#6fb1ff',
-    maxOptions: [2],
-    defaultMax: 2,
+    maxOptions: [2, 3, 4],
+    defaultMax: 4,
     bots: true,
     ante: 250,
-    desc: '1 vs 1 듀얼. 공포탄이면 한 턴 더, 아이템 4종으로 상대 HP를 먼저 0으로!',
-  },
-  {
-    id: 'hi-lo',
-    en: 'HI-LO LIVE',
-    kr: '하이로우 라이브',
-    icon: 'cards',
-    accent: '#ff9b54',
-    maxOptions: [2, 3, 4, 5, 6],
-    defaultMax: 4,
-    bots: false,
-    ante: 100,
-    desc: '공유 카드로 번갈아 HIGH/LOW! 틀리면 탈락, 마지막 생존자가 판돈 독식.',
-  },
-  {
-    id: 'russian-roulette',
-    en: 'RUSSIAN ROULETTE LIVE',
-    kr: '러시안 룰렛 라이브',
-    icon: 'revolver',
-    accent: '#f2c46d',
-    maxOptions: [2, 3, 4, 5, 6],
-    defaultMax: 4,
-    bots: false,
-    ante: 100,
-    livesOptions: [1, 2],
-    desc: '6연발 실린더를 번갈아 당기는 서바이벌! BANG! 실탄이 나오면 탈락, 마지막 생존자 승리.',
+    desc: '2~4인 서바이벌! 자기 차례에 생존자 중 누구든(또는 자기 자신) 지목해 쏘고, 수갑·스틸칩도 대상을 찍어 사용합니다. 공탄으로 자신을 쏘면 추가 턴 — 최후의 1인이 판돈 전액 독식!',
   },
 ];
 
@@ -67,6 +31,9 @@ function gameOf(id) {
 
 export function mountMultiLobby(root, ctx, query = {}) {
   const scope = createScope();
+  try {
+    disposeHomeStage();
+  } catch (_) {}
   const codeParam = String(query.room || '').trim().toUpperCase();
 
   const UI = {
@@ -74,7 +41,7 @@ export function mountMultiLobby(root, ctx, query = {}) {
     view: 'entry', // entry | lobby
     transport: 'firebase',
     error: '',
-    gameId: 'indian-poker',
+    gameId: 'buckshot',
     maxByGame: {},
     fillBots: true,
     lives: 1,
@@ -173,7 +140,7 @@ export function mountMultiLobby(root, ctx, query = {}) {
     <section class="multi screen-multi">
       ${gbarHTML()}
       <div class="multi-entry felt">
-        <div class="me-hint">${icon('help', 13)} <span>방을 만들고 4자리 코드나 초대 링크를 친구에게 보내면, 다른 기기에서도 실시간으로 함께 플레이! 호스트가 모든 숨은 정보(주사위·카드·탄창)를 관리합니다.</span></div>
+        <div class="me-hint">${icon('help', 13)} <span>방을 만들고 4자리 코드나 초대 링크를 친구에게 보내면, 다른 기기에서도 실시간으로 함께 플레이! <b>2~4인 서바이벌 벅샷 룰렛</b> — 호스트가 탄창 순서를 관리합니다.</span></div>
         <div class="me-grid">
           <div class="me-panel">
             <h2 class="me-title en">CREATE ROOM <span>친구 방 만들기</span></h2>
@@ -220,9 +187,9 @@ export function mountMultiLobby(root, ctx, query = {}) {
               <p class="me-conn-note">${tp === 'firebase' ? '4자리 코드 하나로 다른 기기·다른 장소에서도 함께 플레이할 수 있어요. (bluffClub/ 네임스페이스)' : 'Firebase 서버에 연결되지 않아 지금은 같은 브라우저의 다른 탭끼리만 연결됩니다. 온라인이 되면 자동으로 Firebase 모드로 동작해요.'}</p>
             </div>
             <ul class="me-tips">
-              <li>${icon('check', 12)} 호스트가 시작 버튼을 누르면 전원이 동시에 게임 화면으로 이동</li>
-              <li>${icon('check', 12)} 참가자 전원이 READY를 누르면 호스트가 시작할 수 있어요</li>
-              <li>${icon('check', 12)} 판돈은 각자 로컬 칩에서 차감되고, 우승자가 판돈 전액 획득</li>
+              <li>${icon('check', 12)} 2~4인 서바이벌 — 자기 차례에 생존자 누구든 지목해 쏘기</li>
+              <li>${icon('check', 12)} 공탄으로 자신을 쏘면 추가 턴 · 수갑·스틸칩도 대상 지정</li>
+              <li>${icon('check', 12)} 최후의 1인이 판돈 전액 독식 (판돈은 각자 로컬 칩에서 차감)</li>
             </ul>
           </div>
         </div>
@@ -296,7 +263,7 @@ export function mountMultiLobby(root, ctx, query = {}) {
         <div class="room-controls">
           <div class="room-ctrl-left">
             ${iAmHost ? `<button type="button" class="btn btn-ghost btn-sm" data-act="toggle-bots" ${!g.bots ? 'disabled' : ''}>${icon(g.bots ? 'dice' : 'lock', 14)} 빈 자리 AI 봇: <b>${room.fillBots ? 'ON' : 'OFF'}</b></button>` : ''}
-            <span class="room-rule-note">${icon('shield', 12)} 호스트가 주사위·카드·탄창 순서를 권위 있게 관리해 모두가 같은 상태를 봅니다.</span>
+            <span class="room-rule-note">${icon('shield', 12)} 호스트가 탄창 순서를 관리합니다 · 2~4인 서바이벌 · 최후의 1인 판돈 독식</span>
           </div>
           <div class="room-ctrl-right">
             <button type="button" class="btn btn-ghost" data-act="leave">${icon('logout', 14)} ${iAmHost ? '방 닫고 나가기' : '방 나가기'}</button>
@@ -516,6 +483,10 @@ export function mountMultiLobby(root, ctx, query = {}) {
   // ---------------- BOOT ----------------
 
   (async () => {
+    try {
+      audio.startAmbience();
+      audio.startHomeBgm();
+    } catch (_) {}
     await Net.init();
     UI.transport = Net.transport();
     UI.booted = true;

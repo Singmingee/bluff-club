@@ -2,13 +2,19 @@
 // + TODAY'S DEAL (오늘의 특가): deterministic daily rotation at 00:00 KST with 20~35% OFF + HH:MM:SS countdown.
 
 import { icon } from '../core/icons.js';
-import { esc, fmt, createScope, dieHTML, animateNumber, kstDay } from '../core/util.js';
+import { esc, fmt, createScope, animateNumber, kstDay } from '../core/util.js';
 import { toast } from '../core/ui.js';
 import { SHOP, SHOP_CATS, shopItem, getDailyDeals, effectivePrice, msUntilKstMidnight, fmtCountdown } from '../core/shop.js';
+import { disposeHomeStage } from '../game3d/home.js';
 
 export function mountShop(root, ctx) {
   const { state, audio, fx } = ctx;
   const scope = createScope();
+  try {
+    disposeHomeStage();
+    audio.startAmbience();
+    audio.startHomeBgm();
+  } catch (_) {}
   let lastChips = state.chips;
   let lastDay = kstDay();
   let countdownTimer = null;
@@ -17,11 +23,11 @@ export function mountShop(root, ctx) {
     if (cat === 'felt') {
       return `<div class="shop-prev felt-prev fp-${item.id}"><span class="fp-chip"></span><span class="fp-card"></span><span class="fp-spot"></span></div>`;
     }
-    if (cat === 'cardBack') {
-      return `<div class="shop-prev"><div class="pcard cbv-${item.id}" style="--cw:58px"><div class="pcv pcard-back"><div class="pcb-frame"><span class="pcb-suit">♠</span></div></div></div></div>`;
+    if (cat === 'finish') {
+      return `<div class="shop-prev finish-prev fin-${item.id}"><span class="fin-gun"><i></i><b></b></span><span class="fin-spark"></span></div>`;
     }
-    if (cat === 'dice') {
-      return `<div class="shop-prev dv-${item.id}">${dieHTML(5, 'shop-die')}<span class="shop-cyl-mini"><i></i><i></i><i></i><i></i></span></div>`;
+    if (cat === 'shell') {
+      return `<div class="shop-prev shell-prev shl-${item.id}"><span class="shl-cart live"><i></i><b>L</b></span><span class="shl-cart blank"><i></i><b>B</b></span></div>`;
     }
     return `<div class="shop-prev title-prev"><span class="avatar-demo ring-${item.id}">${icon('crown', 16)}</span><span class="title-chip title-${item.id}">${esc(item.name)}</span></div>`;
   }
@@ -130,7 +136,7 @@ export function mountShop(root, ctx) {
         <div class="shop-hero-txt">
           <div class="hero-kicker">${icon('crown', 12)} VIP COSMETICS · 100% VIRTUAL CHIPS</div>
           <h1 class="shop-h1 en">SHOP <em>상점</em></h1>
-          <p class="shop-hsub">게임에서 번 가상 칩으로 펠트 · 카드 뒷면 · 주사위/실린더 스킨 · 칭호를 사서 즉시 장착하세요. 구매한 아이템은 계정에 영구 저장됩니다.</p>
+          <p class="shop-hsub">게임에서 번 가상 칩으로 테이블 매트 틴트 · 샷건 피니시 · 탄피 림 액센트 · 칭호를 사서 즉시 장착하세요. 구매한 아이템은 계정에 영구 저장됩니다.</p>
         </div>
         <div class="shop-hero-chips">
           <span class="wc-label">MY CHIPS · 내 칩</span>
@@ -139,7 +145,7 @@ export function mountShop(root, ctx) {
       </div>
       ${dealBannerHTML(deals)}
       <div class="shop-body">${sectionsHTML(deals)}</div>
-      <p class="lobby-foot">구매한 코스메틱은 이 계정에 저장되며, 랭킹 · 헤더 · 멀티 룸에 바로 반영됩니다 · 100% 가상 칩 전용</p>
+      <p class="lobby-foot">구매한 코스메틱은 이 계정에 저장되며, 3D 테이블 · 랭킹 · 헤더 · 멀티 룸에 바로 반영됩니다 · 100% 가상 칩 전용</p>
     </section>`;
     const el = root.querySelector('#shopHeroChips');
     if (el && prev !== state.chips) animateNumber(el, prev, state.chips, 480);
