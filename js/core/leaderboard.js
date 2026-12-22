@@ -166,6 +166,78 @@ export function queueLeaderboardSync(me) {
   }, 700);
 }
 
+// v2.1 #28182: one-time cloud cleanup of cumulative profit/loss stats.
+// - Guarded by the RTDB marker `/bluffClub/meta/statsResetV21` so a device that first opens v2.1
+//   later never wipes new v2.1 matches again.
+// - Zeroes net/wins/played on every real player's row (identity + name kept) and deletes
+//   leftover test / dummy / bot rows. Best-effort: failures never block the local reset.
+export async function resetCloudLeaderboardV21() {
+  if (qaFlag('noCloudPush')) return false;
+  try {
+    const ctrl0 = new AbortController();
+    const timer0 = setTimeout(() => ctrl0.abort(), 3500);
+    try {
+      const m = await fetch(`${fbBase()}/meta/statsResetV21.json`, { cache: 'no-store', signal: ctrl0.signal });
+      if (m.ok) {
+        const mv = await m.json();
+        if (mv) return false;
+      }
+    } catch (_) {
+    } finally {
+      clearTimeout(timer0);
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 4000);
+    let data = null;
+    try {
+      const res = await fetch(`${fbBase()}/leaderboard.json`, { cache: 'no-store', signal: ctrl.signal });
+      if (!res.ok) return false;
+      data = await res.json();
+    } finally {
+      clearTimeout(timer);
+    }
+    if (data && typeof data === 'object') {
+      for (const [key, raw] of Object.entries(data)) {
+        if (!raw || typeof raw !== 'object') continue;
+        const norm = String(raw.norm || key).toLowerCase();
+        const url = `${fbBase()}/leaderboard/${encodeURIComponent(key)}.json`;
+        const base = {
+          norm,
+          username: raw.username || norm,
+          name: raw.name || raw.nickname || raw.username || '',
+          bot: raw.bot === true,
+        };
+        try {
+          if (!isRankedPlayer(base)) {
+            await fetch(url, { method: 'DELETE' });
+          } else {
+            const clean = {
+              norm,
+              username: base.username,
+              name: base.name,
+              net: 0,
+              wins: 0,
+              played: 0,
+              updatedAt: Date.now(),
+            };
+            await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(clean) });
+          }
+        } catch (_) {}
+      }
+    }
+    try {
+      await fetch(`${fbBase()}/meta/statsResetV21.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ at: Date.now() }),
+      });
+    } catch (_) {}
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 export async function submitLeaderboard(me) {
   if (!me || !me.norm) return false;
   if (qaFlag('noCloudPush')) return false;

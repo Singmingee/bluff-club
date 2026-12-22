@@ -66,9 +66,9 @@ export const RULES = {
     goal: '3D 1인칭 테이블에서 3라운드를 돌파하고 더블 오어 낫싱 — 정산하거나 ×2 계속 도전!',
     steps: [
       { t: '서약서 서명 → 테이블 입장', d: '판돈 · AI 난이도(쉬움/보통/어려움) · 게임 속도(느리게/보통/빠르게)를 고르고 서약서에 서명하면 3D 테이블로 입장합니다.' },
-      { t: 'ROUND 1 · 웜업', d: 'HP 2 vs 2, 도구 없음. 3D 샷건을 클릭해 DEALER / YOU 중 누구를 쏠지 지목하세요. 자신에게 공탄이면 추가 턴!' },
-      { t: 'ROUND 2 · 보급 상자', d: 'HP 4 vs 4. 테이블 앞 중앙의 철제 보급 상자가 열리며 도구 2개씩(최대 8칸)을 2×2 격자 칸으로 나눠 줍니다.' },
-      { t: 'ROUND 3 · 파이널 & 블랙아웃', d: 'HP 5 vs 5, 탄창마다 도구 4개. HP가 2칸 이하가 되면 CRT 디펙 모니터가 꺼지며 블랙아웃 — 구급함 회복이 봉인됩니다!' },
+      { t: 'ROUND 1 · 웜업', d: 'HP 2 vs 2, 재장전마다 도구 2개. 3D 샷건을 클릭해 DEALER / YOU 중 누구를 쏠지 지목하세요. 자신에게 공탄이면 추가 턴!' },
+      { t: 'ROUND 2 · 보급 상자', d: 'HP 4 vs 4. 테이블 앞 중앙 해치에서 철제 보급 상자가 올라와 열리며 도구 3개씩(최대 8칸)을 2×2 격자 칸으로 나눠 줍니다.' },
+      { t: 'ROUND 3 · 파이널 & 제세동기', d: 'HP 6 vs 6, 탄창마다 도구 4개. HP가 2칸 이하가 되면 제세동기 모니터가 깜빡이다 꺼지며(OFFLINE / 회복 불가) 충전팩 회복이 영구 봉인됩니다. 단, 라운드당 1회 제세동기 부활(암전 → 심박 → 전기 충격 → “일어나. 밤은 아직 일러.”)이 남아 있습니다!' },
       { t: 'DOUBLE OR NOTHING', d: 'ROUND 3 클리어 후 「더 하실 건가요?」 — [×2 계속 도전] 또는 [지금 정산하기]. 멀티 2~4인은 전원 동의해야 다음 ×2 판이 시작됩니다.' },
     ],
     specials: [
@@ -208,6 +208,10 @@ export function openRules(key) {
       <div class="rules-special-title">SPECIAL · 꼭 알아둘 규칙</div>
       <div class="rule-specials">${specials}</div>
       <p class="rules-foot">모든 칩은 100% 가상 칩! 부담 없이 즐기세요.</p>
+      <div class="rules-credits">
+        <button type="button" class="rules-credit-link" id="rulesCreditLink">3D 에셋 · 효과음 크레딧 (CC BY 4.0 / CC0)</button>
+        <span>사용된 모든 3D 모델·사운드의 출처와 라이선스 표기</span>
+      </div>
     </div>`;
   openModal({
     title: `<span class="modal-en">${esc(r.en)}</span> <span class="modal-kr">${esc(r.kr)}</span>`,
@@ -216,6 +220,8 @@ export function openRules(key) {
     panelCls: `modal-rules modal-${key}`,
     actions: [{ label: '이해했어요! 시작하기', cls: 'btn-gold', onClick() {} }],
   });
+  const cl = document.getElementById('rulesCreditLink');
+  if (cl) cl.onclick = () => { closeModal(); try { window.dispatchEvent(new CustomEvent('bluff:open-credits')); } catch (_) {} };
 }
 
 export function confirmDialog({ title = '확인', html = '', confirmLabel = '확인', cancelLabel = '취소', danger = false } = {}) {

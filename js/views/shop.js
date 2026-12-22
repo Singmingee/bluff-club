@@ -21,7 +21,13 @@ export function mountShop(root, ctx) {
 
   function previewHTML(cat, item) {
     if (cat === 'felt') {
-      return `<div class="shop-prev felt-prev fp-${item.id}"><span class="fp-chip"></span><span class="fp-card"></span><span class="fp-spot"></span></div>`;
+      // v2.1: remove the old ♠ playing-card / poker-chip art — show a clean 3D buckshot grid-mat + shotgun + 12-gauge shell preview
+      return `<div class="shop-prev felt-prev fp-${item.id}">
+        <span class="fp-mat3d"><i class="fp-grid3d"></i></span>
+        <span class="fp-gun3d"><i></i><b></b><u></u></span>
+        <span class="fp-shell3d"><i></i></span>
+        <span class="fp-spot"></span>
+      </div>`;
     }
     if (cat === 'finish') {
       return `<div class="shop-prev finish-prev fin-${item.id}"><span class="fin-gun"><i></i><b></b></span><span class="fin-spark"></span></div>`;

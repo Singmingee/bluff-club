@@ -11,6 +11,7 @@ import {
   BAILOUT_CHIPS,
   BAILOUT_THRESHOLD,
   START_CHIPS,
+  runStatsResetV21,
 } from './storage.js';
 import { shopItem, titleIdOf, titleTextOf, SHOP, SHOP_CATS, defaultShop, effectivePrice } from './shop.js';
 import { kstDay, fmt } from './util.js';
@@ -40,6 +41,8 @@ class State {
   }
 
   boot() {
+    // v2.1 #28182: one-time reset of cumulative profit/loss + win/loss stats (runs exactly once per device).
+    this.statsResetV21 = runStatsResetV21();
     const restored = Storage.restoreSession();
     if (restored) {
       this.identity = restored;

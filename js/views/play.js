@@ -77,9 +77,9 @@ export function mountPlay(root, ctx) {
             </div>
 
             <div class="wv-rules-mini">
-              <span><b>R1</b> HP 2 · 도구 없음</span>
-              <span><b>R2</b> HP 4 · 도구 2</span>
-              <span><b>R3</b> HP 5 · 도구 4 · 블랙아웃</span>
+              <span><b>R1</b> HP 2 · 도구 2</span>
+              <span><b>R2</b> HP 4 · 도구 3</span>
+              <span><b>R3</b> HP 6 · 도구 4 · 제세동기 오프라인</span>
               <button type="button" class="wv-more" data-act="rules">${icon('help', 12)} 전체 규칙 보기</button>
             </div>
 

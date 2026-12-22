@@ -48,6 +48,7 @@ const ICONS = {
   can: '<path d="M7 7.5h10v12.5a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 20z"/><path d="M7 7.5c0-1.6 2.2-2.8 5-2.8s5 1.2 5 2.8"/><path d="M7 10.5h10M10 5.4l4 15.4"/>',
   swap: '<path d="M4 8h13l-3.2-3.2M20 16H7l3.2 3.2"/>',
   phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3M9.8 7h4.4M9.8 10.5h4.4"/>',
+  chat: '<path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 20 17h-8l-4.5 4v-4H4a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 4 5.5z"/><path d="M8 10h8M8 13h5"/>',
   chip: '<rect x="6" y="6" width="12" height="12" rx="2.6"/><path d="M12.4 8.4 10 12.2h3l-1.4 3.8 3.4-4.4h-2.5z" fill="currentColor" stroke="none"/>',
   wheel: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M12 3v6.5M12 14.5V21M3 12h6.5M14.5 12H21M5.6 5.6l4.6 4.6M13.8 13.8l4.6 4.6M18.4 5.6l-4.6 4.6M9.2 13.8l-4.6 4.6"/>',
 };

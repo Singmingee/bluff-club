@@ -5,7 +5,7 @@ import { esc } from '../core/util.js';
 export const CREDITS = [
   { file: 'room.glb', title: 'Interogation Room', author: 'denis_cliofas', handle: 'denis_cliofas', url: 'https://sketchfab.com/3d-models/interogation-room-6e9151ec29494469a74081ddc054d569' },
   { file: 'table.glb', title: 'Industrial steel table', author: 'pawuwa', handle: 'pawuwa', url: 'https://sketchfab.com/3d-models/industrial-steel-table-8c828ecef936422e932dbfe4c3701c20' },
-  { file: 'shotgun.glb', title: 'Low Poly Pump Action Shotgun', author: 'Nez1x75', handle: 'Nez1x75', url: 'https://sketchfab.com/3d-models/low-poly-pump-action-shotgun-bc75fb6c7dab4b148e280e7243f67a19' },
+  { file: 'shotgun.glb', title: 'Remington 870 (PBR|GR)', author: 'tris.blend', handle: 'tris09', url: 'https://sketchfab.com/3d-models/remington-870-pbrgr-26e37df4c38c4e8a9da8adeb4b66bff6' },
   { file: 'shell.glb', title: 'Shotgun shell - game-ready', author: 'kamsz', handle: 'kamsz', url: 'https://sketchfab.com/3d-models/shotgun-shell-game-ready-e213dfda76834d1a85dfe9410167cc2c' },
   { file: 'magnifier.glb', title: 'Magnifier', author: 'Samuel Francis Johnson (Oneironauticus)', handle: 'oneironauticus', url: 'https://sketchfab.com/3d-models/magnifier-422247e5c79c4a62958bb2bad786072f' },
   { file: 'handsaw.glb', title: 'Scie égoine (Handsaw)', author: 'payetw974', handle: 'payetw974', url: 'https://sketchfab.com/3d-models/scie-egoine-handsaw-0c2cd4f9aca341699807a3a893ae4065' },
@@ -19,6 +19,8 @@ export const CREDITS = [
   { file: 'dealer_hands.glb', title: 'Tactical Combat Gloves - Game Ready', author: 'Exactly (txyrm70)', handle: 'txyrm70', url: 'https://sketchfab.com/3d-models/tactical-combat-gloves-game-ready-5e8f53fcba864163a199fa22baa653cb' },
   { file: 'inverter.glb', title: 'Vintage Industrial Light Switches Type A', author: 'Mad_Lobster_Workshop', handle: 'Mad_Lobster_Workshop', url: 'https://sketchfab.com/3d-models/vintage-industrial-light-switches-type-a-731c91e0943546ecab6454aadd381f98' },
   { file: 'steal_chip.glb', title: 'Chip Style 1', author: 'Jack Jaeger (jh.4amm)', handle: 'jh.4amm', url: 'https://sketchfab.com/3d-models/chip-style-1-c16763e8e8a34389b6cc40d85537f04d' },
+  { file: 'stage_spotlight.glb', title: 'Stage Spotlight', author: 'JOT4ROO', handle: 'jot4roo', url: 'https://sketchfab.com/3d-models/stage-spotlight-6a9fae0deff849619a5d6f1e08bfaa0e' },
+  { file: 'hifi_stack.glb', title: 'Vintage Stereo Hi-Fi Stack w/ Speakers', author: 'Glowbox 3D', handle: 'ra3id', url: 'https://sketchfab.com/3d-models/vintage-stereo-hi-fi-stack-w-speakers-31f5862ac47b436f8db70f8aa47d2b07' },
 ];
 
 export function openCreditsModal() {
@@ -35,10 +37,10 @@ export function openCreditsModal() {
     title: 'CREDITS <span class="modal-kr">크레딧</span>',
     sub: '3D 모델 · CC BY 4.0 (Sketchfab) — 텍스처는 경량화를 위해 리사이즈·WebP 변환했습니다.',
     html: `<div class="credits-card">
-      <p class="cr-note">BLUFF CLUB의 3D 테이블은 아래 아티스트의 Sketchfab 모델을 <b>CC BY 4.0</b> 라이선스로 사용하며, 원본 모델·텍스처를 웹용으로 최적화했습니다. 각 아티스트의 원본 페이지에서 라이선스 전문을 확인할 수 있습니다.</p>
+      <p class="cr-note">BUCKSHOT ROULETTE의 3D 테이블은 아래 아티스트의 Sketchfab 모델을 <b>CC BY 4.0</b> 라이선스로 사용하며, 원본 모델·텍스처를 웹용으로 최적화했습니다. 각 아티스트의 원본 페이지에서 라이선스 전문을 확인할 수 있습니다.</p>
       <ul class="cr-list">${rows}</ul>
-      <div class="cr-sfx"><b>FOLEY AUDIO</b> <span>CC0 퍼블릭 도메인 효과음 팩 (샷건 · 유리 · 금속 · 도구 · 실내 앰비언스) + Web Audio 신스 SFX. 모든 소리는 <code>assets/sfx/</code>에 압축 보관됩니다.</span></div>
-      <p class="cr-foot">BLUFF CLUB v2.0 · 100% 가상 칩 전용 아케이드 · 실제 화폐·결제·환전 없음</p>
+      <div class="cr-sfx"><b>VFX · FOLEY AUDIO</b> <span>발사 연기는 Kenney <b>smokeParticleAssets</b> (CC0) · 탄화 섬광은 leftshoe18 <b>muzzleFlash0</b> (CC0) 스프라이트를 WebP로 변환해 사용했습니다. 효과음은 CC0 퍼블릭 도메인 실녹음 팩(샷건 · 유리 · 금속 · 도구 · 수갑 · 쇠톱 · 심박 · 전기 충격) + Web Audio 신스를 섞어 <code>assets/sfx/</code>에 압축 보관합니다.</span></div>
+      <p class="cr-foot">BUCKSHOT ROULETTE v2.1 · 100% 가상 칩 전용 아케이드 · 실제 화폐·결제·환전 없음</p>
     </div>`,
     panelCls: 'modal-credits',
     actions: [{ label: '닫기', cls: 'btn-gold' }],

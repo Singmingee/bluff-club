@@ -11,6 +11,8 @@ import { defaultShop, normalizeShop } from './shop.js';
 const ACC_KEY = 'bluffclub.accounts.v1';
 const SESSION_KEY = 'bluffclub.session.v1';
 const GUEST_KEY = 'bluffclub.guest.v1';
+// v2.1 #28182: one-time cumulative profit/loss reset migration flag (per device).
+const STATS_RESET_V21_KEY = 'bluffclub.migration.statsResetV21';
 export const DEFAULT_RTDB_BASE = 'https://card-game-e5dc6-default-rtdb.firebaseio.com';
 
 export const ADMIN_USERNAME = 'singmingee';
@@ -108,6 +110,57 @@ function writeJSON(key, val) {
 
 export function normUser(u) {
   return String(u || '').trim().toLowerCase();
+}
+
+// ---------------- v2.1 one-time stats reset (#28182) ----------------
+// Wipes ONLY cumulative profit/loss + win/loss counters (lbMe.net/wins/played, per-game played/wins/
+// losses/best, current streak) on every account stored on this device + the guest profile.
+// Accounts, PIN hashes, nicknames, chips, owned/equipped shop items, records and history stay intact.
+// Guarded by the localStorage flag `statsResetV21` → runs EXACTLY ONCE per device, never wipes new matches.
+function zeroProfileStats(prof) {
+  if (!prof || typeof prof !== 'object') return false;
+  let changed = false;
+  const lb = prof.lbMe && typeof prof.lbMe === 'object' ? prof.lbMe : null;
+  if (!lb || Number(lb.net) || Number(lb.wins) || Number(lb.played)) {
+    prof.lbMe = { net: 0, wins: 0, played: 0 };
+    changed = true;
+  }
+  if (prof.stats && typeof prof.stats === 'object') {
+    for (const g of Object.keys(prof.stats)) {
+      const s = prof.stats[g];
+      if (!s || typeof s !== 'object') continue;
+      if (Number(s.played) || Number(s.wins) || Number(s.losses) || Number(s.best)) {
+        s.played = 0; s.wins = 0; s.losses = 0; s.best = 0;
+        changed = true;
+      }
+    }
+  }
+  if (Number(prof.streak)) {
+    prof.streak = 0;
+    changed = true;
+  }
+  return changed;
+}
+
+export function runStatsResetV21() {
+  let already = false;
+  try { already = localStorage.getItem(STATS_RESET_V21_KEY) === '1'; } catch (_) { already = false; }
+  if (already) return false;
+  try {
+    const accounts = Storage._accounts();
+    for (const norm of Object.keys(accounts)) {
+      const prof = accounts[norm] && accounts[norm].profile;
+      if (prof && typeof prof === 'object') zeroProfileStats(prof);
+    }
+    Storage._saveAccounts(accounts);
+    const guest = readJSON(GUEST_KEY, null);
+    if (guest && typeof guest === 'object') {
+      zeroProfileStats(guest);
+      writeJSON(GUEST_KEY, guest);
+    }
+  } catch (_) {}
+  try { localStorage.setItem(STATS_RESET_V21_KEY, '1'); } catch (_) {}
+  return true;
 }
 
 function hex(buf) {

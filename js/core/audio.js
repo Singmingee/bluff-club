@@ -6,6 +6,8 @@ const FOLEY_FILES = [
   'amb_freezer', 'bgm_home', 'bgm_ingame', 'shell_insert_1', 'shell_insert_more', 'shell_chamber', 'shell_rack', 'shell_reload',
   'shot_cock', 'gunfire', 'can_open', 'can_fizz', 'can_gulp', 'cuffs', 'cuffs_2', 'saw', 'lens',
   'medkit', 'phone', 'invert', 'steal', 'shell_drop', 'lock', 'tool_scrape', 'metal_hit', 'slam',
+  'heartbeat_slow', 'heartbeat_fast', 'phone_beep', 'mag_click', 'cuffs_lock', 'saw_cut', 'charge_fizz',
+  'switch_click', 'chip_clink', 'zap', 'metal_tick',
 ];
 
 class AudioEngine {
@@ -49,6 +51,82 @@ class AudioEngine {
       }
       document.addEventListener('click', this._gestureHook, { capture: true, passive: true });
     }
+
+    // v2.1 #28101: silence ALL audio the moment the tab/window/app goes to the background; resume when back.
+    this._hiddenSuspended = false;
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      this._onVisibility = () => {
+        try {
+          if (document.hidden) this.suspendForHidden();
+          else this.resumeFromHidden();
+        } catch (_) {}
+      };
+      document.addEventListener('visibilitychange', this._onVisibility);
+    }
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('pagehide', () => { try { this.suspendForHidden(); } catch (_) {} });
+      window.addEventListener('pageshow', () => {
+        try { if (typeof document === 'undefined' || !document.hidden) this.resumeFromHidden(); } catch (_) {}
+      });
+    }
+  }
+
+  // Tab/app switched away: immediately suspend the AudioContext (kills BGM, ambience and any tail SFX)
+  // and pause every fallback <audio> BGM element.
+  suspendForHidden() {
+    this._hiddenSuspended = true;
+    try {
+      if (this.ctx && this.ctx.state === 'running') {
+        const pr = this.ctx.suspend();
+        if (pr && pr.catch) pr.catch(() => {});
+      }
+    } catch (_) {}
+    try {
+      if (this._bgmAudioEl && !this._bgmAudioEl.paused) this._bgmAudioEl.pause();
+    } catch (_) {}
+    for (const el of Object.values(this._bgmAudioPool || {})) {
+      try {
+        if (el && !el.paused) el.pause();
+      } catch (_) {}
+    }
+    if (this._ambPending) this._ambPending = false;
+  }
+
+  // Back in the tab/app: smoothly resume what was playing (unless the user muted audio).
+  resumeFromHidden() {
+    if (!this._hiddenSuspended) return;
+    this._hiddenSuspended = false;
+    if (this.muted) return;
+    try {
+      const ctx = this.ensure();
+      if (ctx && ctx.state === 'suspended') {
+        const pr = ctx.resume();
+        if (pr && pr.catch) pr.catch(() => {});
+      }
+    } catch (_) {}
+    try {
+      if (this._bgmWanted && this._bgmKind) {
+        if (this._bgmAudioEl) {
+          if (this._bgmAudioEl.paused) {
+            const pr = this._bgmAudioEl.play();
+            if (pr && pr.catch) pr.catch(() => {});
+          }
+        } else if (!this._bgmNode) {
+          const el = this._bgmAudioPool[this._bgmKind];
+          if (el) {
+            el.muted = false;
+            try { el.volume = Math.min(1, (this._bgmLevels[this._bgmKind] || 0.55) * 1.15); } catch (_) {}
+            const pr = el.play();
+            if (pr && pr.catch) pr.catch(() => {});
+            this._bgmAudioEl = el;
+            this._bgmActiveKind = this._bgmKind;
+            this._bgmLevel = this._bgmLevels[this._bgmKind] || 0.55;
+            this._bgmNode = null;
+            this._bgmGain = null;
+          }
+        }
+      }
+    } catch (_) {}
   }
 
   setMuted(m) {
@@ -823,18 +901,48 @@ class AudioEngine {
   }
 
   boom(sawed = false) {
-    // Real punchy gunshot foley + synth low-end. Sawed-off 2x adds extra sub punch.
+    // v2.1 audio polish: play the raw CC0 gunfire.mp3 at full crisp volume with NO synthetic
+    // oscillator/noise layer on top. The WebAudio synth blast is ONLY an emergency fallback when
+    // the MP3 buffer failed to load/decode.
     if (this._bgmGain) this.duckBgm(0.3, sawed ? 1.15 : 0.85);
-    this._playFoley('gunfire', { vol: sawed ? 1.0 : 0.82, rate: sawed ? 0.88 : 1 });
+    const synthFallback = () => {
+      this.noiseHit({ filter: 'lowpass', freq: 2600, toFreq: 120, dur: 0.55, vol: 0.72 });
+      this.noiseHit({ filter: 'bandpass', freq: 420, q: 0.6, dur: 0.32, vol: 0.36 });
+      this.tone({ freq: 148, toFreq: 30, type: 'sine', dur: 0.62, vol: 0.72 });
+      this.tone({ freq: 84, toFreq: 26, type: 'sawtooth', dur: 0.5, vol: sawed ? 0.55 : 0.26 });
+      if (sawed) {
+        this.tone({ freq: 58, toFreq: 22, type: 'sine', dur: 0.85, vol: 0.65, t: 0.03 });
+        this.noiseHit({ filter: 'lowpass', freq: 900, toFreq: 70, dur: 0.5, vol: 0.45, t: 0.04 });
+      }
+    };
+    const playReal = (buf) => {
+      if (!buf || this.muted) return false;
+      const ctx = this.ensure();
+      if (!ctx) return false;
+      try {
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.playbackRate.value = sawed ? 0.86 : 1;
+        const g = ctx.createGain();
+        g.gain.value = sawed ? 1.0 : 0.92;
+        src.connect(g);
+        g.connect(this.master);
+        src.start();
+        return true;
+      } catch (_) {
+        return false;
+      }
+    };
     this._playFoley('shell_rack', { vol: 0.34, delay: 0.34, rate: 1.05 });
-    this.noiseHit({ filter: 'lowpass', freq: 2600, toFreq: 120, dur: 0.55, vol: 0.72 });
-    this.noiseHit({ filter: 'bandpass', freq: 420, q: 0.6, dur: 0.32, vol: 0.36 });
-    this.tone({ freq: 148, toFreq: 30, type: 'sine', dur: 0.62, vol: 0.72 });
-    this.tone({ freq: 84, toFreq: 26, type: 'sawtooth', dur: 0.5, vol: sawed ? 0.55 : 0.26 });
-    if (sawed) {
-      this.tone({ freq: 58, toFreq: 22, type: 'sine', dur: 0.85, vol: 0.65, t: 0.03 });
-      this.noiseHit({ filter: 'lowpass', freq: 900, toFreq: 70, dur: 0.5, vol: 0.45, t: 0.04 });
+    if (this.muted) return;
+    const loaded = this._foley.get('gunfire');
+    if (loaded) {
+      if (!playReal(loaded)) synthFallback();
+      return;
     }
+    this._loadFoley('gunfire').then((buf) => {
+      if (!playReal(buf)) synthFallback();
+    });
   }
 
   win() {
@@ -863,13 +971,15 @@ class AudioEngine {
   }
 
   saw() {
-    this._playFoley('saw', { vol: 0.55 });
+    this._playFoley('saw_cut', { vol: 0.74 });
+    this._playFoley('saw', { vol: 0.55, delay: 0.05 });
     this.noiseHit({ filter: 'bandpass', freq: 900, toFreq: 2600, q: 3, dur: 0.26, vol: 0.2 });
     this.noiseHit({ filter: 'bandpass', freq: 1800, toFreq: 600, q: 3, dur: 0.2, vol: 0.16, t: 0.16 });
   }
 
   cuff() {
-    this._playFoley(Math.random() < 0.5 ? 'cuffs' : 'cuffs_2', { vol: 0.62 });
+    this._playFoley('cuffs_lock', { vol: 0.78 });
+    this._playFoley(Math.random() < 0.5 ? 'cuffs' : 'cuffs_2', { vol: 0.56, delay: 0.04 });
     this.tone({ freq: 1400, type: 'square', dur: 0.03, vol: 0.1 });
     this.tone({ freq: 1650, type: 'square', dur: 0.03, vol: 0.1, t: 0.09 });
     this.noiseHit({ filter: 'highpass', freq: 3600, dur: 0.025, vol: 0.18, t: 0.05 });
@@ -877,7 +987,7 @@ class AudioEngine {
 
   beer() {
     // 음료 캔: crisp open pop + fizz + gulp.
-    this._playFoley('can_open', { vol: 0.72 });
+    this._playFoley('can_open', { vol: 0.78 });
     this._playFoley('can_fizz', { vol: 0.5, delay: 0.12 });
     this._playFoley('can_gulp', { vol: 0.5, delay: 0.34 });
     this.noiseHit({ filter: 'highpass', freq: 3200, dur: 0.26, vol: 0.1 });
@@ -885,27 +995,43 @@ class AudioEngine {
   }
 
   peek() {
-    this._playFoley('lens', { vol: 0.5 });
+    // 돋보기: crisp metallic casing click + lens shimmer
+    this._playFoley('mag_click', { vol: 0.66 });
+    this._playFoley('lens', { vol: 0.5, delay: 0.05 });
     this.tone({ freq: 880, toFreq: 1320, type: 'sine', dur: 0.18, vol: 0.09 });
     this.tone({ freq: 1760, type: 'sine', dur: 0.14, vol: 0.06, t: 0.08 });
   }
 
   medkit() {
-    this._playFoley('medkit', { vol: 0.6 });
+    // 충전팩: electric fizz + medkit foley + recovery beep
+    this._playFoley('charge_fizz', { vol: 0.7 });
+    this._playFoley('medkit', { vol: 0.56, delay: 0.08 });
     this.matchPing();
   }
   phone() {
-    this._playFoley('phone', { vol: 0.56 });
-    this.tone({ freq: 1180, type: 'square', dur: 0.05, vol: 0.04, t: 0.15 });
-    this.tone({ freq: 1480, type: 'square', dur: 0.05, vol: 0.04, t: 0.28 });
+    this._playFoley('phone_beep', { vol: 0.9 });
+    this._playFoley('phone', { vol: 0.5, delay: 0.06 });
+    this.tone({ freq: 1180, type: 'square', dur: 0.05, vol: 0.04, t: 0.2 });
+    this.tone({ freq: 1480, type: 'square', dur: 0.05, vol: 0.04, t: 0.33 });
   }
   invert() {
-    this._playFoley('invert', { vol: 0.58 });
+    this._playFoley('switch_click', { vol: 0.85 });
+    this._playFoley('invert', { vol: 0.5, delay: 0.03 });
     this.tone({ freq: 420, toFreq: 880, type: 'triangle', dur: 0.16, vol: 0.08 });
   }
   steal() {
-    this._playFoley('steal', { vol: 0.56 });
+    this._playFoley('chip_clink', { vol: 0.52 });
+    this._playFoley('steal', { vol: 0.56, delay: 0.04 });
     this.tone({ freq: 1320, toFreq: 760, type: 'triangle', dur: 0.12, vol: 0.06 });
+  }
+  // v2.1 defibrillator revive: slow → fast heartbeat + sharp electric zap
+  heartbeatSfx(kind = 'slow') {
+    this._playFoley(kind === 'fast' ? 'heartbeat_fast' : 'heartbeat_slow', { vol: 0.95 });
+  }
+  zapSfx() {
+    this._playFoley('zap', { vol: 0.95 });
+    this.noiseHit({ filter: 'highpass', freq: 2600, dur: 0.14, vol: 0.3 });
+    this.tone({ freq: 90, toFreq: 40, type: 'sawtooth', dur: 0.3, vol: 0.4 });
   }
   tool() {
     this._playFoley('tool_scrape', { vol: 0.42 });

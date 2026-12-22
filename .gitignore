@@ -3,3 +3,11 @@ tests/shots/
 tests/__pycache__/
 *.pyc
 .DS_Store
+
+# one-off local QA probe scripts (dev-only, not part of the repo test suite)
+tests/v2_*.py
+tests/v21_dbg*.py
+tests/v21_probe*.py
+tests/v21_diag.py
+tests/v201_*.py
+tools/__pycache__/

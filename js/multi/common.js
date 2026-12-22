@@ -5,12 +5,13 @@ import { icon } from '../core/icons.js';
 import { esc, fmt } from '../core/util.js';
 import { Net } from './net.js';
 
-export function mpHeaderHTML(en, kr, code) {
+export function mpHeaderHTML(en, kr, code, extra = '') {
   return `<div class="gbar">
     <button class="btn btn-ghost btn-sm gbar-back" type="button" data-act="mp-leave">${icon('arrowLeft', 14)} <span>나가기</span></button>
     <div class="gbar-title"><span class="en">${esc(en)}</span><small>${esc(kr)} · 멀티</small></div>
     <span class="gbar-chips">${icon('coin', 13)} <b class="tabular">${fmt(state.chips)}</b></span>
     <span class="mp-roomchip en tabular" title="친구 방 코드">${esc(code || '')}</span>
+    ${extra || ''}
     <button class="icon-btn gbar-help" type="button" data-act="mp-help" aria-label="게임 방법">${icon('help', 18)}</button>
   </div>`;
 }

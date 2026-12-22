@@ -78,7 +78,7 @@ export function mountRank(root, ctx) {
           <ul class="hist-list hist-full" id="rankHistList"></ul>
         </section>
       </div>
-      <p class="lobby-foot">BLUFF CLUB v1.1 · 100% 가상 칩 전용 — 실제 화폐·충전·환전·거래 없음</p>
+      <p class="lobby-foot">BUCKSHOT ROULETTE v2.1 · 100% 가상 칩 전용 — 실제 화폐·충전·환전·거래 없음</p>
     </section>`;
 
   const elLb = root.querySelector('#rankLbList');

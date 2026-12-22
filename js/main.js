@@ -17,7 +17,7 @@ import { openNicknameModal } from './views/nickname.js';
 import { openAdminConsole } from './views/admin.js';
 import { loadNotice } from './core/notice.js';
 import { getDailyDeals, effectivePrice, msUntilKstMidnight } from './core/shop.js';
-import { fetchLeaderboard, submitLeaderboard, isRankedPlayer } from './core/leaderboard.js';
+import { fetchLeaderboard, submitLeaderboard, isRankedPlayer, resetCloudLeaderboardV21 } from './core/leaderboard.js';
 import { mountBuckshot } from './games/buckshot.js';
 import { Net } from './multi/net.js';
 import { mountMultiLobby } from './multi/lobby.js';
@@ -331,6 +331,10 @@ function boot() {
   } catch (_) {}
 
   state.boot();
+  if (state.statsResetV21) {
+    // v2.1 #28182: the local one-time stats reset just ran → also clear the cloud leaderboard's stale profit/loss.
+    try { resetCloudLeaderboardV21().catch(() => {}); } catch (_) {}
+  }
   audio.setMuted(state.muted);
   fx.init();
   initTopbar();
@@ -377,5 +381,6 @@ window.__bluff = {
   qa: globalThis.__BLUFF_QA__,
 };
 
+try { window.addEventListener('bluff:open-credits', () => openCreditsModal()); } catch (_) {}
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();

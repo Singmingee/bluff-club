@@ -42,7 +42,7 @@ export function mountLobby(root, ctx) {
 
         <header class="hv2-hero">
           <div class="hv2-kicker"><span class="hv2-dot"></span> LIVE TABLE FEED · BASEMENT 01 · 100% VIRTUAL CHIPS</div>
-          <h1 class="hv2-title">BLUFF <em>CLUB</em></h1>
+          <h1 class="hv2-title">BUCKSHOT <em>ROULETTE</em></h1>
           <p class="hv2-sub">벅샷 룰렛 3D <span>— 마지막 한 발이 당신의 차례입니다.</span></p>
           <div class="hv2-cta">
             <button class="btn btn-gold btn-xl hv2-start" id="hubPlay" data-hub="play" type="button">
@@ -72,7 +72,7 @@ export function mountLobby(root, ctx) {
         <div class="hv2-cards">
           <div class="hv2-info">
             <span class="hv2-info-ic">${icon('shotgun', 20)}</span>
-            <div><b>3라운드 상승</b><small>R1 HP 2 → R2 HP 4 · 도구 2 → R3 HP 5 · 도구 4 + 블랙아웃</small></div>
+            <div><b>3라운드 상승</b><small>R1 HP 2 · 도구 2 → R2 HP 4 · 도구 3 → R3 HP 6 · 도구 4 + 제세동기 오프라인</small></div>
           </div>
           <div class="hv2-info">
             <span class="hv2-info-ic">${icon('saw', 20)}</span>
@@ -93,8 +93,7 @@ export function mountLobby(root, ctx) {
         </section>
 
         <footer class="lobby-foot hv2-foot">
-          <span>BLUFF CLUB v2.0 · 100% 가상 칩 전용 — 실제 화폐·충전·환전·거래 없음</span>
-          <button type="button" class="hv2-credit" id="openCredits">${icon('sparkles', 11)} 3D 모델 · CC BY 4.0 크레딧</button>
+          <span>BUCKSHOT ROULETTE v2.1 · 100% 가상 칩 전용 — 실제 화폐·충전·환전·거래 없음</span>
         </footer>
       </div>
     </section>`;

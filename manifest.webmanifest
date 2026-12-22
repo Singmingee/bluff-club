@@ -1,0 +1,17 @@
+{
+  "name": "BUCKSHOT ROULETTE",
+  "short_name": "BUCKSHOT ROULETTE",
+  "description": "어두운 지하 테이블에서 펼쳐지는 3D 1인칭 벅샷 룰렛 — 3라운드 상승, 도구 8종, 2~4인 실시간 멀티. 100% 가상 칩 전용.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#08090b",
+  "theme_color": "#08090b",
+  "lang": "ko",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

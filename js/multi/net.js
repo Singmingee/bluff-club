@@ -209,7 +209,34 @@ function bcPost(msg) {
   } catch (_) {}
 }
 
+// v2.1: local (BroadcastChannel) room registry shared across tabs of the same browser, so a newly
+// created room appears in every other tab's room list immediately.
+const LOCAL_REG_KEY = 'bluffclub.localrooms.v1';
+function localRegistryUpsert(room) {
+  try {
+    const all = JSON.parse(localStorage.getItem(LOCAL_REG_KEY) || '{}');
+    if (room && room.status === 'lobby') {
+      all[room.code] = {
+        code: room.code, hostName: room.hostName || '?', game: room.game || 'buckshot',
+        maxPlayers: Number(room.maxPlayers) || 2, count: Object.keys(room.players || {}).length,
+        ante: Number(room.ante) || 0, fillBots: !!room.fillBots, status: room.status,
+        createdAt: room.createdAt || Date.now(), updatedAt: Date.now(),
+      };
+    } else if (room && room.code) {
+      delete all[room.code];
+    }
+    localStorage.setItem(LOCAL_REG_KEY, JSON.stringify(all));
+  } catch (_) {}
+}
+function localRegistryRemove(code) {
+  try {
+    const all = JSON.parse(localStorage.getItem(LOCAL_REG_KEY) || '{}');
+    if (all[code]) { delete all[code]; localStorage.setItem(LOCAL_REG_KEY, JSON.stringify(all)); }
+  } catch (_) {}
+}
+
 function broadcastRoom() {
+  try { localRegistryUpsert(N.hostLocal.room); } catch (_) {}
   bcPost({ type: 'room', room: N.hostLocal.room });
   if (N.hostLocal && N.hostLocal.priv) {
     for (const pid of Object.keys(N.hostLocal.priv)) {
@@ -475,6 +502,7 @@ export const Net = {
       startPolling();
     } else {
       N.hostLocal = { room, priv: {} };
+      localRegistryUpsert(room);
       openBC();
       startLocalHeartbeat();
     }
@@ -737,6 +765,7 @@ export const Net = {
       } catch (_) {}
     } else {
       if (wasHost) {
+        localRegistryRemove(code);
         bcPost({ type: 'closed' });
       } else {
         bcPost({ type: 'bye', pid });
@@ -759,6 +788,50 @@ export const Net = {
     } else {
       if (N.host) bcPost({ type: 'closed' });
       else bcPost({ type: 'bye', pid: getPid() });
+    }
+  },
+
+  // v2.1: list open rooms (Firebase RTDB /rooms or the local tab registry) for the lobby room list.
+  async listRooms() {
+    await this.init();
+    if (N.transport === 'firebase') {
+      try {
+        const all = await fb('GET', '/rooms');
+        const now = Date.now();
+        const out = [];
+        for (const code of Object.keys(all || {})) {
+          const r = all[code];
+          if (!r || !r.players) continue;
+          if (r.status !== 'lobby') continue;
+          if (now - (r.updatedAt || r.createdAt || 0) > ROOM_TTL) continue;
+          const count = Object.keys(r.players).length;
+          const maxPlayers = Number(r.maxPlayers) || 2;
+          out.push({
+            code: r.code || code, hostName: r.hostName || '?', game: r.game || 'buckshot', maxPlayers,
+            count, ante: Number(r.ante) || 0, fillBots: !!r.fillBots, full: count >= maxPlayers,
+            createdAt: r.createdAt || 0, updatedAt: r.updatedAt || 0,
+          });
+        }
+        out.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        return { ok: true, rooms: out.slice(0, 24), transport: 'firebase' };
+      } catch (e) {
+        return { ok: false, rooms: [], transport: 'firebase', error: '방 목록을 불러오지 못했어요.' };
+      }
+    }
+    try {
+      const now = Date.now();
+      const all = JSON.parse(localStorage.getItem(LOCAL_REG_KEY) || '{}');
+      const out = [];
+      for (const code of Object.keys(all)) {
+        const r = all[code];
+        if (!r || r.status !== 'lobby') continue;
+        if (now - (r.updatedAt || 0) > 60000) continue;
+        out.push(Object.assign({}, r, { full: r.count >= (r.maxPlayers || 2) }));
+      }
+      out.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      return { ok: true, rooms: out, transport: 'local' };
+    } catch (_) {
+      return { ok: true, rooms: [], transport: 'local' };
     }
   },
 

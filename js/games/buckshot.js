@@ -1,12 +1,13 @@
 // BLUFF CLUB — GAME 04: BUCKSHOT ROULETTE (벅샷 룰렛)
 // Authentic 3-round escalating tactical shotgun duel vs Dealer AI (clean, minor-safe prop names):
-//   R1: HP 2 · no items · simple loads (1L/2B → 2L/2B)
-//   R2: HP 4 · 2 random items per reload · trickier loads
-//   R3: HP 5 · 4 random items per reload · last 1–2 HP = BLACKOUT (wire cutoff: healing blocked)
+//   R1: HP 2 · 2 random items per reload · simple loads (1L/2B → 3L/1B)
+//   R2: HP 4 · 3 random items per reload · trickier loads
+//   R3: HP 6 · 4 random items per reload · once HP ≤ 2 = permanent BLACKOUT (defib OFFLINE · healing blocked)
+//       + one defibrillator revive: blackout → heartbeat slow/fast → electric zap → "일어나. 밤은 아직 일러."
 //   Clear R3 → DOUBLE OR NOTHING: bank the pot or double it (endless sets).
 // 8-item kit: 돋보기 · 음료 캔 · 수갑 · 쇠톱 · 충전팩 · 반전기 · 예언폰 · 스틸칩 (max 8 slots each side).
 
-import { createScope, esc, fmt, signed, shuffle, randInt, pick, clamp } from '../core/util.js';
+import { createScope, esc, fmt, signed, shuffle, randInt, pick, clamp, pace } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { RULES } from '../core/ui.js';
 import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js';
@@ -30,31 +31,31 @@ const ROUNDS = [
   {
     round: 1,
     hp: 2,
-    items: 0,
-    pool: [],
+    items: 2,
+    pool: ['magnifier', 'drink', 'cuffs', 'saw', 'charge', 'invert', 'phone', 'steal'],
     loads: [[1, 2], [2, 1], [1, 3], [2, 2], [3, 1]],
     tag: 'ROUND 1 · WARM-UP',
-    rule: 'HP 2 vs 2 · 도구 없음 · 회복 없는 순수 확률 웜업',
+    rule: 'HP 2 vs 2 · 재장전마다 도구 2개 (최대 8칸)',
     loadsTxt: '1L/2B · 2L/1B · 1L/3B · 2L/2B · 3L/1B',
   },
   {
     round: 2,
     hp: 4,
-    items: 2,
+    items: 3,
     pool: ['magnifier', 'drink', 'cuffs', 'saw', 'charge', 'invert', 'phone', 'steal'],
     loads: [[2, 2], [3, 2], [2, 3], [3, 3], [4, 2], [2, 4], [4, 1]],
     tag: 'ROUND 2 · TACTICAL',
-    rule: 'HP 4 vs 4 · 재장전마다 도구 2개 (최대 8칸)',
+    rule: 'HP 4 vs 4 · 재장전마다 도구 3개 (최대 8칸)',
     loadsTxt: '2L/2B · 3L/2B · 2L/3B · 3L/3B · 4L/2B · 2L/4B · 4L/1B',
   },
   {
     round: 3,
-    hp: 5,
+    hp: 6,
     items: 4,
     pool: ['magnifier', 'drink', 'cuffs', 'saw', 'charge', 'invert', 'phone', 'steal'],
     loads: [[3, 2], [3, 3], [4, 2], [4, 3], [3, 4], [4, 4], [5, 2], [5, 3], [3, 5]],
     tag: 'ROUND 3 · FINAL',
-    rule: 'HP 5 vs 5 · 재장전마다 도구 4개 · HP 1~2칸 블랙아웃(구급함 회복 불가)',
+    rule: 'HP 6 vs 6 · 재장전마다 도구 4개 · HP 2칸 이하면 제세동기 오프라인(회복 불가)',
     loadsTxt: '3L/2B · 3L/3B · 4L/2B · 4L/3B · 3L/4B · 4L/4B · 5L/2B · 5L/3B · 3L/5B',
   },
 ];
@@ -161,7 +162,10 @@ export function mountBuckshot(root, ctx, query = {}) {
     dsawed: false,
     items: zeroItems(),
     ditems: zeroItems(),
-    blackout: { player: false, dealer: false }, // R3 last 1–2 HP → healing blocked
+    blackout: { player: false, dealer: false }, // R3 ≤2 HP → defib OFFLINE, healing permanently blocked
+    defibUsed: false, // R3 one-shot defibrillator revive
+    selectedItem: null, // two-step item activation (tap 1 preview → [사용])
+    stealMode: false, // 스틸칩 target-pick state
     turn: 'player',
     busy: false,
     dealerThink: false,
@@ -294,6 +298,9 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.items = zeroItems();
     B.ditems = zeroItems();
     B.blackout = { player: false, dealer: false };
+    B.defibUsed = false;
+    B.selectedItem = null;
+    B.stealMode = false;
     B.cuffed = false;
     B.playerCuffed = false;
     B.sawed = false;
@@ -313,13 +320,14 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.skipIntro = false;
     B.intro = skipIntro ? null : { round: n, cfg };
     B.phase = skipIntro ? 'reload' : 'intro';
+    if (B.sceneReady && B.scene && B.scene.dealerReset) B.scene.dealerReset();
     renderArena();
     if (!skipIntro) {
       audio.cupSlam();
       if (n === 3) fx.flash('red');
-      if (!(await scope.wait(n === 1 ? 900 : 1150))) return;
+      if (!(await scope.wait(n === 1 ? 1100 : 1450))) return;
       B.intro = null;
-    } else if (!(await scope.wait(140))) return;
+    } else if (!(await scope.wait(180))) return;
     const ok = await runReload(true);
     if (ok) beginTurn('player');
   }
@@ -335,9 +343,51 @@ export function mountBuckshot(root, ctx, query = {}) {
     return load;
   }
 
+  async function waitSceneReadyForReveal() {
+    // scene may still be loading models when the duel starts (instant play / first load) — wait up to 8s
+    for (let i = 0; i < 80; i++) {
+      if (scope.alive === false) return false;
+      if (B.sceneFallback) return false;
+      if (B.sceneReady && B.scene && typeof B.scene.playShellReveal === 'function') return true;
+      if (!(await scope.wait(100))) return false;
+    }
+    return false;
+  }
+
+  function playShellReveal(live, blank) {
+    return new Promise((resolve) => {
+      if (B.sceneReady && B.scene && typeof B.scene.playShellReveal === 'function') { /* ready */ }
+      else if (B.sceneFallback) { scope.wait(900).then((ok) => resolve(!!ok)); return; }
+      let done = false;
+      const finish = (ok) => {
+        if (done) return;
+        done = true;
+        resolve(!!ok && scope.alive);
+      };
+      scope.add(() => {
+        try { B.scene && B.scene.cancelShellReveal && B.scene.cancelShellReveal(); } catch (_) {}
+        finish(false);
+      });
+      waitSceneReadyForReveal().then((ok) => {
+        if (!ok || done) { finish(false); return; }
+        const info = B.scene.getRevealInfo && B.scene.getRevealInfo();
+        B.scene.playShellReveal({
+          live,
+          blank,
+          onLoad: () => { audio.shellInsert(false); audio.tick(); },
+          onRack: () => { audio.shellRack(); audio.shellChamber(); },
+          onDone: (ok2) => finish(ok2 !== false),
+        });
+      });
+    });
+  }
+
   async function runReload(firstOfRound = false) {
     B.phase = 'reload';
     B.busy = true;
+    B.selectedItem = null;
+    B.stealMode = false;
+    if (B.sceneReady && B.scene) { try { B.scene.setSelectedItem(null); B.scene.setStealPick(false); } catch (_) {} }
     B.peeked = null;
     B.dpeek = null;
     B.prediction = null;
@@ -358,19 +408,23 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.reloadNo += 1;
     B.log.unshift(`탄창 장전: LIVE ${live} · BLANK ${blank} (ROUND ${B.round})`);
 
-    // 1) Shell-load drama: live/blank shells visibly load & flash before being shuffled hidden.
+    // 1) v2.1 SHELL REVEAL: red LIVE / blue BLANK shells line up on the mat ("실탄 N발 · 공탄 M발"),
+    //    slide one-by-one into the breech with metallic load SFX, finish with the horizontal pump rack
+    //    (찰칵!) and glide smoothly back into the player turn.
     B.loading = { live, blank };
     renderArena();
+    showSubtitle(`실탄 ${live}발 · 공탄 ${blank}발`, 3800);
     audio.cardDeal();
-    audio.shellInsert(firstOfRound);
-    if (!(await scope.wait(280 + (live + blank) * 80))) return false;
-    audio.shellChamber();
+    if (B.sceneReady && B.scene) {
+      try { B.scene.clearSpentShells(); } catch (_) {}
+    }
+    const revOk = await playShellReveal(live, blank);
+    if (!revOk) return false;
     B.loading = null;
     renderArena();
-    if (!(await scope.wait(240))) return false;
-    audio.shellRack();
+    if (!(await scope.wait(200))) return false;
 
-    // 2) Item box draw sequence (R2/R3): one-by-one pop out of the glowing supply crate.
+    // 2) Item box draw sequence (R1/R2/R3): the supply crate rises out of the hatch and deals items one by one.
     const cfg = ROUNDS[B.round - 1];
     if (cfg.items > 0) {
       const queue = [];
@@ -391,9 +445,9 @@ export function mountBuckshot(root, ctx, query = {}) {
         B.lastDraw = null;
         renderArena();
         if (B.sceneReady && B.scene) B.scene.startCrate();
-        showSubtitle(cfg.items === 2 ? '각자 도구 2개씩.' : '각자 도구 4개씩.', 1650);
+        showSubtitle(`각자 도구 ${cfg.items}개씩.`, 1700);
         audio.thump();
-        if (!(await scope.wait(230))) return false;
+        if (!(await scope.wait(320))) return false;
         for (let i = 0; i < queue.length; i++) {
           const it = queue[i];
           if (it.who === 'player') B.items[it.key] += 1;
@@ -405,14 +459,14 @@ export function mountBuckshot(root, ctx, query = {}) {
           audio.chip();
           audio.cardFlip();
           fx.float(`${it.who === 'player' ? 'YOU' : 'DEALER'} +${ITEMS[it.key].name}`, fx.w / 2, fx.h * 0.42, { color: it.who === 'player' ? '#ffe1a1' : '#ffb38a', size: 20 });
-          if (!(await scope.wait(200))) return false;
+          if (!(await scope.wait(280))) return false;
         }
         B.drawActive = false;
         B.lastDraw = null;
         if (B.sceneReady && B.scene) B.scene.endCrate();
         B.log.unshift(`아이템 상자 지급: ${queue.map((q) => `${q.who === 'player' ? '나' : '딜러'} ${ITEMS[q.key].name}`).join(' · ')}`);
         renderArena();
-        if (!(await scope.wait(160))) return false;
+        if (!(await scope.wait(360))) return false;
       }
     }
     B.busy = false;
@@ -433,9 +487,9 @@ export function mountBuckshot(root, ctx, query = {}) {
         B.lastEvent = { kind: 'skip', seq: ++B.evSeq, who: 'player' };
         B.phase = 'anim';
         renderArena();
-        fx.float('내 턴 스킵 — 수갑!', fx.w / 2, fx.h * 0.3, { color: '#9cccff', size: 24 });
+        showSubtitle('수갑 — 내 턴을 건너뛴다.', 1900);
         audio.skip();
-        scope.wait(760).then((ok) => {
+        scope.wait(950).then((ok) => {
           if (ok && B.phase === 'anim') beginTurn('dealer');
         });
         return;
@@ -451,9 +505,9 @@ export function mountBuckshot(root, ctx, query = {}) {
         B.lastEvent = { kind: 'skip', seq: ++B.evSeq, who: 'dealer' };
         B.phase = 'anim';
         renderArena();
-        fx.float('DEALER TURN SKIPPED!', fx.w / 2, fx.h * 0.3, { color: '#ffe1a1', size: 24 });
+        showSubtitle('수갑 — 딜러의 턴을 건너뛴다.', 1900);
         audio.skip();
-        scope.wait(760).then((ok) => {
+        scope.wait(950).then((ok) => {
           if (ok && B.phase === 'anim') beginTurn('player');
         });
         return;
@@ -468,12 +522,132 @@ export function mountBuckshot(root, ctx, query = {}) {
   function checkBlackout(who) {
     if (B.round !== 3) return;
     if (B.hp[who] > 0 && B.hp[who] <= 2 && !B.blackout[who]) {
+      // v2.1 Permanent Blackout: once HP drops to ≤2 in R3, the defibrillator monitor cuts out
+      // (OFFLINE / 회복 불가) and healing can NEVER restore HP again for the rest of the round.
       B.blackout[who] = true;
-      B.log.unshift(`블랙아웃! ${whoKr(who)} HP ${B.hp[who]} — 와이어 컷오프로 충전팩 회복 불가!`);
-      fx.float(`BLACKOUT · ${whoEn(who)} 와이어 컷오프`, fx.w / 2, fx.h * 0.26, { color: '#ff7b7f', size: 24 });
+      B.log.unshift(`제세동기 오프라인! ${whoKr(who)} HP ${B.hp[who]} — 회복 아이템 사용 불가!`);
+      if (who === 'player') showSubtitle('제세동기 오프라인 — 회복 불가', 2500);
+      else say(pick(DEALER_TAUNTS.blackout));
       audio.thump();
-      if (who === 'dealer') say(pick(DEALER_TAUNTS.blackout));
+      if (B.sceneReady && B.scene && B.scene.focusMonitor) B.scene.focusMonitor(1.1);
     }
+  }
+
+  // v2.1 R3 defibrillator revive: blackout → heartbeat slow → fast → sharp white electric flash → "일어나. 밤은 아직 일러."
+  async function runDefibRevive() {
+    B.phase = 'anim';
+    B.busy = true;
+    B.aim = null;
+    B.tension = false;
+    renderArena();
+    const el = root.querySelector('#bs3dBlackout');
+    if (el) el.classList.add('show');
+    try { audio.cutForHit(3.4); } catch (_) {}
+    audio.heartbeatSfx('slow');
+    if (!(await scope.wait(1300))) return;
+    audio.heartbeatSfx('fast');
+    if (!(await scope.wait(1000))) return;
+    const fl = root.querySelector('#bs3dDefibFlash');
+    if (fl) {
+      fl.classList.remove('show');
+      void fl.offsetWidth;
+      fl.classList.add('show');
+    }
+    try { audio.zapSfx(); } catch (_) {}
+    fx.flash('white');
+    fx.shake('lg');
+    if (!(await scope.wait(160))) return;
+    if (el) el.classList.remove('show');
+    B.hp.player = 1;
+    B.defibUsed = true;
+    B.blackout.player = true;
+    B.log.unshift('제세동기 부활 — "일어나. 밤은 아직 일러." (HP 1)');
+    renderArena();
+    showSubtitle('일어나. 밤은 아직 일러.', 3200);
+    audio.thump();
+    if (!(await scope.wait(1400))) return;
+    B.busy = false;
+  }
+
+  // ---------------- TWO-STEP ITEM ACTIVATION (tap 1 = preview + [사용], tap 2 = execute) ----------------
+
+  function selectItem(key) {
+    if (!canUseItem(key)) return;
+    if (B.stealMode) return;
+    B.selectedItem = key;
+    if (B.sceneReady && B.scene) {
+      try { B.scene.setSelectedItem(key); } catch (_) {}
+    }
+    B.tipHoldUntil = 0;
+    showTip(null);
+    const tipEl = root.querySelector('#bs3dTip');
+    if (tipEl) tipEl.classList.remove('show');
+    audio.click();
+    renderItemConfirm();
+  }
+
+  function clearItemSelection() {
+    if (!B.selectedItem && !root.querySelector('#bs3dItemConfirm.show')) return;
+    B.selectedItem = null;
+    if (B.sceneReady && B.scene) {
+      try { B.scene.setSelectedItem(null); } catch (_) {}
+    }
+    renderItemConfirm();
+  }
+
+  function renderItemConfirm() {
+    const el = root.querySelector('#bs3dItemConfirm');
+    if (!el) return;
+    const k = B.selectedItem;
+    if (!k || !ITEMS[k] || !canUseItem(k)) {
+      el.classList.remove('show');
+      el.innerHTML = '';
+      return;
+    }
+    const desc = String((PROP_TIPS[k] && PROP_TIPS[k].desc) || ITEMS[k].short).replace(/\n/g, ' ');
+    el.innerHTML = `<div class="bs3d-confirm-card">
+      <div class="bs3d-confirm-txt"><b>${esc(ITEMS[k].name)}</b><span>${esc(desc)}</span></div>
+      <div class="bs3d-confirm-btns">
+        <button type="button" class="bs3d-cbtn use" data-act="item-use">사용</button>
+        <button type="button" class="bs3d-cbtn" data-act="item-cancel">취소</button>
+      </div>
+    </div>`;
+    el.classList.add('show');
+  }
+
+  function cancelStealMode() {
+    if (!B.stealMode) return;
+    B.stealMode = false;
+    if (B.sceneReady && B.scene) {
+      try { B.scene.setStealPick(false); } catch (_) {}
+    }
+    renderArena();
+  }
+
+  function enterStealMode() {
+    if (B.phase !== 'player' || B.busy || B.tension) return;
+    if (!stealableKeys(B.ditems).length) return;
+    clearItemSelection();
+    B.stealMode = true;
+    if (B.sceneReady && B.scene) {
+      try { B.scene.setStealPick(true); } catch (_) {}
+    }
+    B.tipHoldUntil = 0;
+    const tipEl = root.querySelector('#bs3dTip');
+    if (tipEl) tipEl.classList.remove('show');
+    showSubtitle('상대 아이템을 눌러 훔쳐 사용하세요', 3000);
+    audio.click();
+    renderArena();
+  }
+
+  function stealFromOpponent(key) {
+    if (!B.stealMode) return;
+    if (!stealableKeys(B.ditems).includes(key)) return;
+    B.stealMode = false;
+    if (B.sceneReady && B.scene) {
+      try { B.scene.setStealPick(false); } catch (_) {}
+    }
+    usePlayerItem('steal', key);
   }
 
   // ---------------- ITEM EFFECTS (shared by player, dealer & steal) ----------------
@@ -502,23 +676,22 @@ export function mountBuckshot(root, ctx, query = {}) {
   async function applyItemEffect(who, key, opts = {}) {
     const inv = invOf(who);
     if (inv[key] > 0) inv[key] -= 1;
-    const label = who === 'player' ? '' : '딜러가 ';
     const isP = who === 'player';
     B.flash = { who, key, seq: ++B.evSeq };
+    if (B.sceneReady && B.scene && B.scene.pulseItem) B.scene.pulseItem(key);
 
     if (key === 'magnifier') {
       if (isP) {
         B.peeked = B.shells[0];
         B.log.unshift(`돋보기: 다음 탄은 ${shellName(B.peeked)}!`);
-        showSubtitle(`현재 탄은… ${B.peeked === 'L' ? '실탄이다.' : '공탄이다.'}`, 2800);
-        fx.float(`PEEK · ${shellName(B.peeked)}`, fx.w / 2, fx.h * 0.36, { color: '#ffe1a1', size: 22 });
+        showSubtitle(`현재 탄은… ${B.peeked === 'L' ? '실탄이다.' : '공탄이다.'}`, 3000);
       } else {
         B.dpeek = B.shells[0];
         B.log.unshift('딜러가 돋보기를 사용했습니다.');
       }
       audio.peek();
       renderArena();
-      if (!(await scope.wait(520))) return { ejectedLast: false };
+      if (!(await scope.wait(700))) return { ejectedLast: false };
     } else if (key === 'drink') {
       const ej = B.shells.shift();
       if (B.scene && B.sceneReady) B.scene.ejectShell(ej);
@@ -530,49 +703,49 @@ export function mountBuckshot(root, ctx, query = {}) {
       B.lastEvent = { kind: 'eject', seq: ++B.evSeq, shell: ej };
       audio.beer();
       renderArena();
-      fx.float(ej === 'L' ? 'EJECT · LIVE' : 'EJECT · BLANK', fx.w / 2, fx.h * 0.45, { color: ej === 'L' ? '#ff7b7f' : '#7cc0ff', size: 22 });
-      if (!(await scope.wait(480))) return { ejectedLast: false };
+      if (isP) showSubtitle(`${ej === 'L' ? '실탄' : '공탄'} 1발을 배출했다.`, 2200);
+      if (!(await scope.wait(640))) return { ejectedLast: false };
       clearFlash();
       return { ejectedLast: B.shells.length === 0 };
     } else if (key === 'cuffs') {
       if (isP) {
         B.cuffed = true;
         B.log.unshift('수갑: 딜러의 다음 턴을 건너뜁니다!');
-        fx.float('CUFFED!', fx.w / 2, fx.h * 0.28, { color: '#9cccff', size: 24 });
+        showSubtitle('수갑 — 딜러의 다음 턴을 건너뛴다.', 2200);
       } else {
         B.playerCuffed = true;
         B.log.unshift('딜러가 수갑을 사용했습니다 — 내 다음 턴을 건너뜁니다!');
-        fx.float('YOU CUFFED!', fx.w / 2, fx.h * 0.28, { color: '#9cccff', size: 24 });
+        showSubtitle('수갑 — 내 다음 턴을 건너뛴다.', 2200);
       }
       audio.cuff();
       renderArena();
-      if (!(await scope.wait(520))) return { ejectedLast: false };
+      if (!(await scope.wait(680))) return { ejectedLast: false };
     } else if (key === 'saw') {
       if (isP) {
         B.sawed = true;
         B.log.unshift('쇠톱: 다음 발사 피해가 2배!');
-        fx.float('SAW ×2 DAMAGE', fx.w / 2, fx.h * 0.6, { color: '#ff9b54', size: 24 });
+        showSubtitle('쇠톱 — 이번 발사 피해 ×2', 2200);
       } else {
         B.dsawed = true;
         B.log.unshift('딜러가 쇠톱을 사용했습니다 — 다음 발사 피해 2배!');
-        fx.float('DEALER SAW ×2', fx.w / 2, fx.h * 0.6, { color: '#ff9b54', size: 24 });
+        showSubtitle('딜러가 총신을 잘라낸다… 피해 ×2', 2200);
       }
       audio.saw();
       renderArena();
-      if (!(await scope.wait(500))) return { ejectedLast: false };
+      if (!(await scope.wait(700))) return { ejectedLast: false };
     } else if (key === 'charge') {
       const before = B.hp[who];
       B.hp[who] = Math.min(B.maxHp, B.hp[who] + 1);
       B.healPulse = { who, seq: ++B.evSeq };
       B.log.unshift(isP ? `충전팩: HP +1 회복 (${B.hp[who]}/${B.maxHp})` : `딜러가 충전팩으로 HP +1 회복 (${B.hp.dealer}/${B.maxHp})`);
       audio.medkit();
+      if (B.sceneReady && B.scene && B.scene.heal) B.scene.heal(who);
       renderArena();
-      const row = root.querySelector(`.bs-who-row[data-who="${who}"]`);
-      const c = row ? fx.centerOf(row) : { x: fx.w / 2, y: fx.h / 2 };
-      fx.burst(c.x, c.y, { count: 20, colors: ['#2ed689', '#8ff5c4', '#ffffff'], speed: [1.5, 5], gravity: 0.08 });
-      fx.float(`+${B.hp[who] - before} HP`, c.x, c.y - 8, { color: '#8ff5c4', size: 28 });
-      if (!(await scope.wait(580))) return { ejectedLast: false };
+      if (isP) showSubtitle(`충전팩 — HP 회복 (${B.hp[who]}/${B.maxHp})`, 2200);
+      if (!(await scope.wait(820))) return { ejectedLast: false };
       B.healPulse = null;
+      renderArena();
+      if (!(await scope.wait(160))) return { ejectedLast: false };
     } else if (key === 'invert') {
       if (B.shells.length) {
         const old = B.shells[0];
@@ -585,11 +758,11 @@ export function mountBuckshot(root, ctx, query = {}) {
         if (B.prediction && B.prediction.idx === 1) B.prediction.type = B.prediction.type === 'L' ? 'B' : 'L';
         if (B.dpredict && B.dpredict.idx === 1) B.dpredict.type = B.dpredict.type === 'L' ? 'B' : 'L';
         B.log.unshift(isP ? `반전기: 이번 탄이 ${shellName(neu)}(으)로 반전!` : '딜러가 반전기를 사용했습니다 — 탄 종류가 뒤바뀌었습니다.');
-        fx.float('INVERT · LIVE ↔ BLANK', fx.w / 2, fx.h * 0.4, { color: isP ? '#ffe1a1' : '#ffb38a', size: 24 });
+        showSubtitle('반전기 — 이번 탄의 실탄↔공탄이 뒤바뀐다.', 2300);
       }
       audio.invert();
       renderArena();
-      if (!(await scope.wait(560))) return { ejectedLast: false };
+      if (!(await scope.wait(760))) return { ejectedLast: false };
     } else if (key === 'phone') {
       const len = B.shells.length;
       const idx = len > 1 ? 1 + randInt(len - 1) : 1; // future shell (1-based)
@@ -598,18 +771,16 @@ export function mountBuckshot(root, ctx, query = {}) {
         B.prediction = { idx, type };
         B.log.unshift(`예언폰: ${idx}번째 탄은 ${shellName(type)}!`);
         showSubtitle(`${idx}번째 탄… ${type === 'L' ? '실탄이다.' : '공탄이다.'}`, 4200);
-        fx.float(`예언 · ${idx}번째 = ${type === 'L' ? 'LIVE' : 'BLANK'}`, fx.w / 2, fx.h * 0.36, { color: '#ffe1a1', size: 24 });
       } else {
         B.dpredict = { idx, type };
         B.log.unshift('딜러가 예언폰을 사용했습니다.');
       }
       audio.phone();
       renderArena();
-      if (!(await scope.wait(620))) return { ejectedLast: false };
+      if (!(await scope.wait(840))) return { ejectedLast: false };
     } else if (key === 'steal') {
-      // handled by caller (pick victim item); here just log
       renderArena();
-      await scope.wait(200);
+      await scope.wait(240);
     }
     clearFlash();
     return { ejectedLast: false };
@@ -624,22 +795,23 @@ export function mountBuckshot(root, ctx, query = {}) {
     return ITEM_KEYS.filter((k) => k !== 'steal' && inv[k] > 0);
   }
 
-  async function useSteal(who) {
+  async function useSteal(who, chosenKey = null) {
     const victim = otherOf(who);
     const vinv = invOf(victim);
     const inv = invOf(who);
     if (inv.steal <= 0) return false;
     const keys = stealableKeys(vinv);
     if (!keys.length) return false;
-    const stolen = pick(keys);
+    // v2.1: the player picks the exact opponent item to steal (dealer AI still picks its own best target)
+    const stolen = who === 'player' && chosenKey && keys.includes(chosenKey) ? chosenKey : pick(keys);
     inv.steal -= 1;
     vinv[stolen] -= 1;
     B.log.unshift(`${who === 'player' ? '스틸칩' : '딜러 스틸칩'}: ${victim === 'player' ? '내' : '딜러'} ${ITEMS[stolen].name}을(를) 훔쳐 즉시 사용!`);
-    fx.float(`STEAL · ${ITEMS[stolen].name}`, fx.w / 2, fx.h * 0.34, { color: '#ffe1a1', size: 26 });
+    showSubtitle(`스틸칩 — ${ITEMS[stolen].name}을(를) 훔쳐 사용한다.`, 2300);
     audio.steal();
     audio.chipCascade();
     renderArena();
-    if (!(await scope.wait(360))) return false;
+    if (!(await scope.wait(520))) return false;
     const res = await applyItemEffect(who, stolen, { stolen: true });
     return res;
   }
@@ -666,20 +838,24 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (key === 'cuffs' && B.cuffed) return '딜러가 이미 수갑에 묶임';
     if (key === 'saw' && B.sawed) return '이미 쇠톱 장착됨';
     if (key === 'charge') {
-      if (B.blackout.player) return '블랙아웃 · 와이어 컷오프로 회복 불가';
+      if (B.blackout.player) return '제세동기 오프라인 · 회복 불가';
       if (B.hp.player >= B.maxHp) return 'HP가 이미 가득 참';
     }
     if (key === 'steal' && stealableKeys(B.ditems).length === 0) return '훔칠 상대 도구 없음';
     return '';
   }
 
-  async function usePlayerItem(key) {
+  async function usePlayerItem(key, chosenKey = null) {
+    if (key !== 'steal' && B.selectedItem) clearItemSelection();
     if (!canUseItem(key)) return;
+    if (key === 'steal') {
+      if (chosenKey === null) { enterStealMode(); return; }
+    }
     audio.click();
     B.scene && B.scene.pulseItem(key);
     if (key === 'steal') {
       B.busy = true;
-      const res = await useSteal('player');
+      const res = await useSteal('player', chosenKey);
       B.busy = false;
       if (!scope.alive) return;
       if (res && res.ejectedLast && B.hp.player > 0 && B.hp.dealer > 0) {
@@ -689,6 +865,7 @@ export function mountBuckshot(root, ctx, query = {}) {
       return;
     }
     B.busy = true;
+    renderArena();
     const res = await applyItemEffect('player', key);
     B.busy = false;
     if (!scope.alive) return;
@@ -706,7 +883,8 @@ export function mountBuckshot(root, ctx, query = {}) {
   // ---------------- DEALER AI ----------------
 
   async function scheduleDealer() {
-    if (!(await scope.wait(700 + randInt(260)))) return;
+    // v2.1 calmer, suspenseful dealer beat
+    if (!(await scope.wait(1150 + randInt(420)))) return;
     if (B.phase !== 'dealer' || !B.dealerThink) return;
     B.dealerThink = false;
     dealerStep();
@@ -722,7 +900,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     // Easy dealer sometimes forgets to use its toolkit.
     const skipItems = easy && Math.random() < 0.34;
     if (!skipItems) {
-      const canHeal = d.charge > 0 && B.hp.dealer < B.maxHp && !(B.round === 3 && B.hp.dealer <= 2);
+      const canHeal = d.charge > 0 && B.hp.dealer < B.maxHp && !(B.round === 3 && (B.hp.dealer <= 2 || B.blackout.dealer));
       // 1) Heal first when hurt and not blocked by R3 blackout
       if (canHeal) return dealerUseItem('charge');
       // 2) Magnifier when unknown & both shell types remain
@@ -766,7 +944,17 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (B.phase !== 'dealer') return;
     if (B.ditems[key] <= 0) return;
     audio.click();
-    if (Math.random() < 0.5) say(pick(DEALER_TAUNTS.item));
+    // v2.1 dealer acting combo: magnifier peek → "흥미롭군..." → saw barrel → lift shotgun
+    if (B.sceneReady && B.scene && B.scene.dealerAct) {
+      if (key === 'magnifier') {
+        B.scene.dealerAct('magnifier');
+        say('흥미롭군...');
+        showSubtitle('흥미롭군...', 2100);
+      } else if (key === 'saw') {
+        B.scene.dealerAct('saw');
+        showSubtitle('딜러가 쇠톱을 꺼내 든다…', 1900);
+      } else if (Math.random() < 0.5) say(pick(DEALER_TAUNTS.item));
+    } else if (Math.random() < 0.5) say(pick(DEALER_TAUNTS.item));
     if (key === 'steal') {
       const res = await useSteal('dealer');
       if (!scope.alive || B.phase !== 'dealer') return;
@@ -806,15 +994,33 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (B.phase === 'anim' || B.phase === 'gameOver' || B.shells.length === 0) return;
     B.busy = true;
     B.dealerThink = false;
+    clearItemSelection();
+    B.stealMode = false;
+    if (B.sceneReady && B.scene && B.scene.setStealPick) B.scene.setStealPick(false);
     B.aim = target;
     B.phase = 'anim';
     B.tension = true;
     renderArena();
     audio.tick();
     audio.thump();
-    if (!(await scope.wait(250))) return;
+
+    // v2.1: Dealer raises the shotgun toward the player (c_01) or muzzle-up toward their own mask
+    if (B.sceneReady && B.scene && shooter === 'dealer') {
+      if (target === 'dealer') B.scene.dealerRaise('self');
+      else B.scene.dealerRaise('player');
+    }
+    // tense pre-shot beat; faint fast heartbeat while a muzzle aims at the player
+    if (target === 'player') {
+      try { audio.heartbeatSfx('fast'); } catch (_) {}
+    }
+    if (!(await scope.wait(560))) return;
     audio.tick();
-    if (!(await scope.wait(340))) return;
+    if (!(await scope.wait(660))) return;
+    if (B.sceneReady && B.scene && shooter === 'dealer') {
+      B.scene.dealerPump(0.9);
+      audio.shellClick && audio.shellClick();
+      if (!(await scope.wait(320))) return;
+    }
     B.tension = false;
 
     const shell = B.shells.shift();
@@ -823,7 +1029,8 @@ export function mountBuckshot(root, ctx, query = {}) {
     const dmg = sawedShot ? 2 : 1;
     if (shooter === 'player') B.sawed = false;
     else B.dsawed = false;
-    if (B.scene) B.scene.fire({ shell, target: target === 'player' ? 'self' : 'dealer', sawed: sawedShot });
+    const lethalToDealer = shell === 'L' && target === 'dealer' && (B.hp.dealer - dmg) <= 0;
+    if (B.scene) B.scene.fire({ shell, target: target === 'player' ? 'self' : 'dealer', sawed: sawedShot, pump: shooter === 'player', lethal: lethalToDealer });
     B.peeked = null;
     B.dpeek = null;
     afterShellShift();
@@ -835,64 +1042,51 @@ export function mountBuckshot(root, ctx, query = {}) {
       if (target === 'player') say(pick(DEALER_TAUNTS.hitPlayer));
       else say(pick(DEALER_TAUNTS.hitDealer));
       B.log.unshift(`${whoEn(shooter)} → ${whoEn(target)}: LIVE! ${dmg} 피해`);
-      const row = root.querySelector(`.bs-who-row[data-who="${target}"]`);
-      const c = row ? fx.centerOf(row) : { x: fx.w / 2, y: fx.h / 2 };
-
-      // HP-loss impact FX
       audio.boom(dmg >= 2);
       monitorBeat(target);
-      if (target === 'player') triggerHitBlackout(B.hp.player <= 0 ? 1250 : 980);
-      if (target === 'player') {
-        fx.flash('crimson-edge');
-      } else {
-        fx.flash('gold');
-      }
+      if (target === 'player') triggerHitBlackout(B.hp.player <= 0 ? 1500 : 1100);
+      fx.flash(target === 'player' ? 'crimson-edge' : 'gold');
       fx.shake('lg');
       if (dmg >= 2) {
         fx.flash('white');
-        setTimeout(() => {
-          try { if (scope.alive) fx.shake('lg'); } catch (_) {}
-        }, 150);
+        setTimeout(() => { try { if (scope.alive) fx.shake('lg'); } catch (_) {} }, 150);
       }
       fx.hitstop(dmg >= 2 ? 110 : 80);
-      fx.burst(c.x, c.y, {
-        count: dmg >= 2 ? 42 : 28,
-        colors: target === 'player' ? ['#e5484d', '#ff7b7f', '#ffffff'] : ['#ff7b7f', '#f2c46d', '#ffe1a1', '#ffffff'],
-        speed: [2, dmg >= 2 ? 12 : 9],
-        gravity: 0.25,
-      });
-      fx.float(`-${dmg}${dmg >= 2 ? '!' : ''}`, c.x, c.y - 12, { color: target === 'player' ? '#ff7b7f' : '#ffd27a', size: dmg >= 2 ? 40 : 32 });
-      fx.shatter((root.querySelector('.bs-gun') || {}).getBoundingClientRect ? root.querySelector('.bs-gun').getBoundingClientRect() : null, ['#f2c46d', '#ffe1a1', '#e5484d']);
       renderArena();
-      if (!(await scope.wait(820))) return;
+      if (!(await scope.wait(1040))) return;
       B.hitPulse = null;
       if (B.hp[target] <= 0) {
-        if (target === 'dealer') onDealerDown();
-        else endGameLose();
+        if (target === 'dealer') { onDealerDown(); return; }
+        // v2.1 R3 defibrillator: one last-chance revive before the final game over
+        if (B.round === 3 && !B.defibUsed) {
+          await runDefibRevive();
+          if (!scope.alive) return;
+          checkBlackout('player');
+          renderArena();
+          await afterShot(shooter, target, shell);
+          return;
+        }
+        endGameLose();
         return;
       }
       checkBlackout(target);
       renderArena();
-      if (!(await scope.wait(240))) return;
+      if (!(await scope.wait(300))) return;
       await afterShot(shooter, target, shell);
     } else {
       B.lastEvent = { kind: 'blank', seq: ++B.evSeq, shooter, target };
       B.log.unshift(`${whoEn(shooter)} → ${whoEn(target)}: BLANK! 철컥`);
       audio.dryFire();
       fx.flash('gold');
-      const gunEl = root.querySelector('.bs-gun');
-      if (gunEl) {
-        const c = fx.centerOf(gunEl);
-        fx.burst(c.x, c.y, { count: 8, colors: ['#7cc0ff', '#ffffff'], speed: [1, 4], gravity: 0.05, size: [1.5, 3] });
-        fx.float('CLICK · BLANK', c.x, c.y - 10, { color: '#7cc0ff', size: 22 });
-      }
       if (target === shooter) {
-        fx.float('EXTRA TURN!', fx.w / 2, fx.h * 0.62, { color: '#ffe1a1', size: 22 });
         audio.matchPing();
+        showSubtitle(shooter === 'dealer' ? '철컥 — 공탄. 한 번 더.' : '공탄 — 추가 턴!', 2000);
         if (shooter === 'dealer') say(pick(DEALER_TAUNTS.blankSelf));
+      } else {
+        showSubtitle('철컥 — 공탄.', 1700);
       }
       renderArena();
-      if (!(await scope.wait(520))) return;
+      if (!(await scope.wait(720))) return;
       await afterShot(shooter, target, shell);
     }
   }
@@ -915,8 +1109,8 @@ export function mountBuckshot(root, ctx, query = {}) {
       B.phase = 'anim';
       B.turn = 'dealer';
       renderArena();
-      fx.float('DEALER TURN SKIPPED!', fx.w / 2, fx.h * 0.3, { color: '#ffe1a1', size: 24 });
-      if (!(await scope.wait(720))) return;
+      showSubtitle('수갑 — 딜러의 턴을 건너뛴다.', 1900);
+      if (!(await scope.wait(920))) return;
       nextTurn = 'player';
     } else if (nextTurn === 'player' && B.playerCuffed) {
       B.playerCuffed = false;
@@ -926,8 +1120,8 @@ export function mountBuckshot(root, ctx, query = {}) {
       B.phase = 'anim';
       B.turn = 'player';
       renderArena();
-      fx.float('내 턴 스킵 — 수갑!', fx.w / 2, fx.h * 0.3, { color: '#9cccff', size: 24 });
-      if (!(await scope.wait(720))) return;
+      showSubtitle('수갑 — 내 턴을 건너뛴다.', 1900);
+      if (!(await scope.wait(920))) return;
       nextTurn = 'dealer';
     }
     beginTurn(nextTurn);
@@ -953,19 +1147,19 @@ export function mountBuckshot(root, ctx, query = {}) {
       fx.flash('gold');
       fx.confetti(['#f2c46d', '#ffe1a1', '#ffffff']);
       if (B.sceneReady && B.scene) {
-        B.scene.focusMonitor(1.9);
-        B.scene.showRoundBanner(label, nextCfg.hp, 2150);
+        B.scene.focusMonitor(2.2);
+        B.scene.showRoundBanner(label, nextCfg.hp, 2550);
       }
       for (let i = 0; i < nextCfg.hp; i++) {
         setTimeout(() => {
           if (scope.alive) try { audio.retroBeep(i); } catch (_) {}
-        }, 520 + i * 175);
+        }, 620 + i * 190);
       }
       setTimeout(() => {
         if (!scope.alive || B.phase !== 'intermission') return;
         B.skipIntro = true;
         startRound(next);
-      }, 1120);
+      }, 1650);
     } else {
       // Cleared Round 3 → DOUBLE OR NOTHING
       B.phase = 'double';
@@ -1005,10 +1199,10 @@ export function mountBuckshot(root, ctx, query = {}) {
     audio.cashout();
     B.pot = B.pot * 2;
     if (B.sceneReady && B.scene) {
-      B.scene.focusMonitor(1.8);
-      B.scene.showRoundBanner('×2 TRY', ROUNDS[0].hp, 1900);
+      B.scene.focusMonitor(2.0);
+      B.scene.showRoundBanner('×2 TRY', ROUNDS[0].hp, 2200);
     }
-    for (let i = 0; i < ROUNDS[0].hp; i++) setTimeout(() => { if (scope.alive) try { audio.retroBeep(i); } catch (_) {} }, 480 + i * 175);
+    for (let i = 0; i < ROUNDS[0].hp; i++) setTimeout(() => { if (scope.alive) try { audio.retroBeep(i); } catch (_) {} }, 560 + i * 190);
     B.skipIntro = true;
     B.setIndex += 1;
     B.log.unshift(`DOUBLE OR NOTHING! 상금 ×2 → ${fmt(B.pot)} CHIPS (SET ${B.setIndex + 1})`);
@@ -1047,7 +1241,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (B.phase === 'intro' && B.intro) return `ROUND ${B.intro.round} 시작 — ${B.intro.cfg.rule}`;
     if (B.phase === 'reload') return B.loading ? '탄창에 탄을 장전하는 중…' : '재장전 중… 탄창 구성을 확인하세요!';
     if (B.phase === 'draw') return '아이템 상자를 여는 중… 새 도구가 하나씩 도착합니다!';
-    if (B.phase === 'player') return B.tension ? '조준… 방아쇠를 당긴다!' : '딜러를 쏘거나 나를 쏘세요. 공포탄으로 나를 쏘면 추가 턴!';
+    if (B.phase === 'player') return B.stealMode ? '상대 아이템을 눌러 훔쳐 사용하세요' : B.selectedItem ? `${ITEMS[B.selectedItem].name} — [사용]을 누르면 발동합니다` : '샷건을 눌러 대상을 선택하세요';
     if (B.phase === 'dealer') return B.dealerThink ? '딜러가 생각 중…' : '딜러가 도구를 사용합니다…';
     if (B.phase === 'anim') return B.aim === 'player' && B.tension ? '내 조준선… 장전된 탄을 발사!' : B.tension ? '딜러의 총구가 나를 향한다…' : '발사!';
     if (B.phase === 'intermission') return '라운드 클리어! 다음 라운드 준비 중…';
@@ -1239,7 +1433,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.subTimer = setTimeout(() => {
       const cur = root.querySelector('#bs3dSubtitle');
       if (cur) cur.classList.remove('show');
-    }, ms);
+    }, pace(ms));
   }
 
   let aimRaf = 0;
@@ -1298,6 +1492,8 @@ export function mountBuckshot(root, ctx, query = {}) {
 
   function enterAimSelect() {
     if (B.phase !== 'player' || B.busy || B.tension || !B.shells.length) return;
+    if (B.selectedItem) clearItemSelection();
+    if (B.stealMode) cancelStealMode();
     B.aimSelect = true;
     if (B.sceneReady && B.scene) {
       B.scene.setAimSelect(true);
@@ -1340,6 +1536,8 @@ export function mountBuckshot(root, ctx, query = {}) {
   function showTip(info) {
     const tip = root.querySelector('#bs3dTip');
     if (!tip) return;
+    // v2.1: while the 2-step confirm panel or steal-pick is active, the hover tooltip yields to it
+    if (info && (B.selectedItem || B.stealMode)) info = null;
     if (info) {
       if (B.tipTimer) clearTimeout(B.tipTimer);
       tip.innerHTML = `<b>${esc(info.title)}</b>${String(info.desc || '').split('\n').map((l) => `<span>${esc(l)}</span>`).join('')}`;
@@ -1373,6 +1571,7 @@ export function mountBuckshot(root, ctx, query = {}) {
         <div class="bs3d-scan"></div>
         <div class="bs3d-vignette"></div>
         <div class="bs3d-blackout" id="bs3dBlackout"></div>
+        <div class="bs3d-defibflash" id="bs3dDefibFlash"></div>
         <div class="bs3d-fallback">
           <div class="bs3d-fb-room"></div>
           <div class="bs3d-fb-table"></div>
@@ -1380,7 +1579,9 @@ export function mountBuckshot(root, ctx, query = {}) {
           <span class="bs3d-fb-note en">2D FALLBACK · WEBGL OFF</span>
         </div>
         <div class="bs3d-tip" id="bs3dTip" aria-live="polite"></div>
-        <div class="bs3d-prompt" id="bs3dPrompt">샷건을 탭해 조준</div>
+        <div class="bs3d-prompt" id="bs3dPrompt">샷건을 눌러 대상 선택</div>
+        <button type="button" class="bs3d-cancel" id="bs3dCancel" data-act="cancel-steal">취소</button>
+        <div class="bs3d-confirm" id="bs3dItemConfirm"></div>
         <div class="bs3d-aimlabels" id="bs3dAimLabels"></div>
         <div class="bs3d-subtitle" id="bs3dSubtitle"></div>
       </div>
@@ -1391,8 +1592,18 @@ export function mountBuckshot(root, ctx, query = {}) {
     try {
       const obj = new BuckshotScene(host, {
         mode: 'solo',
-        onItem: (key) => {
-          if (B.phase === 'player' && !B.busy && !B.tension) usePlayerItem(key);
+        onItem: (key, owner) => {
+          if (B.phase !== 'player' || B.busy || B.tension) return;
+          if (B.stealMode) {
+            if (owner === 'opp') stealFromOpponent(key);
+            return;
+          }
+          // v2.1 two-step activation: tap 1 selects (preview + [사용]), tap 2 executes
+          selectItem(key);
+        },
+        onPickEmpty: () => {
+          if (B.stealMode) cancelStealMode();
+          else if (B.selectedItem) clearItemSelection();
         },
         onHover: showTip,
         onShotgun: () => enterAimSelect(),
@@ -1423,8 +1634,10 @@ export function mountBuckshot(root, ctx, query = {}) {
   function updateScene() {
     const promptEl = root.querySelector('#bs3dPrompt');
     if (promptEl) {
-      promptEl.classList.toggle('show', !!(B.sceneReady && !B.sceneFallback && B.phase === 'player' && !B.busy && !B.tension && B.shells.length > 0 && !B.aimSelect));
+      promptEl.classList.toggle('show', !!(B.sceneReady && !B.sceneFallback && B.phase === 'player' && !B.busy && !B.tension && B.shells.length > 0 && !B.aimSelect && !B.selectedItem && !B.stealMode));
     }
+    const cancelEl = root.querySelector('#bs3dCancel');
+    if (cancelEl) cancelEl.classList.toggle('show', !!(B.stealMode && B.phase === 'player' && !B.busy));
     if (!B.scene || !B.sceneReady) return;
     B.scene.update({
       mode: 'solo',
@@ -1439,13 +1652,13 @@ export function mountBuckshot(root, ctx, query = {}) {
       playerName: state.nickname,
       cuffed: B.cuffed,
       blackout: { player: !!B.blackout.player, dealer: !!B.blackout.dealer },
-      loading: B.loading ? { live: B.loading.live, blank: B.loading.blank } : null,
+      loading: null,
       crateActive: !!B.drawActive,
       peeked: B.peeked,
       turn: B.phase === 'player' ? 'player' : B.phase === 'dealer' ? 'dealer' : null,
       turnText: B.phase === 'player' ? 'YOUR TURN' : B.phase === 'dealer' ? 'DEALER THINKING...' : 'STAND BY',
       aim: B.aim === 'player' ? 'self' : B.aim === 'dealer' ? 'dealer' : null,
-      interactive: B.phase === 'player' && !B.busy && !B.tension && B.shells.length > 0,
+      interactive: B.phase === 'player' && !B.busy && !B.tension && B.shells.length > 0 && !B.stealMode,
     });
   }
 
@@ -1457,6 +1670,7 @@ export function mountBuckshot(root, ctx, query = {}) {
       return;
     }
     if (B.aimSelect && (B.phase !== 'player' || B.busy || B.tension)) exitAimSelect();
+    if ((B.selectedItem || B.stealMode) && (B.phase !== 'player' || B.busy || B.tension)) { B.selectedItem = null; B.stealMode = false; }
     ensureShell();
     const hud = root.querySelector('#bsHud');
     if (!hud) return;
@@ -1522,6 +1736,7 @@ export function mountBuckshot(root, ctx, query = {}) {
       </div>
       ${crateHTML}
       ${renderOverlay()}`;
+    renderItemConfirm();
     updateScene();
     if (B.aimSelect) renderAimLabels();
   }
@@ -1565,7 +1780,17 @@ export function mountBuckshot(root, ctx, query = {}) {
       audio.click();
       startGame();
     } else if (act === 'item') {
-      usePlayerItem(el.getAttribute('data-item'));
+      selectItem(el.getAttribute('data-item'));
+    } else if (act === 'item-use') {
+      const k = B.selectedItem;
+      clearItemSelection();
+      if (k) usePlayerItem(k);
+    } else if (act === 'item-cancel') {
+      audio.click();
+      clearItemSelection();
+    } else if (act === 'cancel-steal') {
+      audio.click();
+      cancelStealMode();
     } else if (act === 'shoot') {
       const t = el.getAttribute('data-target');
       playerShoot(t === 'self' ? 'player' : 'dealer');
@@ -1639,6 +1864,21 @@ export function mountBuckshot(root, ctx, query = {}) {
       renderArena();
       if (B.sceneReady && B.scene) B.scene.startCrate();
     },
+    // QA-only: force deterministic state (hp / next shell / items / blackout) for visual E2E checks
+    qaState(patch) {
+      patch = patch || {};
+      if (patch.hp) Object.assign(B.hp, patch.hp);
+      if (patch.maxHp) B.maxHp = Number(patch.maxHp) || B.maxHp;
+      if (Array.isArray(patch.shells)) B.shells = patch.shells.slice();
+      if (patch.remaining) Object.assign(B.remaining, patch.remaining);
+      if (patch.items) Object.assign(B.items, patch.items);
+      if (patch.ditems) Object.assign(B.ditems, patch.ditems);
+      if (patch.blackout) Object.assign(B.blackout, patch.blackout);
+      if (patch.defibUsed !== undefined) B.defibUsed = !!patch.defibUsed;
+      if (patch.round) B.round = patch.round;
+      if (patch.phase) B.phase = patch.phase;
+      renderArena();
+    },
     destroy() {
       destroyScene();
       audio.stopAmbience();
@@ -1673,6 +1913,9 @@ export function mountBuckshot(root, ctx, query = {}) {
         prediction: B.prediction ? Object.assign({}, B.prediction) : null,
         busy: B.busy,
         tension: B.tension,
+        selectedItem: B.selectedItem,
+        stealMode: B.stealMode,
+        defibUsed: B.defibUsed,
         loading: !!B.loading,
         drawing: !!B.drawActive,
         drawShown: B.drawShown,

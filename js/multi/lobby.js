@@ -50,7 +50,79 @@ export function mountMultiLobby(root, ctx, query = {}) {
     joining: false,
     room: null,
     copied: false,
+    rooms: [],
+    roomsLoaded: false,
+    roomsLoading: false,
+    roomsErr: '',
   };
+
+  let roomsTimer = null;
+  let roomsBusy = false;
+
+  function roomsHTML() {
+    if (UI.roomsErr && !UI.rooms.length) {
+      return `<div class="me-rooms-empty warn">${icon('close', 13)} ${esc(UI.roomsErr)} <button type="button" class="me-room-retry" data-act="rooms-refresh">다시 시도</button></div>`;
+    }
+    if (!UI.roomsLoaded && UI.roomsLoading) {
+      return `<div class="me-rooms-empty"><span class="wait-dots"><i></i><i></i><i></i></span> 열린 방을 찾는 중…</div>`;
+    }
+    if (!UI.rooms.length) {
+      return `<div class="me-rooms-empty">${icon('door', 14)} 아직 열린 방이 없어요 — 왼쪽에서 첫 방을 만들어 보세요!</div>`;
+    }
+    return UI.rooms
+      .map((r) => {
+        const g = gameOf(r.game);
+        const ago = Math.max(0, Math.round((Date.now() - (r.updatedAt || r.createdAt || Date.now())) / 1000));
+        return `<button type="button" class="me-room ${r.full ? 'full' : ''}" data-act="join-room" data-code="${esc(r.code)}" ${r.full ? 'disabled' : ''}>
+          <span class="me-room-code en tabular">${esc(r.code)}</span>
+          <span class="me-room-info">
+            <b>${esc(r.hostName || '?')}의 방</b>
+            <small>${esc(g.kr)} · ${Number(r.count) || 1}/${Number(r.maxPlayers) || 2}인 · 판돈 ${fmt(Number(r.ante) || 0)} CHIPS</small>
+          </span>
+          <span class="me-room-side">
+            <em class="en">${r.full ? 'FULL' : 'JOIN'}</em>
+            <small>${ago < 60 ? `${ago}초 전` : `${Math.floor(ago / 60)}분 전`}</small>
+          </span>
+        </button>`;
+      })
+      .join('');
+  }
+
+  function paintRooms() {
+    const el = root.querySelector('#meRoomList');
+    if (el) el.innerHTML = roomsHTML();
+  }
+
+  async function loadRooms(manual = false) {
+    if (roomsBusy || UI.view !== 'entry' || !scope.alive) return;
+    roomsBusy = true;
+    if (manual) { UI.roomsErr = ''; }
+    UI.roomsLoading = true;
+    if (!UI.roomsLoaded) paintRooms();
+    try {
+      const res = await Net.listRooms();
+      if (!scope.alive) return;
+      UI.rooms = (res && res.rooms) || [];
+      UI.roomsErr = res && res.ok === false ? (res.error || '방 목록을 불러오지 못했어요.') : '';
+      UI.roomsLoaded = true;
+    } catch (_) {
+      UI.roomsErr = '방 목록을 불러오지 못했어요.';
+      UI.roomsLoaded = true;
+    } finally {
+      roomsBusy = false;
+      UI.roomsLoading = false;
+      paintRooms();
+    }
+  }
+
+  function startRoomsPoll() {
+    stopRoomsPoll();
+    roomsTimer = setInterval(() => { if (UI.view === 'entry') loadRooms(false); }, 2200);
+  }
+  function stopRoomsPoll() {
+    if (roomsTimer) clearInterval(roomsTimer);
+    roomsTimer = null;
+  }
 
   let unsub = null;
   let lastRoomSig = '';
@@ -105,6 +177,7 @@ export function mountMultiLobby(root, ctx, query = {}) {
     const sig = JSON.stringify(room);
     if (sig === lastRoomSig) return;
     lastRoomSig = sig;
+    stopRoomsPoll();
     UI.view = 'lobby';
     UI.room = room;
     UI.busy = false;
@@ -195,6 +268,13 @@ export function mountMultiLobby(root, ctx, query = {}) {
         </div>
         ${UI.error ? `<div class="me-error" role="alert">${icon('close', 14)} ${esc(UI.error)}</div>` : ''}
         ${UI.joining ? `<div class="me-joining"><span class="wait-dots"><i></i><i></i><i></i></span> 방 ${esc(UI.codeInput)}에 입장하는 중…</div>` : ''}
+        <div class="me-rooms" id="meRooms">
+          <div class="me-rooms-head">
+            <h2 class="me-title en">OPEN ROOMS <span>열린 방 목록 · 자동 새로고침</span></h2>
+            <button type="button" class="btn btn-ghost btn-sm me-rooms-refresh" data-act="rooms-refresh">${icon('refresh', 13)} 새로고침</button>
+          </div>
+          <div class="me-room-list" id="meRoomList">${roomsHTML()}</div>
+        </div>
       </div>
     </section>`;
   }
@@ -447,6 +527,12 @@ export function mountMultiLobby(root, ctx, query = {}) {
       render();
     } else if (act === 'create') {
       doCreate();
+    } else if (act === 'join-room') {
+      const c = el.getAttribute('data-code');
+      if (c) { audio.click(); doJoin(c); }
+    } else if (act === 'rooms-refresh') {
+      audio.click();
+      loadRooms(true);
     } else if (act === 'join') {
       const inp = root.querySelector('#meCodeInput');
       doJoin(inp ? inp.value : UI.codeInput);
@@ -511,11 +597,17 @@ export function mountMultiLobby(root, ctx, query = {}) {
       return;
     }
     render();
+    loadRooms(false);
+    startRoomsPoll();
+    scope.on(document, 'visibilitychange', () => {
+      if (document.visibilityState === 'visible' && UI.view === 'entry') loadRooms(false);
+    });
   })();
 
   return {
     name: 'multi-lobby',
     destroy() {
+      stopRoomsPoll();
       cleanupSub();
       scope.destroy();
     },

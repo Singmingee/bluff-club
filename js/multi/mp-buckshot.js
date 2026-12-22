@@ -8,7 +8,7 @@ import { createScope, esc, fmt, signed, clamp, randInt } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { RULES, toast } from '../core/ui.js';
 import { mpHeaderHTML, ensureAnte, settleOnce, leaveMp } from './common.js';
-import { BuckshotScene } from '../game3d/scene.js';
+import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js';
 import { disposeHomeStage } from '../game3d/home.js';
 
 const ITEMS = {
@@ -93,6 +93,15 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
   let lastRenderedPhase = null;
   let tipTimer = null;
   let tipHoldUntil = 0;
+  let selectedItem = null;
+  let stealMode = null;
+  let chatOpen = false;
+  let lastChatSentAt = 0;
+  let seenChatLen = 0;
+  let labelRaf = 0;
+  let lastRevealKey = '';
+  let lastCrateTimer = null;
+  let lastHintSig = '';
   try {
     audio.startIngameBgm();
     audio.startAmbience();
@@ -134,6 +143,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     lastLoadKey: '',
     lastSeq: {},
     nextToken: 0,
+    chat: [],
   };
 
   const living = (id) => !!host.players[id] && (host.hp[id] || 0) > 0;
@@ -164,6 +174,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         turn: host.turn,
         event: host.event || null,
         log: host.log.slice(0, 4),
+        chat: (host.chat || []).slice(-24),
         finished: !!host.finished,
         winnerId: host.winnerId || null,
         rev: host.rev,
@@ -334,7 +345,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     if (!p || !p.isBot) return;
     const botId = host.turn;
     const token = ++host.botToken;
-    scope.wait(780 + randInt(280)).then((ok) => {
+    scope.wait(1150 + randInt(420)).then((ok) => {
       if (!ok || token !== host.botToken) return;
       if (host.finished || !host.current || host.current.phase !== 'play' || host.turn !== botId) return;
       botAct(botId);
@@ -384,10 +395,28 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     if (host.turn && host.players[host.turn] && host.players[host.turn].isBot) maybeBot();
   }
 
+  function hostAddChat(actorId, raw) {
+    const p = host.players[actorId];
+    if (!p) return;
+    const text = String(raw || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 60);
+    if (!text) return;
+    if (!Array.isArray(host.chat)) host.chat = [];
+    const last = host.chat[host.chat.length - 1];
+    if (last && last.pid === actorId && last.text === text && Date.now() - last.ts < 400) return;
+    host.chat.push({ pid: actorId, name: p.name, text, ts: Date.now() });
+    if (host.chat.length > 30) host.chat = host.chat.slice(-30);
+    publish({ phase: host.phase || 'play', chat: host.chat.slice(-24) });
+  }
+
   const act = (actorId, action, isBot = false) => hostHandleAction(actorId, action, isBot);
 
   function hostHandleAction(actorId, action, isBot = false) {
     if (!action || !host.current) return;
+    // v2.1 room chat: allowed in any phase / turn
+    if (action.type === 'chat') {
+      hostAddChat(actorId, action.text);
+      return;
+    }
     const st = host.current;
     if (st.phase === 'vote' || host.phase === 'vote') {
       if (action.type === 'vote' && host.players[actorId] && !host.players[actorId].isBot) {
@@ -487,7 +516,9 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       } else if (kind === 'steal') {
         const tid = opps.includes(action.targetId) ? action.targetId : opps[0];
         if (!tid || !opps.length) return;
-        const stolen = pickKey(host.items[tid]);
+        // v2.1: use the exact item the player tapped (stealKey), never random when a valid pick was sent
+        const wanted = action.stealKey && action.stealKey !== 'steal' && host.items[tid] && host.items[tid][action.stealKey] > 0 ? action.stealKey : null;
+        const stolen = wanted || pickKey(host.items[tid]);
         if (!stolen) return;
         it.steal -= 1;
         host.items[tid][stolen] -= 1;
@@ -650,7 +681,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     publish({ phase: 'anim', event: ev, turn: host.turn });
 
     const token = ++host.nextToken;
-    scope.wait(1180).then((ok) => {
+    scope.wait(1650).then((ok) => {
       if (!ok || host.nextToken !== token || host.finished) return;
       if (host.hp[target] <= 0) {
         const alive = livingIds();
@@ -757,22 +788,53 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
           <div class="bs3d-fb-gun">${GUN_SVG}</div>
           <span class="bs3d-fb-note en">2D FALLBACK · WEBGL OFF</span>
         </div>
+        <div class="bs3d-seatlabels" id="mpBsSeatLabels"></div>
         <div class="bs3d-tip" id="mpBsTip" aria-live="polite"></div>
+        <button type="button" class="bs3d-cancel" id="mpBsCancel" data-act="mp-item-cancel">취소</button>
+        <div class="bs3d-chooser" id="mpBsChooser"></div>
+        <div class="bs3d-confirm" id="mpBsItemConfirm"></div>
+        <div class="bs3d-turncue" id="mpBsTurnCue"></div>
         <div class="bs3d-aimlabels" id="mpBsAimLabels"></div>
         <div class="bs3d-subtitle" id="mpBsSubtitle"></div>
+        <div class="bs3d-chat" id="mpBsChat">
+          <div class="bs3d-chat-head"><b>ROOM CHAT · 방 채팅</b><button type="button" class="bs3d-chat-close" data-act="mp-chat-toggle" aria-label="채팅 닫기">✕</button></div>
+          <div class="bs3d-chat-log" id="mpChatLog"></div>
+          <div class="bs3d-chat-chips">
+            <button type="button" class="bs3d-chat-chip" data-act="mp-chat-quick" data-text="ㅋㅋ">ㅋㅋ</button>
+            <button type="button" class="bs3d-chat-chip" data-act="mp-chat-quick" data-text="ㄷㄷ">ㄷㄷ</button>
+            <button type="button" class="bs3d-chat-chip" data-act="mp-chat-quick" data-text="가자!">가자!</button>
+            <button type="button" class="bs3d-chat-chip" data-act="mp-chat-quick" data-text="제발">제발</button>
+          </div>
+          <form class="bs3d-chat-form" id="mpChatForm" autocomplete="off">
+            <input class="bs3d-chat-input" id="mpChatInput" maxlength="60" placeholder="메시지 입력…" aria-label="채팅 메시지">
+            <button type="submit" class="bs3d-chat-send">전송</button>
+          </form>
+        </div>
       </div>
       <div class="bs-hud" id="mpBsHud"></div>
     </section>`;
     const hostEl = root.querySelector('#mpBsCanvasHost');
     const stage = root.querySelector('#mpBsStage');
     try {
-      const obj = new BuckshotScene(hostEl, { mode: 'multi', onItem: (key) => on3DItem(key), onHover: showTip, onShotgun: () => enterAimSelect(), onShellDrop: () => audio.shellDrop() });
+      const obj = new BuckshotScene(hostEl, {
+        mode: 'multi',
+        onItem: (key, owner) => on3DItem(key, owner),
+        onPickEmpty: () => {
+          if (stealMode) cancelSteal();
+          else if (selectedItem) clearSelected();
+        },
+        onHover: showTip,
+        onShotgun: () => enterAimSelect(),
+        onShellDrop: () => audio.shellDrop(),
+      });
       scene = obj;
       obj.initPromise
         .then(() => {
           if (!scope.alive || scene !== obj) return;
           sceneReady = true;
-          render();
+          startLabelLoop();
+          lastSig = '';
+          onRoom(Net.getRoom());
         })
         .catch((e) => {
           console.warn('[BLUFF CLUB] Multi 3D fallback:', e && e.message ? e.message : e);
@@ -798,6 +860,269 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       const cur = root.querySelector('#mpBsSubtitle');
       if (cur) cur.classList.remove('show');
     }, ms);
+  }
+
+  // ================= v2.1 CLIENT HELPERS: labels, cue, confirm, steal-pick, chat, reveal =================
+
+  function startLabelLoop() {
+    if (labelRaf) return;
+    const tick = () => {
+      if (!scope.alive || !scene || scene.destroyed) { labelRaf = 0; return; }
+      if (scene.ready && scene.getMultiSeatAnchors) {
+        const anchors = scene.getMultiSeatAnchors();
+        const wrap = root.querySelector('#mpBsSeatLabels');
+        if (wrap) {
+          for (const a of anchors) {
+            const el = wrap.querySelector(`.bs3d-seatlabel[data-seat="${a.seat}"]`);
+            if (!el) continue;
+            el.style.left = `${Math.round(a.x)}px`;
+            el.style.top = `${Math.round(a.y)}px`;
+            el.style.display = a.visible ? '' : 'none';
+          }
+        }
+      }
+      labelRaf = requestAnimationFrame(tick);
+    };
+    labelRaf = requestAnimationFrame(tick);
+  }
+
+  function renderSeatLabels(st) {
+    const wrap = root.querySelector('#mpBsSeatLabels');
+    if (!wrap) return;
+    const vo = visualOrder(st);
+    const html = vo.slice(1).map((id, k) => {
+      const i = k + 1;
+      const p = st.players[id] || {};
+      const hp = st.hp[id] || 0;
+      const dead = hp <= 0;
+      const active = st.turn === id && !st.finished && st.phase !== 'vote';
+      return `<div class="bs3d-seatlabel ${active ? 'active' : ''} ${dead ? 'dead' : ''}" data-seat="${i}">
+        <b>${active ? '▶ ' : ''}${esc(p.name || '?')}</b>
+        <small>${dead ? '탈락' : `⚡ ${hp} HP`}</small>
+      </div>`;
+    }).join('');
+    if (wrap.dataset.sig !== html) {
+      wrap.dataset.sig = html;
+      wrap.innerHTML = html;
+    }
+  }
+
+  function itemDisabledFor(st, k) {
+    const priv = Net.getPriv() || {};
+    const myItems = (st.items && st.items[pid]) || zeroItems();
+    const opps = aliveIds(st).filter((id) => id !== pid);
+    if (!st || st.finished || st.phase !== 'play' || st.turn !== pid || pending || myItems[k] <= 0 || st.shellsLeft <= 0) return true;
+    if (k === 'magnifier' && priv.peek) return true;
+    if (k === 'saw' && st.sawed && st.sawed[pid]) return true;
+    if (k === 'charge' && (st.hp[pid] || 0) >= st.maxHp) return true;
+    if (k === 'phone' && st.shellsLeft < 2) return true;
+    if (k === 'cuffs' && !opps.some((id) => !(st.cuffSkip && st.cuffSkip[id]))) return true;
+    if (k === 'steal' && !opps.some((id) => totalItems((st.items && st.items[id]) || {}) > 0)) return true;
+    return false;
+  }
+
+  function selectItem(key) {
+    const room = Net.getRoom();
+    const st = room && room.state;
+    if (!st || itemDisabledFor(st, key)) return;
+    if (stealMode) cancelSteal();
+    selectedItem = key;
+    if (sceneReady && scene) { try { scene.setSelectedItem(key); } catch (_) {} }
+    tipHoldUntil = 0;
+    const tipEl = root.querySelector('#mpBsTip');
+    if (tipEl) tipEl.classList.remove('show');
+    audio.click();
+    renderItemConfirm(st);
+    renderTurnCue(st);
+  }
+
+  function clearSelected() {
+    if (!selectedItem) return;
+    selectedItem = null;
+    if (sceneReady && scene) { try { scene.setSelectedItem(null); } catch (_) {} }
+    const st = (Net.getRoom() || {}).state;
+    renderItemConfirm(st);
+    renderTurnCue(st);
+  }
+
+  function renderItemConfirm(st) {
+    const el = root.querySelector('#mpBsItemConfirm');
+    if (!el) return;
+    if (!selectedItem || !st || itemDisabledFor(st, selectedItem)) {
+      selectedItem = null;
+      el.classList.remove('show');
+      el.innerHTML = '';
+      if (sceneReady && scene) { try { scene.setSelectedItem(null); } catch (_) {} }
+      return;
+    }
+    const k = selectedItem;
+    const desc = String((PROP_TIPS[k] && PROP_TIPS[k].desc) || ITEMS[k].short).replace(/\n/g, ' ');
+    el.innerHTML = `<div class="bs3d-confirm-card">
+      <div class="bs3d-confirm-txt"><b>${esc(ITEMS[k].name)}</b><span>${esc(desc)}</span></div>
+      <div class="bs3d-confirm-btns">
+        <button type="button" class="bs3d-cbtn use" data-act="mp-item-use">사용</button>
+        <button type="button" class="bs3d-cbtn" data-act="mp-item-cancel">취소</button>
+      </div>
+    </div>`;
+    el.classList.add('show');
+  }
+
+  function activateSelected() {
+    const st = (Net.getRoom() || {}).state;
+    const key = selectedItem;
+    if (!key || !st) return;
+    if (itemDisabledFor(st, key)) { clearSelected(); return; }
+    clearSelected();
+    audio.click();
+    if (sceneReady && scene) { try { scene.pulseItem(key); } catch (_) {} }
+    tryUseItem(key);
+  }
+
+  function stealableOppKeys(st, id) {
+    const inv = (st.items && st.items[id]) || {};
+    return ITEM_KEYS.filter((k) => k !== 'steal' && (inv[k] || 0) > 0);
+  }
+
+  function enterStealPick() {
+    const st = (Net.getRoom() || {}).state;
+    if (!st || !st || st.finished || st.phase !== 'play' || st.turn !== pid || pending) return;
+    const opps = aliveIds(st).filter((id) => id !== pid);
+    const valid = opps.filter((id) => stealableOppKeys(st, id).length > 0);
+    if (!valid.length) return;
+    selectedItem = null;
+    stealMode = { targets: valid };
+    if (sceneReady && scene) { try { scene.setStealPick(true); } catch (_) {} }
+    tipHoldUntil = 0;
+    const tipEl = root.querySelector('#mpBsTip');
+    if (tipEl) tipEl.classList.remove('show');
+    showSubtitle('상대 아이템을 눌러 훔쳐 사용하세요', 3400);
+    render();
+  }
+
+  function cancelSteal() {
+    if (!stealMode) return;
+    stealMode = null;
+    if (sceneReady && scene) { try { scene.setStealPick(false); } catch (_) {} }
+    const st = (Net.getRoom() || {}).state;
+    renderItemConfirm(st);
+    renderTurnCue(st);
+    const el = root.querySelector('#mpBsCancel');
+    if (el) el.classList.remove('show');
+  }
+
+  function on3DStealPick(key, owner) {
+    const room = Net.getRoom();
+    const st = room && room.state;
+    if (!st || !stealMode) return;
+    const m = /^seat(\d+)$/.exec(String(owner || ''));
+    if (!m) return;
+    const vo = visualOrder(st);
+    const victim = vo[Number(m[1])];
+    if (!victim || victim === pid) return;
+    if (!stealMode.targets.includes(victim)) return;
+    if (stealableOppKeys(st, victim).indexOf(key) < 0) return;
+    stealMode = null;
+    if (sceneReady && scene) { try { scene.setStealPick(false); } catch (_) {} }
+    audio.click();
+    send({ type: 'item', item: 'steal', targetId: victim, stealKey: key });
+    render();
+  }
+
+  function renderTurnCue(st) {
+    const el = root.querySelector('#mpBsTurnCue');
+    if (!el) return;
+    let txt = '';
+    let mine = false;
+    if (st && !st.finished && st.phase !== 'vote') {
+      if (st.phase === 'play' && st.turn === pid) {
+        mine = true;
+        txt = stealMode ? '상대 아이템을 눌러 훔쳐 사용하세요'
+          : selectedItem ? `${ITEMS[selectedItem].name} — [사용]을 누르면 발동합니다`
+          : targeting ? '대상을 선택하세요'
+          : '내 턴 — 샷건을 눌러 대상 선택';
+      } else if (st.phase === 'play' || st.phase === 'anim') {
+        const tName = st.turn && st.players[st.turn] ? st.players[st.turn].name : '?';
+        const ev = st.event;
+        txt = st.phase === 'anim' && ev && (ev.kind === 'live' || ev.kind === 'blank')
+          ? (ev.shooter === pid ? '내 발사…' : `${tName}의 발사…`)
+          : `${tName}의 차례…`;
+      }
+    }
+    el.textContent = txt;
+    el.classList.toggle('show', !!txt);
+    el.classList.toggle('mine', mine);
+    const cancelEl = root.querySelector('#mpBsCancel');
+    if (cancelEl) cancelEl.classList.toggle('show', !!(stealMode && st && st.turn === pid && st.phase === 'play'));
+  }
+
+  function renderChooser(st) {
+    const el = root.querySelector('#mpBsChooser');
+    if (!el) return;
+    let html = '';
+    if (targeting && st) {
+      const opps = targeting.targets || aliveIds(st).filter((id) => id !== pid);
+      html = `<div class="bs3d-tlabel en">${esc(ITEMS[targeting.item].name)} TARGET · 대상 선택</div>
+        <div class="bs3d-tbtns">
+          ${opps.map((id) => `<button type="button" class="btn btn-crimson btn-sm bs3d-target" data-act="mp-item-target" data-item="${esc(targeting.item)}" data-target="${esc(id)}">
+            ${esc(playerName(st, id))} <small>${st.hp[id] || 0} HP</small>
+          </button>`).join('')}
+          <button type="button" class="btn btn-ghost btn-sm" data-act="mp-target-cancel">취소</button>
+        </div>`;
+    }
+    el.innerHTML = html;
+    el.classList.toggle('show', !!html);
+  }
+
+  function sendChat(textRaw) {
+    const text = String(textRaw || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 60);
+    if (!text) return;
+    const now = Date.now();
+    if (now - lastChatSentAt < 300) return; // rate limited (≥300ms)
+    lastChatSentAt = now;
+    submitLocal({ type: 'chat', text });
+  }
+
+  function renderChat(st) {
+    const drawer = root.querySelector('#mpBsChat');
+    const log = root.querySelector('#mpChatLog');
+    if (drawer) drawer.classList.toggle('open', chatOpen);
+    if (chatOpen && log && st) seenChatLen = (st.chat || []).length;
+    if (!log) return;
+    const msgs = (st && st.chat) || [];
+    const html = msgs.length
+      ? msgs.map((m) => `<div class="bs3d-chat-msg ${m.pid === pid ? 'me' : ''}"><b>${esc(m.name || '?')}</b>${esc(m.text || '')}</div>`).join('')
+      : '<div class="bs3d-chat-empty">아직 메시지가 없어요 — 먼저 인사해 보세요!</div>';
+    if (log.dataset.sig !== html) {
+      log.dataset.sig = html;
+      log.innerHTML = html;
+      log.scrollTop = log.scrollHeight;
+    }
+  }
+
+  function chatButtonHTML(st) {
+    const n = Math.max(0, ((st && st.chat) || []).length - (chatOpen ? seenChatLen : seenChatLen));
+    const unread = chatOpen ? 0 : Math.max(0, ((st && st.chat) || []).length - seenChatLen);
+    return `<button class="icon-btn gbar-chat" type="button" data-act="mp-chat-toggle" aria-label="채팅" title="빠른 채팅">${icon('chat', 18)}<span class="chat-badge ${unread > 0 ? 'show' : ''}">${unread > 9 ? '9+' : unread}</span></button>`;
+  }
+
+  function startReveal(st, key) {
+    const rk = `${st.gameNo}:${key}`;
+    if (rk === lastRevealKey) return;
+    lastRevealKey = rk;
+    if (!(sceneReady && scene && typeof scene.playShellReveal === 'function')) return;
+    const live = Number(st.comp && st.comp.live) || 0;
+    const blank = Number(st.comp && st.comp.blank) || 0;
+    showSubtitle(`실탄 ${live}발 · 공탄 ${blank}발`, 3800);
+    try { scene.clearSpentShells && scene.clearSpentShells(); } catch (_) {}
+    scene.playShellReveal({
+      live, blank,
+      onLoad: () => { audio.shellInsert(false); audio.tick(); },
+      onRack: () => { audio.shellRack(); audio.shellChamber(); },
+      onDone: () => {},
+    });
+    try { scene.startCrate && scene.startCrate(); } catch (_) {}
+    if (lastCrateTimer) clearTimeout(lastCrateTimer);
+    lastCrateTimer = setTimeout(() => { try { scene && scene.endCrate && scene.endCrate(); } catch (_) {} }, 2400);
   }
 
   function renderAimLabels() {
@@ -850,6 +1175,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
   function showTip(info) {
     const tip = root.querySelector('#mpBsTip');
     if (!tip) return;
+    if (info && (selectedItem || stealMode)) info = null;
     if (info) {
       if (tipTimer) clearTimeout(tipTimer);
       tip.innerHTML = `<b>${esc(info.title)}</b>${String(info.desc || '').split('\n').map((l) => `<span>${esc(l)}</span>`).join('')}`;
@@ -877,61 +1203,65 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
   function playEvent(st) {
     const ev = st.event;
     if (!ev || ev.seq === lastEvSeq) return;
+    if (!sceneReady && !sceneFallback) return; // wait for the 3D scene so reveal/flash plays
     lastEvSeq = ev.seq;
-    if (ev.kind === 'live') {
-      audio.boom(ev.dmg >= 2);
-      if (sceneReady) {
-        scene.fire({ shell: 'L', target: ev.target === pid ? 'self' : seatVisualId(st, ev.target), sawed: ev.dmg >= 2 });
-        scene.focusMonitor(1.2);
-      }
-      const dead = (st.hp[ev.target] || 0) <= 0;
-      showSubtitle(dead ? '한 명 탈락이다...' : ev.target === pid ? '조심해...' : '이번엔 못 피해.', 1700);
-      if (ev.target === pid) {
-        const bo = root.querySelector('#mpBsBlackout');
-        const hold = dead ? 1250 : 980;
-        if (bo) {
-          bo.classList.add('show');
-          setTimeout(() => bo.classList.remove('show'), hold);
+    const nm = (id) => (st.players[id] ? st.players[id].name : '?');
+    if (ev.kind === 'live' || ev.kind === 'blank') {
+      // v2.1: brief suspense beat, then 3D CC0 sprite muzzle flash + gunsmoke + recoil
+      const targetArg = ev.target === pid ? 'self' : seatVisualId(st, ev.target);
+      if (ev.target === pid) { try { audio.heartbeatSfx('fast'); } catch (_) {} }
+      if (ev.kind === 'live') {
+        fx.flash(ev.target === pid ? 'crimson-edge' : 'gold');
+        fx.shake(ev.dmg >= 2 ? 'lg' : 'sm');
+        fx.hitstop(90);
+        if (ev.target === pid) {
+          const bo = root.querySelector('#mpBsBlackout');
+          const hold = (st.hp[ev.target] || 0) <= 0 ? 1500 : 1100;
+          if (bo) {
+            bo.classList.add('show');
+            setTimeout(() => bo.classList.remove('show'), hold);
+          }
+          try { audio.cutForHit((hold + 80) / 1000); } catch (_) {}
         }
-        try {
-          audio.cutForHit((hold + 80) / 1000);
-        } catch (_) {}
+        const dead = (st.hp[ev.target] || 0) <= 0;
+        if (dead) showSubtitle(ev.target === pid ? '눈이 감긴다…' : `${nm(ev.target)} 탈락…`, 2100);
+        else showSubtitle(ev.target === pid ? '조심해...' : '아직 끝나지 않았어.', 2000);
+      } else {
+        fx.flash('gold');
+        if (ev.target === ev.shooter) showSubtitle('철컥 — 공탄. 한 번 더.', 1800);
+        else showSubtitle('철컥 — 공탄.', 1600);
       }
-      fx.flash(ev.target === pid ? 'crimson-edge' : 'gold');
-      fx.shake(ev.dmg >= 2 ? 'lg' : 'sm');
-      fx.hitstop(90);
-      const tgt = root.querySelector(`.bs3d-seat[data-seat="${ev.target}"]`) || root.querySelector('.bs3d-seat.active');
-      if (tgt) {
-        const c = fx.centerOf(tgt);
-        fx.burst(c.x, c.y, { count: ev.dmg >= 2 ? 40 : 26, colors: ['#e5484d', '#ff7b7f', '#ffe1a1', '#ffffff'], speed: [2, ev.dmg >= 2 ? 11 : 8], gravity: 0.25 });
-        fx.float(`-${ev.dmg}${ev.dmg >= 2 ? '!' : ''}`, c.x, c.y - 8, { color: '#ff7b7f', size: ev.dmg >= 2 ? 36 : 28 });
-      }
-    } else if (ev.kind === 'blank') {
-      audio.dryFire();
-      if (sceneReady) scene.fire({ shell: 'B', target: ev.target === pid ? 'self' : seatVisualId(st, ev.target), sawed: false });
-      fx.flash('gold');
-      if (ev.target === ev.shooter) {
-        audio.matchPing();
-        fx.float('EXTRA TURN!', fx.w / 2, fx.h * 0.58, { color: '#ffe1a1', size: 22 });
-      }
+      setTimeout(() => {
+        if (!scope.alive || !scene || scene.destroyed) return;
+        if (ev.kind === 'live') {
+          audio.boom(ev.dmg >= 2);
+          scene.fire({ shell: 'L', target: targetArg, sawed: ev.dmg >= 2, pump: true });
+        } else {
+          audio.dryFire();
+          scene.fire({ shell: 'B', target: targetArg, sawed: false, pump: true });
+        }
+      }, 300);
     } else if (ev.kind === 'reload') {
       audio.shellReload();
       audio.shellRack();
+      startReveal(st, 'ev' + ev.seq);
     } else if (ev.kind === 'skip') {
       audio.skip();
       fx.shake('sm');
+      if (ev.target === pid) showSubtitle('수갑 — 내 턴을 건너뛴다.', 1900);
     } else if (ev.kind === 'cuff') audio.cuff();
-    else if (ev.kind === 'saw') audio.saw();
+    else if (ev.kind === 'saw') { audio.saw(); showSubtitle(`${nm(ev.actor)} 쇠톱 — 다음 발사 ×2`, 1700); }
     else if (ev.kind === 'eject') {
       audio.beer();
       audio.shellRack();
+      if (sceneReady && scene) scene.ejectShell(ev.shell || 'L');
     } else if (ev.kind === 'item') audio.peek();
     else if (ev.kind === 'phone') audio.phone();
     else if (ev.kind === 'invert') audio.invert();
     else if (ev.kind === 'steal') audio.steal();
     else if (ev.kind === 'heal') {
       audio.medkit();
-      if (ev.target === pid) fx.float('+1 HP', fx.w / 2, fx.h * 0.45, { color: '#8ff5c4', size: 28 });
+      if (ev.target === pid) showSubtitle('충전팩 — HP 회복', 1900);
     }
   }
 
@@ -954,11 +1284,12 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     for (const id of vo) itemsBySeat[id] = (st.items && st.items[id]) || zeroItems();
     const priv = Net.getPriv() || {};
     const ev = st.event;
-    const aim = st.phase === 'anim' && ev && (ev.kind === 'live' || ev.kind === 'blank') ? (ev.target === pid ? 'self' : ev.target) : targeting ? null : null;
+    const aim = st.phase === 'anim' && ev && (ev.kind === 'live' || ev.kind === 'blank') ? (ev.target === pid ? 'self' : ev.target) : null;
     return {
       mode: 'multi',
       mySeat: 0,
       mySeatId: pid,
+      activeSeatId: st.finished ? null : st.turn,
       cuffedBySeat: (() => {
         const m = {};
         for (const id of vo) m[id] = !!(st.cuffSkip && st.cuffSkip[id]);
@@ -969,7 +1300,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       maxHp: st.maxHp,
       remaining: st.remaining,
       comp: st.comp,
-      loading: st.phase === 'play' && st.shellsLeft === (st.comp.live || 0) + (st.comp.blank || 0) ? { live: st.comp.live, blank: st.comp.blank } : null,
+      loading: null,
       items: itemsBySeat[pid] || zeroItems(),
       itemsBySeat,
       round: 1,
@@ -978,7 +1309,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       turn: st.finished ? null : st.turn === pid ? 'player' : 'other',
       turnText: st.finished ? 'GAME OVER' : st.turn === pid ? 'YOUR TURN' : 'WAITING...',
       aim,
-      interactive: !st.finished && st.phase === 'play' && st.turn === pid && !pending && aliveIds(st).includes(pid),
+      interactive: !st.finished && st.phase === 'play' && st.turn === pid && !pending && aliveIds(st).includes(pid) && !stealMode,
     };
   }
 
@@ -1035,56 +1366,17 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     const myPred = priv.pred || null;
     const myItems = (st.items && st.items[pid]) || zeroItems();
     const opps = aliveIds(st).filter((id) => id !== pid);
-    const pLive = st.remaining.live + st.remaining.blank > 0 ? st.remaining.live / (st.remaining.live + st.remaining.blank) : 0;
-    const canAct = myTurn && !pending && st.shellsLeft > 0;
 
     let hint;
     if (st.finished) hint = '게임 종료 — 최후의 생존자가 판돈을 가져갑니다.';
     else if (st.phase === 'anim') hint = st.event && st.event.kind === 'blank' ? '철컥 — 공탄!' : 'LIVE! 실탄 발사!';
-    else if (myTurn) hint = '생존자 중 누구든(또는 자신을) 지목해 쏘세요. 공탄으로 자신을 쏘면 추가 턴!';
-    else hint = `${esc(st.turn && st.players[st.turn] ? st.players[st.turn].name : '?')}의 차례를 기다리는 중…`;
+    else if (myTurn) hint = '샷건을 눌러 대상을 선택 — 생존자 누구든, 또는 자신을 쏠 수 있습니다.';
+    else hint = `${st.turn && st.players[st.turn] ? st.players[st.turn].name : '?'}의 차례를 기다리는 중…`;
 
-    const targetLabel = targeting ? ITEMS[targeting.item].name : '';
-    const targetChooser = targeting
-      ? `<div class="bs3d-targets bs3d-chooser">
-          <span class="bs3d-tlabel en">${esc(targetLabel)} TARGET · 대상 선택</span>
-          <div class="bs3d-tbtns">
-            ${opps.map((id) => `<button type="button" class="btn btn-crimson btn-sm bs3d-target" data-act="mp-item-target" data-item="${esc(targeting.item)}" data-target="${esc(id)}">
-              ${esc(playerName(st, id))} <small>${st.hp[id] || 0} HP</small>
-            </button>`).join('')}
-            <button type="button" class="btn btn-ghost btn-sm" data-act="mp-target-cancel">취소</button>
-          </div>
-        </div>`
-      : '';
-
-    const shootRow = myTurn && !targeting
-      ? `<div class="bs3d-targets">
-          <span class="bs3d-tlabel en">WHO DO YOU SHOOT? · 누구 쏠래?</span>
-          <div class="bs3d-tbtns">
-            ${opps.map((id) => `<button type="button" class="btn btn-crimson btn-sm bs3d-target" data-act="mp-shoot" data-target="${esc(id)}" data-hover-seat="${esc(id)}" ${canAct ? '' : 'disabled'}>
-              ${esc(playerName(st, id))} <small>LIVE ${Math.round(pLive * 100)}%</small>
-            </button>`).join('')}
-            <button type="button" class="btn btn-dark btn-sm bs3d-target bs3d-self" data-act="mp-shoot" data-target="self" data-hover-seat="self" ${canAct ? '' : 'disabled'}>
-              나 쏘기 <small>공탄 = 추가 턴</small>
-            </button>
-          </div>
-        </div>`
-      : '';
-
-    const itemDisabled = (k) => {
-      if (!myTurn || pending || myItems[k] <= 0 || st.shellsLeft <= 0) return true;
-      if (k === 'magnifier' && myPeek) return true;
-      if (k === 'saw' && st.sawed && st.sawed[pid]) return true;
-      if (k === 'charge' && (st.hp[pid] || 0) >= st.maxHp) return true;
-      if (k === 'phone' && st.shellsLeft < 2) return true;
-      if (k === 'cuffs' && !opps.some((id) => !(st.cuffSkip && st.cuffSkip[id]))) return true;
-      if (k === 'steal' && !opps.some((id) => totalItems((st.items && st.items[id]) || {}) > 0)) return true;
-      return false;
-    };
     const itemsHTML = ITEM_KEYS.map((k) => {
       const it = ITEMS[k];
-      const active = (k === 'magnifier' && !!myPeek) || (k === 'saw' && st.sawed && st.sawed[pid]) || (targeting && targeting.item === k);
-      return `<button type="button" class="bs-item ${active ? 'active' : ''}" data-act="mp-item" data-item="${k}" ${itemDisabled(k) ? 'disabled' : ''} aria-label="${it.name}" title="${it.name} · ${it.short}">
+      const active = (k === 'magnifier' && !!myPeek) || (k === 'saw' && st.sawed && st.sawed[pid]) || (targeting && targeting.item === k) || selectedItem === k;
+      return `<button type="button" class="bs-item ${active ? 'active' : ''}" data-act="mp-item" data-item="${k}" ${itemDisabledFor(st, k) ? 'disabled' : ''} aria-label="${it.name}" title="${it.name} · ${it.short}">
         <span class="bi-ic">${icon(it.icon, 17)}</span><span class="bi-name">${it.name}</span><span class="bi-count tabular">×${myItems[k]}</span>
       </button>`;
     }).join('');
@@ -1131,10 +1423,9 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     }
 
     hud.classList.toggle('clean-mode', !!sceneReady);
-    // keep tooltip element outside HUD; update only HUD
     hud.innerHTML = `
       <div class="bs3d-top">
-        ${mpHeaderHTML('BUCKSHOT ROULETTE 3D', '벅샷 룰렛 3D · 2~4인 서바이벌', code)}
+        ${mpHeaderHTML('BUCKSHOT ROULETTE 3D', '벅샷 룰렛 3D · 2~4인 서바이벌', code, chatButtonHTML(st))}
         <div class="bs3d-meta mp-meta">
           <div class="bs-roundbar">
             <span class="bs-potbox">${icon('trophy', 13)} <small class="en">POT</small> <b class="tabular">${fmt(st.pot)}</b> <small>CHIPS</small></span>
@@ -1154,13 +1445,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         </div>
       </div>
 
-      <div class="bs3d-seats">
-        ${vo.map((id) => seatCardHTML(st, id)).join('')}
-      </div>
-
       <div class="bs3d-bottom">
-        ${targetChooser}
-        ${shootRow}
         <div class="bs-items bs3d-items mp-items">${itemsHTML}</div>
         <div class="bs-log">${(st.log || []).slice(0, 2).map((l, i) => `<span class="bs-logline ${i === 0 ? 'fresh' : ''}">${esc(l)}</span>`).join('')}</div>
       </div>
@@ -1173,10 +1458,31 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         scene.setAim(null);
       }
     }
+    // selection states are dropped whenever it's no longer my playable turn
+    if (selectedItem && (!myTurn || itemDisabledFor(st, selectedItem))) {
+      selectedItem = null;
+      if (sceneReady && scene) { try { scene.setSelectedItem(null); } catch (_) {} }
+    }
+    if (stealMode && (!myTurn || !stealMode.targets.length)) {
+      stealMode = null;
+      if (sceneReady && scene) { try { scene.setStealPick(false); } catch (_) {} }
+    }
+    if (targeting && (!myTurn || !aliveIds(st).includes(targeting.targets[0]))) targeting = null;
+
     // sync 3D scene
     if (sceneReady && scene) {
       scene.update(sceneStateFrom(st));
+      // initial magazine reveal (when the host created the match without a reload event yet)
+      const total = (st.comp.live || 0) + (st.comp.blank || 0);
+      if (st.phase === 'play' && total > 0 && st.shellsLeft === total && (!st.event || st.event.kind !== 'reload')) {
+        startReveal(st, `init:${st.gameNo}:${st.matchNo}`);
+      }
     }
+    renderSeatLabels(st);
+    renderTurnCue(st);
+    renderItemConfirm(st);
+    renderChooser(st);
+    renderChat(st);
     renderAimLabels();
     playEvent(st);
     lastRenderedPhase = st.phase;
@@ -1187,14 +1493,11 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
   function tryUseItem(key) {
     const room = Net.getRoom();
     const st = room && room.state;
-    if (!st || st.finished || st.phase !== 'play' || st.turn !== pid || pending) return;
-    const items = (st.items && st.items[pid]) || zeroItems();
-    if (items[key] <= 0) return;
+    if (!st || itemDisabledFor(st, key)) return;
+    if (key === 'steal') { enterStealPick(); return; }
     const opps = aliveIds(st).filter((id) => id !== pid);
-    if ((key === 'cuffs' || key === 'steal') && opps.length > 1) {
-      let valid = opps;
-      if (key === 'cuffs') valid = opps.filter((id) => !(st.cuffSkip && st.cuffSkip[id]));
-      if (key === 'steal') valid = opps.filter((id) => totalItems((st.items && st.items[id]) || {}) > 0);
+    if (key === 'cuffs' && opps.length > 1) {
+      const valid = opps.filter((id) => !(st.cuffSkip && st.cuffSkip[id]));
       if (!valid.length) return;
       targeting = { item: key, targets: valid };
       render();
@@ -1202,13 +1505,14 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     }
     let targetId;
     if (key === 'cuffs') targetId = opps.find((id) => !(st.cuffSkip && st.cuffSkip[id])) || opps[0];
-    if (key === 'steal') targetId = opps.find((id) => totalItems((st.items && st.items[id]) || {}) > 0) || opps[0];
     targeting = null;
     send({ type: 'item', item: key, targetId });
   }
 
-  function on3DItem(key) {
-    tryUseItem(key);
+  // 3D table tap: two-step select (preview + [사용]) or, during 스틸칩 pick mode, steal the tapped opponent item
+  function on3DItem(key, owner) {
+    if (stealMode) { on3DStealPick(key, owner); return; }
+    selectItem(key);
   }
 
   function send(action) {
@@ -1317,8 +1621,35 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       return;
     }
     if (act === 'mp-item') {
+      selectItem(el.getAttribute('data-item'));
+      return;
+    }
+    if (act === 'mp-item-use') {
+      activateSelected();
+      return;
+    }
+    if (act === 'mp-item-cancel') {
       audio.click();
-      tryUseItem(el.getAttribute('data-item'));
+      if (stealMode) cancelSteal();
+      else clearSelected();
+      renderItemConfirm(st);
+      renderTurnCue(st);
+      return;
+    }
+    if (act === 'mp-chat-toggle') {
+      audio.click();
+      chatOpen = !chatOpen;
+      if (chatOpen) seenChatLen = ((st.chat) || []).length;
+      render();
+      if (chatOpen) {
+        const inp = root.querySelector('#mpChatInput');
+        if (inp && window.innerWidth > 760) { try { inp.focus(); } catch (_) {} }
+      }
+      return;
+    }
+    if (act === 'mp-chat-quick') {
+      audio.click();
+      sendChat(el.getAttribute('data-text'));
       return;
     }
     if (act === 'mp-shoot') {
@@ -1340,6 +1671,18 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       audio.click();
       send({ type: 'toLobby' });
     }
+  });
+
+  // chat form submit
+  scope.on(root, 'submit', (e) => {
+    const form = e.target.closest && e.target.closest('#mpChatForm');
+    if (!form) return;
+    e.preventDefault();
+    const inp = root.querySelector('#mpChatInput');
+    if (!inp) return;
+    const text = inp.value;
+    inp.value = '';
+    sendChat(text);
   });
 
   // Hovering target buttons pans the 3D camera/gun toward that seat for anticipation.
@@ -1389,6 +1732,8 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       }
       scene = null;
       if (tipTimer) clearTimeout(tipTimer);
+      if (labelRaf) { try { cancelAnimationFrame(labelRaf); } catch (_) {} labelRaf = 0; }
+      if (lastCrateTimer) clearTimeout(lastCrateTimer);
       try {
         audio.stopAmbience();
       } catch (_) {}
@@ -1408,6 +1753,9 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         priv: Net.getPriv(),
         pending,
         targeting,
+        selectedItem,
+        stealMode: stealMode ? stealMode.targets : null,
+        chat: room && room.state ? (room.state.chat || []) : [],
         scene3d: scene ? { ready: sceneReady, fallback: sceneFallback, loaded: scene.loaded || [], errors: scene.errors || [] } : { fallback: sceneFallback, ready: false },
       };
     },
