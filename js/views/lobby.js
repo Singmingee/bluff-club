@@ -37,11 +37,31 @@ export function mountLobby(root, ctx) {
     return { owned, total };
   }
   const so = shopOwnedCount();
+  // v2.4 #31095 (오늘의 특가 floating mini card): today's discounted shop item tucked into the open corner —
+  // never covers the title / 시작하기 / LEADERBOARD. Dismissible for the current session.
+  const dealItem = topDeal ? ((SHOP[topDeal.cat] && SHOP[topDeal.cat].items) || []).find((it) => it.id === topDeal.id) || null : null;
+  const dealHidden = !!topDeal && sessionStorage.getItem('bluffclub.homedeal.hidden.v1') === topDeal.dayKey;
+  function dealCardHTML() {
+    if (!topDeal || !dealItem || dealHidden) return '';
+    const cat = topDeal.cat;
+    let prev = '';
+    if (cat === 'finish' || cat === 'crt') prev = `<img src="assets/shop/${cat === 'finish' ? 'finish' : 'crt'}-${esc(topDeal.id)}.png" alt="${esc(dealItem.name)}" loading="lazy" draggable="false">`;
+    else if (cat === 'title') prev = `<span class="avatar-demo ring-${esc(topDeal.id)}">${icon('crown', 18)}</span>`;
+    else prev = `<span class="felt-dot felt-${esc(topDeal.id)}"></span>`;
+    return `<aside class="home-deal-card" id="homeDealCard" aria-label="오늘의 특가">
+      <div class="hd-top"><span class="hd-k">오늘의 특가</span><button type="button" class="hd-x" id="homeDealX" aria-label="오늘의 특가 숨기기">✕</button></div>
+      <div class="hd-prev">${prev}</div>
+      <div class="hd-name">${esc(dealItem.name)}</div>
+      <div class="hd-row"><span class="hd-disc">-${Number(topDeal.percent) || 0}%</span><span class="hd-old tabular">${fmt(topDeal.original)}</span><span class="hd-now tabular">${fmt(topDeal.price)}</span></div>
+      <button type="button" class="hd-go" id="homeDealGo">보러 가기 ${icon('arrowRight', 11)}</button>
+    </aside>`;
+  }
 
   root.innerHTML = `
     <section class="lobby home home-v2" data-screen="lobby">
       <div id="homeStageRoot" class="home-stage-root"></div>
       <div class="home-shade"></div>
+      ${dealCardHTML()}
       <div class="home-content">
         <div id="noticeBanner" class="notice-banner" hidden></div>
 
@@ -162,10 +182,9 @@ export function mountLobby(root, ctx) {
       .slice(0, 5)
       .map((r, i) => `<li class="lb-row ${r.me ? 'me' : ''}">
           <span class="lb-rank tabular ${i < 3 ? 'top' : ''}">${i + 1}</span>
-          <span class="lb-name">${esc(r.name)}${r.me ? `<em class="lb-tag you">YOU</em><span class="title-chip title-${tiNow.id} sm">${esc(tiNow.text)}</span>` : ''}</span>
+          <span class="lb-name"><span class="lb-name-txt">${esc(r.name)}</span>${r.me ? `<em class="lb-tag you">YOU</em><span class="title-chip title-${tiNow.id} sm">${esc(tiNow.text)}</span>` : ''}${!r.me && r.norm ? `<button type="button" class="lb-addfr" data-act="add-friend" data-id="${esc(r.norm)}" data-name="${esc(r.name)}" title="친구 추가"><i aria-hidden="true">+</i>친구</button>` : ''}</span>
           <span class="lb-meta tabular">${r.wins}승 · ${r.played}판</span>
           <span class="lb-net tabular ${r.net >= 0 ? 'pos' : 'neg'}">${signed(r.net)}</span>
-          ${!r.me && r.norm ? `<button type="button" class="lb-addfr" data-act="add-friend" data-id="${esc(r.norm)}" data-name="${esc(r.name)}" title="친구 추가">+ 친구</button>` : ''}
         </li>`)
       .join('');
   }
@@ -226,6 +245,18 @@ export function mountLobby(root, ctx) {
     if (hub) {
       audio.click();
       goWithGlide(hub.getAttribute('data-hub') === 'play' ? '#/play' : `#/${hub.getAttribute('data-hub')}`);
+      return;
+    }
+    if (e.target.closest('#homeDealX')) {
+      try { sessionStorage.setItem('bluffclub.homedeal.hidden.v1', topDeal ? topDeal.dayKey : '1'); } catch (_) {}
+      const card = $('#homeDealCard', root);
+      if (card) card.remove();
+      try { audio.click(); } catch (_) {}
+      return;
+    }
+    if (e.target.closest('#homeDealGo')) {
+      try { audio.click(); } catch (_) {}
+      goWithGlide('#/shop');
       return;
     }
     if (e.target.closest('#homeRankMore') || e.target.closest('#homeRankPanel') || e.target.closest('#hubRank')) {

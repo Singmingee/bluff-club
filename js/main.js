@@ -23,7 +23,7 @@ import { Net } from './multi/net.js';
 import { mountMultiLobby } from './multi/lobby.js';
 import { mountMpBuckshot } from './multi/mp-buckshot.js';
 import { openCreditsModal } from './game3d/credits.js';
-import { startUpdateWatch, showWhatsNew } from './core/update.js';
+import { startUpdateWatch, showWhatsNew } from './core/update.js?v=2.4';
 import { setSocialMe, guestUserId, syncDirectory, socialMe } from './core/social.js';
 import { initPresence, refreshPresenceNow, updatePresenceBadges, presenceBadgeHTML, subscribePresence, setPresenceStatus } from './core/presence.js';
 import { startSocialWatcher, bindDuelBanner } from './views/friends.js';

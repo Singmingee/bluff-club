@@ -1,0 +1,220 @@
+/* BLUFF CLUB v2.4 — multiplayer realtime chat · always-on LIVE/BLANK status · minimal mono result · shop grid fix
+   · home deal mini card · iPad perf (backdrop-filter off) */
+
+/* ===================== multiplayer realtime chat (waiting room + game) ===================== */
+.mpchat-host { position: static; z-index: 64; }
+.mpchat { position: fixed; z-index: 64; font-family: "Galmuri11", "IBM Plex Mono", monospace; pointer-events: none; }
+.mpchat * { pointer-events: auto; }
+.mpchat-lobby { right: 14px; bottom: 16px; }
+.mpchat-game { left: 8px; top: 88px; }
+
+.mpchat-fab {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; height: 42px; padding: 0 14px 0 11px;
+  border-radius: 999px; border: 1px solid rgba(242, 196, 109, 0.5); cursor: pointer;
+  background: rgba(6, 8, 11, 0.88); color: #f4ecd8; font-family: "Galmuri11", monospace; font-size: 12px; font-weight: 700;
+  box-shadow: 0 10px 26px -12px #000, inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+.mpchat-fab:hover { border-color: #ffe1a1; color: #fff; }
+.mpchat-fab-ic { display: inline-flex; align-items: center; color: #f2c46d; }
+.mpchat-badge {
+  position: absolute; top: -6px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+  display: none; align-items: center; justify-content: center; background: #e5484d; color: #fff;
+  font-family: "IBM Plex Mono", monospace; font-size: 10px; font-weight: 800; box-shadow: 0 0 0 2px rgba(6, 8, 11, 0.9);
+}
+.mpchat-badge.show { display: inline-flex; }
+
+.mpchat-panel {
+  position: absolute; display: none; flex-direction: column; overflow: hidden;
+  background: rgba(5, 7, 10, 0.9); border: 1px solid rgba(240, 240, 232, 0.24); border-radius: 4px;
+  box-shadow: 0 18px 44px -18px #000; color: #ece8dc;
+}
+.mpchat[data-open="1"] .mpchat-panel { display: flex; }
+.mpchat[data-open="1"] .mpchat-fab { display: none; }
+.mpchat-lobby .mpchat-panel { right: 0; bottom: 0; width: min(300px, calc(100vw - 20px)); height: min(46vh, 330px); }
+.mpchat-game .mpchat-panel { left: 0; top: 0; width: min(248px, 62vw); height: min(34vh, 248px); }
+.mpchat-head { display: flex; align-items: center; gap: 6px; padding: 7px 9px; border-bottom: 1px solid rgba(240, 240, 232, 0.14); flex: none; }
+.mpchat-head b { font-size: 10.5px; letter-spacing: 0.12em; color: #f2c46d; }
+.mpchat-sub { font-size: 9.5px; color: #a9a394; margin-left: auto; }
+.mpchat-x { background: transparent; border: 0; color: #d8d3c6; font-size: 14px; line-height: 1; cursor: pointer; padding: 2px 4px; }
+.mpchat-log { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 8px; display: flex; flex-direction: column; gap: 4px; }
+.mpchat-msg { font-size: 11.5px; line-height: 1.4; word-break: break-word; color: #e6e2d6; }
+.mpchat-msg .mpchat-name { color: #f2c46d; font-weight: 700; margin-right: 4px; }
+.mpchat-msg .mpchat-time { font-family: "IBM Plex Mono", monospace; font-size: 9px; color: #8e897c; margin-right: 5px; }
+.mpchat-msg.me .mpchat-name { color: #9be7b0; }
+.mpchat-msg.me .mpchat-txt { color: #f6fff7; }
+.mpchat-empty { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11px; color: #918c7f; text-align: center; padding: 14px 4px; }
+.mpchat-chips { display: flex; gap: 4px; flex-wrap: wrap; padding: 5px 7px; border-top: 1px solid rgba(240, 240, 232, 0.1); flex: none; }
+.mpchat-chip {
+  font-family: "Galmuri11", monospace; font-size: 11px; padding: 3px 8px; cursor: pointer; border-radius: 999px;
+  background: rgba(242, 196, 109, 0.08); border: 1px solid rgba(242, 196, 109, 0.36); color: #ffe7b8;
+}
+.mpchat-chip:hover { background: rgba(242, 196, 109, 0.2); }
+.mpchat-form { display: flex; flex: none; border-top: 1px solid rgba(240, 240, 232, 0.14); }
+.mpchat-input {
+  flex: 1; min-width: 0; background: #0a0c0f; border: 0; outline: none; color: #f4f0e4;
+  font-family: "Galmuri11", monospace; font-size: 12px; padding: 8px 9px;
+}
+.mpchat-send { font-family: "Galmuri11", monospace; font-size: 12px; padding: 0 12px; cursor: pointer; border: 0; background: #e8dcb8; color: #14110b; font-weight: 700; }
+.mpchat-game .mpchat-fab { height: 34px; padding: 0 10px 0 8px; font-size: 11px; border-radius: 3px; background: rgba(5, 7, 9, 0.62); }
+.mpchat-game .mpchat-fab-txt { font-size: 10.5px; }
+@media (max-width: 760px) {
+  .mpchat-lobby { right: 10px; bottom: 12px; }
+  .mpchat-lobby .mpchat-panel { height: min(42vh, 280px); }
+  .mpchat-game { left: 6px; top: 82px; }
+  .mpchat-game .mpchat-panel { width: min(212px, 58vw); height: min(31vh, 210px); }
+  .mpchat-game .mpchat-fab-txt { display: none; }
+  .mpchat-game .mpchat-fab { width: 34px; padding: 0; justify-content: center; }
+  .mpchat-msg { font-size: 11px; }
+}
+
+/* v2.4 (IMG_1125): multi view — lighter vignette so the big CRT scoreboard stays crisp & readable */
+.mp-bs .bs3d-vignette { box-shadow: inset 0 0 90px 16px rgba(0, 0, 0, 0.72), inset 0 0 180px 30px rgba(0, 0, 0, 0.28); }
+.mp-bs .bs3d-grain { opacity: 0.55; }
+
+/* ===================== always-on multiplayer LIVE/BLANK + round status chip ===================== */
+.mp3d-status {
+  position: absolute; top: 44px; right: 10px; z-index: 26; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end;
+  max-width: 62vw; pointer-events: none; font-family: "IBM Plex Mono", "Galmuri11", monospace;
+}
+.mp3d-status .st-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 4px;
+  background: rgba(4, 8, 10, 0.92); border: 1px solid rgba(140, 255, 180, 0.4); color: #f2fff6;
+  font-size: 15px; font-weight: 800; letter-spacing: 0.02em; box-shadow: 0 8px 20px -12px #000;
+}
+.mp3d-status .st-round { color: #ffd65c; font-family: "Galmuri11", monospace; font-size: 14px; }
+.mp3d-status .st-live { color: #ff5a64; }
+.mp3d-status .st-blank { color: #5cc9ff; }
+.mp3d-status .st-peek { border-color: rgba(255, 225, 161, 0.7); color: #fff3d6; background: rgba(30, 24, 12, 0.9); }
+.mp3d-status .st-peek.live { color: #ff8b90; }
+.mp3d-status .st-peek.blank { color: #9bd8ff; }
+.mp3d-status .st-comp { font-size: 10px; color: #bab3a2; font-weight: 600; }
+@media (max-width: 760px) {
+  .mp3d-status { top: 38px; right: 5px; gap: 3px; max-width: 70vw; }
+  .mp3d-status .st-pill { padding: 3px 7px; font-size: 11px; gap: 4px; }
+  .mp3d-status .st-round { font-size: 11px; }
+  .mp3d-status .st-comp { display: none; }
+}
+
+/* ===================== cold monospace SURVIVED / +CHIP result ===================== */
+.bs-mono-result { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace !important; letter-spacing: 0.08em; }
+.bs3d .bs-over-title.bs-mono-result { font-size: 34px; letter-spacing: 0.12em; }
+.bs3d .bs-over-num.bs-mono-result { font-size: 26px; letter-spacing: 0.06em; }
+
+/* ===================== shop: TITLE & AVATAR FRAME responsive grid (#31084 · IMG_1123) ===================== */
+.shop-grid.g10 { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.shop-grid.g10 .shop-card { padding: 8px 10px 9px; }
+.shop-grid.g10 .shop-prev { min-height: 64px; }
+.shop-grid.g10 .shop-name { font-size: 12.5px; }
+.shop-grid.g10 .shop-card-foot { margin-top: 4px; }
+@media (max-width: 760px) {
+  .shop-grid.g10 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .shop-grid.g10 .shop-card { padding: 6px 7px 8px; }
+  .shop-grid.g10 .shop-prev { min-height: 56px; }
+  .shop-grid.g10 .shop-name { font-size: 11.5px; }
+  .shop-grid.g10 .shop-price-row .btn { min-height: 30px; padding: 0 8px; font-size: 11px; }
+}
+
+/* ===================== home/lobby: 오늘의 특가 floating mini card (#31095) ===================== */
+.home-deal-card {
+  position: fixed; right: 16px; top: 120px; z-index: 44; width: 196px;
+  display: flex; flex-direction: column; gap: 6px; padding: 10px 10px 9px;
+  background: rgba(8, 10, 12, 0.86); border: 1px solid rgba(242, 196, 109, 0.5); border-radius: 6px;
+  box-shadow: 0 18px 40px -18px #000, inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  font-family: "Galmuri11", monospace; color: #ece6d6;
+}
+.home-deal-card .hd-top { display: flex; align-items: center; gap: 5px; }
+.home-deal-card .hd-k { font-size: 10px; letter-spacing: 0.1em; color: #f2c46d; font-weight: 700; }
+.home-deal-card .hd-x { margin-left: auto; background: transparent; border: 0; color: #b9b3a4; font-size: 13px; cursor: pointer; padding: 0 2px; line-height: 1; }
+.home-deal-card .hd-prev { height: 58px; border-radius: 4px; overflow: hidden; background: #050608; border: 1px solid rgba(255, 255, 255, 0.08); display: grid; place-items: center; position: relative; }
+.home-deal-card .hd-prev img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.home-deal-card .hd-name { font-size: 12px; font-weight: 700; color: #fff4dc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-deal-card .hd-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.home-deal-card .hd-disc { font-family: "IBM Plex Mono", monospace; font-size: 10px; font-weight: 800; color: #14110b; background: #f2c46d; padding: 1px 5px; border-radius: 3px; }
+.home-deal-card .hd-old { font-family: "IBM Plex Mono", monospace; font-size: 10px; color: #8f8a7d; text-decoration: line-through; }
+.home-deal-card .hd-now { font-family: "IBM Plex Mono", monospace; font-size: 13px; font-weight: 800; color: #ffe1a1; }
+.home-deal-card .hd-go { width: 100%; height: 30px; border-radius: 3px; border: 1px solid rgba(242, 196, 109, 0.7); background: rgba(242, 196, 109, 0.14); color: #ffe6b4; font-family: "Galmuri11", monospace; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+.home-deal-card .hd-go:hover { background: rgba(242, 196, 109, 0.28); }
+@media (max-width: 760px) {
+  .home-deal-card { width: 148px; right: 6px; top: auto; bottom: 12px; padding: 7px 7px 6px; gap: 4px; }
+  .home-deal-card .hd-prev { height: 40px; }
+  .home-deal-card .hd-name { font-size: 10.5px; }
+  .home-deal-card .hd-now { font-size: 11.5px; }
+}
+
+/* ===================== admin: stable tab badges (no mid-click wrap shift, #30186/v2.4 QA) ===================== */
+.adm-tabs { align-items: center; }
+.adm-tab-badge { width: 24px; min-width: 24px; padding: 0; flex: none; text-align: center; box-sizing: border-box; overflow: hidden; }
+.adm-tab { will-change: background; }
+
+/* ===================== multiplayer mode selector & badges (#31012) ===================== */
+.me-modeseg { display: flex; gap: 6px; flex-wrap: wrap; }
+.me-modeseg .seg-btn { flex: 1 1 190px; text-align: left; padding: 8px 10px; height: auto; min-height: 44px; display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
+.me-modeseg .seg-btn b { font-size: 12.5px; }
+.me-modeseg .seg-btn small { font-size: 9.5px; line-height: 1.35; color: #a9a394; font-weight: 500; }
+.me-modeseg .seg-btn.active small { color: #2a2213; }
+.me-room-mode { font-style: normal; display: inline-block; margin-left: 4px; padding: 1px 5px; border-radius: 3px; font-size: 9px; font-weight: 800; letter-spacing: 0.02em; }
+.me-room-mode.full { background: rgba(229, 72, 77, 0.18); border: 1px solid rgba(255, 130, 120, 0.45); color: #ffc8b8; }
+.me-room-mode.quick { background: rgba(242, 196, 109, 0.14); border: 1px solid rgba(242, 196, 109, 0.45); color: #ffe1a1; }
+.room-mode-badge { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 3px; font-family: "Galmuri11", monospace; font-size: 10.5px; font-weight: 700; white-space: nowrap; flex: none; }
+.room-mode-badge.full { background: rgba(229, 72, 77, 0.16); border: 1px solid rgba(255, 130, 120, 0.45); color: #ffc8b8; }
+.room-mode-badge.quick { background: rgba(242, 196, 109, 0.14); border: 1px solid rgba(242, 196, 109, 0.45); color: #ffe1a1; }
+
+/* ===================== update banner: slim NON-BLOCKING top bar (#31062) ===================== */
+.update-banner.slim {
+  position: fixed; left: 50%; top: 6px; bottom: auto !important; transform: translateX(-50%); z-index: 190;
+  display: flex; align-items: center; gap: 8px; padding: 5px 8px 5px 12px; max-width: 94vw;
+  background: rgba(10, 12, 14, 0.96); border: 1px solid rgba(242, 196, 109, 0.7); border-radius: 999px;
+  color: #f5eedd; font-family: "Galmuri11", monospace; font-size: 12px; box-shadow: 0 10px 26px -12px #000;
+}
+.update-banner.slim .ub-ic { display: inline-flex; color: #f2c46d; }
+.update-banner.slim .ub-txt b { color: #ffe1a1; }
+.update-banner.slim .btn { height: 28px; padding: 0 10px; font-size: 11.5px; }
+.update-banner.slim .ub-x { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 0; background: transparent; color: #cfc9ba; cursor: pointer; border-radius: 50%; }
+.update-banner.slim .ub-x:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+@media (max-width: 620px) {
+  .update-banner.slim { font-size: 11px; gap: 5px; padding: 4px 6px 4px 9px; top: 4px; }
+}
+
+.home-deal-card .felt-dot { width: 40px; height: 40px; border-radius: 50%; display: block; border: 2px solid rgba(255,255,255,0.25); background: radial-gradient(circle at 35% 30%, #2a6a4a, #0d1f16); }
+.home-deal-card .felt-dot.felt-emerald { background: radial-gradient(circle at 35% 30%, #2a6a4a, #0d1f16); }
+.home-deal-card .felt-dot.felt-crimson { background: radial-gradient(circle at 35% 30%, #7a2a2a, #1f0d0d); }
+.home-deal-card .felt-dot.felt-violet { background: radial-gradient(circle at 35% 30%, #4a2a7a, #130d1f); }
+.home-deal-card .felt-dot.felt-gold { background: radial-gradient(circle at 35% 30%, #7a6a2a, #1f1b0d); }
+
+/* ===================== iPad / mobile perf (#30946): drop expensive backdrop blur passes ===================== */
+@media (max-width: 1366px) {
+  .bs3d .bs-roundbar, .bs3d-chamber, .bs3d-side, .bs3d-seat, .bs3d-top .gbar,
+  .bs3d-chat, .bs3d-confirm-card, .bs3d-cancel, .bs3d-chooser, .bs3d-turncue,
+  .mp-bs .over-back, .bs3d .over-back, .bs-hud.clean-mode .gbar-back, .bs-hud.clean-mode .gbar-help,
+  .bs-hud.clean-mode .gbar-chat, .room-wrap, .multi-entry, .me-rooms, .me-panel, .mpchat-panel {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .bs3d-scan { display: none; } /* retro scanline overlay pass removed on tablet/mobile fillrate */
+}
+
+/* ===================== leaderboard: inline one-line "+ 친구" button (#IMG_1126) ===================== */
+.lb-name { display: inline-flex; align-items: center; gap: 5px; min-width: 0; white-space: nowrap; overflow: hidden; }
+.lb-name-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.lb-addfr {
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  white-space: nowrap; flex-shrink: 0; height: 22px; line-height: 1; padding: 0 7px; margin-left: 2px;
+  font-family: "Galmuri11", monospace; font-size: 10.5px;
+}
+.lb-addfr i { font-style: normal; font-weight: 800; line-height: 1; }
+.lb-row { min-height: 34px; }
+.home-lb-list .lb-row { min-height: 38px; }
+@media (max-width: 760px) {
+  .lb-addfr { height: 20px; padding: 0 5px; font-size: 9.5px; }
+}
+
+/* ===================== shop deal tile thumbnails (#IMG_1127) ===================== */
+.deal-prev .shop-prev { overflow: hidden; padding: 5px; box-sizing: border-box; }
+.deal-prev .shop-prev.title-prev { gap: 5px; }
+.deal-prev .title-prev .avatar-demo { width: 34px; height: 34px; min-height: 0; flex: none; }
+.deal-prev .title-prev .avatar-demo svg { width: 15px; height: 15px; }
+.deal-prev .title-prev .title-chip { font-size: 9.5px; padding: 1px 6px; max-width: 100%; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-block; box-sizing: border-box; }
+/* CRT / finish deal thumbnails: show the WHOLE render (DEALER top never cropped) */
+.deal-prev .shop-prev.thumb-prev .shop-thumb { object-fit: contain; object-position: 50% 50%; padding: 3px; box-sizing: border-box; background: #050607; }
+/* CRT cards in the shop grid used cover → slightly crop the top; use contain so the full monitor shows */
+.shop-prev.thumb-prev .shop-thumb[src*="crt-"] { object-fit: contain; background: #050607; }

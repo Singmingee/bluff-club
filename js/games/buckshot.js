@@ -164,6 +164,9 @@ export function mountBuckshot(root, ctx, query = {}) {
     dsawed: false,
     items: zeroItems(),
     ditems: zeroItems(),
+    // v2.4 #31034: fixed 8-slot item trays — each item keeps its exact square until used (no left-shifting / overlap)
+    itemSlots: new Array(8).fill(null),
+    dealerSlots: new Array(8).fill(null),
     blackout: { player: false, dealer: false }, // R3 ≤2 HP → defib OFFLINE, healing permanently blocked
     defibUsed: false, // R3 one-shot defibrillator revive
     selectedItem: null, // two-step item activation (tap 1 preview → [사용])
@@ -174,6 +177,8 @@ export function mountBuckshot(root, ctx, query = {}) {
     log: [],
     lastEvent: null,
     evSeq: 0,
+    shotSeq: 0, // v2.4 #31953/#31983: stale-async guard — every resolveShot/beginTurn bumps this
+    aimOpenedAt: 0, // ghost-click guard: aim labels ignore clicks within 280 ms of opening
     aim: null,
     tension: false,
     settled: false,
@@ -306,6 +311,8 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.hp = { player: cfg.hp, dealer: cfg.hp };
     B.items = zeroItems();
     B.ditems = zeroItems();
+    B.itemSlots = new Array(8).fill(null);
+    B.dealerSlots = new Array(8).fill(null);
     B.blackout = { player: false, dealer: false };
     B.defibUsed = false;
     B.selectedItem = null;
@@ -320,6 +327,8 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.dpredict = null;
     B.roundReloadIdx = 0;
     B.lastLoadKey = '';
+    B.shotSeq += 1;
+    B.aimSelect = false;
     B.busy = true;
     B.aim = null;
     B.tension = false;
@@ -442,12 +451,17 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (cfg.items > 0) {
       const queue = [];
       const sim = { player: Object.assign({}, B.items), dealer: Object.assign({}, B.ditems) };
+      // v2.4 #31034: every dealt item goes into a currently EMPTY (null) slot index — never overlaps, never shifts
+      const simSlots = { player: B.itemSlots.slice(), dealer: B.dealerSlots.slice() };
       for (let i = 0; i < cfg.items; i++) {
         for (const side of ['player', 'dealer']) {
           if (totalItems(sim[side]) >= MAX_SLOTS) continue;
+          const slot = simSlots[side].indexOf(null);
+          if (slot < 0) continue;
           const key = pick(cfg.pool);
+          simSlots[side][slot] = key;
           sim[side][key] += 1;
-          queue.push({ who: side, key });
+          queue.push({ who: side, key, slot });
         }
       }
       if (queue.length) {
@@ -463,8 +477,8 @@ export function mountBuckshot(root, ctx, query = {}) {
         if (!(await scope.wait(320))) return false;
         for (let i = 0; i < queue.length; i++) {
           const it = queue[i];
-          if (it.who === 'player') B.items[it.key] += 1;
-          else B.ditems[it.key] += 1;
+          if (it.who === 'player') { B.items[it.key] += 1; B.itemSlots[it.slot] = it.key; }
+          else { B.ditems[it.key] += 1; B.dealerSlots[it.slot] = it.key; }
           B.drawShown = i + 1;
           B.lastDraw = { who: it.who, key: it.key, seq: ++B.evSeq };
           renderArena();
@@ -490,6 +504,9 @@ export function mountBuckshot(root, ctx, query = {}) {
   function beginTurn(who) {
     if (!scope.alive || ['gameOver', 'intermission', 'double', 'intro', 'setup'].includes(B.phase)) return;
     if (B.hp.player <= 0 || B.hp.dealer <= 0) return;
+    B.shotSeq += 1; // v2.4 #31983: kill any stale shot continuation from the previous turn
+    B.aimSelect = false;
+    if (B.sceneReady && B.scene) { try { B.scene.setAimSelect(false); } catch (_) {} }
     B.turn = who;
     B.busy = false;
     B.aim = null;
@@ -540,6 +557,15 @@ export function mountBuckshot(root, ctx, query = {}) {
       // (OFFLINE / 회복 불가) and healing can NEVER restore HP again for the rest of the round.
       B.blackout[who] = true;
       B.log.unshift(`제세동기 오프라인! ${whoKr(who)} HP ${B.hp[who]} — 회복 아이템 사용 불가!`);
+      // v2.4 #30979: blackout → cold mono subtitle → steady CRT OFFLINE warning
+      if (who === 'player') {
+        const bo = root.querySelector('#bs3dBlackout');
+        if (bo) {
+          bo.classList.add('show');
+          setTimeout(() => { try { bo.classList.remove('show'); } catch (_) {} }, 760);
+        }
+        try { audio.cutForHit(0.9, { fadeOut: 0.3, fadeIn: 0.95, heartbeat: false }); } catch (_) {}
+      }
       // v2.2 #28659: this stark line triggers ONLY here — R3 when someone drops to ≤ 2 HP (defibrillator locks out)
       showSubtitle('더 이상의 제세동기는 없다. 더 이상의 회복도 없다.', 3200);
       if (who !== 'player') say(pick(DEALER_TAUNTS.blackout));
@@ -556,6 +582,30 @@ export function mountBuckshot(root, ctx, query = {}) {
   // v2.3 temporary death (R1 · R2 · or R3 while the defib is still online):
   // instant blackout + ALL audio cut → br_defibrillator.glb slides in + heartbeat slow→fast + zap + white flash
   // → audio fades back in + monitor ⚡ HP updates → "일어나. 밤은 아직 일러." → resume.
+  // v2.4 #30979/#30990: player hit (survives) — instant pitch-black cut → BGM smooth 0.35s fade out + low thud
+  // → 0.9s tense silence + slow heartbeat (heartbeat_slow) → crisp electric white defibrillator shock flash + buzz
+  // → smooth dim fade back to the table while the lost HP bolt snaps dark on the CRT.
+  async function playerHitDrama() {
+    const bo = root.querySelector('#bs3dBlackout');
+    if (bo) bo.classList.add('show');
+    try { audio.cutForHit(1.85, { fadeOut: 0.35, fadeIn: 1.15 }); } catch (_) {}
+    audio.thump();
+    if (!(await scope.wait(900))) return false;
+    const fl = root.querySelector('#bs3dDefibFlash');
+    if (fl) {
+      fl.classList.remove('show');
+      void fl.offsetWidth;
+      fl.classList.add('show');
+    }
+    try { audio.defibShock(); } catch (_) {}
+    fx.flash('white');
+    fx.shake('sm');
+    if (!(await scope.wait(520))) return false;
+    if (bo) bo.classList.remove('show'); // 0.55s CSS ease → smooth dim fade back to the table
+    if (!(await scope.wait(260))) return false;
+    return true;
+  }
+
   async function runDefibRevive() {
     B.phase = 'anim';
     B.busy = true;
@@ -565,7 +615,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     renderArena();
     const el = root.querySelector('#bs3dBlackout');
     if (el) el.classList.add('show');
-    try { audio.cutForHit(2.7); } catch (_) {}
+    try { audio.cutForHit(2.7, { fadeOut: 0.35, fadeIn: 1.15 }); } catch (_) {}
     // defibrillator enters
     if (B.sceneReady && B.scene && B.scene.defibReviveFx) { try { B.scene.defibReviveFx(); } catch (_) {} }
     audio.heartbeatSfx('slow');
@@ -578,7 +628,7 @@ export function mountBuckshot(root, ctx, query = {}) {
       void fl.offsetWidth;
       fl.classList.add('show');
     }
-    try { audio.zapSfx(); } catch (_) {}
+    try { audio.defibShock(); } catch (_) {}
     fx.flash('white');
     fx.shake('lg');
     if (!(await scope.wait(170))) return;
@@ -701,11 +751,12 @@ export function mountBuckshot(root, ctx, query = {}) {
   // ---------------- ITEM EFFECTS (shared by player, dealer & steal) ----------------
 
   function afterShellShift() {
-    // advance phone predictions when the front shell is removed
+    // v2.4 #31045: phone predictions are 0-based offsets from the CURRENT front shell (remaining unfired shells).
+    // When the front shell is removed the offset shifts down; reaching 0 means "the next shell is known".
     if (B.prediction) {
       B.prediction.idx -= 1;
-      if (B.prediction.idx <= 0) B.prediction = null;
-      else if (B.prediction.idx === 1) {
+      if (B.prediction.idx < 0) B.prediction = null;
+      else if (B.prediction.idx === 0) {
         B.peeked = B.prediction.type;
         B.prediction = null;
         showSubtitle(`현재 탄은 ${B.peeked === 'L' ? '실탄' : '공탄'}이다.`, 2800);
@@ -713,17 +764,32 @@ export function mountBuckshot(root, ctx, query = {}) {
     }
     if (B.dpredict) {
       B.dpredict.idx -= 1;
-      if (B.dpredict.idx <= 0) B.dpredict = null;
-      else if (B.dpredict.idx === 1) {
+      if (B.dpredict.idx < 0) B.dpredict = null;
+      else if (B.dpredict.idx === 0) {
         B.dpeek = B.dpredict.type;
         B.dpredict = null;
       }
     }
   }
 
+  // v2.4 #31045: burner-phone phrase — always relative to RIGHT NOW (remaining unfired shells only)
+  function phonePhrase(idx, type, len) {
+    const what = type === 'L' ? '실탄이다.' : '공탄이다.';
+    if (len <= 0) return '유감스럽게도... 더 볼 탄이 없다.';
+    if (len === 1) return `남은 마지막 탄... ${what}`;
+    if (idx === 0) return `바로 다음 탄... ${what}`;
+    return `지금부터 ${idx + 1}번째 탄... ${what}`;
+  }
+
   async function applyItemEffect(who, key, opts = {}) {
     const inv = invOf(who);
-    if (inv[key] > 0) inv[key] -= 1;
+    const slots = who === 'player' ? B.itemSlots : B.dealerSlots;
+    if (!opts.stolen && inv[key] > 0) {
+      inv[key] -= 1;
+      // v2.4 #31034: free ONLY this item's own slot — every other item stays put (no compaction)
+      const si = slots.indexOf(key);
+      if (si >= 0) slots[si] = null;
+    }
     const isP = who === 'player';
     B.flash = { who, key, seq: ++B.evSeq };
     if (B.sceneReady && B.scene && B.scene.pulseItem) B.scene.pulseItem(key);
@@ -805,8 +871,8 @@ export function mountBuckshot(root, ctx, query = {}) {
         else { B.remaining.blank -= 1; B.remaining.live += 1; }
         if (B.peeked) B.peeked = B.peeked === 'L' ? 'B' : 'L';
         if (B.dpeek) B.dpeek = B.dpeek === 'L' ? 'B' : 'L';
-        if (B.prediction && B.prediction.idx === 1) B.prediction.type = B.prediction.type === 'L' ? 'B' : 'L';
-        if (B.dpredict && B.dpredict.idx === 1) B.dpredict.type = B.dpredict.type === 'L' ? 'B' : 'L';
+        if (B.prediction && B.prediction.idx === 0) B.prediction.type = B.prediction.type === 'L' ? 'B' : 'L';
+        if (B.dpredict && B.dpredict.idx === 0) B.dpredict.type = B.dpredict.type === 'L' ? 'B' : 'L';
         B.log.unshift(isP ? `반전기: 이번 탄이 ${shellName(neu)}(으)로 반전!` : '딜러가 반전기를 사용했습니다 — 탄 종류가 뒤바뀌었습니다.');
         showSubtitle('반전기 — 이번 탄의 실탄↔공탄이 뒤바뀐다.', 2300);
       }
@@ -815,15 +881,17 @@ export function mountBuckshot(root, ctx, query = {}) {
       if (!(await scope.wait(760))) return { ejectedLast: false };
     } else if (key === 'phone') {
       const len = B.shells.length;
-      const idx = len > 1 ? 1 + randInt(len - 1) : 1; // future shell (1-based)
-      const type = B.shells[idx - 1];
+      // v2.4 #31045: strictly index the remaining UNFIRED shells (0-based from the current front shell)
+      const idx = len <= 1 ? 0 : randBelow(len);
+      const type = B.shells[idx];
+      const phrase = phonePhrase(idx, type, len);
       if (isP) {
         B.prediction = { idx, type };
-        B.log.unshift(`예언폰: ${idx}번째 탄은 ${shellName(type)}!`);
-        showSubtitle(`${idx}번째 탄… ${type === 'L' ? '실탄이다.' : '공탄이다.'}`, 4200);
+        B.log.unshift(`예언폰: ${phrase}`);
+        showSubtitle(phrase, 4200);
       } else {
         B.dpredict = { idx, type };
-        B.log.unshift('딜러가 예언폰을 사용했습니다.');
+        B.log.unshift(`딜러가 예언폰을 사용했습니다 — ${idx === 0 ? '바로 다음 탄' : `지금부터 ${idx + 1}번째 탄`}을 안다.`);
       }
       audio.phone();
       renderArena();
@@ -855,7 +923,15 @@ export function mountBuckshot(root, ctx, query = {}) {
     // v2.1: the player picks the exact opponent item to steal (dealer AI still picks its own best target)
     const stolen = who === 'player' && chosenKey && keys.includes(chosenKey) ? chosenKey : pick(keys);
     inv.steal -= 1;
+    // free the steal-chip's own slot on the thief (fixed-slot trays #31034)
+    const thiefSlots = who === 'player' ? B.itemSlots : B.dealerSlots;
+    const tsi = thiefSlots.indexOf('steal');
+    if (tsi >= 0) thiefSlots[tsi] = null;
     vinv[stolen] -= 1;
+    // free ONLY the stolen item's own slot on the victim
+    const victimSlots = victim === 'player' ? B.itemSlots : B.dealerSlots;
+    const vsi = victimSlots.indexOf(stolen);
+    if (vsi >= 0) victimSlots[vsi] = null;
     B.log.unshift(`${who === 'player' ? '스틸칩' : '딜러 스틸칩'}: ${victim === 'player' ? '내' : '딜러'} ${ITEMS[stolen].name}을(를) 훔쳐 즉시 사용!`);
     showSubtitle(`스틸칩 — ${ITEMS[stolen].name}을(를) 훔쳐 사용한다.`, 2300);
     audio.steal();
@@ -926,7 +1002,9 @@ export function mountBuckshot(root, ctx, query = {}) {
   }
 
   function playerShoot(target) {
-    if (B.phase !== 'player' || B.busy || B.shells.length === 0) return;
+    // v2.4 #31953/#31983: strict turn-ownership gate — a shot can only start when it is really the player's turn
+    // (phase 'player', player's turn, not busy, no shot already in flight) and the aim select is open.
+    if (B.phase !== 'player' || B.turn !== 'player' || B.busy || B.tension || B.shells.length === 0) return;
     resolveShot('player', target);
   }
 
@@ -1043,6 +1121,21 @@ export function mountBuckshot(root, ctx, query = {}) {
 
   async function resolveShot(shooter, target) {
     if (B.phase === 'anim' || B.phase === 'gameOver' || B.shells.length === 0) return;
+    // v2.4 #31953/#32114: consume the shell & damage modifiers SYNCHRONOUSLY right here — before any await —
+    // so the magazine count can never stay stale if the shot is interrupted, and an in-flight shot token
+    // (shotSeq) makes sure a stale continuation can never fire a second time or act on someone else's turn.
+    const myShot = ++B.shotSeq;
+    const shell = B.shells.shift();
+    const sawedShot = shooter === 'player' ? !!B.sawed : !!B.dsawed;
+    const dmg = sawedShot ? 2 : 1;
+    if (shooter === 'player') B.sawed = false;
+    else B.dsawed = false;
+    B.stats.shots += 1;
+    B.stats.ejected += 1;
+    B.remaining[shell === 'L' ? 'live' : 'blank'] -= 1;
+    B.peeked = null;
+    B.dpeek = null;
+    afterShellShift();
     B.busy = true;
     B.dealerThink = false;
     clearItemSelection();
@@ -1054,45 +1147,42 @@ export function mountBuckshot(root, ctx, query = {}) {
     renderArena();
     audio.tick();
     audio.thump();
+    const stale = () => myShot !== B.shotSeq || !scope.alive;
 
     // v2.1: Dealer raises the shotgun toward the player (c_01) or muzzle-up toward their own mask
     if (B.sceneReady && B.scene && shooter === 'dealer') {
       if (target === 'dealer') B.scene.dealerRaise('self');
       else B.scene.dealerRaise('player');
     }
-    // tense pre-shot beat; faint fast heartbeat while a muzzle aims at the player
+    const selfShot = shooter === 'player' && target === 'player';
+    // tense pre-shot beat; faint heartbeat while a muzzle aims at the player
     if (target === 'player') {
-      try { audio.heartbeatSfx('fast'); } catch (_) {}
+      try { audio.heartbeatSfx(selfShot ? 'slow' : 'fast'); } catch (_) {}
     }
-    if (!(await scope.wait(560))) return;
-    audio.tick();
-    if (!(await scope.wait(660))) return;
-    if (B.sceneReady && B.scene && shooter === 'dealer') {
-      B.scene.dealerPump(0.9);
-      audio.shellClick && audio.shellClick();
-      if (!(await scope.wait(320))) return;
-    }
-    // v2.3: dealer self-shot — the shotgun first returns to the centre of the table before the blast
-    if (shooter === 'dealer' && target === 'dealer' && B.sceneReady && B.scene && B.scene.dealerReturnGun) {
-      B.scene.dealerReturnGun(0.45);
-      audio.thump();
-      if (!(await scope.wait(420))) return;
+    if (selfShot) {
+      // v2.4 #31023: brief 0.55 s trembling hold with the muzzle bore staring into the camera, then click/blast
+      if (!(await scope.wait(550))) return;
+      audio.tick();
+    } else {
+      if (!(await scope.wait(560))) return; if (stale()) return;
+      audio.tick();
+      if (!(await scope.wait(660))) return; // dealer aim pose holds ≥ 0.7 s before firing (v2.4 #30968)
+      if (B.sceneReady && B.scene && shooter === 'dealer') {
+        B.scene.dealerPump(0.9);
+        audio.shellClick && audio.shellClick();
+        if (!(await scope.wait(320))) return; if (stale()) return;
+      }
+      // v2.4 #30968: dealer self-shot keeps the aimself silhouette at the blast (no sideways return pose)
+      if (shooter === 'dealer' && target === 'dealer' && B.sceneReady && B.scene && B.scene.dealerReturnGun) {
+        B.scene.dealerReturnGun(0.45);
+        audio.thump();
+        if (!(await scope.wait(420))) return; if (stale()) return;
+      }
     }
     B.tension = false;
 
-    const shell = B.shells.shift();
-    B.stats.shots += 1;
-    B.stats.ejected += 1;
-    B.remaining[shell === 'L' ? 'live' : 'blank'] -= 1;
-    const sawedShot = !!(shooter === 'player' ? B.sawed : B.dsawed);
-    const dmg = sawedShot ? 2 : 1;
-    if (shooter === 'player') B.sawed = false;
-    else B.dsawed = false;
     const lethalToDealer = shell === 'L' && target === 'dealer' && (B.hp.dealer - dmg) <= 0;
     if (B.scene) B.scene.fire({ shell, target: target === 'player' ? 'self' : 'dealer', sawed: sawedShot, pump: shooter === 'player', lethal: lethalToDealer });
-    B.peeked = null;
-    B.dpeek = null;
-    afterShellShift();
 
     if (shell === 'L') {
       B.hp[target] = Math.max(0, B.hp[target] - dmg);
@@ -1103,7 +1193,6 @@ export function mountBuckshot(root, ctx, query = {}) {
       B.log.unshift(`${whoEn(shooter)} → ${whoEn(target)}: LIVE! ${dmg} 피해`);
       audio.boom(dmg >= 2);
       monitorBeat(target);
-      if (target === 'player') triggerHitBlackout(B.hp.player <= 0 ? 1500 : 1100);
       fx.flash(target === 'player' ? 'crimson-edge' : 'gold');
       fx.shake('lg');
       if (dmg >= 2) {
@@ -1111,14 +1200,28 @@ export function mountBuckshot(root, ctx, query = {}) {
         setTimeout(() => { try { if (scope.alive) fx.shake('lg'); } catch (_) {} }, 150);
       }
       fx.hitstop(dmg >= 2 ? 110 : 80);
-      // v2.3: dealer takes a live shell → snap to the damaged face, crashes back/down under the table
+      const playerSurvives = target === 'player' && B.hp.player > 0;
+      if (playerSurvives) {
+        // v2.4 #30979: player hit (survives) — blackout → heartbeat → electric shock → dim return → HP bolt dark on CRT
+        renderArena();
+        if (!(await playerHitDrama())) return; if (stale()) return;
+        B.hitPulse = null;
+        checkBlackout('player'); // R3 ≤ 2 HP → permanent defib OFFLINE warning
+        renderArena();
+        if (!(await scope.wait(260))) return;
+        await afterShot(shooter, target, shell);
+        return;
+      }
+      if (target === 'player') triggerHitBlackout(1500);
+      // v2.3/v2.4: dealer takes a live shell → snap to the damaged face, crashes back/down under the table (0.8s silence)
       if (target === 'dealer') {
         if (B.sceneReady && B.scene && B.scene.dealerHit) { try { B.scene.dealerHit(); } catch (_) {} }
         try { audio.crash(); } catch (_) {}
+        try { audio.cutForHit(0.85, { fadeOut: 0.12, fadeIn: 0.95, heartbeat: false }); } catch (_) {}
         setTimeout(() => { try { if (scope.alive) fx.shake('lg'); } catch (_) {} }, 140);
       }
       renderArena();
-      if (!(await scope.wait(1040))) return;
+      if (!(await scope.wait(1040))) return; if (stale()) return;
       B.hitPulse = null;
       if (B.hp[target] <= 0) {
         if (target === 'dealer') { onDealerDown(); return; }
@@ -1137,7 +1240,7 @@ export function mountBuckshot(root, ctx, query = {}) {
       }
       checkBlackout(target);
       renderArena();
-      if (!(await scope.wait(300))) return;
+      if (!(await scope.wait(300))) return; if (stale()) return;
       await afterShot(shooter, target, shell);
     } else {
       B.lastEvent = { kind: 'blank', seq: ++B.evSeq, shooter, target };
@@ -1152,18 +1255,20 @@ export function mountBuckshot(root, ctx, query = {}) {
         showSubtitle('철컥 — 공탄.', 1700);
       }
       renderArena();
-      if (!(await scope.wait(720))) return;
+      if (!(await scope.wait(720))) return; if (stale()) return;
       await afterShot(shooter, target, shell);
     }
   }
 
   async function afterShot(shooter, target, shell) {
     if (!scope.alive || ['gameOver', 'intermission', 'double', 'intro'].includes(B.phase)) return;
+    const myShot = B.shotSeq;
+    // v2.4 #31983: dealer self + BLANK keeps the dealer's turn; otherwise turn passes to the opponent.
     let nextTurn = target === shooter && shell === 'B' ? shooter : otherOf(shooter);
 
     if (B.shells.length === 0) {
       const ok = await runReload(false);
-      if (!ok) return;
+      if (!ok || myShot !== B.shotSeq) return;
       if (['gameOver', 'intermission', 'double', 'intro'].includes(B.phase)) return;
     }
 
@@ -1176,7 +1281,7 @@ export function mountBuckshot(root, ctx, query = {}) {
       B.turn = 'dealer';
       renderArena();
       showSubtitle('수갑 — 딜러의 턴을 건너뛴다.', 1900);
-      if (!(await scope.wait(920))) return;
+      if (!(await scope.wait(920))) return; if (myShot !== B.shotSeq) return;
       nextTurn = 'player';
     } else if (nextTurn === 'player' && B.playerCuffed) {
       B.playerCuffed = false;
@@ -1187,9 +1292,10 @@ export function mountBuckshot(root, ctx, query = {}) {
       B.turn = 'player';
       renderArena();
       showSubtitle('수갑 — 내 턴을 건너뛴다.', 1900);
-      if (!(await scope.wait(920))) return;
+      if (!(await scope.wait(920))) return; if (myShot !== B.shotSeq) return;
       nextTurn = 'dealer';
     }
+    if (myShot !== B.shotSeq) return;
     beginTurn(nextTurn);
   }
 
@@ -1210,8 +1316,6 @@ export function mountBuckshot(root, ctx, query = {}) {
       say(pick(DEALER_TAUNTS.roundClear));
       renderArena();
       audio.cashout();
-      fx.flash('gold');
-      fx.confetti(['#f2c46d', '#ffe1a1', '#ffffff']);
       if (B.sceneReady && B.scene) {
         B.scene.focusMonitor(2.2);
         B.scene.showRoundBanner(label, nextCfg.hp, 2550);
@@ -1241,10 +1345,8 @@ export function mountBuckshot(root, ctx, query = {}) {
         B.busy = false;
         B.phase = 'double';
         renderArena();
-        audio.win();
-        fx.confetti(['#f2c46d', '#ffe1a1', '#e5484d', '#2ed689', '#ffffff']);
-        fx.coinsFrom(fx.w / 2, fx.h * 0.55, '#chipPill', 12);
-        fx.shake('sm');
+        // v2.4 #31001: NO falling confetti / sparkling rain — cold, dark, grounded win presentation
+        audio.cashout();
       };
       if (B.sceneReady && B.scene && B.scene.victoryBriefcase) B.scene.victoryBriefcase(reveal, 2.9);
       else setTimeout(reveal, 300);
@@ -1266,10 +1368,8 @@ export function mountBuckshot(root, ctx, query = {}) {
       note: `ROUND 3 클리어! 상금 ${fmt(pot)} CHIPS 정산 (SET ${B.setIndex + 1})`,
       win: true,
     });
-    audio.win();
-    fx.confetti(['#f2c46d', '#ffe1a1', '#6fb1ff', '#ffffff']);
-    fx.coinsFrom(fx.w / 2, fx.h / 2, '#chipPill', 18);
-    fx.shake('sm');
+    // v2.4 #31001: cold / grounded victory — no confetti rain, no coin sparkles
+    audio.cashout();
     B.over = { win: true, payout: pot, net, ante: B.ante, pot, sets: B.setIndex + 1, banked: true, rounds: 3 };
     renderArena();
   }
@@ -1409,7 +1509,9 @@ export function mountBuckshot(root, ctx, query = {}) {
     const liveCaps = Array.from({ length: B.remaining.live }, () => capsuleHTML('L')).join('');
     const blankCaps = Array.from({ length: B.remaining.blank }, () => capsuleHTML('B')).join('');
     const peekType = B.peeked;
-    const predHTML = B.prediction ? `<span class="bs-pred">${icon('phone', 11)} 예언 ${B.prediction.idx}번째 = <b>${B.prediction.type === 'L' ? 'LIVE' : 'BLANK'}</b></span>` : '';
+    const predHTML = B.prediction
+      ? `<span class="bs-pred">${icon('phone', 11)} ${B.prediction.idx === 0 ? '바로 다음 탄' : `지금부터 ${B.prediction.idx + 1}번째`} = <b>${B.prediction.type === 'L' ? 'LIVE' : 'BLANK'}</b></span>`
+      : '';
     return `<div class="bs-nextwrap">
         <span class="bs-next-label en">NEXT CHAMBER · 다음 탄</span>
         <div class="bs-next ${peekType === 'L' ? 'live' : peekType === 'B' ? 'blank' : ''}${peekType ? ' peek-glow' : ''}">
@@ -1462,8 +1564,8 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (B.phase === 'double') {
       return `<div class="bs-over double-or-nothing">
         <div class="bs-over-card win don">
-          <div class="bs-over-kicker en">ROUND 3 CLEAR · SET ${B.setIndex + 1} ${B.setIndex > 0 ? '×2 CHAIN' : ''}</div>
-          <h2 class="bs-over-title en">DOUBLE OR NOTHING <small class="en">· ×2 도전 또는 정산</small></h2>
+          <div class="bs-over-kicker en">SURVIVED · ROUND 3 CLEAR · SET ${B.setIndex + 1} ${B.setIndex > 0 ? '×2 CHAIN' : ''}</div>
+          <h2 class="bs-over-title en bs-mono-result">DOUBLE OR NOTHING <small class="en">· ×2 도전 또는 정산</small></h2>
           <p class="bs-over-sub">지금까지의 상금 — ROUND 3 스타일 무한 최종 라운드를 다시 통과하면 판돈이 ×2!</p>
           <div class="bs-potbig"><small class="en">CURRENT PRIZE POT</small><b class="tabular" id="bsDoublePot">${fmt(B.pot)}</b><span>CHIPS</span></div>
           <div class="bs-double-btns">
@@ -1488,10 +1590,10 @@ export function mountBuckshot(root, ctx, query = {}) {
         </div>` : '';
       return `<div class="bs-over gameover">
         <div class="bs-over-card ${o.win ? 'win' : 'lose'}">
-          <div class="bs-over-kicker en">${o.win ? 'BANKED · POT SECURED' : o.sets > 0 ? 'DOUBLE OR NOTHING FAILED' : 'YOU ARE OUT'}</div>
-          <h2 class="bs-over-title en">${o.win ? 'PRIZE BANKED!' : 'GAME OVER'}</h2>
-          <p class="bs-over-sub">${o.win ? `${o.sets > 1 ? `SET ${o.sets} 클리어! ` : ''}상금 ${fmt(o.payout)} CHIPS 획득` : o.sets > 0 ? `더블 오어 낫싱 실패 — 상금 ${fmt(o.pot)} CHIPS 소멸` : `ROUND ${o.rounds + 1}에서 딜러에게 격파당했어요.`}</p>
-          <div class="bs-over-num tabular ${o.win ? 'pos' : 'neg'}">${signed(o.net)} CHIPS</div>
+          <div class="bs-over-kicker en">${o.win ? 'SURVIVED · CASHED OUT' : o.sets > 0 ? 'DOUBLE OR NOTHING FAILED' : 'YOU ARE OUT'}</div>
+          <h2 class="bs-over-title en bs-mono-result">${o.win ? 'SURVIVED' : 'GAME OVER'}</h2>
+          <p class="bs-over-sub">${o.win ? `${o.sets > 1 ? `SET ${o.sets} 클리어 · ` : ''}상금 정산 완료` : o.sets > 0 ? `더블 오어 낫싱 실패 — 상금 ${fmt(o.pot)} CHIPS 소멸` : `ROUND ${o.rounds + 1}에서 딜러에게 격파당했어요.`}</p>
+          <div class="bs-over-num bs-mono-result tabular ${o.win ? 'pos' : 'neg'}">${o.win ? `+${fmt(o.payout)}` : signed(o.net)} CHIPS</div>
           ${receipt}
           <div class="bs-over-btns">
             <button type="button" class="btn btn-gold btn-lg" data-act="rematch">${icon('bolt', 15)} 한 판 더!</button>
@@ -1589,6 +1691,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (B.selectedItem) clearItemSelection();
     if (B.stealMode) cancelStealMode();
     B.aimSelect = true;
+    B.aimOpenedAt = performance.now();
     if (B.sceneReady && B.scene) {
       B.scene.setAimSelect(true);
       B.scene.setAim(null);
@@ -1615,7 +1718,7 @@ export function mountBuckshot(root, ctx, query = {}) {
       setTimeout(() => el.classList.remove('show'), hold);
     }
     try {
-      audio.cutForHit((hold + 80) / 1000);
+      audio.cutForHit((hold + 80) / 1000, { fadeOut: 0.35, fadeIn: 1.1 });
     } catch (_) {}
   }
 
@@ -1756,6 +1859,9 @@ export function mountBuckshot(root, ctx, query = {}) {
       comp: B.comp,
       items: B.items,
       oppItems: B.ditems,
+      // v2.4 #31034: fixed 8-slot trays (own & dealer)
+      slots: B.itemSlots,
+      oppSlots: B.dealerSlots,
       round: B.round,
       pot: B.pot,
       playerName: state.nickname,
@@ -1923,12 +2029,17 @@ export function mountBuckshot(root, ctx, query = {}) {
   scope.on(root, 'click', (e) => {
     const aimBtn = e.target.closest('[data-aim-target]');
     if (aimBtn) {
+      // v2.4 #31983: the synthetic click from the SAME tap that opened the aim select (canvas pointerup →
+      // labels appear under the finger) must NEVER fire a shot by itself.
+      if (!B.aimSelect || B.phase !== 'player' || B.turn !== 'player' || B.busy || B.tension) return;
+      if (performance.now() - (B.aimOpenedAt || 0) < 280) return;
       audio.unlock();
       const t = aimBtn.getAttribute('data-aim-target');
       audio.click();
+      if (t === 'cancel') { exitAimSelect(); return; }
+      if (t !== 'self' && t !== 'dealer') return;
       exitAimSelect();
-      if (t === 'self') playerShoot('player');
-      else if (t === 'dealer') playerShoot('dealer');
+      playerShoot(t === 'self' ? 'player' : 'dealer');
     }
   });
   scope.on(root, 'pointerover', (e) => {
@@ -1994,7 +2105,32 @@ export function mountBuckshot(root, ctx, query = {}) {
       if (patch.defibUsed !== undefined) B.defibUsed = !!patch.defibUsed;
       if (patch.round) B.round = patch.round;
       if (patch.phase) B.phase = patch.phase;
+      if (patch.turn) B.turn = patch.turn;
+      if (patch.busy !== undefined) B.busy = !!patch.busy;
+      if (patch.tension !== undefined) B.tension = !!patch.tension;
+      if (patch.dpeek !== undefined) B.dpeek = patch.dpeek;
+      if (patch.peeked !== undefined) B.peeked = patch.peeked;
+      if (patch.cuffed !== undefined) B.cuffed = !!patch.cuffed;
+      if (patch.playerCuffed !== undefined) B.playerCuffed = !!patch.playerCuffed;
+      if (patch.sawed !== undefined) B.sawed = !!patch.sawed;
+      if (patch.dsawed !== undefined) B.dsawed = !!patch.dsawed;
+      if (patch.aimSelect !== undefined) B.aimSelect = !!patch.aimSelect;
+      if (patch.log) B.log = patch.log.slice();
+      if (patch.stats) B.stats = Object.assign(B.stats, patch.stats);
       renderArena();
+    },
+    // QA-only: hand the turn to the Dealer right now (deterministic dealer self-BLANK / cuffs regressions)
+    qaDealerTurn() {
+      if (B.phase === 'setup') startGame();
+      B.shotSeq += 1;
+      B.turn = 'dealer';
+      B.phase = 'dealer';
+      B.busy = false;
+      B.tension = false;
+      B.dealerThink = true;
+      renderArena();
+      scheduleDealer();
+      return true;
     },
     destroy() {
       destroyScene();
@@ -2034,6 +2170,10 @@ export function mountBuckshot(root, ctx, query = {}) {
         stealMode: B.stealMode,
         defibUsed: B.defibUsed,
         stats: Object.assign({}, B.stats),
+        shotSeq: B.shotSeq,
+        aimSelect: !!B.aimSelect,
+        dpeek: B.dpeek || null,
+        log: (B.log || []).slice(0, 8),
         loading: !!B.loading,
         drawing: !!B.drawActive,
         drawShown: B.drawShown,

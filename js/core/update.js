@@ -4,19 +4,22 @@
 import { openModal } from './ui.js';
 import { icon } from './icons.js';
 
-export const APP_VERSION = 6;
-export const APP_LABEL = 'v2.3';
+export const APP_VERSION = 7;
+export const APP_LABEL = 'v2.4';
 export const WHATS_NEW = [
-  '움직이는 원작형 테이블 — 3D 테이블을 통째로 교체했습니다. 재장전 · 아이템 지급 때마다 양쪽 테이블 상판이 기계음과 함께 내려갔다 올라오고, 좌우 SUPPLY 홈의 보급 상자가 엘리베이터처럼 쓱 올라왔다가 다시 내려갑니다',
-  '테이블 안에 내장된 브라운관 모니터 — 테이블에 붙어 있는 모니터에 DEALER / YOU ⚡ HP, LIVE / BLANK 탄 수, 라운드 전환 「I · II · ☠」 화면이 직접 표시됩니다',
-  '딜러 3D 대개편 — 사진이 아니라 진짜 3D 입체 딜러가 스포트라이트 사이 어둠 속에 크게 떠오릅니다. 평소에는 차분한 미소, 실탄을 처음 맞는 순간 턱이 찢어진 분노한 얼굴로 바로 바뀝니다. 같은 화풍의 3D 손이 탁자 끝에서 아이템 잡기 · 총 잡기 · 장전 · 조준 · 수갑 자세를 취합니다',
-  '제세동기 부활 연출 — 쓰러지면 화면이 암전되고 사운드가 끊긴 뒤 제세동기가 진입해 심장 박동 → 전기 충격 → 백색 섬광과 함께 다시 일어납니다 (라운드마다 1회)',
-  'R3 전선 절단 — HP가 2칸 이하가 되면 제세동기가 OFFLINE되며 「더 이상의 제세동기는 없다. 더 이상의 회복도 없다.」 자막이 흐릅니다. 이후 회복 불가, 사망하면 그대로 영구 게임오버입니다',
-  '승리 정산 연출 — R3를 깨면 어둠 속 붉은 두 불빛과 함께 서류가방이 미끄러져 들어와 열리고, DOUBLE OR NOTHING(×2 도전 / 정산)을 고릅니다. 정산하면 발사 수 · 배출 탄피 · 사망 횟수 · 회복 사용 · 최종 획득 칩을 영수증으로 보여줍니다',
-  '멀티 2~4인 대형 전광판 — 테이블 뒤에 큰 3관 녹슨 CRT 전광판을 달았습니다. 모든 참가자의 닉네임 · ⚡ HP · LIVE / BLANK 탄 수가 한눈에 보이고, 4인 원형 테이블도 테이블과 같은 녹슨 철판 톤으로 맞췄습니다',
-  '상점 실물 3D 썸네일 — 샷건 스킨 4종과 CRT 컬러 4종의 그림을 실제 3D 스튜디오에서 렌더한 썸네일로 교체했습니다. 테이블 펠트 테마는 종료합니다',
-  '첫 방문 로그인 / 회원가입 — 게스트 로그인을 없앴습니다. 처음 방문하면 로그인 / 회원가입 창이 자동으로 열리고, 한 번 로그인하면 다시 묻지 않습니다 (랭킹 · 친구 · 코드 · 접속자 · 칩 저장이 계정 하나로 관리됩니다)',
-  '로비 테이블 위에 배상책임 동의서와 번호패드가 올라가 있고, 플레이를 시작하면 자연스럽게 사라집니다',
+  '멀티 실시간 채팅 — 대기방과 게임 중 채팅 버튼으로 접고 펼치는 슬림한 다크 패널(안 읽은 메시지 배지 · 닉네임·시간 · 빠른 칩 ㅋㅋ / 실탄이냐 / 살려줘 / GG · 도배 방지 쿨다운)',
+  '멀티 돋보기 수정 — 내 차례에 돋보기를 쓰면 지금 탄이 실탄인지 공탄인지 내 화면에만 크게 공개되고(3D 탄피 클로즈업 + 자막), 우측 상단에 돋보기 결과 배지가 계속 표시됩니다. 다른 사람에게는 보이지 않습니다',
+  '멀티 3D 연출 복구 — 재장전 탄 공개(원탁 위 빨강·파랑 탄피 줄), 샷건 조준·발사 반동·머즐 플래시, 탄피 배출, 수갑·쇠톱·음료·구급함·반전기·예언폰·스틸칩 사용 연출이 모두 재생됩니다',
+  '실탄·공탄 개수 상시 표시 — 대형 전광판과 우측 상단 상태 바에 LIVE N발(빨강) · BLANK M발(파랑)이 항상 크게 표시되고, 재장전 때는 모두에게 「실탄 N발 · 공탄 M발」 자막이 뜹니다',
+  '멀티 3라운드 — R1 2 HP·도구 2 → R2 4 HP·도구 3 → R3 6 HP·도구 4, R3에서 HP 2 이하면 제세동기 영구 정지(회복 불가) · 라운드 전환 I · II · ☠ 연출 · 마지막 라운드 클리어 후 전원 동의 DOUBLE OR NOTHING ×2. 방을 만들 때 ⚡ 빠른 대전(1라운드) / 🔥 풀 게임(3라운드) 선택',
+  '멀티 조작감 개선 — 탭 즉시 클릭음·하이라이트·반응이 오도록 지연을 줄이고, 아이템·샷건·조준 히트박스를 넓혔습니다. AI 차례도 시작·아이템 사용·조준·발사 사이에 여유를 주어 또렷하게 보입니다',
+  '멀티 원탁 대개편 — 깨져 있던 원탁 상판을 깔끔한 다크 그린 펠트 + 원형 격자선으로 교체하고, 원탁 중앙 받침대 위에 샷건을 또렷하게 올렸습니다. 대형 전광판은 약 2배로 키워 순수 다크 스크린 + 고대비 네온 그린/화이트 글씨로 새로 만들었습니다',
+  '딜러 조준 자세 & 자기 조준 — 딜러가 플레이어를 겨누는 자세와 자기 턱 밑으로 겨누는 자세를 새로 잡았고, 내가 나를 쏠 때는 총구가 화면 정면 중앙으로 바짝 다가와 느린 심장 박동과 함께 0.55초 뒤 발사됩니다',
+  '피격·부활 연출 & BGM 페이드 — 실탄에 맞으면 화면이 부드럽게 암전되며 BGM이 0.35초에 걸쳐 잦아들고 → 심장 박동 → 제세동기 전기 충격 섬광 → 1.1초에 걸쳐 다시 스며듭니다. 승리 시 색종이를 없애고 차분한 모노스페이스 SURVIVED / +CHIP 결과 화면으로 바꿨습니다',
+  '도구 8칸 고정 슬롯 — 아이템을 써도 다른 아이템이 밀리지 않고, 새 아이템은 비어 있는 칸에만 들어옵니다(솔로·멀티 공통)',
+  '예언폰 정정 — 지금 남은 탄 기준으로 「바로 다음 탄… 실탄이다.」 / 「지금부터 3번째 탄… 공탄이다.」처럼 정확한 위치를 알려줍니다. 재장전 탄 공개도 흰 칸 안에 반듯하게 눕습니다',
+  '상점·홈 정리 & iPad 최적화 — 상점 칭호·아바타 프레임 카드를 4열(모바일 2열) 그리드로 정리, 홈 오른쪽에 오늘의 특가 미니 카드(보러 가기 · 닫기)를 띄우고, 불필요한 렌더링·조명·블러를 줄여 iPad 프레임을 부드럽게 만들었습니다',
+  '업데이트 알림 개선 — 새 버전이 있을 때만 화면 위쪽의 얇은 안내 바가 한 번 뜨며, 닫으면 같은 버전은 다시 뜨지 않습니다. 새로고침을 누르면 캐시를 비우고 새 버전으로 바로 이동합니다',
 ];
 
 function shownKey() {
@@ -30,7 +33,7 @@ export function showWhatsNew() {
   const rows = WHATS_NEW.map((n, i) => `<li class="wn-item"><span class="wn-num en tabular">${String(i + 1).padStart(2, '0')}</span><span>${n}</span></li>`).join('');
   openModal({
     title: `WHAT'S NEW <span class="modal-kr">${APP_LABEL} 업데이트</span>`,
-    sub: 'BUCKSHOT ROULETTE v2.3 — 움직이는 테이블 · 3D 딜러 · 제세동기 · 정산 · 멀티 전광판',
+    sub: 'BUCKSHOT ROULETTE v2.4 — 멀티 채팅 · 3라운드 · 원탁·전광판 대개편 · 연출·조작감',
     html: `<div class="wn-card">
       <div class="wn-hero"><b class="en">BUCKSHOT ROULETTE 3D</b><span>마지막 한 발이 당신의 차례입니다.</span></div>
       <ol class="wn-list">${rows}</ol>
@@ -44,33 +47,46 @@ export function showWhatsNew() {
 
 let shownBannerVersion = '';
 
-function dismissBanner() {
+function dismissBanner(label) {
   const bar = document.getElementById('updateBanner');
   if (bar) bar.remove();
+  // v2.4 #31062: once dismissed, this version's banner never comes back (no endless re-appearing)
+  if (label) { try { localStorage.setItem('bluffclub.update.dismissed.v1', String(label)); } catch (_) {} }
 }
 
+// Clear every cache / service worker and hard-navigate with a fresh ?v= query so the new build loads at once.
+function reloadIntoNewVersion(label) {
+  const num = String(label || '').replace(/^v/i, '') || String(APP_VERSION + 1);
+  const url = location.pathname + '?v=' + encodeURIComponent(num) + '&t=' + Date.now() + (location.hash || '');
+  const go = () => { try { location.replace(url); } catch (_) { try { location.reload(); } catch (_) {} } };
+  const jobs = [];
+  try {
+    if ('caches' in window && caches && caches.keys) {
+      jobs.push(caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k).catch(() => false)))).catch(() => {}));
+    }
+  } catch (_) {}
+  try {
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+      jobs.push(navigator.serviceWorker.getRegistrations().then((rs) => Promise.all(rs.map((r) => (r.update ? r.update().catch(() => {}) : Promise.resolve()).then(() => r.unregister().catch(() => false))))).catch(() => {}));
+    }
+  } catch (_) {}
+  Promise.race([Promise.all(jobs), new Promise((r) => setTimeout(r, 400))]).then(go, go);
+}
+
+// v2.4 #31062: slim NON-BLOCKING top bar ONLY — never a full-screen modal/popup on update detection.
 export function showUpdateBanner(label) {
   if (document.getElementById('updateBanner')) return;
   const lab = String(label || 'v' + APP_VERSION);
   const bar = document.createElement('div');
   bar.id = 'updateBanner';
-  bar.className = 'update-banner';
-  bar.innerHTML = `${icon('refresh', 13)} <span class="ub-txt">새 업데이트가 있어요 <b class="en">(${lab})</b> · <button type="button" class="ub-link" id="updateNotes">패치노트</button></span><button type="button" class="btn btn-gold btn-sm" id="updateReload">새로고침</button><button type="button" class="ub-x" id="updateDismiss" aria-label="닫기">${icon('close', 12)}</button>`;
+  bar.className = 'update-banner slim';
+  bar.setAttribute('role', 'status');
+  bar.innerHTML = `<span class="ub-ic">${icon('refresh', 13)}</span><span class="ub-txt">새 업데이트가 있습니다 <b class="en">(${lab})</b></span><button type="button" class="btn btn-gold btn-sm" id="updateReload">새로고침</button><button type="button" class="ub-x" id="updateDismiss" aria-label="닫기">${icon('close', 12)}</button>`;
   document.body.appendChild(bar);
   const btn = bar.querySelector('#updateReload');
-  if (btn) {
-    btn.addEventListener('click', () => {
-      try {
-        location.href = location.pathname + '?v=' + encodeURIComponent(lab.replace(/^v/i, '')) + location.hash;
-      } catch (_) {
-        location.reload();
-      }
-    });
-  }
-  const notes = bar.querySelector('#updateNotes');
-  if (notes) notes.addEventListener('click', () => showWhatsNew());
+  if (btn) btn.addEventListener('click', () => reloadIntoNewVersion(lab));
   const x = bar.querySelector('#updateDismiss');
-  if (x) x.addEventListener('click', dismissBanner);
+  if (x) x.addEventListener('click', () => dismissBanner(lab));
 }
 
 export async function checkForUpdate() {
@@ -84,8 +100,13 @@ export async function checkForUpdate() {
     } finally {
       clearTimeout(timer);
     }
+    // STRICTLY newer server version only — a fresh load of the latest build never triggers anything
     if (!data || !(Number(data.v) > APP_VERSION)) return null;
     const lab = String(data.label || 'v' + data.v);
+    let dismissed = '';
+    try { dismissed = localStorage.getItem('bluffclub.update.dismissed.v1') || ''; } catch (_) {}
+    if (dismissed === lab) return null;
+    if (document.getElementById('updateBanner')) return data;
     if (lab !== shownBannerVersion) {
       shownBannerVersion = lab;
       showUpdateBanner(lab);
@@ -97,7 +118,8 @@ export async function checkForUpdate() {
 }
 
 export function startUpdateWatch() {
-  checkForUpdate();
+  // first check is delayed so it never flashes on top of the fresh-load screen
+  setTimeout(() => checkForUpdate(), 2500);
   setInterval(checkForUpdate, 60000);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') checkForUpdate();

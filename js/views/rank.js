@@ -133,10 +133,9 @@ export function mountRank(root, ctx) {
         const rank = i + 1;
         return `<li class="lb-row ${r.me ? 'me' : ''}">
           <span class="lb-rank tabular ${i < 3 ? 'top' : ''}">${rank}</span>
-          <span class="lb-name">${esc(r.name)}${r.me ? `<em class="lb-tag you">YOU</em><span class="title-chip title-${tiNow.id} sm">${esc(tiNow.text)}</span>` : ''}</span>
+          <span class="lb-name"><span class="lb-name-txt">${esc(r.name)}</span>${r.me ? `<em class="lb-tag you">YOU</em><span class="title-chip title-${tiNow.id} sm">${esc(tiNow.text)}</span>` : ''}${!r.me && r.norm ? `<button type="button" class="lb-addfr" data-rank-addfr="${esc(r.norm)}" data-name="${esc(r.name)}" title="친구 추가"><i aria-hidden="true">+</i>친구</button>` : ''}</span>
           <span class="lb-meta tabular">${r.wins}승 · ${r.played}판</span>
           <span class="lb-net tabular ${r.net >= 0 ? 'pos' : 'neg'}">${signed(r.net)}</span>
-          ${!r.me && r.norm ? `<button type="button" class="lb-addfr" data-rank-addfr="${esc(r.norm)}" data-name="${esc(r.name)}" title="친구 추가">+ 친구</button>` : ''}
         </li>`;
       })
       .join('');

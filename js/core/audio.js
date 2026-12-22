@@ -667,48 +667,95 @@ class AudioEngine {
     } catch (_) {}
   }
 
-  // LIVE-hit blackout: cut BGM + basement hum to near-total silence, then swell back in as vision returns.
-  cutForHit(hold = 1.0) {
+  // v2.4 #30990/#30979: smooth BGM cut for hit / revive — ≈0.35 s ramp DOWN into silence (never a jarring hard cut),
+  // nonzero ramp back IN (≈1.0–1.2 s) as the room fades back. Applies to both WebAudio buffer and <audio> fallback.
+  _rampElBgm(el, toVol, dur) {
+    if (!el) return;
+    try {
+      const from = Number(el.volume) || 0;
+      const t0 = performance.now();
+      const ms = Math.max(40, dur * 1000);
+      const step = () => {
+        if (!el || el !== this._bgmAudioEl) return;
+        const p = Math.min(1, (performance.now() - t0) / ms);
+        try { el.volume = Math.max(0, Math.min(1, from + (toVol - from) * p)); } catch (_) {}
+        if (p < 1) requestAnimationFrame(step);
+      };
+      step();
+    } catch (_) {}
+  }
+
+  cutForHit(hold = 1.0, opts = {}) {
     if (this.muted) return;
     const ctx = this.ctx;
-    if (!ctx) return;
+    const fadeOut = Math.max(0.05, Number(opts.fadeOut) || 0.35);
+    const fadeIn = Math.max(0.2, Number(opts.fadeIn) || 1.1);
+    if (!ctx && !this._bgmAudioEl) return;
     const g = this._bgmGain;
     const ag = this._ambGain;
+    const el = this._bgmAudioEl;
+    const nominal = this._bgmLevel || this._bgmLevels[this._bgmKind] || 0.55;
     try {
-      const t = ctx.currentTime;
-      if (g) {
+      const t = ctx ? ctx.currentTime : 0;
+      if (g && ctx) {
         g.gain.cancelScheduledValues(t);
         g.gain.setValueAtTime(g.gain.value, t);
-        g.gain.linearRampToValueAtTime(0.0001, t + 0.035);
+        g.gain.linearRampToValueAtTime(0.0001, t + fadeOut); // smooth 0.35 s ramp down
       }
-      if (ag) {
+      if (ag && ctx) {
         ag.gain.cancelScheduledValues(t);
         ag.gain.setValueAtTime(ag.gain.value, t);
-        ag.gain.linearRampToValueAtTime(0.0001, t + 0.06);
+        ag.gain.linearRampToValueAtTime(0.0001, t + Math.min(0.25, fadeOut));
       }
-      // v2.2: real recorded heartbeat under the blackout (no oscillator)
-      this._playFoley('heartbeat_slow', { vol: 1.0, rate: 1.05 });
+      if (el) this._rampElBgm(el, 0.001, fadeOut);
+      // real recorded heartbeat under the blackout (no oscillator) — skipped for the dealer-hit silence beat
+      if (opts.heartbeat !== false) this._playFoley('heartbeat_slow', { vol: 1.0, rate: 1.05 });
     } catch (_) {}
     if (this._cutTimer) clearTimeout(this._cutTimer);
     this._cutTimer = setTimeout(() => {
       this._cutTimer = null;
-      if (this.muted || !this.ctx) return;
-      const t = this.ctx.currentTime;
-      if (this._bgmGain) {
+      if (this.muted) return;
+      if (this.ctx && this._bgmGain) {
+        const t = this.ctx.currentTime;
         try {
           this._bgmGain.gain.cancelScheduledValues(t);
           this._bgmGain.gain.setValueAtTime(0.0001, t);
-          this._bgmGain.gain.linearRampToValueAtTime(this._bgmLevel || this._bgmLevels[this._bgmKind] || 0.55, t + 0.7);
+          this._bgmGain.gain.linearRampToValueAtTime(nominal, t + fadeIn); // smooth 1.0–1.2 s ramp back in
         } catch (_) {}
       }
-      if (this._ambGain && this._ambWanted) {
+      if (this._bgmAudioEl) this._rampElBgm(this._bgmAudioEl, Math.min(1, nominal * 1.15), fadeIn);
+      if (this.ctx && this._ambGain && this._ambWanted) {
+        const t = this.ctx.currentTime;
         try {
           this._ambGain.gain.cancelScheduledValues(t);
           this._ambGain.gain.setValueAtTime(0.0001, t);
-          this._ambGain.gain.linearRampToValueAtTime(this._ambLevel, t + 0.55);
+          this._ambGain.gain.linearRampToValueAtTime(this._ambLevel, t + Math.min(0.9, fadeIn));
         } catch (_) {}
       }
     }, hold * 1000);
+  }
+
+  // v2.4 #30979: crisp electric defibrillator shock — sharp zap + high beep + sawtooth buzz
+  defibShock() {
+    if (this.muted) return;
+    this._playFoley('zap', { vol: 1.0 });
+    this._playFoley('phone_beep', { vol: 0.72, rate: 1.95, dur: 0.14 });
+    this._playFoley('metal_hit', { vol: 0.42, rate: 1.45, delay: 0.02 });
+    const ctx = this.ctx;
+    if (!ctx) return;
+    try {
+      const t = ctx.currentTime;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(2300, t);
+      o.frequency.exponentialRampToValueAtTime(170, t + 0.16);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.2, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+      o.connect(g); g.connect(this.master);
+      o.start(t); o.stop(t + 0.22);
+    } catch (_) {}
   }
 
   // Gently duck the active BGM under a gunshot, then ease back to the soft bed level.

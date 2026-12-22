@@ -32,6 +32,12 @@ const N = {
   joinWaiters: [],
   mySeq: 0,
   closed: false,
+  // v2.4: chat + fast-poll / priv-sync helpers
+  privChain: Promise.resolve(),
+  lastPrivPoll: 0,
+  fastUntil: 0,
+  pollInFlight: false,
+  pollKick: null,
 };
 
 function rndHex(n) {
@@ -125,6 +131,30 @@ function stopPolling() {
     clearTimeout(N.pollTimer);
     N.pollTimer = null;
   }
+}
+
+// v2.4: cheap stable signature of the room doc — avoids duplicate emits / re-renders when nothing changed.
+function sigOf(r) {
+  if (!r) return '';
+  const st = r.state || null;
+  const acts = r.actions ? Object.keys(r.actions).sort().map((k) => `${k}:${r.actions[k] && r.actions[k].seq}`).join(',') : '';
+  const pl = r.players ? Object.keys(r.players).sort().map((k) => `${k}:${r.players[k] ? (r.players[k].ready ? 1 : 0) + (r.players[k].name || '') : ''}`).join(',') : '';
+  let chatN = 0, chatTs = 0;
+  if (r.chat && typeof r.chat === 'object') {
+    for (const k of Object.keys(r.chat)) { const m = r.chat[k]; if (m) { chatN += 1; if ((m.ts || 0) > chatTs) chatTs = m.ts || 0; } }
+  }
+  return JSON.stringify([
+    r.rev || 0, r.status || '', r.updatedAt || 0, r.finished || false,
+    st ? [st.rev || 0, st.event ? st.event.seq : 0, st.phase || '', st.turn || '', st.finished ? 1 : 0, st.round || 1, st.matchNo || 0] : null,
+    acts, pl, r.order ? r.order.join(',') : '', chatN, chatTs,
+  ]);
+}
+
+function chatArray(room) {
+  const c = room && room.chat;
+  if (!c || typeof c !== 'object') return [];
+  const arr = Array.isArray(c) ? c.slice() : Object.values(c);
+  return arr.filter((m) => m && typeof m === 'object' && m.text).sort((a, b) => (Number(a.ts) || 0) - (Number(b.ts) || 0));
 }
 function stopHeartbeat() {
   if (N.heartbeatTimer) {
@@ -222,6 +252,7 @@ function localRegistryUpsert(room) {
         roomName: room.roomName || '', hasPass: !!room.roomPass,
         maxPlayers: Number(room.maxPlayers) || 2, count: Object.keys(room.players || {}).length,
         ante: Number(room.ante) || 0, fillBots: !!room.fillBots, status: room.status,
+        mode: (room.config && room.config.mode) === 'quick' ? 'quick' : 'full',
         createdAt: room.createdAt || Date.now(), updatedAt: Date.now(),
       };
     } else if (room && room.code) {
@@ -309,6 +340,12 @@ function onBCMessage(m) {
       }
     } else if (m.type === 'presence') {
       if (r.players[m.pid]) r.players[m.pid].lastSeen = Date.now();
+    } else if (m.type === 'chat' && m.msg && m.msg.id) {
+      if (!r.chat || typeof r.chat !== 'object') r.chat = {};
+      r.chat[m.msg.id] = m.msg;
+      r.updatedAt = Date.now();
+      broadcastRoom();
+      emit();
     } else if (m.type === 'bye') {
       if (r.players[m.pid]) {
         delete r.players[m.pid];
@@ -382,9 +419,23 @@ function startLocalHeartbeat() {
 
 function startPolling() {
   stopPolling();
+  let tickRef = null;
+  const schedule = (ms) => {
+    stopPolling();
+    N.pollTimer = setTimeout(tickRef, ms);
+  };
+  // v2.4 #30245: immediate poll kick — used right after sending an action / receiving a state change
+  N.pollKick = () => {
+    if (N.transport !== 'firebase' || !N.code) return;
+    N.fastUntil = Math.max(N.fastUntil || 0, Date.now() + 1500);
+    if (N.pollInFlight) return; // tick will reschedule with the fast delay
+    schedule(0);
+  };
   const tick = async () => {
     if (!N.code || N.transport !== 'firebase') return;
     const code = N.code;
+    N.pollInFlight = true;
+    let kickAfter = false;
     try {
       const room = await fb('GET', `/rooms/${code}`);
       if (code !== N.code) return;
@@ -394,34 +445,60 @@ function startPolling() {
         emit();
         return;
       }
-      const sig = JSON.stringify(room);
+      const sig = sigOf(room);
       const changed = sig !== N.lastSig;
       // Host: never let a stale snapshot (GET that raced our own PATCH) roll the room back.
       if (N.host && N.room && Number(room.rev || 0) < Number(N.room.rev || 0)) {
-        N.pollTimer = setTimeout(tick, POLL_MS);
+        kickAfter = true;
         return;
       }
       N.lastSig = sig;
       N.room = room;
-      if (changed) {
+      // v2.4: refresh private peek/pred on every room change, AND periodically while playing
+      // (fixes the magnifier race where /priv landed after the room snapshot that first showed the new state)
+      const dp = Date.now() - (N.lastPrivPoll || 0);
+      let privChanged = false;
+      if (changed || (room.status === 'playing' && dp > 1100)) {
         try {
+          const prevSig = JSON.stringify(N.priv || null);
           const priv = await fb('GET', `/priv/${code}/${getPid()}`);
+          N.lastPrivPoll = Date.now();
+          const nextSig = JSON.stringify(priv || null);
           N.priv = priv;
+          if (nextSig !== prevSig) privChanged = true;
         } catch (_) {}
       }
       if (!N.host && room.players[getPid()] && Date.now() - N.lastSeenAt > 2400) {
         N.lastSeenAt = Date.now();
         fb('PATCH', `/rooms/${code}`, { [`players/${getPid()}/lastSeen`]: N.lastSeenAt }).catch(() => {});
       }
-      if (changed) emit();
+      // host housekeeping: keep the room chat node bounded (last 40 messages)
+      if (N.host && room.chat && typeof room.chat === 'object') {
+        const keys = Object.keys(room.chat);
+        if (keys.length > 40) {
+          const chatArr = chatArray(room).slice(-40);
+          const keep = new Set(chatArr.map((m) => m.id).filter(Boolean));
+          const patch = {};
+          for (const k of keys) if (!keep.has(k)) patch[`chat/${k}`] = null;
+          if (Object.keys(patch).length) fb('PATCH', `/rooms/${code}`, patch).catch(() => {});
+        }
+      }
+      if (changed || privChanged) emit();
     } catch (_) {
       /* transient network error — retry on next tick */
-    }
-    if (N.code === code && N.transport === 'firebase') {
-      N.pollTimer = setTimeout(tick, POLL_MS);
+    } finally {
+      N.pollInFlight = false;
+      if (N.code === code && N.transport === 'firebase') {
+        if (kickAfter) schedule(0);
+        else {
+          const fast = Date.now() < (N.fastUntil || 0);
+          schedule(fast ? 130 : POLL_MS);
+        }
+      }
     }
   };
-  N.pollTimer = setTimeout(tick, 120);
+  tickRef = tick;
+  schedule(120);
 }
 
 // ---------------- public API ----------------
@@ -497,11 +574,15 @@ export const Net = {
       actions: {},
       state: null,
       result: null,
+      chat: {},
     };
     N.code = code;
     N.host = true;
     N.room = room;
     N.priv = null;
+    N.privChain = Promise.resolve();
+    N.fastUntil = 0;
+    N.lastPrivPoll = 0;
     if (N.transport === 'firebase') {
       await fb('PUT', `/rooms/${code}`, room);
       try {
@@ -738,9 +819,42 @@ export const Net = {
       try {
         await fb('PATCH', `/rooms/${N.code}`, { [`actions/${pid}`]: { seq, action, at: Date.now() } });
       } catch (_) {}
+      // v2.4 #30245: kick fast polling right away so the host sees the action within ~130 ms instead of up to 480 ms
+      if (N.pollKick) N.pollKick();
     } else {
       bcPost({ type: 'action', pid, seq, action });
     }
+  },
+
+  // ---- v2.4 realtime ROOM CHAT (bluffClub/rooms/{code}/chat) ----
+  getChat() {
+    return chatArray(N.room);
+  },
+  async sendChat(textRaw) {
+    if (!N.code || !N.room) return null;
+    const text = String(textRaw || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (!text) return null;
+    const pid = getPid();
+    const me = (N.room.players && N.room.players[pid]) || {};
+    const now = Date.now();
+    const id = `m${now.toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+    const msg = { id, pid, name: String(me.name || 'PLAYER').slice(0, 12), text, ts: now };
+    if (!N.room.chat || typeof N.room.chat !== 'object') N.room.chat = {};
+    N.room.chat[id] = msg;
+    emit();
+    try {
+      if (N.transport === 'firebase') {
+        await fb('PATCH', `/rooms/${N.code}`, { [`chat/${id}`]: msg, updatedAt: now });
+        if (N.pollKick) N.pollKick();
+      } else {
+        bcPost({ type: 'chat', msg });
+      }
+    } catch (_) {}
+    return msg;
+  },
+  poke(ms = 1200) {
+    N.fastUntil = Math.max(N.fastUntil || 0, Date.now() + ms);
+    if (N.pollKick) N.pollKick();
   },
 
   async hostPatch(patch) {
@@ -759,10 +873,13 @@ export const Net = {
       cur.rev = nextRev;
       cur.updatedAt = now;
       N.room = cur;
-      N.lastSig = '';
+      N.lastSig = sigOf(cur);
       emit();
       try {
+        // v2.4 #30208: private peek/pred PUT must land BEFORE the public state PATCH (no magnifier race)
+        if (N.privChain) await N.privChain;
         await fb('PATCH', `/rooms/${code}`, body);
+        N.fastUntil = Math.max(N.fastUntil || 0, Date.now() + 700);
       } catch (_) {}
     } else if (N.hostLocal) {
       hostLocalPatch(patch);
@@ -777,9 +894,11 @@ export const Net = {
     if (!N.code || !N.host) return;
     if (N.transport === 'firebase') {
       if (pid === getPid()) N.priv = data;
-      try {
-        await fb('PUT', `/priv/${N.code}/${pid}`, data);
-      } catch (_) {}
+      // serialize private writes so a following state PATCH waits for them
+      N.privChain = (N.privChain || Promise.resolve())
+        .then(() => fb('PUT', `/priv/${N.code}/${pid}`, data))
+        .catch(() => {});
+      return N.privChain;
     } else if (N.hostLocal) {
       if (data === null) delete N.hostLocal.priv[pid];
       else N.hostLocal.priv[pid] = data;
@@ -853,6 +972,7 @@ export const Net = {
             code: r.code || code, hostName: r.hostName || '?', game: r.game || 'buckshot', maxPlayers,
             roomName: r.roomName || '', hasPass: !!r.roomPass,
             count, ante: Number(r.ante) || 0, fillBots: !!r.fillBots, full: count >= maxPlayers,
+            mode: (r.config && r.config.mode) === 'quick' ? 'quick' : 'full',
             createdAt: r.createdAt || 0, updatedAt: r.updatedAt || 0,
           });
         }
@@ -870,7 +990,7 @@ export const Net = {
         const r = all[code];
         if (!r || r.status !== 'lobby') continue;
         if (now - (r.updatedAt || 0) > 60000) continue;
-        out.push(Object.assign({}, r, { full: r.count >= (r.maxPlayers || 2) }));
+        out.push(Object.assign({}, r, { full: r.count >= (r.maxPlayers || 2), mode: r.mode === 'quick' ? 'quick' : 'full' }));
       }
       out.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       return { ok: true, rooms: out, transport: 'local' };

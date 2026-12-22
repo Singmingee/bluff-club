@@ -8,6 +8,7 @@ import { esc, fmt, createScope, clamp } from '../core/util.js';
 import { toast } from '../core/ui.js';
 import { Net } from './net.js';
 import { resetMpKeys } from './common.js';
+import { createMpChat } from './chat.js';
 import { disposeHomeStage } from '../game3d/home.js';
 import { presenceBadgeHTML, updatePresenceBadges, subscribePresence, setPresenceStatus } from '../core/presence.js';
 import { openFriendsModal, addFriendById, updateFriendBadges, refreshFriendsCache } from '../views/friends.js';
@@ -25,6 +26,10 @@ export const MP_GAMES = [
     bots: true,
     ante: 250,
     desc: '2~4인 서바이벌! 자기 차례에 생존자 중 누구든(또는 자기 자신) 지목해 쏘고, 수갑·스틸칩도 대상을 찍어 사용합니다. 공탄으로 자신을 쏘면 추가 턴 — 최후의 1인이 판돈 전액 독식!',
+    modes: [
+      { id: 'full', icon: '\ud83d\udd25', label: '\ud83d\udd25 \ud480 \uac8c\uc784 (3\ub77c\uc6b4\ub4dc)', short: '\ud83d\udd25 \ud480 3R', desc: 'R1 2HP\u00b7\ub3c4\uad6c 2 \u2192 R2 4HP\u00b73 \u2192 R3 6HP\u00b74 \u00b7 \u22642HP \uc81c\uc138\ub3d9\uae30 \uc601\uad6c \uc815\uc9c0 + DOUBLE OR NOTHING' },
+      { id: 'quick', icon: '\u26a1', label: '\u26a1 \ube60\ub978 \ub300\uc804 (1\ub77c\uc6b4\ub4dc)', short: '\u26a1 \ube60\ub978 1R', desc: '\ube60\ub974\uac8c \ud55c \ud310 \uc2b9\ubd80! 2 HP \u00b7 \ub3c4\uad6c 2\uac1c\uc758 \uc9e7\uc740 \ud55c \ub77c\uc6b4\ub4dc' },
+    ],
   },
 ];
 
@@ -46,6 +51,7 @@ export function mountMultiLobby(root, ctx, query = {}) {
     error: '',
     gameId: 'buckshot',
     maxByGame: {},
+    modeByGame: { buckshot: 'full' },
     fillBots: true,
     lives: 1,
     codeInput: codeParam,
@@ -84,7 +90,7 @@ export function mountMultiLobby(root, ctx, query = {}) {
           <span class="me-room-code en tabular">${esc(r.code)}</span>
           <span class="me-room-info">
             <b>${esc(r.roomName || `${r.hostName || '?'}의 방`)}${r.hasPass ? ` <span class="me-room-lock" title="비밀번호 방">${icon('lock', 11)}</span>` : ''}</b>
-            <small>${esc(g.kr)} · ${Number(r.count) || 1}/${Number(r.maxPlayers) || 2}인 · 판돈 ${fmt(Number(r.ante) || 0)} CHIPS</small>
+            <small>${esc(g.kr)} · ${Number(r.count) || 1}/${Number(r.maxPlayers) || 2}인 · 판돈 ${fmt(Number(r.ante) || 0)} CHIPS <em class="me-room-mode ${r.mode === 'quick' ? 'quick' : 'full'}">${r.mode === 'quick' ? '\u26a1 \ube60\ub978 1R' : '\ud83d\udd25 \ud480 3R'}</em></small>
           </span>
           <span class="me-room-side">
             <em class="en">${r.full ? 'FULL' : 'JOIN'}</em>
@@ -194,7 +200,9 @@ export function mountMultiLobby(root, ctx, query = {}) {
         }, 650);
       }
     }
-    const sig = JSON.stringify(room);
+    if (lobbyChat) { try { lobbyChat.update(room); } catch (_) {} }
+    // v2.4: chat messages must NOT rebuild the whole lobby DOM (keeps the chat input focused)
+    const sig = JSON.stringify(Object.assign({}, room, { chat: undefined }));
     if (sig === lastRoomSig) return;
     lastRoomSig = sig;
     stopRoomsPoll();
@@ -253,6 +261,16 @@ export function mountMultiLobby(root, ctx, query = {}) {
               <span class="setup-label">최대 인원</span>
               <div class="seg me-maxseg">${maxSeg}</div>
             </div>
+            ${
+              g.modes
+                ? `<div class="me-row me-moderow">
+                    <span class="setup-label">게임 모드</span>
+                    <div class="seg me-modeseg">
+                      ${g.modes.map((m) => `<button type="button" class="seg-btn ${(UI.modeByGame[g.id] || 'full') === m.id ? 'active' : ''}" data-act="pick-mode" data-v="${m.id}" title="${esc(m.desc)}"><b>${m.label}</b><small>${esc(m.desc)}</small></button>`).join('')}
+                    </div>
+                  </div>`
+                : ''
+            }
             ${
               g.bots
                 ? `<div class="me-row">
@@ -367,6 +385,7 @@ export function mountMultiLobby(root, ctx, query = {}) {
           <div class="room-gamebox" style="--accent:${g.accent}">
             <span class="rg-ic">${icon(g.icon, 22)}</span>
             <div><b class="en">${esc(g.en)}</b><small>${esc(g.kr)} · 최대 ${room.maxPlayers}인 · 판돈 ${fmt(room.ante)} CHIPS</small></div>
+            <span class="room-mode-badge ${(room.config && room.config.mode) === 'quick' ? 'quick' : 'full'}" title="게임 모드">${(room.config && room.config.mode) === 'quick' ? '\u26a1 \ube60\ub978 \ub300\uc804 \u00b7 1R' : '\ud83d\udd25 \ud480 \uac8c\uc784 \u00b7 3R'}</span>
           </div>
           <span class="room-count-badge" id="roomCountBadge" title="현재 이 방에 참가 중인 인원 (실시간)"><i class="pb-dot"></i><b class="tabular">${humans.length}</b>명 참가 중</span>
           <span class="conn-badge ${tp === 'firebase' ? 'online' : 'local'}">${icon(tp === 'firebase' ? 'shield' : 'bolt', 12)} ${tp === 'firebase' ? 'ONLINE' : 'LOCAL'}</span>
@@ -409,6 +428,14 @@ export function mountMultiLobby(root, ctx, query = {}) {
       return;
     }
     root.innerHTML = UI.view === 'lobby' && UI.room && UI.room.code ? lobbyHTML() : entryHTML();
+    if (lobbyChat) {
+      if (UI.view === 'lobby' && UI.room && UI.room.code) {
+        if (lobbyChat.hostEl.parentNode !== root) root.appendChild(lobbyChat.hostEl);
+        lobbyChat.widget.update(UI.room);
+      } else if (lobbyChat.hostEl.parentNode) {
+        lobbyChat.hostEl.parentNode.removeChild(lobbyChat.hostEl);
+      }
+    }
     const inp = root.querySelector('#meCodeInput');
     if (inp && UI.view === 'entry') {
       inp.addEventListener('input', () => {
@@ -451,7 +478,7 @@ export function mountMultiLobby(root, ctx, query = {}) {
       ante: g.ante,
       roomName: UI.roomName || '',
       roomPass: UI.roomPass || '',
-      config: g.livesOptions ? { lives: UI.lives } : {},
+      config: Object.assign({}, g.livesOptions ? { lives: UI.lives } : {}, g.modes ? { mode: UI.modeByGame[g.id] === 'quick' ? 'quick' : 'full' } : {}),
     });
     UI.busy = false;
     if (!res || !res.ok) {
@@ -594,6 +621,10 @@ export function mountMultiLobby(root, ctx, query = {}) {
       audio.click();
       UI.maxByGame[UI.gameId] = Number(el.getAttribute('data-v'));
       render();
+    } else if (act === 'pick-mode') {
+      audio.click();
+      UI.modeByGame[UI.gameId] = el.getAttribute('data-v') === 'quick' ? 'quick' : 'full';
+      render();
     } else if (act === 'pick-bots') {
       audio.click();
       UI.fillBots = el.getAttribute('data-v') === '1';
@@ -653,6 +684,11 @@ export function mountMultiLobby(root, ctx, query = {}) {
     }
   });
 
+  // v2.4 realtime waiting-room chat (rooms/{code}/chat) — persistent floating widget
+  const lobbyChatHost = document.createElement('div');
+  lobbyChatHost.className = 'mpchat-host';
+  const lobbyChat = { hostEl: lobbyChatHost, widget: createMpChat({ host: lobbyChatHost, audio, variant: 'lobby' }) };
+
   // ---------------- BOOT ----------------
 
   (async () => {
@@ -704,6 +740,7 @@ export function mountMultiLobby(root, ctx, query = {}) {
       stopRoomsPoll();
       if (duelAutoTimer) { clearTimeout(duelAutoTimer); duelAutoTimer = null; }
       cleanupSub();
+      try { lobbyChat.widget.destroy(); } catch (_) {}
       scope.destroy();
     },
     debug() {
