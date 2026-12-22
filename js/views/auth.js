@@ -58,8 +58,7 @@ export function openAuthModal(ctx, opts = {}) {
         <p class="auth-note">${icon('shield', 13)} 비밀번호는 이 기기에 <b>SHA-256 해시</b>로만 저장되고, 원문은 어디에도 보관하지 않아요. 로그인 상태는 자동 유지됩니다.</p>
         <button class="btn btn-gold btn-block btn-lg" type="submit" id="authSubmit">로그인</button>
       </form>
-      <div class="auth-or"><span>or</span></div>
-      <button class="btn btn-ghost btn-block" type="button" id="authGuest">${icon('user', 15)} 게스트로 계속하기 <small>· 위 닉네임으로 바로 플레이</small></button>
+      <p class="auth-account-only">${icon('shield', 12)} v2.3 — 게스트 로그인은 종료되었습니다. 랭킹 · 친구 · 코드 · 실시간 접속자 · 칩 저장이 모두 이 계정에 영구 저장됩니다.</p>
       <button class="auth-recover-link" type="button" id="authRecoverToggle">${icon('shield', 12)} 다른 기기로 옮겼나요? 계정 복구 코드로 로그인</button>
       <div class="auth-recover" id="authRecoverBlock" hidden>
         <label class="field-label" for="authRecoverCode">계정 복구 코드</label>
@@ -248,23 +247,6 @@ export function openAuthModal(ctx, opts = {}) {
     }
   });
 
-  q('#authGuest').addEventListener('click', () => {
-    audio.click();
-    const nickRaw = nickInp.value.trim();
-    if (nickRaw) {
-      const errN = validateNickname(nickRaw);
-      if (errN) {
-        updateNickUI();
-        return showErr(errN);
-      }
-    }
-    const r = state.continueAsGuest(nickRaw || undefined);
-    if (!r.ok) return showErr(r.error || '게스트로 시작하지 못했어요.');
-    modal.close(true);
-    toast(`게스트 모드 — ${state.nickname} 이름으로 시작합니다.`);
-    ctx.go('#/lobby');
-  });
-
   // v2.2 account recovery code (#28459) — restore the cloud account on a new browser with a fresh PIN
   const recToggle = q('#authRecoverToggle');
   if (recToggle) {
@@ -347,8 +329,9 @@ export function openAccountModal(ctx) {
     audio.click();
     state.logout();
     modal.close(true);
-    toast('로그아웃했습니다. 게스트 모드로 전환됩니다.');
+    toast('로그아웃했습니다. 다시 로그인해 주세요.');
     ctx.go('#/lobby');
+    setTimeout(() => { try { openAuthModal(ctx, { mode: 'login' }); } catch (_) {} }, 250);
   });
   back.querySelector('#acctSwitch').addEventListener('click', () => {
     audio.click();

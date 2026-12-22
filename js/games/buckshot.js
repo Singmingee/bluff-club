@@ -179,6 +179,9 @@ export function mountBuckshot(root, ctx, query = {}) {
     settled: false,
     over: null,
     reloadNo: 0,
+    // v2.3: receipt stats — 발사 수 · 배출 탄피 · 사망 횟수 · 회복 사용
+    stats: { shots: 0, ejected: 0, deaths: 0, revives: 0 },
+    victoryHold: false,
     roundReloadIdx: 0,
     lastLoadKey: '',
     // animation / fx state
@@ -289,7 +292,10 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.intermission = null;
     B.intro = null;
     B.taunt = null;
+    B.stats = { shots: 0, ejected: 0, deaths: 0, revives: 0 };
+    B.victoryHold = false;
     B.phase = 'intro';
+    if (B.sceneReady && B.scene && B.scene.dealerCalm) { try { B.scene.dealerCalm(); } catch (_) {} }
     startRound(1);
   }
 
@@ -377,8 +383,9 @@ export function mountBuckshot(root, ctx, query = {}) {
         B.scene.playShellReveal({
           live,
           blank,
-          onLoad: () => { audio.shellInsert(false); audio.tick(); },
+          onLoad: () => { audio.shellInsert(false); audio.tick({ minGap: 30 }); },
           onRack: () => { audio.shellRack(); audio.shellChamber(); },
+          onLidClose: () => { try { audio.rackLid(); } catch (_) {} },
           onDone: (ok2) => finish(ok2 !== false),
         });
       });
@@ -418,6 +425,9 @@ export function mountBuckshot(root, ctx, query = {}) {
     renderArena();
     showSubtitle(`실탄 ${live}발 · 공탄 ${blank}발`, 3800);
     audio.cardDeal();
+    // v2.3 moving table: slabs sink/rise + SUPPLY elevator lifts climb out of the pits with mechanical SFX
+    if (B.sceneReady && B.scene && B.scene.elevatorBeat) { try { B.scene.elevatorBeat(); } catch (_) {} }
+    try { audio.elevator('up'); } catch (_) {}
     if (B.sceneReady && B.scene) {
       try { B.scene.clearSpentShells(); } catch (_) {}
     }
@@ -467,6 +477,7 @@ export function mountBuckshot(root, ctx, query = {}) {
         B.drawActive = false;
         B.lastDraw = null;
         if (B.sceneReady && B.scene) B.scene.endCrate();
+        try { audio.elevator('down'); } catch (_) {}
         B.log.unshift(`아이템 상자 지급: ${queue.map((q) => `${q.who === 'player' ? '나' : '딜러'} ${ITEMS[q.key].name}`).join(' · ')}`);
         renderArena();
         if (!(await scope.wait(360))) return false;
@@ -530,27 +541,37 @@ export function mountBuckshot(root, ctx, query = {}) {
       B.blackout[who] = true;
       B.log.unshift(`제세동기 오프라인! ${whoKr(who)} HP ${B.hp[who]} — 회복 아이템 사용 불가!`);
       // v2.2 #28659: this stark line triggers ONLY here — R3 when someone drops to ≤ 2 HP (defibrillator locks out)
-      showSubtitle('더 이상의 제세동기는 없다. 더 이상의 회복도 없다.', 3000);
+      showSubtitle('더 이상의 제세동기는 없다. 더 이상의 회복도 없다.', 3200);
       if (who !== 'player') say(pick(DEALER_TAUNTS.blackout));
+      // v2.3 R3 DefibCutter: zoom onto the defibrillator console → sparks + error sound → ⚡ bar OFFLINE
       audio.thump();
-      if (B.sceneReady && B.scene && B.scene.focusMonitor) B.scene.focusMonitor(1.1);
+      try { audio.error(); } catch (_) {}
+      fx.shake('sm');
+      fx.flash('crimson-edge');
+      if (B.sceneReady && B.scene && B.scene.wireCut) B.scene.wireCut(who);
+      else if (B.sceneReady && B.scene && B.scene.focusMonitor) B.scene.focusMonitor(1.2);
     }
   }
 
-  // v2.1 R3 defibrillator revive: blackout → heartbeat slow → fast → sharp white electric flash → "일어나. 밤은 아직 일러."
+  // v2.3 temporary death (R1 · R2 · or R3 while the defib is still online):
+  // instant blackout + ALL audio cut → br_defibrillator.glb slides in + heartbeat slow→fast + zap + white flash
+  // → audio fades back in + monitor ⚡ HP updates → "일어나. 밤은 아직 일러." → resume.
   async function runDefibRevive() {
     B.phase = 'anim';
     B.busy = true;
     B.aim = null;
     B.tension = false;
+    B.stats.deaths += 1;
     renderArena();
     const el = root.querySelector('#bs3dBlackout');
     if (el) el.classList.add('show');
-    try { audio.cutForHit(3.4); } catch (_) {}
+    try { audio.cutForHit(2.7); } catch (_) {}
+    // defibrillator enters
+    if (B.sceneReady && B.scene && B.scene.defibReviveFx) { try { B.scene.defibReviveFx(); } catch (_) {} }
     audio.heartbeatSfx('slow');
-    if (!(await scope.wait(1300))) return;
+    if (!(await scope.wait(1150))) return;
     audio.heartbeatSfx('fast');
-    if (!(await scope.wait(1000))) return;
+    if (!(await scope.wait(950))) return;
     const fl = root.querySelector('#bs3dDefibFlash');
     if (fl) {
       fl.classList.remove('show');
@@ -560,16 +581,19 @@ export function mountBuckshot(root, ctx, query = {}) {
     try { audio.zapSfx(); } catch (_) {}
     fx.flash('white');
     fx.shake('lg');
-    if (!(await scope.wait(160))) return;
+    if (!(await scope.wait(170))) return;
     if (el) el.classList.remove('show');
     B.hp.player = 1;
     B.defibUsed = true;
-    B.blackout.player = true;
+    B.stats.revives += 1;
     B.log.unshift('제세동기 부활 — "일어나. 밤은 아직 일러." (HP 1)');
     renderArena();
-    showSubtitle('일어나. 밤은 아직 일러.', 3200);
+    showSubtitle('일어나. 밤은 아직 일러.', 3000);
     audio.thump();
-    if (!(await scope.wait(1400))) return;
+    if (!(await scope.wait(1150))) return;
+    checkBlackout('player'); // R3: revived at HP 1 → defib now OFF (wire cut) — next death is permanent
+    renderArena();
+    if (!(await scope.wait(350))) return;
     B.busy = false;
   }
 
@@ -720,6 +744,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     } else if (key === 'drink') {
       const ej = B.shells.shift();
       if (B.scene && B.sceneReady) B.scene.ejectShell(ej);
+      B.stats.ejected += 1;
       B.remaining[ej === 'L' ? 'live' : 'blank'] -= 1;
       B.peeked = null;
       B.dpeek = null;
@@ -1047,9 +1072,17 @@ export function mountBuckshot(root, ctx, query = {}) {
       audio.shellClick && audio.shellClick();
       if (!(await scope.wait(320))) return;
     }
+    // v2.3: dealer self-shot — the shotgun first returns to the centre of the table before the blast
+    if (shooter === 'dealer' && target === 'dealer' && B.sceneReady && B.scene && B.scene.dealerReturnGun) {
+      B.scene.dealerReturnGun(0.45);
+      audio.thump();
+      if (!(await scope.wait(420))) return;
+    }
     B.tension = false;
 
     const shell = B.shells.shift();
+    B.stats.shots += 1;
+    B.stats.ejected += 1;
     B.remaining[shell === 'L' ? 'live' : 'blank'] -= 1;
     const sawedShot = !!(shooter === 'player' ? B.sawed : B.dsawed);
     const dmg = sawedShot ? 2 : 1;
@@ -1078,20 +1111,27 @@ export function mountBuckshot(root, ctx, query = {}) {
         setTimeout(() => { try { if (scope.alive) fx.shake('lg'); } catch (_) {} }, 150);
       }
       fx.hitstop(dmg >= 2 ? 110 : 80);
+      // v2.3: dealer takes a live shell → snap to the damaged face, crashes back/down under the table
+      if (target === 'dealer') {
+        if (B.sceneReady && B.scene && B.scene.dealerHit) { try { B.scene.dealerHit(); } catch (_) {} }
+        try { audio.crash(); } catch (_) {}
+        setTimeout(() => { try { if (scope.alive) fx.shake('lg'); } catch (_) {} }, 140);
+      }
       renderArena();
       if (!(await scope.wait(1040))) return;
       B.hitPulse = null;
       if (B.hp[target] <= 0) {
         if (target === 'dealer') { onDealerDown(); return; }
-        // v2.1 R3 defibrillator: one last-chance revive before the final game over
-        if (B.round === 3 && !B.defibUsed) {
+        // v2.3 temporary death (R1 · R2 · or R3 while the defib is still online) → defibrillator revive.
+        // Once the R3 wire-cut has marked this side OFFLINE (blackout), death is permanent.
+        if (!B.blackout.player && !B.defibUsed) {
           await runDefibRevive();
           if (!scope.alive) return;
-          checkBlackout('player');
           renderArena();
           await afterShot(shooter, target, shell);
           return;
         }
+        B.stats.deaths += 1;
         endGameLose();
         return;
       }
@@ -1188,13 +1228,26 @@ export function mountBuckshot(root, ctx, query = {}) {
         if (next === 3) setTimeout(() => { if (scope.alive) showSubtitle('최후의 라운드', 2200); }, 260);
       }, 1650);
     } else {
-      // Cleared Round 3 → DOUBLE OR NOTHING
-      B.phase = 'double';
+      // v2.3 Cleared Round 3 → two eerie red lights → briefcase slides in & opens → DOUBLE OR NOTHING choice
+      B.phase = 'anim';
+      B.busy = true;
+      B.victoryHold = true;
       renderArena();
-      audio.win();
-      fx.confetti(['#f2c46d', '#ffe1a1', '#e5484d', '#2ed689', '#ffffff']);
-      fx.coinsFrom(fx.w / 2, fx.h * 0.55, '#chipPill', 12);
-      fx.shake('sm');
+      audio.thump();
+      try { audio.briefcase(); } catch (_) {}
+      const reveal = () => {
+        if (!scope.alive || !B.victoryHold) return;
+        B.victoryHold = false;
+        B.busy = false;
+        B.phase = 'double';
+        renderArena();
+        audio.win();
+        fx.confetti(['#f2c46d', '#ffe1a1', '#e5484d', '#2ed689', '#ffffff']);
+        fx.coinsFrom(fx.w / 2, fx.h * 0.55, '#chipPill', 12);
+        fx.shake('sm');
+      };
+      if (B.sceneReady && B.scene && B.scene.victoryBriefcase) B.scene.victoryBriefcase(reveal, 2.9);
+      else setTimeout(reveal, 300);
     }
   }
 
@@ -1410,24 +1463,36 @@ export function mountBuckshot(root, ctx, query = {}) {
       return `<div class="bs-over double-or-nothing">
         <div class="bs-over-card win don">
           <div class="bs-over-kicker en">ROUND 3 CLEAR · SET ${B.setIndex + 1} ${B.setIndex > 0 ? '×2 CHAIN' : ''}</div>
-          <h2 class="bs-over-title en">더 하실 건가요? <small class="en">(Double or Nothing)</small></h2>
+          <h2 class="bs-over-title en">DOUBLE OR NOTHING <small class="en">· ×2 도전 또는 정산</small></h2>
           <p class="bs-over-sub">지금까지의 상금 — ROUND 3 스타일 무한 최종 라운드를 다시 통과하면 판돈이 ×2!</p>
           <div class="bs-potbig"><small class="en">CURRENT PRIZE POT</small><b class="tabular" id="bsDoublePot">${fmt(B.pot)}</b><span>CHIPS</span></div>
           <div class="bs-double-btns">
-            <button type="button" class="btn btn-crimson btn-lg" data-act="double" id="bsDouble">${icon('bolt', 15)} ×2 계속 도전 <small>상금 ${fmt(B.pot * 2)} CHIPS · 지면 전액 소멸</small></button>
-            <button type="button" class="btn btn-gold btn-lg" data-act="bank" id="bsBank">${icon('check', 15)} 지금 정산하기 <small>+${fmt(B.pot)} CHIPS</small></button>
+            <button type="button" class="btn btn-crimson btn-lg" data-act="double" id="bsDouble">${icon('bolt', 15)} ×2 도전 <small>DOUBLE · 상금 ${fmt(B.pot * 2)} CHIPS · 지면 전액 소멸</small></button>
+            <button type="button" class="btn btn-gold btn-lg" data-act="bank" id="bsBank">${icon('check', 15)} 정산하기 <small>CASHOUT · +${fmt(B.pot)} CHIPS</small></button>
           </div>
         </div>
       </div>`;
     }
     if (B.phase === 'gameOver' && B.over) {
       const o = B.over;
+      // v2.3 cashout receipt — monospace stats: 발사 수 · 배출 탄피 · 사망 횟수 · 회복 사용 · 최종 획득 칩
+      const stt = B.stats || { shots: 0, ejected: 0, deaths: 0, revives: 0 };
+      const receipt = o.win ? `<div class="bs-receipt" id="bsReceipt">
+          <div class="rc-head en">CASHOUT RECEIPT · 정산 영수증</div>
+          <div class="rc-row"><span>발사 수</span><b class="tabular">${stt.shots}</b></div>
+          <div class="rc-row"><span>배출 탄피</span><b class="tabular">${stt.ejected}</b></div>
+          <div class="rc-row"><span>사망 횟수</span><b class="tabular">${stt.deaths}</b></div>
+          <div class="rc-row"><span>회복 사용</span><b class="tabular">${stt.revives}</b></div>
+          <div class="rc-row total"><span>최종 획득 칩</span><b class="tabular">+${fmt(o.payout)} CHIPS</b></div>
+          <div class="rc-foot en">BUCKSHOT ROULETTE · SET ${o.sets} · 100% VIRTUAL CHIPS</div>
+        </div>` : '';
       return `<div class="bs-over gameover">
         <div class="bs-over-card ${o.win ? 'win' : 'lose'}">
           <div class="bs-over-kicker en">${o.win ? 'BANKED · POT SECURED' : o.sets > 0 ? 'DOUBLE OR NOTHING FAILED' : 'YOU ARE OUT'}</div>
           <h2 class="bs-over-title en">${o.win ? 'PRIZE BANKED!' : 'GAME OVER'}</h2>
           <p class="bs-over-sub">${o.win ? `${o.sets > 1 ? `SET ${o.sets} 클리어! ` : ''}상금 ${fmt(o.payout)} CHIPS 획득` : o.sets > 0 ? `더블 오어 낫싱 실패 — 상금 ${fmt(o.pot)} CHIPS 소멸` : `ROUND ${o.rounds + 1}에서 딜러에게 격파당했어요.`}</p>
           <div class="bs-over-num tabular ${o.win ? 'pos' : 'neg'}">${signed(o.net)} CHIPS</div>
+          ${receipt}
           <div class="bs-over-btns">
             <button type="button" class="btn btn-gold btn-lg" data-act="rematch">${icon('bolt', 15)} 한 판 더!</button>
             <button type="button" class="btn btn-ghost btn-lg" data-act="lobby">로비로</button>
@@ -1902,6 +1967,14 @@ export function mountBuckshot(root, ctx, query = {}) {
       if (dealerObj) Object.assign(B.ditems, dealerObj);
       renderArena();
     },
+    qaDealerPose(mood, pose) {
+      if (!B.sceneReady || !B.scene) return false;
+      try {
+        if (mood && B.scene._setDealerMood) B.scene._setDealerMood(mood);
+        if (B.scene._qaDealerPose) B.scene._qaDealerPose(pose || 'idle');
+        return true;
+      } catch (_) { return false; }
+    },
     qaCrate() {
       B.drawActive = true;
       B.phase = 'reload';
@@ -1960,6 +2033,7 @@ export function mountBuckshot(root, ctx, query = {}) {
         selectedItem: B.selectedItem,
         stealMode: B.stealMode,
         defibUsed: B.defibUsed,
+        stats: Object.assign({}, B.stats),
         loading: !!B.loading,
         drawing: !!B.drawActive,
         drawShown: B.drawShown,

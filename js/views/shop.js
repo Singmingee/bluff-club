@@ -21,24 +21,12 @@ export function mountShop(root, ctx) {
   let countdownTimer = null;
 
   function previewHTML(cat, item) {
-    if (cat === 'felt') {
-      // v2.1: remove the old ♠ playing-card / poker-chip art — show a clean 3D buckshot grid-mat + shotgun + 12-gauge shell preview
-      return `<div class="shop-prev felt-prev fp-${item.id}">
-        <span class="fp-mat3d"><i class="fp-grid3d"></i></span>
-        <span class="fp-gun3d"><i></i><b></b><u></u></span>
-        <span class="fp-shell3d"><i></i></span>
-        <span class="fp-spot"></span>
-      </div>`;
-    }
+    // v2.3: real rendered 3D studio PNG thumbnails (remington_870.glb · shell.glb · br_screens_console.glb)
     if (cat === 'finish') {
-      return `<div class="shop-prev finish-prev fin-${item.id}"><span class="fin-gun"><i></i><b></b></span><span class="fin-spark"></span></div>`;
+      return `<div class="shop-prev thumb-prev"><img class="shop-thumb" src="assets/shop/finish-${esc(item.id)}.png" alt="${esc(item.name)} 3D 스튜디오 렌더" loading="lazy" draggable="false"></div>`;
     }
     if (cat === 'crt') {
-      // v2.2: CRT monitor phosphor color preview (no obsolete shell/spade art)
-      return `<div class="shop-prev crt-prev crt-${item.id}">
-        <span class="crt-mon"><i class="crt-screen"><b class="crt-bolt"></b><b class="crt-bolt second"></b><u class="crt-bar"></u></i><em class="crt-neck"></em><span class="crt-base"></span></span>
-        <span class="crt-glow"></span>
-      </div>`;
+      return `<div class="shop-prev thumb-prev"><img class="shop-thumb" src="assets/shop/crt-${esc(item.id)}.png" alt="${esc(item.name)} CRT 3D 스튜디오 렌더" loading="lazy" draggable="false"></div>`;
     }
     return `<div class="shop-prev title-prev"><span class="avatar-demo ring-${item.id}">${icon('crown', 16)}</span><span class="title-chip title-${item.id}">${esc(item.name)}</span></div>`;
   }
@@ -148,7 +136,7 @@ export function mountShop(root, ctx) {
         <div class="shop-hero-txt">
           <div class="hero-kicker">${icon('crown', 12)} VIP COSMETICS · 100% VIRTUAL CHIPS</div>
           <h1 class="shop-h1 en">SHOP <em>상점</em></h1>
-          <p class="shop-hsub">게임에서 번 가상 칩으로 탁자 펠트 테마 · 샷건 스킨 · CRT 모니터 컬러 · 칭호·테두리를 사서 즉시 장착하세요. 구매한 아이템은 계정에 영구 저장됩니다.</p>
+          <p class="shop-hsub">게임에서 번 가상 칩으로 샷건 스킨 · CRT 모니터 컬러 · 칭호·테두리를 사서 즉시 장착하세요. 구매한 아이템은 계정에 영구 저장됩니다.</p>
         </div>
         <div class="shop-hero-chips">
           <span class="wc-label">MY CHIPS · 내 칩</span>

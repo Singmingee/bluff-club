@@ -4,7 +4,6 @@ import { esc } from '../core/util.js';
 
 export const CREDITS = [
   { file: 'room.glb', title: 'Interogation Room', author: 'denis_cliofas', handle: 'denis_cliofas', url: 'https://sketchfab.com/3d-models/interogation-room-6e9151ec29494469a74081ddc054d569' },
-  { file: 'table.glb', title: 'Industrial steel table', author: 'pawuwa', handle: 'pawuwa', url: 'https://sketchfab.com/3d-models/industrial-steel-table-8c828ecef936422e932dbfe4c3701c20' },
   { file: 'shotgun.glb', title: 'Remington 870 (PBR|GR)', author: 'tris.blend', handle: 'tris09', url: 'https://sketchfab.com/3d-models/remington-870-pbrgr-26e37df4c38c4e8a9da8adeb4b66bff6' },
   { file: 'shell.glb', title: 'Shotgun shell - game-ready', author: 'kamsz', handle: 'kamsz', url: 'https://sketchfab.com/3d-models/shotgun-shell-game-ready-e213dfda76834d1a85dfe9410167cc2c' },
   { file: 'magnifier.glb', title: 'Magnifier', author: 'Samuel Francis Johnson (Oneironauticus)', handle: 'oneironauticus', url: 'https://sketchfab.com/3d-models/magnifier-422247e5c79c4a62958bb2bad786072f' },
@@ -13,7 +12,6 @@ export const CREDITS = [
   { file: 'soda_can.glb', title: 'Soda can', author: 'Fridge (Youssef Darwish)', handle: 'youssefdarwish01', url: 'https://sketchfab.com/3d-models/soda-can-56d1158e9e0b4775af1fd69c7ab535f2' },
   { file: 'medkit.glb', title: 'First aid box', author: 'TahirNilin', handle: 'TahirNilin', url: 'https://sketchfab.com/3d-models/first-aid-box-b09587662ab3469bb24f23be6a6fd033' },
   { file: 'phone.glb', title: "90's Retro Phone", author: 'Nouman Sultan', handle: 'noumansultan', url: 'https://sketchfab.com/3d-models/90s-retro-phone-cc8faf64f9a3412fb2e8e96248060fdc' },
-  { file: 'crt_monitor.glb', title: 'CRT Computer Monitor', author: 'Dan', handle: 'fizyman', url: 'https://sketchfab.com/3d-models/crt-computer-monitor-f2ff0013f86e4cd0a2aee183a23bdfee' },
   { file: 'dealer_mask.glb', title: 'Plague Doctor Mask', author: 'sui (jjosh.wwashington)', handle: 'jjosh.wwashington', url: 'https://sketchfab.com/3d-models/plague-doctor-mask-d5a913dd1c7d4685b160c74584e2e2ab' },
   { file: 'supply_box.glb', title: 'Military Box', author: 'pe4atnikov', handle: 'pe4atnikov', url: 'https://sketchfab.com/3d-models/military-box-cdad8f94663c411d8b7815c7877d3a76' },
   { file: 'dealer_hands.glb', title: 'Tactical Combat Gloves - Game Ready', author: 'Exactly (txyrm70)', handle: 'txyrm70', url: 'https://sketchfab.com/3d-models/tactical-combat-gloves-game-ready-5e8f53fcba864163a199fa22baa653cb' },
@@ -25,7 +23,8 @@ export const CREDITS = [
   { file: 'fps_arms_remington.glb', title: 'FPS Arms remington (shotgun)', author: 'Cransh', handle: 'cransh', url: 'https://sketchfab.com/', anim: 'Idle · Walk · Shot · Reload' },
   { file: 'br_screens_console.glb', title: 'Buckshot Roulette Screens, Systems, Devices', author: 'Razribx', handle: 'razribx', url: 'https://sketchfab.com/' },
   { file: 'br_waiver_numpad.glb', title: 'Release Of Liability & Numpad', author: 'Razribx', handle: 'razribx', url: 'https://sketchfab.com/' },
-  { file: 'br_dealer_lowpoly.glb', title: 'The Dealer (Low Poly) - Buckshot Roulette', author: 'VibaPop', handle: 'vibapop', url: 'https://sketchfab.com/' },
+  { file: 'br_dealer_3d.glb', title: 'The Dealer (Low Poly) - Buckshot Roulette (calm & damaged 3D heads + VibaPop hands)', author: 'VibaPop', handle: 'vibapop', url: 'https://sketchfab.com/3d-models/the-dealer-low-poly-buckshot-roulette-b85a059a87264991907ebfc7cdbe98d0' },
+  { file: 'br_table.glb', title: 'Buckshot Roulette Table (moving tabletop · recessed pits · built-in TV)', author: 'mihirdoesvfx', handle: 'mihirdoesvfx', url: 'https://sketchfab.com/3d-models/buckshot-roulette-table-3d-model-b278e1f4bc334616bd9cf27073e9283c', license: 'CC BY-NC 4.0 (비영리 개인 프로젝트)' },
   { file: 'br_defibrillator.glb', title: 'Buckshot Roulette Defibrillator', author: 'Infrared', handle: 'infrared', url: 'https://sketchfab.com/', license: 'Free Standard' },
 ];
 
@@ -41,12 +40,12 @@ export function openCreditsModal() {
   ).join('');
   openModal({
     title: 'CREDITS <span class="modal-kr">크레딧</span>',
-    sub: '3D 모델 · CC BY 4.0 (Sketchfab) — 텍스처는 경량화를 위해 리사이즈·WebP 변환했습니다.',
+    sub: '3D 모델 · CC BY 4.0 / CC BY-NC 4.0 (Sketchfab) — 텍스처는 경량화를 위해 리사이즈·WebP 변환했습니다.',
     html: `<div class="credits-card">
       <p class="cr-note">BUCKSHOT ROULETTE의 3D 테이블은 아래 아티스트의 Sketchfab 모델을 <b>CC BY 4.0</b> 라이선스로 사용하며, 원본 모델·텍스처를 웹용으로 최적화했습니다. 각 아티스트의 원본 페이지에서 라이선스 전문을 확인할 수 있습니다.</p>
       <ul class="cr-list">${rows}</ul>
       <div class="cr-sfx"><b>VFX · FOLEY AUDIO</b> <span>발사 연기는 Kenney <b>smokeParticleAssets</b> (CC0) · 탄화 섬광은 leftshoe18 <b>muzzleFlash0</b> (CC0) 스프라이트를 WebP로 변환해 사용했습니다. 효과음은 CC0 퍼블릭 도메인 실녹음 팩(샷건 · 유리 · 금속 · 도구 · 수갑 · 쇠톱 · 심박 · 전기 충격)만을 사용하며(신스는 파일 로드 실패 시 비상 용도로만), <code>assets/sfx/</code>에 ffmpeg 라우드니스 정규화 후 보관합니다.</span></div>
-      <p class="cr-foot">BUCKSHOT ROULETTE v2.2 · 100% 가상 칩 전용 아케이드 · 실제 화폐·결제·환전 없음</p>
+      <p class="cr-foot">BUCKSHOT ROULETTE v2.3 · 100% 가상 칩 전용 아케이드 · 실제 화폐·결제·환전 없음<br><small>테이블 모델(br_table.glb)은 CC BY-NC 4.0 — 비영리 개인 프로젝트에서만 사용합니다.</small></p>
     </div>`,
     panelCls: 'modal-credits',
     actions: [{ label: '닫기', cls: 'btn-gold' }],

@@ -14,7 +14,6 @@ const MODEL_FILES = {
   inverter: 'inverter.glb',
   steal_chip: 'steal_chip.glb',
   room: 'room.glb',
-  table: 'table.glb',
   shotgun: 'shotgun.glb',
   shell: 'shell.glb',
   magnifier: 'magnifier.glb',
@@ -23,14 +22,15 @@ const MODEL_FILES = {
   soda_can: 'soda_can.glb',
   medkit: 'medkit.glb',
   phone: 'phone.glb',
-  crt_monitor: 'crt_monitor.glb',
   spotlight: 'stage_spotlight.glb',
   hifi: 'hifi_stack.glb',
-  // v2.2 assets (textures compressed to WebP)
-  dealer_head: 'br_dealer_lowpoly.glb',
-  crt_console: 'br_screens_console.glb',
+  // v2.2/v2.3 assets (textures compressed to WebP)
+  dealer_head: 'br_dealer_3d.glb', // v2.3: VibaPop real 3D calm/damaged heads + matching VibaPop hands (no billboard!)
+  crt_console: 'br_screens_console.glb', // v2.3: enlarged 3-tube CRT bank = multiplayer overhead scoreboard
   defib: 'br_defibrillator.glb',
   waiver: 'br_waiver_numpad.glb',
+  crt_monitor: 'crt_monitor.glb', // v2.3 #30289: vintage CRT behind-right of the rail = LIVE/BLANK · ROUND display
+  br_table: '../models/br_table.glb', // v2.3: Buckshot Roulette Table (mihirdoesvfx, CC BY-NC 4.0)
 };
 
 // v2.1 CC0 sprite VFX (Kenney smokeParticleAssets + leftshoe18 muzzleFlash0, converted to WebP)
@@ -87,12 +87,39 @@ const CIRCLE_CX = 500; // canvas px
 const CIRCLE_CY = 445;
 const CIRCLE_RX = 165; // canvas px -> world radius ≈0.561 (x) / 0.560 (z)
 const CIRCLE_RY = 168;
-const CIRCLE_WORLD_Z = ((CIRCLE_CY / 900) - 0.5) * MAT_D + MAT_CZ; // ≈ -0.0567
+const CIRCLE_WORLD_Z = 0.0045; // v2.3 br_table centre circle centre (rotated portrait layout)
 const GRID_ROWS = {
   player: [0.73, 1.12],
   dealer: [-1.40, -1.02],
 };
-const CIRCLE_WORLD_R = 0.56;
+const CIRCLE_WORLD_R = 0.58;
+
+// v2.3 br_table.glb (Buckshot Roulette Table · mihirdoesvfx · CC BY-NC 4.0) — ROTATED −90° ABOUT Y so the table
+// runs DEEP front-to-back (IMG_1070): trays & elevator pit on the left/right sides, SHELL RACK right of centre.
+// model→world: wx = −(mz − 4.4)·K · wy = (my + 0.051)·K · wz = mx·K   (K = 0.64)
+const TB = {
+  K: 0.64,
+  top: { w: 1.7408, d: 3.1744 },                 // world tabletop (x width 1.74 · z depth 3.17)
+  tray: {
+    playerL: { xs: [-0.62144, -0.3552], zs: [1.16864, 0.73856] },   // left-near (player)
+    playerR: { xs: [0.3552, 0.62144], zs: [1.16864, 0.73856] },     // right-near (player)
+    dealerL: { xs: [-0.62144, -0.3552], zs: [-1.16864, -0.73856] }, // left-far (dealer)
+    dealerR: { xs: [0.3552, 0.62144], zs: [-1.16864, -0.73856] },   // right-far (dealer)
+  },
+  cellHalf: { w: 0.133, d: 0.215 },
+  // real recessed pit cut into Cube.011 (near = YOU · floor −0.453 m) · painted twin on Cube.002 (far = DEALER)
+  pocket: { x0: -0.1926, x1: 0.1965, nearZ: 1.310, farZ: -1.310, d: 0.3315, yFloorNear: -0.453 },
+  circle: { cx: 0.0045, cz: 0, rx: 0.5773, rz: 0.7821 },
+  // 8-slot SHELL RACK strip: runs along X right of centre (x 0.205…0.664 · z 0…0.081)
+  rack: { x0: 0.234, dx: 0.0574, z: 0.0403, n: 8 },
+  // solo HUD console (standalone 3-tube CRT bank) sits on the RIGHT side outside the table, angled at the player
+  console: { x: 0.99, y: 0.01, z: 0.86, rotY: -0.5, h: 0.47 },
+};
+function tableSlotPos(isPlayer, i) {
+  const tr = i < 4 ? (isPlayer ? TB.tray.playerL : TB.tray.dealerL) : (isPlayer ? TB.tray.playerR : TB.tray.dealerR);
+  const j = i < 4 ? i : i - 4;
+  return new THREE.Vector3(tr.xs[j % 2], 0.02, tr.zs[Math.floor(j / 2)]);
+}
 
 // Crisp Korean pixel tooltips (shown bare over the 3D scene, IMG_1072 style)
 export const PROP_TIPS = {
@@ -313,19 +340,21 @@ function makeFeltTexture(pal = FELT_THEMES.emerald) {
 
 // v2.2 round 4P turntable felt: theme-aware base + armillary rings + seat dividers + ENLARGED 2×4 trays
 // (each cell 96×78 px = 0.32×0.26 m · one 3D item fits strictly inside one cell, zero crossing).
-function makeRoundFeltTexture(themeId = 'emerald') {
+function makeRoundFeltTexture(themeId = 'emerald', overlayOnly = false) {
   const pal = FELT_THEMES[themeId] || FELT_THEMES.emerald;
   const c = document.createElement('canvas');
   c.width = 900; c.height = 900;
   const x = c.getContext('2d');
-  x.fillStyle = pal.mid; x.fillRect(0, 0, 900, 900);
-  const rad0 = x.createRadialGradient(450, 450, 40, 450, 450, 450);
-  rad0.addColorStop(0, pal.top); rad0.addColorStop(0.55, pal.mid); rad0.addColorStop(1, pal.bot);
-  x.fillStyle = rad0; x.fillRect(0, 0, 900, 900);
-  // scratches
-  let sd = 99;
-  const rn = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
-  for (let i = 0; i < 1200; i++) { x.strokeStyle = rn() < 0.5 ? 'rgba(0,0,0,0.12)' : `${pal.light}0.05)`; x.lineWidth = 0.7; x.beginPath(); const px = rn() * 900, py = rn() * 900; x.moveTo(px, py); x.lineTo(px + 4 + rn() * 26, py + (rn() - 0.5) * 8); x.stroke(); }
+  if (!overlayOnly) {
+    x.fillStyle = pal.mid; x.fillRect(0, 0, 900, 900);
+    const rad0 = x.createRadialGradient(450, 450, 40, 450, 450, 450);
+    rad0.addColorStop(0, pal.top); rad0.addColorStop(0.55, pal.mid); rad0.addColorStop(1, pal.bot);
+    x.fillStyle = rad0; x.fillRect(0, 0, 900, 900);
+    // scratches
+    let sd = 99;
+    const rn = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    for (let i = 0; i < 1200; i++) { x.strokeStyle = rn() < 0.5 ? 'rgba(0,0,0,0.12)' : `${pal.light}0.05)`; x.lineWidth = 0.7; x.beginPath(); const px = rn() * 900, py = rn() * 900; x.moveTo(px, py); x.lineTo(px + 4 + rn() * 26, py + (rn() - 0.5) * 8); x.stroke(); }
+  }
   // armillary rings
   x.strokeStyle = 'rgba(232,235,196,0.8)'; x.lineWidth = 5;
   x.beginPath(); x.arc(450, 450, 405, 0, Math.PI * 2); x.stroke();
@@ -365,117 +394,104 @@ function makeRoundFeltTexture(themeId = 'emerald') {
 // enlarged centre shotgun circle and labels. It sits on a MeshBasicMaterial plane above the felt,
 // so theme swaps / crate / round-state transitions can never clear the white lines.
 function makeGridTexture() {
+  // v2.3 permanent white tray / slot overlay aligned EXACTLY to the rotated br_table.glb (IMG_1070 layout).
+  // World metres ↔ canvas: x∈[-0.8704, 0.8704] → 0..620px · z∈[-1.5872, 1.5872] → 0..1130px.
   const c = document.createElement('canvas');
-  c.width = 1000;
-  c.height = 900;
+  c.width = 620;
+  c.height = 1130;
   const W = c.width, H = c.height;
   const g = c.getContext('2d');
-  g.clearRect(0, 0, W, H);
-
-  const line = 'rgba(242,245,219,0.97)';
-  g.shadowColor = 'rgba(215,235,180,0.6)';
-  g.shadowBlur = 8;
-  g.strokeStyle = line;
-  g.lineWidth = 6;
-  g.strokeRect(20, 20, W - 40, H - 40);
-
-  // big 2×2 item tray
-  const drawQuad = (x, y, w, h, tag) => {
-    g.shadowBlur = 8;
-    g.strokeStyle = line;
-    g.lineWidth = 5;
-    g.strokeRect(x, y, w, h);
-    g.lineWidth = 4;
-    const cw = w / 2, ch = h / 2;
+  const X = (wx) => ((wx / TB.top.w) + 0.5) * W;
+  const Y = (wz) => ((wz / TB.top.d) + 0.5) * H;
+  const line = 'rgba(246,248,226,0.96)';
+  g.shadowColor = 'rgba(220,238,190,0.7)';
+  g.shadowBlur = 7;
+  // ---- 4 × 2×2 trays (cells 0.266 wide × 0.430 deep) ----
+  const drawTray = (tr, tag, topLabel) => {
+    const hw = 0.151, hd = 0.228; // v2.3 #29871: generous IMG_1070-style cells (painted slightly wider than the recess)
+    const xsMin = Math.min(...tr.xs), xsMax = Math.max(...tr.xs), zsMin = Math.min(...tr.zs), zsMax = Math.max(...tr.zs);
+    const x0 = xsMin - hw, x1 = xsMax + hw, z0 = zsMin - hd, z1 = zsMax + hd;
+    const mx = (xsMin + xsMax) / 2, mz = (zsMin + zsMax) / 2;
+    g.strokeStyle = line; g.lineWidth = 4;
+    g.strokeRect(X(x0), Y(z0), X(x1) - X(x0), Y(z1) - Y(z0));
+    g.lineWidth = 3;
     g.beginPath();
-    g.moveTo(x + cw, y); g.lineTo(x + cw, y + h);
-    g.moveTo(x, y + ch); g.lineTo(x + w, y + ch);
+    g.moveTo(X(mx), Y(z0)); g.lineTo(X(mx), Y(z1));
+    g.moveTo(X(x0), Y(mz)); g.lineTo(X(x1), Y(mz));
     g.stroke();
-    g.lineWidth = 2;
-    g.strokeStyle = 'rgba(240,243,214,0.5)';
-    for (let i = 0; i < 2; i++) {
-      for (let j = 0; j < 2; j++) {
-        g.strokeRect(x + i * cw + 14, y + j * ch + 14, cw - 28, ch - 28);
-      }
+    g.lineWidth = 1.5; g.strokeStyle = 'rgba(242,245,219,0.34)';
+    for (const cx of tr.xs) for (const cz of tr.zs) {
+      g.strokeRect(X(cx - hw + 0.022), Y(cz - hd + 0.03), X(cx + hw - 0.022) - X(cx - hw + 0.022), Y(cz + hd - 0.03) - Y(cz - hd + 0.03));
     }
     if (tag) {
-      g.shadowBlur = 3;
-      g.fillStyle = 'rgba(242,244,216,0.78)';
-      g.font = '700 17px "IBM Plex Mono", monospace';
-      g.textAlign = 'left';
-      g.fillText(tag, x + 7, y + 19);
+      g.shadowBlur = 2;
+      g.fillStyle = 'rgba(246,247,222,0.86)';
+      g.font = '700 13px "IBM Plex Mono", monospace';
+      g.textAlign = 'left'; g.textBaseline = 'top';
+      g.fillText(tag, X(x0) + 4, topLabel ? Y(z0) + 3 : Y(z1) - 17);
     }
   };
+  drawTray(TB.tray.dealerL, 'DEALER L', true);
+  drawTray(TB.tray.dealerR, 'DEALER R', true);
+  drawTray(TB.tray.playerL, 'YOU L', false);
+  drawTray(TB.tray.playerR, 'YOU R', false);
 
-  // far (DEALER) left 2×2 + right 2×2  (rows at z -1.40 / -1.02)
-  drawQuad(40, 36, 340, 234, 'DEALER L');
-  drawQuad(620, 36, 340, 234, 'DEALER R');
-  // near (YOU) left 2×2 + right 2×2  (rows at z 0.73 / 1.12)
-  drawQuad(40, 622, 340, 236, 'YOU L');
-  drawQuad(620, 622, 340, 236, 'YOU R');
-
-  // ENLARGED central shotgun circle (resting zone) — radius 0.56 m
+  // ---- centre shotgun circle ----
   g.shadowBlur = 9;
-  g.strokeStyle = line;
-  g.lineWidth = 6;
+  g.strokeStyle = line; g.lineWidth = 5;
   g.beginPath();
-  g.ellipse(CIRCLE_CX, CIRCLE_CY, CIRCLE_RX, CIRCLE_RY, 0, 0, Math.PI * 2);
+  g.ellipse(X(TB.circle.cx), Y(TB.circle.cz), X(TB.circle.rx) - X(0), Y(TB.circle.rz) - Y(0), 0, 0, Math.PI * 2);
   g.stroke();
-  g.lineWidth = 2.5;
-  g.strokeStyle = 'rgba(242,245,219,0.44)';
+  g.lineWidth = 2; g.strokeStyle = 'rgba(242,245,219,0.42)';
   g.beginPath();
-  g.ellipse(CIRCLE_CX, CIRCLE_CY, CIRCLE_RX - 18, CIRCLE_RY - 18, 0, 0, Math.PI * 2);
-  g.stroke();
-  // inner diagonal sighting ticks (reads like a shotgun rest)
-  g.beginPath();
-  g.moveTo(CIRCLE_CX - 34, CIRCLE_CY + 60); g.lineTo(CIRCLE_CX - 10, CIRCLE_CY + 26);
-  g.moveTo(CIRCLE_CX + 34, CIRCLE_CY + 60); g.lineTo(CIRCLE_CX + 10, CIRCLE_CY + 26);
+  g.ellipse(X(TB.circle.cx), Y(TB.circle.cz), (X(TB.circle.rx) - X(0)) * 0.9, (Y(TB.circle.rz) - Y(0)) * 0.9, 0, 0, Math.PI * 2);
   g.stroke();
 
-  // bottom-centre supply crate hatch square (right in front of the player)
-  g.shadowBlur = 8;
-  g.strokeStyle = line;
-  g.lineWidth = 5;
-  g.strokeRect(388, 678, 224, 178);
-  g.lineWidth = 2.2;
-  g.strokeStyle = 'rgba(242,245,219,0.48)';
-  g.strokeRect(402, 692, 196, 150);
-  g.shadowBlur = 3;
-  g.fillStyle = 'rgba(242,244,216,0.76)';
-  g.font = '700 17px "IBM Plex Mono", monospace';
-  g.textAlign = 'center';
-  g.fillText('SUPPLY', 500, 670);
-  g.textAlign = 'left';
-
-  // middle-right narrow 8-slot SHELL RACK (clear of the enlarged circle)
-  g.shadowBlur = 6;
-  g.strokeStyle = 'rgba(242,245,219,0.88)';
-  g.lineWidth = 4;
-  g.strokeRect(676, 410, 284, 60);
-  const slotW = 284 / 8;
-  g.lineWidth = 2.2;
-  for (let i = 0; i < 8; i++) {
-    g.strokeStyle = 'rgba(242,245,219,0.55)';
-    g.strokeRect(676 + i * slotW + 4, 416, slotW - 8, 48);
-  }
-  g.fillStyle = 'rgba(242,245,219,0.66)';
-  g.font = '600 13px "IBM Plex Mono", monospace';
-  g.textAlign = 'center';
-  g.fillText('SHELL RACK', 676 + 142, 490);
-  g.textAlign = 'left';
-
-  // left-centre markings
+  // ---- SUPPLY elevator pits (near = YOU real pit · far = DEALER) ----
+  const roundRect = (wx, wz, w, d, r) => {
+    const x = X(wx - w / 2), y = Y(wz - d / 2), ww = X(w) - X(0), hh = Y(d) - Y(0);
+    g.beginPath();
+    g.moveTo(x + r, y); g.lineTo(x + ww - r, y); g.quadraticCurveTo(x + ww, y, x + ww, y + r);
+    g.lineTo(x + ww, y + hh - r); g.quadraticCurveTo(x + ww, y + hh, x + ww - r, y + hh);
+    g.lineTo(x + r, y + hh); g.quadraticCurveTo(x, y + hh, x, y + hh - r);
+    g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath();
+  };
+  const pcx = (TB.pocket.x0 + TB.pocket.x1) / 2, pcw = TB.pocket.x1 - TB.pocket.x0;
+  // near (YOU) — the REAL recessed pit in Cube.011: no fill, just a crisp outline + label
+  g.shadowBlur = 6; g.strokeStyle = 'rgba(246,248,226,0.95)'; g.lineWidth = 4;
+  roundRect(pcx, TB.pocket.nearZ, pcw + 0.012, TB.pocket.d + 0.012, 12); g.stroke();
+  // far (DEALER) — painted twin on Cube.002
+  roundRect(pcx, TB.pocket.farZ, pcw + 0.012, TB.pocket.d + 0.012, 12); g.stroke();
   g.shadowBlur = 2;
-  g.strokeStyle = 'rgba(242,245,219,0.38)';
-  g.lineWidth = 2;
-  g.setLineDash([9, 9]);
-  g.beginPath();
-  g.moveTo(58, 445); g.lineTo(300, 445);
-  g.stroke();
-  g.setLineDash([]);
-  g.fillStyle = 'rgba(242,245,219,0.42)';
-  g.font = '600 12px "IBM Plex Mono", monospace';
-  g.fillText('TABLE 01 · BUCKSHOT', 60, 470);
+  g.fillStyle = 'rgba(246,247,222,0.9)';
+  g.font = '700 13px "IBM Plex Mono", monospace';
+  g.textAlign = 'center'; g.textBaseline = 'bottom';
+  g.fillText('SUPPLY · DEALER', X(pcx), Y(TB.pocket.farZ - TB.pocket.d / 2 - 0.014));
+  g.textBaseline = 'top';
+  g.fillText('SUPPLY · YOU', X(pcx), Y(TB.pocket.nearZ + TB.pocket.d / 2 + 0.014));
+
+  // ---- 8-slot SHELL RACK strip: right of centre, runs along X ----
+  g.shadowBlur = 4;
+  g.strokeStyle = 'rgba(246,248,226,0.95)'; g.lineWidth = 3;
+  const rx0 = TB.rack.x0 - TB.rack.dx / 2, rx1 = TB.rack.x0 + TB.rack.dx * (TB.rack.n - 0.5), rz0 = TB.rack.z - 0.041, rz1 = TB.rack.z + 0.041;
+  g.strokeRect(X(rx0), Y(rz0), X(rx1) - X(rx0), Y(rz1) - Y(rz0));
+  g.lineWidth = 1.8; g.strokeStyle = 'rgba(242,245,219,0.6)';
+  for (let i = 0; i < TB.rack.n; i++) {
+    const xc = TB.rack.x0 + i * TB.rack.dx;
+    g.strokeRect(X(xc - 0.022), Y(TB.rack.z - 0.03), X(0.044) - X(0), Y(0.06) - Y(0));
+  }
+  g.shadowBlur = 2;
+  g.fillStyle = 'rgba(246,247,222,0.8)';
+  g.font = '600 11px "IBM Plex Mono", monospace';
+  g.textAlign = 'center'; g.textBaseline = 'bottom';
+  g.fillText('SHELL RACK', X((rx0 + rx1) / 2), Y(rz0 - 0.014));
+
+  // table tag
+  g.shadowBlur = 0;
+  g.fillStyle = 'rgba(246,247,222,0.45)';
+  g.font = '600 11px "IBM Plex Mono", monospace';
+  g.textAlign = 'left'; g.textBaseline = 'bottom';
+  g.fillText('TABLE 01 · BUCKSHOT', X(-0.845), Y(1.54));
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -674,6 +690,10 @@ export class BuckshotScene {
     this._buildItemTemplates();
     this._buildCrate();
     this._buildStageProps();
+    this._buildWaiver();
+    this._buildDefib();
+    this._buildBriefcase();
+    this._buildScoreboard();
     this._applyCosmetics();
     if (this.mode === 'home') this._scatterHomeShells();
     // v2.2 #29052: player first-person arms are HIDDEN per user request — only the clean remington_870.glb is shown
@@ -766,218 +786,636 @@ export class BuckshotScene {
   }
 
   _buildTable() {
-    let table;
-    if (this.models.table) {
-      // orient the steel table so its long side runs left↔right across the camera view
-      const tsrc = this.models.table.clone(true);
-      tsrc.updateMatrixWorld(true);
-      const rawBox = new THREE.Box3().setFromObject(tsrc);
-      const rawSize = rawBox.getSize(new THREE.Vector3());
-      this.tableRawSize = { x: rawSize.x, y: rawSize.y, z: rawSize.z };
-      const rotY = rawSize.z > rawSize.x * 1.05 ? Math.PI / 2 : 0;
-      table = normalizeModel(tsrc, { maxDim: 3.45, rotateY: rotY, ground: false, center: true });
-      // near-square deep tabletop proportion (IMG_1076): trim width, deepen fore-to-aft
-      table.scale.multiply(new THREE.Vector3(1.0125, 1.0, 2.35));
-      table.updateMatrixWorld(true);
-      prepareReadableMaterials(table, { env: 0.65, rough: 0.6 });
-      prepMeshMaterial(table, { cast: true, receive: true, env: 0.65 });
-      const box = new THREE.Box3().setFromObject(table);
-      // put the table top at y = 0
-      table.position.y -= box.max.y;
-      table.updateMatrixWorld(true);
-    } else {
-      table = new THREE.Group();
-      const top = new THREE.Mesh(new THREE.BoxGeometry(2.95, 0.08, 2.6), new THREE.MeshStandardMaterial({ color: 0x2a2d30, metalness: 0.8, roughness: 0.45 }));
-      top.position.y = -0.04;
-      top.castShadow = true;
-      top.receiveShadow = true;
-      const legMat = new THREE.MeshStandardMaterial({ color: 0x1b1d20, metalness: 0.85, roughness: 0.4 });
-      for (const x of [-1.35, 1.35]) for (const z of [-1.15, 1.15]) {
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.86, 0.08), legMat);
-        leg.position.set(x, -0.47, z);
-        leg.castShadow = true;
-        table.add(leg);
+    // v2.3: authentic Buckshot Roulette Table (br_table.glb · mihirdoesvfx · CC BY-NC 4.0) replaces the flat table.glb.
+    // Cube.001 = rusted frame + recesses + built-in TV housing · Cube.011/Cube.002 = the two movable tabletop slabs.
+    const bt = this.models && this.models.br_table;
+    if (bt) {
+      try {
+        this._buildBrTable(bt);
+        return;
+      } catch (e) {
+        console.warn('[BLUFF CLUB] br_table build failed:', e && e.message ? e.message : e);
       }
-      table.add(top);
     }
+    // fallback steel-box table (only if br_table.glb missing)
+    const table = new THREE.Group();
+    const top = new THREE.Mesh(new THREE.BoxGeometry(2.95, 0.08, 2.6), new THREE.MeshStandardMaterial({ color: 0x2a2d30, metalness: 0.8, roughness: 0.45 }));
+    top.position.y = -0.04;
+    top.castShadow = true;
+    top.receiveShadow = true;
+    table.add(top);
     this.table = table;
     this.scene.add(table);
-    table.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(table);
-    const size = box.getSize(new THREE.Vector3());
-    this.tableSize = size;
-    const w = 3.4;
-    const d = 3.0;
-
-    // emerald felt base (theme-tintable) + PERMANENT white grid overlay (never cleared)
-    const feltId0 = this._feltThemeId();
-    const pal0 = FELT_THEMES[feltId0] || FELT_THEMES.emerald;
-    const matTex = makeFeltTexture(pal0);
-    const matMat = new THREE.MeshStandardMaterial({ map: matTex, roughness: 0.52, metalness: 0.16, envMapIntensity: 0.55, emissive: pal0.em, emissiveIntensity: pal0.emI });
-    this.matTheme = feltId0;
-    this._feltTexCache = this._feltTexCache || {}
-    const mat = new THREE.Mesh(new THREE.PlaneGeometry(w, d), matMat);
-    mat.rotation.x = -Math.PI / 2;
-    mat.position.set(0, 0.016, MAT_CZ);
-    mat.receiveShadow = true;
-    this.scene.add(mat);
-    this.mat = mat;
-    this.matW = w;
-    this.matD = d;
+    const w = 3.4, d = 3.0;
     const gridTex = makeGridTexture();
-    const gridMat = new THREE.MeshBasicMaterial({
-      map: gridTex, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide,
-      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-    });
-    const grid = new THREE.Mesh(new THREE.PlaneGeometry(w, d), gridMat);
-    grid.rotation.x = -Math.PI / 2;
-    grid.position.set(0, 0.0185, MAT_CZ);
-    grid.renderOrder = 2;
-    this.scene.add(grid);
-    this.gridOverlay = grid;
+    this.gridOverlay = new THREE.Mesh(new THREE.PlaneGeometry(TB.top.w, TB.top.d), new THREE.MeshBasicMaterial({ map: gridTex, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    this.gridOverlay.rotation.x = -Math.PI / 2;
+    this.gridOverlay.position.set(0, 0.012, 0);
+    this.gridOverlay.renderOrder = 2;
+    this.scene.add(this.gridOverlay);
     this.gridTexture = gridTex;
+    this._buildLifts();
+  }
 
-    // thin dark steel frame bars around the mat (never a solid lid — that would cover the grid!)
-    const rimMat = new THREE.MeshStandardMaterial({ color: 0x111316, metalness: 0.9, roughness: 0.35 });
-    const barW = 0.055;
-    const barH = 0.026;
-    const mkBar = (bw, bd, x, z) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(bw, barH, bd), rimMat);
-      m.position.set(x, 0.006, z);
-      m.receiveShadow = true;
-      this.scene.add(m);
-      return m;
+  _buildBrTable(src) {
+    const root = new THREE.Group();
+    // v2.3 #29587/#29598: rotate ENTIRE br_table.glb root −90° about Y → table runs DEEP front-to-back (IMG_1070).
+    // Native separated slabs Cube.002 / Cube.011 are animated straight along world Y inside their real cutouts.
+    const spin = new THREE.Group();
+    spin.rotation.y = -Math.PI / 2;
+    spin.position.set(4.4 * TB.K, 0, 0);
+    const inner = src.clone(true);
+    inner.scale.setScalar(TB.K);
+    inner.position.set(0, 0.051 * TB.K, 0);
+    spin.add(inner);
+    root.add(spin);
+    root.updateMatrixWorld(true);
+    const pick = {};
+    inner.traverse((o) => {
+      if (!o.isMesh) return;
+      const nm = `${o.name || ''} ${(o.material && o.material.name) || ''}`;
+      for (const [key, re] of [['slabR', /Cube\.?011/i], ['slabL', /Cube\.?002/i], ['monDetail', /Procedural/i], ['main', /Cycles/i], ['concrete', /concrete/i], ['metal', /Metal_0|_Metal_/i], ['under', /Material\.?003/i]]) {
+        if (re.test(nm)) { if (!pick[key]) pick[key] = o; break; }
+      }
+    });
+    const tune = (m, o = {}) => {
+      if (!m) return;
+      prepareReadableMaterials(m, { env: o.env === undefined ? 0.5 : o.env, rough: o.rough === undefined ? 0.6 : o.rough, metal: o.metal === undefined ? 0.2 : o.metal });
+      const mats = Array.isArray(m.material) ? m.material : [m.material];
+      for (const mat of mats) {
+        if (!mat) continue;
+        if (mat.isMeshStandardMaterial) {
+          mat.color.setRGB(o.r === undefined ? 1 : o.r, o.g === undefined ? 1 : o.g, o.b === undefined ? 1 : o.b);
+          mat.roughness = o.rough === undefined ? 0.62 : o.rough;
+          mat.metalness = o.metal === undefined ? 0.3 : o.metal;
+          mat.envMapIntensity = o.env === undefined ? 0.5 : o.env;
+          if (o.emColor !== undefined) { mat.emissive.setHex(o.emColor); mat.emissiveIntensity = o.em === undefined ? 0.1 : o.em; }
+        }
+        mat.needsUpdate = true;
+      }
+      m.castShadow = false; m.receiveShadow = true;
     };
-    this.squareTableBits = [
-      mkBar(w + 0.13, barW, 0, -0.04 - d / 2 - barW / 2),
-      mkBar(w + 0.13, barW, 0, -0.04 + d / 2 + barW / 2),
-      mkBar(barW, d + 0.13, -w / 2 - barW / 2, -0.04),
-      mkBar(barW, d + 0.13, w / 2 + barW / 2, -0.04),
-    ];
+    // rusted frame stays warm iron · tabletop slabs & felt get a DEEP SLATE-EMERALD / CHARCOAL matte so the
+    // white grid + recessed pits pop crisply (steering #29587/#29598)
+    tune(pick.main, { r: 0.80, g: 0.74, b: 0.68, rough: 0.66, metal: 0.36, emColor: 0x140e09, em: 0.06 });
+    tune(pick.metal, { r: 0.84, g: 0.80, b: 0.74, rough: 0.42, metal: 0.62, emColor: 0x0f0b07, em: 0.04 });
+    tune(pick.monDetail, { r: 0.90, g: 0.86, b: 0.80, rough: 0.5, metal: 0.35, emColor: 0x0f0b07, em: 0.05 });
+    tune(pick.slabR, { r: 0.46, g: 0.58, b: 0.52, rough: 0.78, metal: 0.18, env: 0.4, emColor: 0x0a1310, em: 0.16 });
+    tune(pick.slabL, { r: 0.46, g: 0.58, b: 0.52, rough: 0.78, metal: 0.18, env: 0.4, emColor: 0x0a1310, em: 0.16 });
+    tune(pick.under, { rough: 0.9, metal: 0.1 });
+    tune(pick.concrete, { rough: 0.95, metal: 0.05 });
+    if (pick.concrete) { pick.concrete.material.color.setHex(0x2a2622); pick.concrete.material.emissiveIntensity = 0; }
+    if (pick.under) { pick.under.material.color.setHex(0x3a3833); pick.under.material.emissiveIntensity = 0; }
+    this._slabMap = (pick.slabR && pick.slabR.material && pick.slabR.material.map) || (pick.slabL && pick.slabL.material && pick.slabL.material.map) || null;
+    // bake the two NATIVE movable slabs out of the Sketchfab hierarchy (local = world; slide along world Y only)
+    this._slabs = [];
+    for (const key of ['slabR', 'slabL']) {
+      const raw = pick[key];
+      if (!raw) continue;
+      raw.updateWorldMatrix(true, false);
+      const c = raw.clone(true);
+      raw.matrixWorld.decompose(c.position, c.quaternion, c.scale);
+      c.matrixAutoUpdate = true;
+      c.castShadow = false; c.receiveShadow = true;
+      c.userData.homeY = c.position.y;
+      if (raw.parent) raw.parent.remove(raw);
+      root.add(c);
+      this._slabs.push(c);
+      this[key] = c;
+    }
+    // v2.3 #29839: br_table.glb's OWN right-rail monitor (housing = Procedural node · front plate = Metal node) —
+    // pivot it toward the seated camera and map the HUD canvases straight onto its glass face (no bulky tower!).
+    {
+      const parts = [pick.monDetail, pick.metal].filter(Boolean);
+      if (parts.length) {
+        const bb = new THREE.Box3();
+        const baked = [];
+        for (const raw of parts) {
+          raw.updateWorldMatrix(true, false);
+          const c = raw.clone(true);
+          raw.matrixWorld.decompose(c.position, c.quaternion, c.scale);
+          c.matrixAutoUpdate = true;
+          bb.union(new THREE.Box3().setFromObject(c));
+          if (raw.parent) raw.parent.remove(raw);
+          baked.push(c);
+        }
+        const ctr = bb.getCenter(new THREE.Vector3());
+        const pivot = new THREE.Group();
+        pivot.position.copy(ctr);
+        for (const c of baked) { c.position.sub(ctr); pivot.add(c); }
+        pivot.rotation.y = 1.02; // v2.3 #30009 (IMG_8822): housing angled ~58° so its front glass faces the seated camera
+        root.add(pivot);
+        this.tableMonPivot = pivot;
+        this._buildTableMonitor(pivot);
+      }
+    }
+    this.scene.add(root);
+    this.tableRoot = root;
+    this.table = root;
+    this.tableSize = new THREE.Vector3(TB.top.w + 0.45, 1.7, TB.top.d + 0.56);
+    this.squareTableBits = [];
+    this.mat = null;
+    this.gridTexture = makeGridTexture();
+    const gridMat = new THREE.MeshBasicMaterial({ map: this.gridTexture, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const grid = new THREE.Mesh(new THREE.PlaneGeometry(TB.top.w, TB.top.d), gridMat);
+    grid.rotation.x = -Math.PI / 2;
+    grid.position.set(0, 0.0048, 0);
+    grid.renderOrder = 2;
+    this.gridOverlay = grid;
+    this.scene.add(grid);
+    // warm key light over the portrait tabletop so the slate slabs + recessed pits read clearly
+    const rimR = new THREE.PointLight('#ffb27a', 10, 6.5, 2);
+    rimR.position.set(2.35, 1.55, 0.25);
+    this.scene.add(rimR);
+    this.consoleRimLight = rimR;
+    const tableKey = new THREE.SpotLight('#ffe0bc', 30, 8, 0.7, 0.7, 1.3);
+    tableKey.position.set(0.1, 2.6, 0.7);
+    tableKey.target.position.set(0, 0, -0.05);
+    this.scene.add(tableKey, tableKey.target);
+    this.tableKey = tableKey;
+    this._buildShellRack();
+    this._buildTableCovers();
+  }
 
-    // subtle table centre ring / crack glow line (helps geometry grounding) — matches enlarged circle
-    const ringMat = new THREE.MeshBasicMaterial({ color: 0xa5b67c, transparent: true, opacity: 0.14, side: THREE.DoubleSide });
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.545, 0.56, 64), ringMat);
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.set(0, 0.017, CIRCLE_WORLD_Z);
-    this.scene.add(ring);
-    this.squareTableBits.push(ring);
+  // v2.3 #29727: keep the tabletop SOLID & FLUSH at rest — Cube.011's recessed tray troughs get flat opaque covers
+  // and the real SUPPLY pit gets a hinged hatch lid (flush closed at rest; opens ONLY during the lift's rise).
+  _buildTableCovers() {
+    if (!this.tableRoot) return;
+    // #29904: covers reuse br_table.glb's OWN weathered slab texture (rough 0.96 · metal 0.02 → ZERO plastic shine)
+    const mkCoverMat = (w, d) => {
+      const map = this._slabMap || null;
+      if (map) {
+        const t = map.clone();
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(Math.min(0.3, w / 1.74), Math.min(0.45, d / 1.74));
+        t.offset.set(0.31, 0.08); // mid-patch of the slab atlas (warm weathered paint — avoids the dark recess zone)
+        t.needsUpdate = true;
+        return new THREE.MeshStandardMaterial({ map: t, color: new THREE.Color(0.98, 1.12, 1.04), roughness: 0.94, metalness: 0.06, envMapIntensity: 0.3, emissive: 0x1c1510, emissiveIntensity: 0.34 });
+      }
+      return new THREE.MeshStandardMaterial({ color: 0x6a544c, roughness: 0.96, metalness: 0.02 });
+    };
+    let coverMat = null;
+    // near trays on Cube.011 (tray wells): left & right — thin slate plates flush with the slab top
+    const hw = TB.cellHalf.w, hd = TB.cellHalf.d;
+    for (const tr of [TB.tray.playerL, TB.tray.playerR]) {
+      const xs = tr.xs, zs = tr.zs;
+      const w = (Math.max(...xs) - Math.min(...xs)) + hw * 2;
+      const d = (Math.max(...zs) - Math.min(...zs)) + hd * 2;
+      const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+      if (!coverMat) coverMat = mkCoverMat(w, d);
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(w, 0.004, d), coverMat);
+      plate.position.set(cx, -0.0024, cz); // TOP at −0.0004 → EXACTLY flush with the slab top (#29855)
+      plate.receiveShadow = true;
+      this.tableRoot.add(plate);
+    }
+    // SUPPLY pit hinged hatch (long rear edge at z = nearZ − d/2)
+    const pcx = (TB.pocket.x0 + TB.pocket.x1) / 2;
+    const pw = (TB.pocket.x1 - TB.pocket.x0) + 0.008, pd = TB.pocket.d + 0.008;
+    const hinge = new THREE.Group();
+    hinge.position.set(pcx, 0.003, TB.pocket.nearZ - pd / 2);
+    const hatchMat = mkCoverMat(pw, pd);
+    const hatch = new THREE.Mesh(new THREE.BoxGeometry(pw, 0.004, pd), hatchMat);
+    hatch.position.set(0, 0, pd / 2);
+    hinge.add(hatch);
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(pw, 0.007, 0.010), new THREE.MeshStandardMaterial({ color: 0x9d8248, metalness: 0.85, roughness: 0.36, emissive: 0x241a08, emissiveIntensity: 0.5 }));
+    strip.position.set(0, 0.001, pd - 0.008);
+    hinge.add(strip);
+    this.tableRoot.add(hinge);
+    this.supplyHatch = hinge;
+  }
+
+  // v2.3 #29631: 3D 8-slot SHELL RACK rig on br_table's right-side rack strip — dark recessed wells + brass dividers
+  // + a hinged lid along the long REAR edge that flips down flush into the table after the reveal (sr_end_02–05).
+  _buildShellRack() {
+    if (!this.tableRoot) return;
+    const cx = TB.rack.x0 + TB.rack.dx * (TB.rack.n - 1) / 2;
+    const cz = TB.rack.z;
+    const w = TB.rack.dx * TB.rack.n + 0.012;   // ≈0.471
+    const d = 0.088;
+    const g = new THREE.Group();
+    g.position.set(cx, 0, cz);
+    const wellMat = new THREE.MeshStandardMaterial({ color: 0x050607, roughness: 0.92, metalness: 0.1 });
+    const brass = new THREE.MeshStandardMaterial({ color: 0x9d8248, metalness: 0.85, roughness: 0.34, emissive: 0x241a08, emissiveIntensity: 0.5 });
+    const steelDark = new THREE.MeshStandardMaterial({ color: 0x23272a, metalness: 0.8, roughness: 0.42, emissive: 0x0a0d0e, emissiveIntensity: 0.4 });
+    // v2.3 #29882: everything FLUSH (≤4 mm) at rest — only a crisp painted 8-slot outline, no raised bar
+    const well = new THREE.Mesh(new THREE.BoxGeometry(w - 0.004, 0.004, d - 0.004), wellMat);
+    well.position.y = -0.0005;
+    g.add(well);
+    for (let i = 0; i <= TB.rack.n; i++) {
+      const x = -w / 2 + 0.006 + i * TB.rack.dx;
+      const dv = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.003, d - 0.006), brass);
+      dv.position.set(x, 0.0018, 0);
+      g.add(dv);
+    }
+    for (const sz of [-1, 1]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(w, 0.003, 0.005), brass);
+      rail.position.set(0, 0.0018, sz * (d / 2 - 0.0025));
+      g.add(rail);
+    }
+    // hinged lid (long REAR edge = the edge toward the dealer, z = -d/2) — flush 3 mm plate
+    const hinge = new THREE.Group();
+    hinge.position.set(0, 0.0045, -d / 2 + 0.004);
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(w - 0.002, 0.0028, d - 0.006), steelDark);
+    lid.position.set(0, 0.0014, (d - 0.006) / 2);
+    hinge.add(lid);
+    const lidEdge = new THREE.Mesh(new THREE.BoxGeometry(w - 0.002, 0.0036, 0.005), brass);
+    lidEdge.position.set(0, 0.0018, d - 0.008);
+    hinge.add(lidEdge);
+    g.add(hinge);
+    this.tableRoot.add(g);
+    this.rackRig = { g, hinge, lid, w, d, cx, cz, open: 0, target: 0 };
+  }
+
+  // v2.3: two SUPPLY lifts — YOU = rises straight out of the REAL recessed pit cut into Cube.011 (near, floor −0.453);
+  // DEALER = sits on the painted far pocket and slides up from behind the far rim (no fake holes / no fake flaps).
+  _buildLifts() {
+    this.lifts = {};
+    const steel = new THREE.MeshStandardMaterial({ color: 0x2c3033, metalness: 0.85, roughness: 0.38 });
+    const brass = new THREE.MeshStandardMaterial({ color: 0x9a7c46, metalness: 0.86, roughness: 0.34, emissive: 0x2a1e0b, emissiveIntensity: 0.5 });
+    const pcx = (TB.pocket.x0 + TB.pocket.x1) / 2;
+    const cfg = [
+      { key: 'R', who: 'YOU', z: TB.pocket.nearZ, down: TB.pocket.yFloorNear + 0.018, up: 0.115, hiddenAtRest: true },
+      { key: 'L', who: 'DEALER', z: TB.pocket.farZ, down: -0.30, up: 0.018, hiddenAtRest: false },
+    ];
+    for (const c of cfg) {
+      const grp = new THREE.Group();
+      grp.position.set(pcx, 0, c.z);
+      const lift = new THREE.Group();
+      lift.position.y = c.down;
+      grp.add(lift);
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.285, 0.02, 0.265), steel);
+      plate.position.y = 0.01;
+      plate.receiveShadow = true;
+      lift.add(plate);
+      const rim = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.016, 0.28), brass);
+      rim.position.y = 0.002;
+      lift.add(rim);
+      let boxM = null;
+      let lid = null;
+      if (this.models.supply_box) {
+        try {
+          boxM = normalizeModel(this.models.supply_box.clone(true), { maxDim: 0.235, rotateY: Math.PI / 2, ground: true, center: true });
+          boxM.scale.multiply(new THREE.Vector3(1.0, 0.86, 0.9));
+          boxM.updateMatrixWorld(true);
+          const bb = new THREE.Box3().setFromObject(boxM);
+          boxM.position.y -= bb.min.y;
+          prepareReadableMaterials(boxM, { env: 0.6, rough: 0.48, metal: 0.42 });
+          prepMeshMaterial(boxM, { cast: true, receive: true, env: 0.7 });
+          boxM.traverse((o) => {
+            if (!o.isMesh) return;
+            const mats = Array.isArray(o.material) ? o.material : [o.material];
+            for (const m of mats) {
+              if (!m) continue;
+              if (m.color) m.color.multiply(new THREE.Color(0.46, 0.5, 0.56));
+              if (m.roughness !== undefined) m.roughness = Math.max(0.42, Math.min(0.68, m.roughness));
+            }
+          });
+          boxM.position.y += 0.024;
+          lift.add(boxM);
+          const bbb = new THREE.Box3().setFromObject(boxM);
+          const bw = bbb.max.x - bbb.min.x, bd = bbb.max.z - bbb.min.z, topY = bbb.max.y + 0.004;
+          // hinged lid plate on the box (opens when the lift has fully risen)
+          const lh = new THREE.Group();
+          lh.position.set(0, topY, -bd / 2 + 0.01);
+          const lmesh = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.96, 0.012, bd * 0.96), new THREE.MeshStandardMaterial({ color: 0x343a41, metalness: 0.75, roughness: 0.42, emissive: 0x0c1014, emissiveIntensity: 0.5 }));
+          lmesh.position.set(0, 0.002, bd / 2 - 0.01);
+          lh.add(lmesh);
+          lift.add(lh);
+          lid = lh;
+        } catch (_) { boxM = null; lid = null; }
+      }
+      const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.19), new THREE.MeshBasicMaterial({ color: 0xffd68f, transparent: true, opacity: 0, toneMapped: false, side: THREE.DoubleSide, depthWrite: false }));
+      glow.rotation.x = -Math.PI / 2;
+      glow.position.y = 0.22;
+      lift.add(glow);
+      const light = new THREE.PointLight('#ffcf8a', 0, 1.2, 2);
+      light.position.set(0, 0.26, 0);
+      lift.add(light);
+      const hit = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.3, 0.3), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
+      hit.position.y = 0.14;
+      hit.userData.tipKey = 'crate';
+      hit.userData.tipOwner = 'crate';
+      grp.add(hit);
+      (this.tableRoot || this.scene).add(grp);
+      this.lifts[c.key] = { grp, lift, box: boxM, lid, glow, light, hit, t: 0, side: c.key, down: c.down, up: c.up, hiddenAtRest: c.hiddenAtRest };
+      if (c.key === 'R') this.crateHit = hit;
+    }
+    this.crateObjs = null;
+  }
+
+  // v2.3: BR waiver clipboard + numpad on the front table edge during the 3D lobby (fades out on play)
+  _buildWaiver() {
+    if (!this.models.waiver) return;
+    try {
+      const g = new THREE.Group();
+      const m = normalizeModel(this.models.waiver.clone(true), { maxDim: 0.40, rotateX: 0, rotateY: 0, ground: true, center: true });
+      prepareReadableMaterials(m, { env: 0.55, rough: 0.55, metal: 0.2 });
+      prepMeshMaterial(m, { cast: true, receive: true, env: 0.6 });
+      m.traverse((o) => {
+        if (!o.isMesh) return;
+        o.raycast = () => {};
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const mt of mats) {
+          if (!mt) continue;
+          mt.transparent = true;
+          mt.opacity = 1;
+        }
+      });
+      g.add(m);
+      g.position.set(-0.02, 0.03, 1.74);
+      g.rotation.y = Math.PI;
+      g.renderOrder = 3;
+      this.scene.add(g);
+      this.waiver = g;
+      this.waiverFade = 1;
+    } catch (e) {
+      console.warn('[BLUFF CLUB] waiver failed:', e && e.message ? e.message : e);
+    }
+  }
+
+  // v2.3: br_defibrillator.glb — staged beside the table for revive & R3 wire-cut beats
+  _buildDefib() {
+    if (!this.models.defib) return;
+    try {
+      const g = new THREE.Group();
+      const m = normalizeModel(this.models.defib.clone(true), { maxDim: 0.92, ground: true, center: true });
+      prepareReadableMaterials(m, { env: 0.55, rough: 0.5, metal: 0.25 });
+      prepMeshMaterial(m, { cast: true, receive: true, env: 0.6 });
+      m.traverse((o) => { if (o.isMesh) o.raycast = () => {}; });
+      g.add(m);
+      g.position.set(1.56, 0.02, -0.62);
+      g.rotation.y = -0.82;
+      g.visible = false; // #30084: hidden at rest — enters only for the revive / R3 wire-cut beat
+      this.scene.add(g);
+      this.defib = g;
+      this.defibHome = { pos: g.position.clone(), rotY: g.rotation.y, scale: 1 };
+      this.defibAnim = null;
+      // spark light for wire-cut / zap
+      const zapLight = new THREE.PointLight('#cfe6ff', 0, 5, 2);
+      zapLight.position.set(0, 0.5, 0.2);
+      g.add(zapLight);
+      this.defibLight = zapLight;
+    } catch (e) {
+      console.warn('[BLUFF CLUB] defib failed:', e && e.message ? e.message : e);
+    }
+  }
+
+  // v2.3: briefcase + two eerie red lights for the Victory / cashout (Results) payoff
+  _buildBriefcase() {
+    const g = new THREE.Group();
+    const leather = new THREE.MeshStandardMaterial({ color: 0x2a1f16, roughness: 0.62, metalness: 0.12 });
+    const brass = new THREE.MeshStandardMaterial({ color: 0xc9a24e, metalness: 0.9, roughness: 0.28, emissive: 0x3d2a08, emissiveIntensity: 0.5 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.46, 0.13), leather);
+    body.position.y = 0.23;
+    body.castShadow = true;
+    g.add(body);
+    for (const sx of [-0.24, 0.24]) {
+      const latch = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.05, 0.03), brass);
+      latch.position.set(sx, 0.40, 0.07);
+      g.add(latch);
+    }
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.016, 8, 16, Math.PI), leather);
+    handle.position.set(0, 0.46, 0);
+    g.add(handle);
+    const lidPivot = new THREE.Group();
+    lidPivot.position.set(0, 0.46, -0.06);
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.045, 0.13), leather);
+    lid.position.set(0, 0.0, 0.06);
+    lidPivot.add(lid);
+    g.add(lidPivot);
+    const cash = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.1, 0.05), new THREE.MeshStandardMaterial({ color: 0x7ac07a, emissive: 0x1f7a3a, emissiveIntensity: 0.9, roughness: 0.6 }));
+    cash.position.set(0, 0.41, 0.0);
+    g.add(cash);
+    const glow = new THREE.PointLight('#ff3a30', 0, 3.2, 2);
+    glow.position.set(0, 0.55, 0.25);
+    g.add(glow);
+    g.visible = false;
+    this.scene.add(g);
+    this.briefcase = { g, lidPivot, glow, cash };
+    // two eerie red bulbs in the dark
+    this.redEyes = [];
+    for (const sx of [-0.62, 0.62]) {
+      const bulb = new THREE.Sprite(new THREE.SpriteMaterial({ map: (this.vfx && this.vfx.burst) || null, color: 0xff2a22, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+      bulb.scale.set(0.42, 0.42, 1);
+      bulb.position.set(sx, 1.06, -1.55);
+      bulb.visible = false;
+      this.scene.add(bulb);
+      this.redEyes.push(bulb);
+    }
   }
 
   _buildRoundTable() {
-    // 3–4 player octagonal/circular metal-rimmed turntable (IMG_1081). Hidden for 1v1/home.
+    // v2.3: 3–4P round turntable re-toned to br_table.glb's rusted steel / eroded concrete PBR look.
+    // Individual rim HP panels REMOVED (all HP / LIVE / BLANK now live on the big overhead CRT scoreboard).
     const g = new THREE.Group();
     g.visible = false;
-    const feltTheme0 = this._feltThemeId();
-    const feltTex = makeRoundFeltTexture(feltTheme0);
-    this.roundFeltTheme = feltTheme0;
-    const feltPal0 = FELT_THEMES[feltTheme0] || FELT_THEMES.emerald;
-    const felt = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.035, 48), new THREE.MeshStandardMaterial({ map: feltTex, roughness: 0.55, metalness: 0.16, emissive: feltPal0.em, emissiveIntensity: feltPal0.emI * 0.8, color: 0xffffff }));
+    let steelMap = null;
+    if (this.models && this.models.br_table) {
+      this.models.br_table.traverse((o) => { if (!steelMap && o.isMesh && /Cycles/i.test(o.name) && o.material && o.material.map) steelMap = o.material.map; });
+    }
+    const topTex = steelMap ? steelMap.clone() : null;
+    if (topTex) { topTex.wrapS = topTex.wrapT = THREE.RepeatWrapping; topTex.repeat.set(1.6, 1.6); topTex.offset.set(0.12, 0.22); topTex.needsUpdate = true; }
+    const felt = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.5, 1.5, 0.035, 48),
+      new THREE.MeshStandardMaterial({ map: topTex || null, color: topTex ? new THREE.Color(1.25, 1.16, 1.05) : new THREE.Color(0x4a3d33), roughness: 0.68, metalness: 0.42, envMapIntensity: 0.55, emissive: 0x1a120c, emissiveIntensity: 0.25 })
+    );
     felt.position.y = 0.022; felt.receiveShadow = true; g.add(felt);
     this.roundFeltMat = felt.material;
-    const rimSteel = new THREE.MeshStandardMaterial({ color: 0x181c1f, metalness: 0.9, roughness: 0.32 });
-    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(1.63, 1.58, 0.18, 48), rimSteel);
+    // painted tray/ring overlay (transparent) so every seat's 2×4 tray stays crisp over the steel
+    const ovTex = makeRoundFeltTexture('emerald', true);
+    const overlay = new THREE.Mesh(new THREE.CircleGeometry(1.495, 48), new THREE.MeshBasicMaterial({ map: ovTex, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    overlay.rotation.x = -Math.PI / 2; overlay.position.y = 0.0405; overlay.renderOrder = 2; g.add(overlay);
+    this.roundOverlay = overlay;
+    const rimSteel = new THREE.MeshStandardMaterial({ color: 0x3b2c22, metalness: 0.78, roughness: 0.52, envMapIntensity: 0.5 });
+    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(1.63, 1.58, 0.18, 48), new THREE.MeshStandardMaterial({ color: 0x271f19, metalness: 0.7, roughness: 0.6 }));
     skirt.position.y = -0.07; skirt.castShadow = true; skirt.receiveShadow = true; g.add(skirt);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(1.55, 0.068, 12, 48), rimSteel);
     rim.rotation.x = Math.PI / 2; rim.position.y = 0.02; g.add(rim);
     // central circular turntable pedestal for the shotgun
-    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.62, 0.14, 32), new THREE.MeshStandardMaterial({ color: 0x24282c, metalness: 0.86, roughness: 0.34 }));
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.62, 0.14, 32), new THREE.MeshStandardMaterial({ color: 0x342a22, metalness: 0.8, roughness: 0.45 }));
     ped.position.y = 0.06; ped.castShadow = true; ped.receiveShadow = true; g.add(ped);
-    const pedTop = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.03, 32), new THREE.MeshStandardMaterial({ color: 0x14352c, metalness: 0.35, roughness: 0.5, emissive: 0x0f362a, emissiveIntensity: 0.7 }));
+    const pedTop = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.03, 32), new THREE.MeshStandardMaterial({ color: 0x2c2a26, metalness: 0.5, roughness: 0.58, emissive: 0x120d09, emissiveIntensity: 0.4 }));
     pedTop.position.y = 0.137; g.add(pedTop);
     const pedRing = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.022, 8, 36), new THREE.MeshStandardMaterial({ color: 0xa58a54, metalness: 0.85, roughness: 0.3, emissive: 0x3a2a10, emissiveIntensity: 0.6 }));
     pedRing.rotation.x = Math.PI / 2; pedRing.position.y = 0.148; g.add(pedRing);
-    // v2.2: compact chamfered ⚡ HP panels — OUTSIDE the enlarged 2×4 trays, on the outer rim lip (r=1.37)
-    const dispDefs = [
-      [0, 1.37, 0], [0, -1.37, Math.PI], [-1.37, 0, -Math.PI / 2], [1.37, 0, Math.PI / 2],
-    ];
     this.roundDisplays = [];
-    for (const [dx, dz, rz] of dispDefs) {
-      const dc = document.createElement('canvas'); dc.width = 380; dc.height = 120;
-      const tex = new THREE.CanvasTexture(dc); tex.colorSpace = THREE.SRGBColorSpace;
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.50, 0.158), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, depthWrite: false }));
-      mesh.rotation.set(-Math.PI / 2, 0, rz);
-      mesh.position.set(dx, 0.056, dz);
-      mesh.renderOrder = 3;
-      g.add(mesh);
-      this.roundDisplays.push({ mesh, canvas: dc, tex });
-    }
     this.scene.add(g);
     this.roundTable = g;
   }
 
   _updateRoundDisplays(st) {
-    if (!this.roundTable || !this.roundTable.visible || !Array.isArray(this.roundDisplays)) return;
-    const pal = this._crtPalette();
-    const seats = st && st.seats ? st.seats : [];
-    const activeId = st && st.activeSeatId ? st.activeSeatId : null;
-    const now = performance.now();
-    this.roundDisplays.forEach((d, i) => {
-      const seat = seats[i];
-      const c = d.canvas, x = c.getContext('2d');
-      const W = c.width, H = c.height;
-      x.clearRect(0, 0, W, H);
-      const alive = !!seat && (!(st.hpBySeat && st.hpBySeat[seat.id] <= 0));
-      const hp = seat && st.hpBySeat ? Number(st.hpBySeat[seat.id]) || 0 : 0;
-      const maxHp = Math.max(1, Math.min(6, Number(st.maxHp) || 3));
-      const bo = !!(st.blackoutBySeat && seat && st.blackoutBySeat[seat.id]);
-      const isActive = !!(seat && activeId && seat.id === activeId && alive);
-      // chamfered dark-glass frame
-      const ch = 12;
-      const framePath = (inset) => {
-        const x0 = inset, y0 = inset, x1 = W - inset, y1 = H - inset, k = ch;
-        x.beginPath();
-        x.moveTo(x0 + k, y0); x.lineTo(x1 - k, y0); x.lineTo(x1, y0 + k); x.lineTo(x1, y1 - k);
-        x.lineTo(x1 - k, y1); x.lineTo(x0 + k, y1); x.lineTo(x0, y1 - k); x.lineTo(x0, y0 + k); x.closePath();
-      };
-      x.fillStyle = '#050906';
-      framePath(3); x.fill();
-      // faint scanlines
-      x.fillStyle = pal.scan2;
-      for (let yy = 6; yy < H - 4; yy += 4) x.fillRect(5, yy, W - 10, 1);
-      const borderCol = !alive ? pal.deadBorder : bo ? (((now / 140) | 0) % 2 ? '#ff5c5c' : '#5c1616') : isActive ? '#ffffff' : pal.main;
-      framePath(3); x.strokeStyle = borderCol; x.lineWidth = isActive ? 5 : 4; x.stroke();
+    // v2.3: individual rim HP panels removed by design — nothing to update here.
+  }
 
+  // v2.3: BIG overhead multi-player CRT scoreboard — enlarged br_screens_console.glb (3-tube rusted CRT bank)
+  // mounted behind the table, facing all seats. Shows every player's nickname + ⚡ HP + LIVE/BLANK counts.
+  _buildScoreboard() {
+    const wrap = new THREE.Group();
+    this.scoreCanvas = document.createElement('canvas');
+    this.scoreCanvas.width = 1024;
+    this.scoreCanvas.height = 400;
+    this.scoreTex = new THREE.CanvasTexture(this.scoreCanvas);
+    this.scoreTex.colorSpace = THREE.SRGBColorSpace;
+    this.scoreTex.minFilter = THREE.LinearFilter;
+    this.scoreTex.magFilter = THREE.LinearFilter;
+    this.scoreTex.generateMipmaps = false;
+    this.scoreTex.anisotropy = 4;
+    let bankBuilt = false;
+    if (this.models.crt_console) {
+      try {
+        const src = this.models.crt_console.clone(true);
+        src.updateMatrixWorld(true);
+        const meshes = [];
+        src.traverse((o) => { if (o.isMesh) meshes.push(o); });
+        // keep ONLY the 3-tube System1 CRT bank (drop counter / obstacle / cable knots)
+        const bank = new THREE.Group();
+        for (const m of meshes) {
+          const nm = String(m.name || '').replace(/[^A-Za-z0-9.]/g, '');
+          if (!/^System1/.test(nm)) continue;
+          const c = m.clone(true);
+          c.matrixAutoUpdate = false;
+          c.matrix.copy(m.matrixWorld);
+          c.matrixWorld.copy(m.matrixWorld);
+          bank.add(c);
+        }
+        bank.updateMatrixWorld(true);
+        const bb = new THREE.Box3().setFromObject(bank);
+        const ctr = bb.getCenter(new THREE.Vector3());
+        bank.position.sub(ctr);
+        const spin = new THREE.Group();
+        spin.add(bank);
+        spin.rotation.y = Math.PI / 2; // tube glass (-X in source) now faces +Z toward the seats
+        const holder = new THREE.Group();
+        holder.add(spin);
+        holder.updateMatrixWorld(true);
+        const sb = new THREE.Box3().setFromObject(holder);
+        const ss = sb.getSize(new THREE.Vector3());
+        const k = 1.0 / (ss.y || 1);
+        spin.scale.multiplyScalar(k);
+        holder.updateMatrixWorld(true);
+        prepareReadableMaterials(holder, { env: 0.5, rough: 0.68, metal: 0.3 });
+        prepMeshMaterial(holder, { cast: false, receive: false, env: 0.55 });
+        holder.traverse((o) => {
+          if (!o.isMesh) return;
+          o.raycast = () => {};
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          for (const m of mats) {
+            if (!m) continue;
+            if (m.color) m.color.multiplyScalar(1.25);
+            if (m.roughness !== undefined) m.roughness = Math.max(0.55, Math.min(0.82, m.roughness));
+            if (m.emissive) { m.emissive.setHex(0x1a110b); m.emissiveIntensity = 0.5; }
+          }
+        });
+        // fit: bank is ~1.0 tall → scale to ~1.55 m tall scoreboard, mount centered behind the table
+        const boardH = 1.62;
+        holder.scale.setScalar(boardH);
+        const hb = new THREE.Box3().setFromObject(holder);
+        // place so the bank's bottom sits at y = 1.34 and it is centered on x=0, z=-3.05
+        holder.position.set(-(hb.min.x + hb.max.x) / 2, 1.30 - hb.min.y, -3.05);
+        wrap.add(holder);
+        const fb = new THREE.Box3().setFromObject(holder);
+        const fc = fb.getCenter(new THREE.Vector3());
+        const fs = fb.getSize(new THREE.Vector3());
+        const sw = Math.min(fs.x * 0.80, 2.7);
+        const sh = sw * (400 / 1024);
+        const scr = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: this.scoreTex, toneMapped: false, side: THREE.DoubleSide }));
+        scr.position.set(fc.x, fc.y + fs.y * 0.06, fb.max.z + 0.02);
+        scr.renderOrder = 8;
+        wrap.add(scr);
+        this.scoreScreen = scr;
+        // glow light from the scoreboard
+        const gl = new THREE.PointLight('#5cff8a', 0.9, 5.5, 2);
+        gl.position.set(0, fc.y, fb.max.z + 0.5);
+        wrap.add(gl);
+        this.scoreLight = gl;
+        bankBuilt = true;
+      } catch (e) {
+        console.warn('[BLUFF CLUB] scoreboard console failed:', e && e.message ? e.message : e);
+      }
+    }
+    if (!bankBuilt) {
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.94), new THREE.MeshBasicMaterial({ map: this.scoreTex, toneMapped: false, side: THREE.DoubleSide }));
+      scr.position.set(0, 2.05, -3.0);
+      scr.renderOrder = 8;
+      wrap.add(scr);
+      this.scoreScreen = scr;
+    }
+    wrap.visible = false;
+    this.scene.add(wrap);
+    this.scoreWrap = wrap;
+    this._drawScoreboard(null);
+  }
+
+  _drawScoreboard(st) {
+    const c = this.scoreCanvas;
+    if (!c) return;
+    const g = c.getContext('2d');
+    const W = c.width, H = c.height;
+    const pal = this._crtPalette();
+    g.fillStyle = '#050906'; g.fillRect(0, 0, W, H);
+    g.fillStyle = pal.scan;
+    for (let y = 0; y < H; y += 7) g.fillRect(0, y, W, 2);
+    g.strokeStyle = pal.main; g.lineWidth = 6; g.strokeRect(8, 8, W - 16, H - 16);
+    const font = (px, w = 800) => `${w} ${px}px "Galmuri11", "IBM Plex Mono", monospace`;
+    const s = st || {};
+    const seats = Array.isArray(s.seats) ? s.seats.slice(0, 4) : [];
+    const rem = s.remaining || { live: 0, blank: 0 };
+    const maxHp = Math.max(1, Math.min(6, Number(s.maxHp) || 3));
+    // header strip: LIVE / BLANK shell count (everyone sees the same magazine)
+    g.textBaseline = 'middle';
+    g.textAlign = 'left';
+    g.fillStyle = '#ff646c'; g.font = font(44);
+    g.fillText(`LIVE ${Number(rem.live) || 0}`, 30, 42);
+    g.textAlign = 'right';
+    g.fillStyle = '#86d2ff';
+    g.fillText(`BLANK ${Number(rem.blank) || 0}`, W - 30, 42);
+    g.textAlign = 'center';
+    g.fillStyle = pal.soft; g.font = font(34);
+    g.fillText('BUCKSHOT ROULETTE', W / 2, 42);
+    g.fillStyle = pal.dim; g.fillRect(20, 72, W - 40, 4);
+    if (!seats.length) { g.fillStyle = pal.main; g.font = font(52); g.fillText('WAITING FOR PLAYERS…', W / 2, H / 2 + 20); this.scoreTex.needsUpdate = true; return; }
+    const n = seats.length;
+    const colW = (W - 32) / n;
+    const activeId = s.activeSeatId || null;
+    const stepG = (x, y, size, on, color) => {
+      g.save(); g.translate(x, y); g.scale(size / 32, size / 32);
+      g.beginPath(); g.moveTo(9, 0); g.lineTo(0, 19); g.lineTo(8.4, 19); g.lineTo(3.4, 32); g.lineTo(19, 12); g.lineTo(10.4, 12); g.closePath();
+      if (on) { g.shadowColor = color === pal.main ? pal.glow : 'rgba(255,96,96,0.9)'; g.shadowBlur = 16; g.fillStyle = color; g.fill(); g.shadowBlur = 0; g.lineWidth = 2.4; g.strokeStyle = 'rgba(240,255,244,0.92)'; g.stroke(); }
+      else { g.strokeStyle = pal.dim2; g.lineWidth = 4.4; g.stroke(); }
+      g.restore();
+    };
+    seats.forEach((seat, i) => {
+      const id = seat.id || seat.name || String(i);
+      const hp = s.hpBySeat ? (Number(s.hpBySeat[id]) || 0) : 0;
+      const alive = hp > 0;
+      const isActive = !!(activeId && String(activeId) === String(id) && alive);
+      const x0 = 16 + i * colW;
+      if (isActive) { g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(x0 + 4, 82, colW - 8, H - 94); }
+      g.strokeStyle = isActive ? '#ffffff' : pal.dim;
+      g.lineWidth = isActive ? 5 : 3;
+      g.strokeRect(x0 + 4, 82, colW - 8, H - 94);
+      g.textAlign = 'center';
+      g.fillStyle = alive ? (isActive ? '#ffffff' : pal.soft) : pal.out;
+      g.font = font(Math.min(46, 300 / Math.max(4, String(seat.name || '?').length)));
+      g.fillText(String(seat.name || '?').toUpperCase().slice(0, 10), x0 + colW / 2, 122);
       if (!alive) {
-        x.fillStyle = pal.out;
-        x.font = '700 40px "Galmuri11", "IBM Plex Mono", monospace';
-        x.textAlign = 'center'; x.textBaseline = 'middle';
-        x.fillText('OUT', W / 2, H / 2);
-        d.tex.needsUpdate = true;
+        g.fillStyle = pal.out; g.font = font(46);
+        g.fillText('OUT', x0 + colW / 2, 250);
         return;
       }
-      // name tag
-      const nm = i === 0 ? 'YOU' : String((seat && seat.name) || 'CPU').toUpperCase().slice(0, 8);
-      x.textBaseline = 'top'; x.textAlign = 'left';
-      x.fillStyle = isActive ? '#ffffff' : pal.soft;
-      x.font = '700 22px "Galmuri11", "IBM Plex Mono", monospace';
-      x.fillText(nm, 16, 8);
-      // right-aligned numeric HP
-      x.textAlign = 'right';
-      x.fillStyle = pal.main;
-      x.font = '700 24px "Galmuri11", "IBM Plex Mono", monospace';
-      x.fillText(bo ? 'OFFLINE' : `${hp}/${maxHp}`, W - 16, 8);
-      // big bright phosphor ⚡ bolts
-      const n = maxHp;
-      const step = Math.min(56, (W - 32 - 34) / n);
-      const bx0 = (W - (step * n - (step - 30))) / 2;
-      for (let k = 0; k < n; k++) {
-        const bx = bx0 + k * step, by = 48;
-        x.save();
-        x.translate(bx, by);
-        x.scale(1.05, 1.15);
-        x.beginPath();
-        x.moveTo(10, 0); x.lineTo(0, 20); x.lineTo(9, 20); x.lineTo(4, 38); x.lineTo(20, 14); x.lineTo(11, 14); x.closePath();
-        if (k < hp) {
-          x.fillStyle = bo ? '#ff6b6b' : pal.main;
-          x.fill();
-        } else {
-          x.strokeStyle = pal.dim; x.lineWidth = 3; x.stroke();
-        }
-        x.restore();
-      }
-      d.tex.needsUpdate = true;
+      // ⚡ HP bolts row
+      const bw = Math.min(54, (colW - 36) / Math.max(1, maxHp));
+      const bx0 = x0 + colW / 2 - (bw * maxHp - 16) / 2;
+      for (let k = 0; k < maxHp; k++) stepG(bx0 + k * bw, 176, 46, k < hp, isActive ? '#ffffff' : pal.main);
+      g.fillStyle = pal.main; g.font = font(40);
+      g.fillText(`${hp}/${maxHp} HP`, x0 + colW / 2, 276);
+      // per-seat live/blank info: remaining magazine count (shared) + turn tag
+      g.fillStyle = isActive ? '#ffffff' : pal.dim2; g.font = font(28);
+      g.fillText(isActive ? '▶ TURN' : '', x0 + colW / 2, 336);
+      g.fillStyle = pal.soft; g.font = font(24);
+      g.fillText(`LIVE ${Number(rem.live) || 0} · BLANK ${Number(rem.blank) || 0}`, x0 + colW / 2, 376);
     });
+    this.scoreTex.needsUpdate = true;
   }
 
   // v2.2: prepare the glove templates once and attach a pair of posed hands to a dealer figure
@@ -1047,62 +1485,9 @@ export class BuckshotScene {
     // v2.2 #28840: solo 1v1 — iconic grinning low-poly Dealer head (br_dealer_lowpoly.glb, VibaPop CC BY 4.0)
     if (opts.useHead && this.models && this.models.dealer_head) {
       try {
-        if (!this._dealerHeadTemplate) {
-          // v2.2 #28840/#28845: keep ONLY the grinning Dealer head mesh ('TheDealer') — strip the promo
-          // diorama shell/handcuffs/cigarette/beer ring ('BuckshotProps').
-          const msrc = this.models.dealer_head;
-          const headOnly = new THREE.Group();
-          let picked = 0;
-          msrc.updateMatrixWorld(true);
-          msrc.traverse((o) => {
-            if (!o.isMesh) return;
-            const mn = (o.material && o.material.name) || '';
-            const on = `${o.name || ''} ${mn}`;
-            if (/TheDealer|head/i.test(on) || (!/Props/i.test(on) && (msrc.children.length === 1 || true) && /dealer/i.test(on))) {
-              const c = cloneDetachedMesh(o);
-              headOnly.add(c);
-              picked += 1;
-            }
-          });
-          if (!picked) {
-            msrc.traverse((o) => {
-              if (o.isMesh && /TheDealer/i.test((o.material && o.material.name) || '')) headOnly.add(cloneDetachedMesh(o));
-            });
-          }
-          const dh = normalizeModel(headOnly.children.length ? headOnly : msrc, { maxDim: 1.3, ground: false, center: true });
-          prepareReadableMaterials(dh, { env: 0.55, rough: 0.6, metal: 0.04 });
-          prepMeshMaterial(dh, { cast: true, receive: false, env: 0.65 });
-          // v2.2: single lightweight material (albedo map only) — keeps SwiftShader / iPad texture units low
-          let headMap = null;
-          dh.traverse((o) => { if (o.isMesh && o.material && o.material.map && !headMap) headMap = o.material.map; });
-          const headMat = new THREE.MeshStandardMaterial({ map: headMap || null, color: headMap ? 0xffffff : 0xc9b39c, roughness: 0.62, metalness: 0.05, envMapIntensity: 0.7 });
-          headMat.name = 'TheDealer';
-          dh.traverse((o) => {
-            if (!o.isMesh) return;
-            o.raycast = () => {};
-            o.material = headMat;
-          });
-          this._dealerHeadTemplate = dh;
-        }
-        const g = new THREE.Group();
-        const head = this._dealerHeadTemplate.clone(true);
-        head.position.set(0, 1.04, 0.42);
-        g.add(head);
-        g.userData.maskModel = head;
-        // warm front-top key light so the iconic grin & eye hollows read clearly against the void
-        // no extra light (keeps the SwiftShader light budget intact) — use soft emissive lift for the grin
-        head.traverse((o) => {
-          if (!o.isMesh) return;
-          const mats = Array.isArray(o.material) ? o.material : [o.material];
-          for (const m of mats) {
-            if (m && m.emissive) { m.emissive.setHex(0x4a3628); m.emissiveIntensity = 0.9; }
-          }
-        });
-        g.userData.headModel = head;
-        this._attachHands(g);
-        return g;
+        return this._makeVibaDealer();
       } catch (e) {
-        console.warn('[BLUFF CLUB] dealer head failed:', e && e.message ? e.message : e);
+        console.warn('[BLUFF CLUB] VibaPop dealer failed:', e && e.message ? e.message : e);
       }
     }
     // Real compressed Plague Doctor Mask template
@@ -1205,6 +1590,121 @@ export class BuckshotScene {
     return g;
   }
 
+  // v2.3: 100% REAL 3D VibaPop Dealer — calm (IMG_1113) & damaged/jaw-cracked (IMG_1114) heads + matching
+  // VibaPop low-poly hands, ALL genuine meshes extracted from br_dealer_lowpoly.glb (no billboards, no backdrop plane).
+  _makeVibaDealer() {
+    if (!this._vibaTpl) {
+      const src = this.models.dealer_head;
+      const byName = (n) => { let f = null; src.traverse((o) => { if (!f && o.isMesh && new RegExp(n, 'i').test(o.name || '')) f = o; }); return f; };
+      const tex = (() => { let t = null; src.traverse((o) => { if (!t && o.isMesh && o.material && o.material.map) t = o.material.map; }); return t; })();
+      const mkMat = () => new THREE.MeshStandardMaterial({ map: tex || null, color: tex ? 0xffffff : 0xc9b39c, roughness: 0.66, metalness: 0.04, envMapIntensity: 0.55, emissive: 0x22160f, emissiveIntensity: 0.42 });
+      const prep = (mesh) => {
+        const c = cloneDetachedMesh(mesh);
+        c.matrix.identity(); c.matrixAutoUpdate = true;
+        c.traverse((o) => { if (o.isMesh) { o.material = mkMat(); o.raycast = () => {}; o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false; } });
+        return c;
+      };
+      this._vibaTpl = { calm: prep(byName('DealerCalm')), damaged: prep(byName('DealerDamaged')), handL: prep(byName('HandL')), handR: prep(byName('HandR')) };
+    }
+    const g = new THREE.Group();
+    const HS = 0.35;   // heads: 3.38×3.40×3.85 → ≈1.18 m wide — IMG_1077: sinister silhouette with dark negative space between the spotlights
+    const HW = 0.23;   // hands: 2.03 wide → ≈0.47 m — visible under the chin (IMG_1077) · snug on the gun grip
+    const headY = 1.06, headZ = 0;
+    const mkHead = (tpl) => { const h = tpl.clone(true); h.scale.setScalar(HS); h.position.set(0, headY, headZ); return h; };
+    const calm = mkHead(this._vibaTpl.calm);
+    const dmg = mkHead(this._vibaTpl.damaged);
+    dmg.visible = false;
+    g.add(calm, dmg);
+    const hl = this._vibaTpl.handL.clone(true); hl.scale.setScalar(HW);
+    const hr = this._vibaTpl.handR.clone(true); hr.scale.setScalar(HW);
+    g.add(hl, hr);
+    g.userData.viba = true;
+    g.userData.headCalm = calm;
+    g.userData.headDamaged = dmg;
+    g.userData.hands = [hl, hr];
+    g.userData.mood = 'calm';
+    // soft face key light so the grin & eye hollows read out of the pitch-black basement
+    // #30300 horror lighting: tight brow/cheekbone graze only — the wall behind stays pitch black
+    const faceLit = new THREE.SpotLight('#ffd4ad', 20, 5.0, 0.44, 0.85, 1.6);
+    faceLit.position.set(0.16, 1.95, 1.0); // dealer-local → above the rail, grazing brow & cheekbones
+    faceLit.target.position.set(0, headY + 0.08, headZ);
+    g.add(faceLit, faceLit.target);
+    this.dealerFaceLight = faceLit;
+    // pitch-black void recess behind the Dealer (hides the lit back wall & pipes)
+    if (!this._voidBackdrop) {
+      const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64; const vx = cv.getContext('2d');
+      const gr = vx.createRadialGradient(32, 36, 3, 32, 34, 44); gr.addColorStop(0, '#0b0a0c'); gr.addColorStop(0.55, '#060608'); gr.addColorStop(1, '#020203');
+      vx.fillStyle = gr; vx.fillRect(0, 0, 64, 64);
+      const vt = new THREE.CanvasTexture(cv); vt.colorSpace = THREE.SRGBColorSpace;
+      const vp = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 4.8), new THREE.MeshBasicMaterial({ map: vt, toneMapped: false, fog: false }));
+      vp.position.set(0, 1.35, -1.18);
+      g.add(vp);
+      this._voidBackdrop = vp;
+    }
+    // initial hand placement
+    g.userData.hands.forEach((h, i) => { const tp = this._vibaHandPose(i, null, false); h.position.set(tp.x, tp.y, tp.z); h.quaternion.copy(tp.q); });
+    return g;
+  }
+
+  // VibaPop hand poses in dealer-local space (dealer root at world z≈-2.87; table far edge local z≈+1.42).
+  // Hand template local axes: fingers point +Z, palm faces down, arch up.
+  _vibaHandPose(i, mode = null, cuffed = false) {
+    const sx = i === 0 ? -1 : 1;
+    const qY = (a) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), a);
+    const qX = (a) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), a);
+    const qZ = (a) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), a);
+    if (cuffed) {
+      return { x: sx * 0.13, y: 0.085, z: 1.36, q: qY(sx * -0.28).multiply(qX(0.05)) };
+    }
+    if (mode === 'grab') {
+      // right hand reaches forward onto the table to pick up a prop
+      if (i === 1) return { x: 0.18, y: 0.26, z: 1.22, q: qY(-0.34).multiply(qX(-0.34)).multiply(qZ(0.18)) };
+      return { x: -0.33, y: 0.075, z: 1.34, q: qY(0.2).multiply(qX(0.06)) };
+    }
+    if (mode === 'raise' || mode === 'self' || mode === 'pump') {
+      // grip the dealer shotgun at its current pose (mirrors the dealerGun block).
+      // muzzle forward (XZ) for each gun yaw: (0,0,-1) rotated by rotation.y
+      const gp = this._dealerGunPose(mode, 0);
+      let fw, along;
+      if (mode === 'raise') { fw = [-Math.sin(gp.ry), -Math.cos(gp.ry)]; along = [0.26, -0.26]; }   // forend / stock
+      else if (mode === 'self') { fw = [-Math.sin(gp.ry), -Math.cos(gp.ry)]; along = [0.18, -0.26]; }
+      else { fw = [-Math.sin(gp.ry), -Math.cos(gp.ry)]; along = [0.22, -0.26]; }
+      // hand 0 (left) = forend · hand 1 (right) = stock
+      const al = along[i];
+      const x = gp.x + fw[0] * al;
+      const z = gp.z + fw[1] * al + (i === 0 ? -0.015 : 0.015);
+      const yaw = Math.atan2(fw[0], fw[1]);
+      // cup the stock / forend from underneath: fingers curl up across the barrel, thumbs meet on top
+      const q = qY(yaw + Math.PI / 2 * sx).multiply(qX(-0.95)).multiply(qZ(sx * 1.15));
+      return { x, y: gp.y - 0.04, z, q };
+    }
+    // idle: resting on the far table edge, fingers toward the player
+    return { x: sx * 0.33, y: 0.075, z: 1.34, q: qY(sx * -0.22).multiply(qX(0.05)).multiply(qZ(sx * 0.05)) };
+  }
+
+  // Dealer shotgun group pose (dealer-local). Shared by the gun animation and the gripping hands.
+  _dealerGunPose(mode, slide = 0) {
+    // v2.3 #30159: unmistakable aim direction — raise = muzzle bore straight at the PLAYER camera ·
+    // self = muzzle tilted UP-BACK under the Dealer's own chin/skull
+    if (mode === 'raise') return { x: 0.02, y: 0.56, z: 1.42, rx: -0.04, ry: Math.PI + 0.14, rz: 0.12 };
+    if (mode === 'self') return { x: 0.08, y: 0.74, z: 1.04, rx: 1.02, ry: 0.26, rz: 0.12 };
+    if (mode === 'pump') return { x: 0.02 - slide, y: 0.56, z: 1.24, rx: 0.05, ry: Math.PI / 2, rz: 0.1 };
+    if (mode === 'return') return { x: 0.02, y: 0.16, z: 1.44, rx: 0.0, ry: Math.PI / 2, rz: 0.0 };
+    return { x: 0.02, y: 0.58, z: 1.32, rx: 0, ry: 0, rz: 0 };
+  }
+
+  _setDealerMood(mood) {
+    const d = this.dealer;
+    if (!d || !d.userData || !d.userData.viba) return;
+    const m = mood === 'damaged' ? 'damaged' : 'calm';
+    if (d.userData.mood === m) return;
+    d.userData.mood = m;
+    d.userData.headCalm.visible = m === 'calm';
+    d.userData.headDamaged.visible = m === 'damaged';
+    // brief hit flash of the face light
+    this.dealerMoodFlash = 1;
+  }
+
   // v2.2 dealer glove poses in dealer-local space.
   // Glove template local axes: +Y = fingertips, +Z = back of hand (knuckles), −Z = palm.
   _handPose(i, mode = null, cuffed = false) {
@@ -1239,16 +1739,23 @@ export class BuckshotScene {
 
   _buildDealerAndSeats() {
     this.dealer = this._makeDealerFigure('#ff6a48', { useHead: this.mode !== 'multi' });
-    // cleared cleanly BEHIND the table's far lip (table far edge ~z=-0.69; cloak/mask front stays < -0.89)
-    this.dealer.position.set(0, -0.02, -2.56);
-    this.dealer.scale.set(1.35, 1.1, 0.95);
+    // v2.3: VibaPop dealer stands right behind the br_table far edge (table far edge z ≈ -1.45) —
+    // his huge 3D head looms between the two overhead stage spotlights. Mask figures (multi) keep the old spot.
+    if (this.dealer.userData.viba) {
+      this.dealer.position.set(0, 0, -3.05);
+      this.dealer.scale.set(1, 1, 1);
+    } else {
+      this.dealer.position.set(0, -0.02, -2.56);
+      this.dealer.scale.set(1.35, 1.1, 0.95);
+    }
     this.dealer.rotation.y = 0;
     this.scene.add(this.dealer);
-    this.dealerBaseZ = -0.98;
+    this.dealerBaseZ = this.dealer.userData.viba ? -1.5 : -0.98;
     // invisible hitboxes make the shotgun / dealer / CRT easy to inspect for floating tooltips
     const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false });
-    const hit = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.7, 0.9), hitMat);
-    hit.position.set(0, 0.78, 0.05);
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.4, 0.5), hitMat);
+    if (this.dealer.userData.viba) hit.position.set(0, 1.02, 0.0);
+    else hit.position.set(0, 0.78, 0.05);
     hit.userData.tipKey = 'dealer';
     hit.userData.tipOwner = 'dealer';
     this.dealer.add(hit);
@@ -1313,7 +1820,7 @@ export class BuckshotScene {
     try {
       const probe = new THREE.Group();
       probe.add(gun.clone(true));
-      probe.rotation.set(0, 0.9, 1.44);
+      probe.rotation.set(0, 0.24, 1.44);
       probe.updateMatrixWorld(true);
       const fb = new THREE.Box3().setFromObject(probe);
       this._gunFlatY = Math.max(0.002, 0.006 - fb.min.y);
@@ -1327,7 +1834,7 @@ export class BuckshotScene {
       cx2.fillStyle = gr; cx2.fillRect(0, 0, 128, 128);
       const stex = new THREE.CanvasTexture(cv);
       const sh = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.6), new THREE.MeshBasicMaterial({ map: stex, transparent: true, depthWrite: false, opacity: 0.9 }));
-      sh.rotation.x = -Math.PI / 2; sh.rotation.z = -0.9; sh.position.set(0, 0.003, CIRCLE_WORLD_Z);
+      sh.rotation.x = -Math.PI / 2; sh.rotation.z = -0.24; sh.position.set(0, 0.003, CIRCLE_WORLD_Z);
       sh.renderOrder = 1;
       this.scene.add(sh);
       this.gunRestShadow = sh;
@@ -1425,163 +1932,133 @@ export class BuckshotScene {
     }
   }
 
-  _buildMonitor() {
+  // v2.3 #29839: HUD canvases mapped directly on br_table.glb's built-in right-rail monitor glass face.
+  _buildTableMonitor(pivot) {
     this.monitorCanvas = document.createElement('canvas');
-    this.monitorCanvas.width = 1024;
-    this.monitorCanvas.height = 768;
-    this.monitorTex = new THREE.CanvasTexture(this.monitorCanvas);
-    this.monitorTex.colorSpace = THREE.SRGBColorSpace;
-    this.monitorTex.minFilter = THREE.LinearFilter;
-    this.monitorTex.magFilter = THREE.LinearFilter;
-    this.monitorTex.generateMipmaps = false;
-    this.monitorTex.anisotropy = 4;
-
+    this.monitorCanvas.width = 512;
+    this.monitorCanvas.height = 448;   // #30289: rail display = HP ONLY (DEALER ⚡⚡ | YOU ⚡⚡)
+    this.monitorSubCanvas = document.createElement('canvas');
+    this.monitorSubCanvas.width = 640;
+    this.monitorSubCanvas.height = 480; // vintage CRT = LIVE / BLANK · ROUND only
+    const mkTex = (cv) => {
+      const t = new THREE.CanvasTexture(cv);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.minFilter = THREE.LinearFilter;
+      t.magFilter = THREE.LinearFilter;
+      t.generateMipmaps = false;
+      t.anisotropy = 4;
+      return t;
+    };
+    this.monitorTex = mkTex(this.monitorCanvas);
+    this.monitorSubTex = mkTex(this.monitorSubCanvas);
     const wrap = new THREE.Group();
-    // mounted completely OFF the tabletop, beside the right outer edge; v2.1 turned inward toward the player
-    wrap.position.set(2.04, 0.04, 0.2);
-    wrap.rotation.y = -0.62;
-    wrap.scale.setScalar(1.14);
-    const stand = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.96, 0.4), new THREE.MeshStandardMaterial({ color: 0x171a1d, metalness: 0.78, roughness: 0.42 }));
-    stand.position.set(2.04, -0.48, 0.2);
-    stand.castShadow = true; stand.receiveShadow = true;
-    this.scene.add(stand);
-    this.monitorStand = stand;
-    let screenMesh;
-    if (this.models.crt_console) {
-      // v2.2 #28766: authentic rusted 3-tube CRT console (Razribx, CC BY 4.0) replaces the beige CRT.
-      // Live phosphor CanvasTexture is mapped flush onto its front recessed glass pane.
-      try {
-        const src = this.models.crt_console.clone(true);
-        src.traverse((o) => {
-          if (!o.isMesh) return;
-          const on = `${o.name || ''} ${(o.material && o.material.name) || ''}`;
-          if (/SomeObstacle|Counter/i.test(on)) o.visible = false;
-        });
-        const con = normalizeModel(src, { maxDim: 0.92, ground: true, center: true });
-        con.updateMatrixWorld(true);
-        const cb = new THREE.Box3().setFromObject(con);
-        const cs = cb.getSize(new THREE.Vector3());
-        prepareReadableMaterials(con, { env: 0.35, rough: 0.72, metal: 0.3 });
-        prepMeshMaterial(con, { cast: true, receive: true, env: 0.4 });
-        con.traverse((o) => {
-          if (!o.isMesh) return;
-          o.raycast = () => {};
-          const mats = Array.isArray(o.material) ? o.material : [o.material];
-          for (const m of mats) {
-            if (m && m.color) m.color.multiplyScalar(1.0);
-            if (m && m.roughness !== undefined) m.roughness = Math.max(0.55, Math.min(0.8, m.roughness));
-            if (m && m.emissive) { m.emissive.setHex(0x140f0a); m.emissiveIntensity = 0.5; }
-            if (m) m.envMapIntensity = 0.9;
-          }
-        });
-        wrap.add(con);
-        // live phosphor canvas floats just in front of the console's front face (toward the player)
-        screenMesh = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.46, 0.34),
-          new THREE.MeshBasicMaterial({ map: this.monitorTex, toneMapped: false, side: THREE.DoubleSide, depthTest: false })
-        );
-        screenMesh.position.set(-0.04, 0.44, 0.56);
-        screenMesh.renderOrder = 12;
-        wrap.add(screenMesh);
-        this.scene.add(wrap);
-        wrap.userData.screen = screenMesh;
-      } catch (e) {
-        console.warn('[BLUFF CLUB] crt console failed:', e && e.message ? e.message : e);
-        this.models.crt_console = null;
-      }
-    }
-    if (!screenMesh && this.models.crt_monitor) {
+    // #30009: measured from br_table.glb — the Metal front plate (0.333 wide along z × 0.307 tall) sits at
+    // pivot-local x = −0.173 facing −X (toward the table centre). Mount BOTH phosphor screens 4 mm in front of
+    // that plate (x = −0.177), rotated to face −X — flush inside the housing bezel, zero floating planes.
+    const mkScr = (tex, w, h, y) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, side: THREE.DoubleSide }));
+      m.position.set(-0.177, y, 0);
+      m.rotation.y = -Math.PI / 2;
+      m.renderOrder = 7;
+      m.raycast = () => {};
+      wrap.add(m);
+      return m;
+    };
+    this.monitorScreen = mkScr(this.monitorTex, 0.310, 0.271, 0.0); // one clean HP faceplate inside the rail bezel
+    this.monitorSubScreen = null; // LIVE/BLANK moved to the vintage CRT console (image below)
+    const mHit = new THREE.Mesh(
+      new THREE.BoxGeometry(0.06, 0.34, 0.38),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false })
+    );
+    mHit.position.set(-0.20, 0.0, 0);
+    mHit.userData.tipKey = 'crt';
+    mHit.userData.tipOwner = 'crt';
+    wrap.add(mHit);
+    this.monitorHit = mHit;
+    pivot.add(wrap);
+    this.monitorWrap = wrap;
+    const gl = new THREE.PointLight('#5cff8a', 0.5, 1.6, 2);
+    gl.position.set(-0.34, 0.02, 0);
+    wrap.add(gl);
+    this.monitorLight = gl;
+    pivot.updateWorldMatrix(true, true);
+    const wp = new THREE.Vector3();
+    this.monitorScreen.getWorldPosition(wp);
+    this.monitorWorld = wp.clone();
+    this.monitorStand = null;
+    this._drawMonitor(null);
+  }
+
+  _buildMonitor() {
+    // v2.3 #30289: HP is mapped on br_table's own right-rail monitor (built in _buildBrTable → _buildTableMonitor);
+    // LIVE / BLANK · ROUND lives on the vintage CRT console grounded behind-right of the rail.
+    this._buildCrtConsole();
+    if (this.monitorCanvas) this._drawMonitor(null);
+  }
+
+  _buildCrtConsole() {
+    if (!this.models.crt_monitor) return;
+    try {
+      const wrap = new THREE.Group();
+      wrap.position.set(1.36, 0.0, -0.62);
+      wrap.rotation.y = -0.64;
       const src = this.models.crt_monitor.clone(true);
-      src.updateMatrixWorld(true);
-      // find monitor glass to know which way the screen faces
       src.updateMatrixWorld(true);
       let glass = findMeshByMaterial(src, /glass/i);
       const wholeBox = new THREE.Box3().setFromObject(src);
       let frontSign = 1;
       if (glass) {
         const gb = new THREE.Box3().setFromObject(glass);
-        const gc = gb.getCenter(new THREE.Vector3());
-        const wc = wholeBox.getCenter(new THREE.Vector3());
-        frontSign = gc.z >= wc.z ? 1 : -1;
+        frontSign = gb.getCenter(new THREE.Vector3()).z >= wholeBox.getCenter(new THREE.Vector3()).z ? 1 : -1;
       }
-      const mon = normalizeModel(src, { maxDim: 0.66, ground: true, center: true });
-      // normalizeModel grounds; compute local box
+      const mon = normalizeModel(src, { maxDim: 0.82, ground: true, center: true });
       mon.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(mon);
-      const size = box.getSize(new THREE.Vector3());
-      prepareReadableMaterials(mon, { env: 0.45, rough: 0.7 });
+      prepareReadableMaterials(mon, { env: 0.45, rough: 0.72 });
       prepMeshMaterial(mon, { cast: true, receive: true, env: 0.45 });
       mon.traverse((o) => {
         if (!o.isMesh) return;
+        o.raycast = () => {};
         const mats = Array.isArray(o.material) ? o.material : [o.material];
         for (const m of mats) {
-          if (m && m.color) m.color.multiplyScalar(0.58);
-          if (m && m.roughness !== undefined) m.roughness = Math.max(0.7, m.roughness);
+          if (m && m.color) m.color.multiplyScalar(0.62);
+          if (m && m.roughness !== undefined) m.roughness = Math.max(0.72, m.roughness);
         }
       });
       if (frontSign < 0) mon.rotation.y += Math.PI;
-      // CRT glass mesh is a curved surface; place a dead-flush flat CanvasTexture plane
-      // inside its bezel, using the glass geometry bounding box in parent-local space.
       let glassMesh = findMeshByMaterial(mon, /glass/i);
       if (!glassMesh) {
         let best = null;
-        mon.traverse((o) => {
-          if (!o.isMesh) return;
-          const b = new THREE.Box3().setFromObject(o);
-          const c = b.getCenter(new THREE.Vector3());
-          if (!best || c.z > best.z) best = { mesh: o, z: c.z };
-        });
-        glassMesh = best && best.mesh;
+        mon.traverse((o) => { if (!o.isMesh) return; const c = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()); if (!best || c.z > best.z) best = c.z; });
       }
       if (glassMesh) {
         glassMesh.geometry.computeBoundingBox();
         const bb = glassMesh.geometry.boundingBox;
-        const gx = bb.max.x - bb.min.x;
-        const gz = bb.max.z - bb.min.z;
-        const cx = (bb.min.x + bb.max.x) / 2;
-        const cz = (bb.min.z + bb.max.z) / 2;
-        // dark curved glass behind the live display (no stretched texture)
+        const gx = bb.max.x - bb.min.x, gz = bb.max.z - bb.min.z;
+        const cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2;
         glassMesh.material = new THREE.MeshStandardMaterial({ color: 0x0c130f, roughness: 0.28, metalness: 0.25 });
-        const screen = new THREE.Mesh(
-          new THREE.PlaneGeometry(gx * 0.84, gz * 0.79),
-          new THREE.MeshBasicMaterial({ map: this.monitorTex, toneMapped: false, side: THREE.DoubleSide, depthTest: false })
-        );
+        const screen = new THREE.Mesh(new THREE.PlaneGeometry(gx * 0.86, gz * 0.82), new THREE.MeshBasicMaterial({ map: this.monitorSubTex, toneMapped: false, side: THREE.DoubleSide }));
         screen.rotation.x = Math.PI / 2;
         screen.position.set(cx, bb.min.y - 0.012, cz);
         screen.renderOrder = 12;
+        screen.raycast = () => {};
         glassMesh.parent.add(screen);
-        screenMesh = screen;
+        this.crtScreen = screen;
       }
       wrap.add(mon);
+      // dark pedestal down to the basement floor (fully grounded, no floating)
+      const stand = new THREE.Mesh(new THREE.BoxGeometry(0.52, 1.02, 0.44), new THREE.MeshStandardMaterial({ color: 0x181a1d, metalness: 0.78, roughness: 0.44 }));
+      stand.position.set(0.0, -0.51, -0.04);
+      stand.receiveShadow = true;
+      wrap.add(stand);
+      const gl = new THREE.PointLight('#5cff8a', 0.45, 1.5, 2);
+      gl.position.set(0.0, 0.55, 0.45);
+      wrap.add(gl);
+      this.crtLight = gl;
       this.scene.add(wrap);
-      wrap.userData.screen = screenMesh;
-    } else if (!screenMesh) {
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.38, 0.34), new THREE.MeshStandardMaterial({ color: 0x272a2c, roughness: 0.6, metalness: 0.25 }));
-      body.position.y = 0.19;
-      wrap.add(body);
-      screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.25), new THREE.MeshBasicMaterial({ map: this.monitorTex, toneMapped: false }));
-      screenMesh.position.set(0, 0.21, 0.171);
-      wrap.add(screenMesh);
+      this.crtConsole = wrap;
+    } catch (e) {
+      console.warn('[BLUFF CLUB] CRT console failed:', e && e.message ? e.message : e);
     }
-    wrap.position.y = 0.0;
-    // small glow light from screen
-    this.monitorLight = new THREE.PointLight('#5cff8a', 0.5, 1.2, 2);
-    this.monitorLight.position.set(0.15, 0.3, 0.3);
-    wrap.add(this.monitorLight);
-    this.monitorWrap = wrap;
-    this.monitorScreen = screenMesh;
-    const mHit = new THREE.Mesh(
-      new THREE.BoxGeometry(0.58, 0.5, 0.44),
-      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false })
-    );
-    mHit.position.set(0, 0.26, 0);
-    mHit.userData.tipKey = 'crt';
-    mHit.userData.tipOwner = 'crt';
-    wrap.add(mHit);
-    this.monitorHit = mHit;
-    if (!this.monitorWrap) this.monitorWrap = wrap;
-    this.scene.add(wrap);
-    this._drawMonitor(null);
   }
 
   _buildItemTemplates() {
@@ -1663,108 +2140,8 @@ export class BuckshotScene {
   }
 
   _buildCrate() {
-    // v2.2 #28478: DUAL supply crates — player's front crate + a matching crate on the Dealer's far side.
-    // Each rises on its own side, flips open, deals ONLY its own owner's items, then closes & sinks.
-    const a = this._buildOneCrate(1.02, 0);
-    const b = this._buildOneCrate(-1.24, Math.PI);
-    this.crateObjs = [a, b];
-    this.crate = a.g; this.crateLid = a.lid; this.crateGlow = a.glow; this.crateLight = a.light; this.crateHit = a.hit;
-    this.crateDealer = b.g;
-    this.crateOpen = 0; this.crateRaise = 0; this.crateTarget = 0; this.cratePop = 0;
-  }
-
-  _buildOneCrate(z = 1.02, rotY = 0) {
-    // v2.1 rising-hatch supply crate: nests recessed below the SUPPLY hatch, rises up → lid opens → deals → sinks back.
-    const g = new THREE.Group();
-    g.position.set(0, this.crateSinkY, z);
-    g.rotation.y = rotY;
-    g.visible = false;
-    const steel = new THREE.MeshStandardMaterial({ color: 0x242a2c, metalness: 0.82, roughness: 0.36 });
-    const steelDark = new THREE.MeshStandardMaterial({ color: 0x14181a, metalness: 0.88, roughness: 0.32 });
-    const brass = new THREE.MeshStandardMaterial({ color: 0x9a7c46, metalness: 0.86, roughness: 0.34, emissive: 0x2a1e0b, emissiveIntensity: 0.5 });
-    const base = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.13, 0.31), steel);
-    base.position.y = 0.065;
-    base.castShadow = true; base.receiveShadow = true;
-    g.add(base);
-    const bands = [];
-    for (const x of [-0.15, 0.15]) {
-      const band = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.135, 0.32), steelDark);
-      band.position.set(x, 0.066, 0);
-      g.add(band);
-      bands.push(band);
-    }
-    const latch = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.05, 0.022), brass);
-    latch.position.set(0, 0.095, 0.162);
-    g.add(latch);
-    const glowMat = new THREE.MeshBasicMaterial({ color: 0xffd68f, transparent: true, opacity: 0, toneMapped: false, side: THREE.DoubleSide });
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.25), glowMat);
-    glow.rotation.x = -Math.PI / 2;
-    glow.position.set(0, 0.132, 0.01);
-    g.add(glow);
-    const crateLight = z > 0 ? new THREE.PointLight('#ffcf8a', 0, 1.5, 2) : null;
-    if (crateLight) { crateLight.position.set(0, 0.25, 0.02); g.add(crateLight); }
-    const lidPivot = new THREE.Group();
-    lidPivot.position.set(0, 0.135, -0.155);
-    const lid = new THREE.Mesh(new THREE.BoxGeometry(0.455, 0.032, 0.325), steel);
-    lid.position.set(0, 0.016, 0.158);
-    lid.castShadow = true; lid.receiveShadow = true;
-    lidPivot.add(lid);
-    for (const x of [-0.15, 0.15]) {
-      const lb = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.036, 0.33), steelDark);
-      lb.position.set(x, 0.017, 0.158);
-      lidPivot.add(lb);
-    }
-    for (const x of [-0.2, 0.2]) {
-      const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.06, 8), brass);
-      hinge.rotation.z = Math.PI / 2;
-      hinge.position.set(x, 0.0, 0.01);
-      lidPivot.add(hinge);
-    }
-    g.add(lidPivot);
-    // Real compressed Military Box GLB as the crate exterior; its hinge lid is driven by our lidPivot overlay.
-    if (this.models.supply_box) {
-      try {
-        const bm = normalizeModel(this.models.supply_box, { maxDim: 0.47, rotateY: Math.PI / 2, ground: true, center: true });
-        bm.scale.multiply(new THREE.Vector3(1.0, 0.7, 1.18));
-        bm.updateMatrixWorld(true);
-        {
-          const pre = new THREE.Box3().setFromObject(bm);
-          bm.position.y -= pre.min.y;
-        }
-        bm.updateMatrixWorld(true);
-        prepareReadableMaterials(bm, { env: 0.55, rough: 0.48, metal: 0.45 });
-        prepMeshMaterial(bm, { cast: true, receive: true, env: 0.65 });
-        bm.traverse((o) => {
-          if (!o.isMesh) return;
-          const mats = Array.isArray(o.material) ? o.material : [o.material];
-          for (const m of mats) {
-            if (!m) continue;
-            if (m.color) m.color.multiply(new THREE.Color(0.24, 0.27, 0.32));
-            if (m.roughness !== undefined) m.roughness = Math.max(0.42, Math.min(0.68, m.roughness));
-            m.envMapIntensity = 0.85;
-          }
-        });
-        const bb = new THREE.Box3().setFromObject(bm);
-        const topY = bb.max.y;
-        base.visible = false;
-        bands.forEach((bnd) => (bnd.visible = false));
-        g.add(bm);
-        if (z > 0) { this.crateModel = bm; this.crateModelTop = topY; }
-        glow.position.set(0, topY + 0.008, 0.01);
-        lidPivot.position.set(0, topY + 0.018, -0.145);
-        latch.position.set(0, Math.max(0.06, topY - 0.035), 0.166);
-        if (crateLight) crateLight.position.set(0, topY + 0.17, 0.02);
-      } catch (e) {
-        console.warn('[BLUFF CLUB] supply box failed:', e && e.message ? e.message : e);
-      }
-    }
-    this.scene.add(g);
-    const chit = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.32, 0.36), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
-    chit.position.set(0, 0.16, 0);
-    chit.userData.tipKey = 'crate';
-    chit.userData.tipOwner = 'crate';
-    g.add(chit);
-    return { g, lid: lidPivot, glow, light: crateLight, hit: chit, z, raise: 0, open: 0 };
+    // v2.3: supply crates now ride the br_table elevator lifts (_buildLifts). Nothing extra to build.
+    if (!this.lifts) this._buildLifts();
   }
 
   _registerStaticHoverTargets() {
@@ -1803,8 +2180,8 @@ export class BuckshotScene {
     }
     // 3D handcuff prop around the dealer's / opponents' wrists when cuffed (crisp wrist-sized ~0.28 m)
     if (this.templates && this.templates.cuffs) {
-      const cu = normalizeObjectToSize(this.templates.cuffs.clone(true), 0.28);
-      cu.position.set(0, 0.125, 0.93);
+      const cu = normalizeObjectToSize(this.templates.cuffs.clone(true), 0.30);
+      cu.position.set(0, 0.115, 1.36);
       cu.rotation.x = 0.12;
       cu.visible = false;
       this.dealer.add(cu);
@@ -1862,11 +2239,11 @@ export class BuckshotScene {
               m.envMapIntensity = 0.75;
             }
           });
-          sp.position.set(sx * 1.34, 2.18, -2.05);
+          sp.position.set(sx * 1.34, 2.30, -2.55);
           sp.rotation.set(0.56, sx > 0 ? -1.08 : -0.5, sx * -0.14);
           this.atmoGroup.add(sp);
           const gl = new THREE.PointLight('#ffd7a2', 3.6, 4.2, 2);
-          gl.position.set(sx * 1.12, 1.9, -1.72);
+          gl.position.set(sx * 1.05, 1.95, -2.25);
           this.atmoGroup.add(gl);
           return sp;
         } catch (e) {
@@ -1892,16 +2269,24 @@ export class BuckshotScene {
             if ('envMapIntensity' in m) m.envMapIntensity = 0.55;
           }
         });
-        hifi.position.set(-2.12, -0.02, 0.18);
+        hifi.position.set(-1.92, -0.02, 0.55);
         hifi.rotation.y = 1.02;
         hifi.scale.multiplyScalar(0.98);
         this.atmoGroup.add(hifi);
         this.hifiProp = hifi;
         const hstand = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.94, 0.52), new THREE.MeshStandardMaterial({ color: 0x141618, metalness: 0.78, roughness: 0.44 }));
-        hstand.position.set(-2.12, -0.49, 0.18);
+        hstand.position.set(-1.92, -0.49, 0.55);
         hstand.castShadow = true; hstand.receiveShadow = true;
         this.atmoGroup.add(hstand);
         this.hifiStand = hstand;
+        // v2.3 #29760: smaller second hi-fi / amp tower tucked behind the right console near the brick wall
+        const hifi2 = hifi.clone(true);
+        hifi2.position.set(2.02, -0.98, -0.95);
+        hifi2.rotation.y = 0.86;
+        hifi2.scale.copy(hifi.scale).multiplyScalar(0.72);
+        hifi2.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+        this.atmoGroup.add(hifi2);
+        this.hifi2Prop = hifi2;
       } catch (e) {
         console.warn('[BLUFF CLUB] hifi failed:', e && e.message ? e.message : e);
       }
@@ -1932,7 +2317,7 @@ export class BuckshotScene {
       }
     }
     const dg = new THREE.Group();
-    dg.position.set(0.02, 0.56, 1.28);
+    dg.position.set(0.02, 0.58, 1.32);
     dg.visible = false;
     if (gun) dg.add(gun);
     dealer.add(dg);
@@ -1947,7 +2332,7 @@ export class BuckshotScene {
       return g;
     };
     this.dealerMagnifier = mkProp(this.templates.magnifier, 2.4, 0.14, 0.56, 1.22);
-    this.dealerSaw = mkProp(this.templates.saw, 2.0, 0.1, 0.55, 1.2);
+    this.dealerSaw = mkProp(this.templates.saw, 2.0, 0.1, 0.55, 1.26);
   }
 
   _bindEvents() {
@@ -2086,8 +2471,8 @@ export class BuckshotScene {
     // Scattered real shell.glb props across the table for the living menu scene.
     if (!this.shellRed || !this.shellBlue) return;
     const spots = [
-      [-0.62, 0.03, 0.42, 0, 'L'], [0.54, 0.03, 0.28, 1.1, 'B'], [0.82, 0.03, -0.42, 2.1, 'L'],
-      [-0.86, 0.03, -0.62, 0.7, 'B'], [-0.18, 0.03, -0.88, 1.7, 'L'], [0.28, 0.03, 0.72, 2.8, 'B'],
+      [-0.58, 0.03, 0.92, 0, 'L'], [0.55, 0.03, 1.05, 1.1, 'B'], [0.64, 0.03, -0.70, 2.1, 'L'],
+      [-0.60, 0.03, -0.95, 0.7, 'B'], [-0.24, 0.03, -1.32, 1.7, 'L'], [0.30, 0.03, 1.34, 2.8, 'B'],
     ];
     this.homeShells = [];
     for (const [x, y, z, ry, t] of spots) {
@@ -2175,7 +2560,11 @@ export class BuckshotScene {
     if (this.mat) this.mat.visible = !roundMode;
     if (this.gridOverlay) this.gridOverlay.visible = !roundMode;
     if (this.squareTableBits) this.squareTableBits.forEach((m) => { if (m) m.visible = !roundMode; });
-    if (this.monitorWrap) this.monitorWrap.visible = !roundMode;
+    // v2.3: built-in table TV screens in solo/home · the big overhead 3-tube CRT scoreboard in every multiplayer match
+    if (this.monitorWrap) this.monitorWrap.visible = !isMulti;
+    if (this.monitorLight) this.monitorLight.visible = !isMulti;
+    if (this.scoreWrap) { this.scoreWrap.visible = isMulti; if (this.scoreLight) this.scoreLight.visible = isMulti; }
+    if (this.crtConsole) this.crtConsole.visible = !isMulti;
     if (this.monitorStand) this.monitorStand.visible = !roundMode;
     // hide low ceiling/plank beams in the 3-4P seated camera so the top opponent's mask is never blocked
     if (this.ceilingBits) this.ceilingBits.forEach((m) => { m.visible = !roundMode; });
@@ -2271,10 +2660,11 @@ export class BuckshotScene {
     }
     if (this.roundFeltMat && this.roundFeltTheme !== feltId) {
       this.roundFeltTheme = feltId;
-      this.roundFeltMat.map = makeRoundFeltTexture(feltId);
-      this.roundFeltMat.emissive.setHex(pal.em);
-      this.roundFeltMat.emissiveIntensity = pal.emI * 0.8;
-      this.roundFeltMat.needsUpdate = true;
+      // v2.3: the round turntable is rusted steel now (br_table PBR tone) — only repaint its tray overlay
+      if (this.roundOverlay && this.roundOverlay.material) {
+        this.roundOverlay.material.map = makeRoundFeltTexture(feltId, true);
+        this.roundOverlay.material.needsUpdate = true;
+      }
     }
     // ---- shotgun finish (table gun + dealer gun share the chosen tint) ----
     const fin = FINISH_TINTS[ds.finish] || FINISH_TINTS.gunmetal;
@@ -2334,6 +2724,7 @@ export class BuckshotScene {
     this._updateRoundDisplays(st);
     // CRT display — don't let a state update overwrite the round-transition banner takeover
     if (!this.roundBanner || performance.now() > this.roundBanner.until) this._drawMonitor(st);
+    if (this.mode === 'multi' && this.scoreWrap && this.scoreWrap.visible) this._drawScoreboard(st);
     // aim
     // state.aim: 'self' | 'dealer' | seat id.
     this.setAim(st.aim || null);
@@ -2445,16 +2836,9 @@ export class BuckshotScene {
 
     const isMulti = this.mode === 'multi' && Array.isArray(st.seats) && st.seats.length > 1;
     // v2.1 IMG_1074 layout: 2×2 trays, slots at the exact grid-cell centres that makeGridTexture draws.
-    const gridPos = (player, i) => {
-      const xLeft = [-1.275, -0.70];
-      const xRight = [0.70, 1.275];
-      const zRows = player ? GRID_ROWS.player : GRID_ROWS.dealer;
-      if (i < 4) {
-        return new THREE.Vector3(xLeft[i % 2], 0.02, zRows[Math.floor(i / 2)]);
-      }
-      const j = i - 4;
-      return new THREE.Vector3(xRight[j % 2], 0.02, zRows[Math.floor(j / 2)]);
-    };
+    // v2.3: 8 slots per side = the four 2×2 recessed trays printed on br_table.glb (0.538×0.333 m cells)
+    const SOLO_FIT = { hitW: 0.27, hitD: 0.34, ringScale: 0.98, maxFoot: 0.205, maxHeight: 0.175 };
+    const gridPos = (player, i) => tableSlotPos(player, i);
     // v2.2 #28275: 3-4P round turntable — each cardinal seat owns an ENLARGED 2×4 tray (cell 0.32×0.26 m,
     // tray centre 0.98 m from centre, matching makeRoundFeltTexture). One 3D item fits strictly per cell.
     const ROUND_XS = [-0.48, -0.16, 0.16, 0.48];
@@ -2488,8 +2872,8 @@ export class BuckshotScene {
     };
 
     if (!isMulti) {
-      addItems(st.items || {}, (i) => gridPos(true, i), true, 'player');
-      addItems(st.oppItems || {}, (i) => gridPos(false, i), false, 'opp');
+      addItems(st.items || {}, (i) => gridPos(true, i), true, 'player', SOLO_FIT);
+      addItems(st.oppItems || {}, (i) => gridPos(false, i), false, 'opp', SOLO_FIT);
     } else {
       // each seat has its own tray zone around the table (round layout for 3–4P)
       const seats = st.seats;
@@ -2599,6 +2983,7 @@ export class BuckshotScene {
     }
     // v2.1: live round on the solo Dealer → recoil, tumble/slump below the far table edge
     if (this.mode !== 'multi' && target === 'dealer') {
+      this._setDealerMood('damaged'); // v2.3: SNAP-SWAP to the jaw-cracked angry head the instant the first live shell hits
       this.dealerSink(!!lethal);
     }
     try {
@@ -2684,6 +3069,16 @@ export class BuckshotScene {
     this.dealerPropAnim = null;
   }
 
+  dealerCalm() {
+    // v2.3: new game → calm grinning head again (within a game the damaged face persists once hit)
+    this._setDealerMood('calm');
+    if (this.dealer && this.dealer.userData && this.dealer.userData.viba) {
+      this.dealer.visible = true;
+      this.dealerAnim.mode = 'idle'; this.dealerAnim.t = 0;
+      this.dealer.userData.animY = 0; this.dealer.userData.animZ = 0; this.dealer.userData.animRotX = 0; this.dealer.userData.animRotZ = 0;
+    }
+  }
+
   dealerReset() {
     if (!this.dealer) return;
     const a = this.dealerAnim;
@@ -2711,6 +3106,7 @@ export class BuckshotScene {
 
   startCrate() {
     this.crateTarget = 1;
+    this.elevatorBeat();
   }
   endCrate() {
     this.crateTarget = 0;
@@ -2739,7 +3135,8 @@ export class BuckshotScene {
       if (target) {
         target.userData.dealT = 1;
         // v2.2 #28478: YOU crate (front, z 1.02) → player items · DEALER crate (far, z -1.24) → dealer items
-        target.userData.dealFrom = new THREE.Vector3(0, 0.34, d.who === 'player' ? 1.02 : -1.24);
+        // v2.3: items pop out of the SUPPLY elevator pit (right = YOU · left = DEALER)
+        target.userData.dealFrom = new THREE.Vector3((TB.pocket.x0 + TB.pocket.x1) / 2, 0.30, d.who === 'player' ? TB.pocket.nearZ : TB.pocket.farZ);
       } else {
         remaining.push(d);
       }
@@ -2763,7 +3160,7 @@ export class BuckshotScene {
     s.updateMatrixWorld(true);
     const b2 = new THREE.Box3().setFromObject(s);
     const half = Math.max(0.004, (b2.max.y - b2.min.y) / 2);
-    s.userData.flatRestY = 0.0185 + half; // grid overlay sits at y≈0.0185 → shell rests flush on the felt
+    s.userData.flatRestY = 0.010 + half; // v2.3 br_table top is y≈0 → shell rests flush on the tabletop
     return s;
   }
 
@@ -2780,26 +3177,28 @@ export class BuckshotScene {
   }
 
   // v2.1 SHELL REVEAL: line up LIVE/BLANK shells on the green mat → slide one-by-one into the breech → 찰칵 pump → return.
-  playShellReveal({ live = 0, blank = 0, onLoad = null, onRack = null, onDone = null } = {}) {
+  playShellReveal({ live = 0, blank = 0, onLoad = null, onRack = null, onDone = null, onLidClose = null } = {}) {
     this.cancelShellReveal();
     const types = [...Array(live).fill('L'), ...Array(blank).fill('B')].slice(0, 8);
     const shells = [];
     const n = types.length;
-    // v2.1 #28163/#28222: the reveal lineup sits INSIDE the right-side 8-slot SHELL RACK box drawn in
-    // makeGridTexture (px 676..960 / 410..470 → world x 0.6588 + i*0.1207, z ≈ -0.0733), next to the
-    // centre circle. Each shell lies FLAT on the felt in its own printed slot rectangle, pauses for the
-    // subtitle, then flies to the breech.
-    const rackX = (i) => 0.6588 + i * 0.1207;
-    const rackZ = -0.0733;
+    // v2.3 #29631 EXACT 3-step reveal on the right-side 8-slot SHELL RACK (sr_end_02–05):
+    //   step 1 — zoom over the recessed rack; LIVE (red) shells first, then BLANK (blue), unused slots stay dark wells
+    //   step 2 — hold ~2.3 s so "실탄 N발 · 공탄 M발" reads effortlessly
+    //   step 3 — the hinged rack lid flips DOWN along its long rear edge (clack) hiding the shells flush inside the table
+    if (this.rackRig) this.rackRig.target = 1; // lid opens as the camera dives in
+    const rackZ = TB.rack.z;
     for (let i = 0; i < n; i++) {
-      const s = this._makeFlatShell(types[i], 0.12);
+      const s = this._makeFlatShell(types[i], 0.092);
       if (!s) continue;
-      const x = rackX(i);
-      const ry = s.userData.flatRestY || 0.036;
+      const x = TB.rack.x0 + i * TB.rack.dx;
+      const ry = 0.019; // flat inside its brass-divided slot well
       s.position.set(x, ry, rackZ);
       s.userData._rBase = new THREE.Vector3(x, ry, rackZ);
       s.userData._rType = types[i];
       s.userData._rIdx = i;
+      s.userData._rScale0 = s.scale.clone(); // real normalised shell scale
+      s.scale.multiplyScalar(0.01); // pops in
       this.scene.add(s);
       shells.push(s);
     }
@@ -2814,22 +3213,21 @@ export class BuckshotScene {
         return ms;
       }
     };
-    const hold = paceMs(2100);
-    const gapMs = paceMs(240);
-    const flyMs = paceMs(300);
-    const rackMs = paceMs(560);
-    const tailMs = paceMs(420);
+    const hold = paceMs(2300);
+    const gapMs = paceMs(90);
+    const closeMs = paceMs(430);
+    const tailMs = paceMs(360);
     this.reveal = {
       active: true,
       live, blank,
       shells, n,
       t0: performance.now(),
-      hold, gapMs, flyMs, rackMs, tailMs,
-      loadT: new Array(n).fill(-1),
+      hold, gapMs, closeMs, tailMs,
       loaded: 0,
       racked: false,
+      lidClosed: false,
       ended: false,
-      onLoad, onRack, onDone,
+      onLoad, onRack, onDone, onLidClose,
     };
     return this.reveal;
   }
@@ -2838,6 +3236,7 @@ export class BuckshotScene {
     const r = this.reveal;
     if (!r) return;
     this.reveal = null;
+    if (this.rackRig) this.rackRig.target = 0; // lid returns flush flat
     for (const s of r.shells || []) {
       if (s && s.parent) s.parent.remove(s);
     }
@@ -2857,33 +3256,31 @@ export class BuckshotScene {
     if (!r || !r.active) return;
     if (r._paused) return;
     const el = now - r.t0;
-    // gentle float / spin of waiting shells
+    // step 1: pop-in of the shells inside their slots (LIVE first, then BLANK)
     for (let i = 0; i < r.n; i++) {
       const s = r.shells[i];
       if (!s || s.userData._rGone) continue;
-      const start = r.hold + (r.n - 1 - i) * 0 + i * r.gapMs;
-      if (r.loadT[i] < 0 && el >= start) {
-        r.loadT[i] = el;
+      const baseScale = s.userData._rScale0 || s.scale.clone();
+      const appearAt = i * (r.gapMs * 0.5);
+      const ap = Math.max(0, Math.min(1, (el - appearAt) / 140));
+      const e = 1 - Math.pow(1 - ap, 3);
+      s.scale.copy(baseScale).multiplyScalar(Math.max(0.001, e));
+      s.position.set(s.userData._rBase.x, s.userData._rBase.y + Math.sin(this.time * 2 + i * 0.7) * 0.0015, s.userData._rBase.z);
+    }
+    // step 3: lid flips DOWN into the pit along its long rear edge — shells vanish inside
+    if (el >= r.hold) {
+      if (!r.lidClosing) {
+        r.lidClosing = true;
+        if (this.rackRig) this.rackRig.target = 0;
+        if (typeof r.onLidClose === 'function') { try { r.onLidClose(); } catch (_) {} }
       }
-      if (r.loadT[i] < 0) {
-        // waiting FLAT in its rack slot — only a subtle settle wiggle so it never leaves the slot rectangle
-        s.rotation.y = Math.sin(this.time * 1.5 + i) * 0.05;
-        s.position.y = (s.userData._rBase ? s.userData._rBase.y : 0.036) + Math.sin(this.time * 2 + i * 0.7) * 0.002;
-      } else {
-        const p = Math.min(1, (el - r.loadT[i]) / r.flyMs);
-        if (p < 1) {
-          const e = p * p * (3 - 2 * p);
-          const base = s.userData._rBase;
-          // breech target: centre of the shotgun receiver (world ~ (0, 0.14, CIRCLE_WORLD_Z + 0.10))
-          const bx = 0.02, by = 0.16, bz = CIRCLE_WORLD_Z + 0.12;
-          s.position.set(base.x + (bx - base.x) * e, base.y + (by - base.y) * e + Math.sin(p * Math.PI) * 0.22, base.z + (bz - base.z) * e);
-          const sc = 1 - e * 0.5;
-          s.scale.copy(s.userData._rBaseScale || s.scale).multiplyScalar(1);
-          const baseScale = s.userData._rScale0 || (s.userData._rScale0 = s.scale.clone());
-          s.scale.copy(baseScale).multiplyScalar(1 - e * 0.55);
-          s.rotation.x += 0.02;
-          s.rotation.y = e * 2.4;
-        } else if (!s.userData._rGone) {
+      const c = Math.min(1, (el - r.hold) / r.closeMs);
+      const hideFrom = 0.34; // as the lid crosses the rack, the shells are swallowed + load clicks run
+      for (let i = 0; i < r.n; i++) {
+        const s = r.shells[i];
+        if (!s || s.userData._rGone) continue;
+        const th = hideFrom + i * 0.055;
+        if (c >= th) {
           s.userData._rGone = true;
           s.visible = false;
           r.loaded += 1;
@@ -2891,13 +3288,13 @@ export class BuckshotScene {
         }
       }
     }
-    const loadAllAt = r.hold + (r.n ? (r.n - 1) * r.gapMs + r.flyMs : 0);
-    if (!r.racked && el >= loadAllAt + 120) {
+    if (!r.racked && el >= r.hold + r.closeMs + 40) {
       r.racked = true;
+      r.lidClosed = true;
       this.pumpT = 1;
       if (typeof r.onRack === 'function') { try { r.onRack(); } catch (_) {} }
     }
-    if (r.racked && el >= loadAllAt + 120 + r.rackMs + r.tailMs) {
+    if (r.racked && el >= r.hold + r.closeMs + 40 + r.tailMs) {
       const done = r.onDone;
       this.cancelShellReveal(true);
       if (typeof done === 'function') { try { done(true); } catch (_) {} }
@@ -2922,8 +3319,8 @@ export class BuckshotScene {
     arr.forEach((t, i) => {
       const s = this._makeStandingShell(t, 0.12);
       if (!s) return;
-      // v2.1 SHELL RACK strip: 8 upright slots centred in the grid-box slots (px 676..960 → world 0.6588 + i*0.1207)
-      s.position.set(0.6588 + i * 0.1207, 0.07, -0.0733);
+      // v2.3 SHELL RACK strip: 8 upright shells standing in br_table's printed rack slots along the centre divider
+      s.position.set(TB.rack.x0 + i * TB.rack.dx, 0.062, TB.rack.z);
       this.scene.add(s);
       this.shellBarItems.push(s);
     });
@@ -3024,8 +3421,9 @@ export class BuckshotScene {
     // YOU sits bottom-centre near side.
     // v2.2 #28596: DEALER sits lower-right over the far table edge (never covering the grinning mask) and
     // YOU sits bottom-centre — fixed, crisp, readable like the reference frame.
-    out.push({ id: 'dealer', label: 'DEALER', sub: '딜러', x: Math.round(vw * 0.63), y: Math.round(vh * 0.61) });
-    out.push({ id: 'self', label: 'YOU', sub: '나', x: Math.round(vw * 0.5), y: Math.round(vh * 0.78) });
+    // v2.3 #29534 (IMG_1115): DEALER upper-center on the dealer's side of the table · YOU lower-center clear of the gun
+    out.push({ id: 'dealer', label: 'DEALER', sub: '딜러', x: Math.round(vw * 0.5), y: Math.round(vh * 0.335) });
+    out.push({ id: 'self', label: 'YOU', sub: '나', x: Math.round(vw * 0.5), y: Math.round(vh * 0.82) });
     return out;
   }
 
@@ -3146,190 +3544,237 @@ export class BuckshotScene {
   // ---------- CRT canvas ----------
 
   _drawMonitor(st) {
+    // v2.3 #30289 TWO-DISPLAY SPLIT (IMG_1070):
+    //   RAIL display (512×448)  → HP ONLY:  DEALER ⚡⚡  /  YOU ⚡⚡   (or OFFLINE / round banner)
+    //   CRT console (640×480)   → LIVE N · BLANK M · ROUND I/II/☠ · OFFLINE notice
     const c = this.monitorCanvas;
+    const cs = this.monitorSubCanvas;
     if (!c) return;
     const g = c.getContext('2d');
-    const W = c.width;
-    const H = c.height;
+    const gs = cs ? cs.getContext('2d') : null;
+    const W = c.width, H = c.height;
+    const WS = cs ? cs.width : 640, HS = cs ? cs.height : 480;
     const font = (px, w = 800) => `${w} ${px}px "Galmuri11", "IBM Plex Mono", monospace`;
     const pal = this._crtPalette();
     const BG = '#050906';
-    const GREEN = pal.main;
-    const WHITE = pal.bright;
-    const DIM = pal.dim;
-    const stepG = (x, y, size, on, color) => {
-      g.save();
-      g.translate(x, y);
-      g.scale(size / 32, size / 32);
-      g.beginPath();
-      g.moveTo(9, 0); g.lineTo(0, 19); g.lineTo(8.4, 19); g.lineTo(3.4, 32); g.lineTo(19, 12); g.lineTo(10.4, 12); g.closePath();
+    const GREEN = pal.main, WHITE = pal.bright, DIM = pal.dim;
+    const stepG = (ctx, x, y, size, on, color) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(size / 32, size / 32);
+      ctx.beginPath();
+      ctx.moveTo(9, 0); ctx.lineTo(0, 19); ctx.lineTo(8.4, 19); ctx.lineTo(3.4, 32); ctx.lineTo(19, 12); ctx.lineTo(10.4, 12); ctx.closePath();
       if (on) {
-        // bright phosphor bolt with a soft glow so HP bolts pop from across the room
-        g.shadowColor = color === pal.main ? pal.glow : 'rgba(255,96,96,0.9)';
-        g.shadowBlur = 22;
-        g.fillStyle = color;
-        g.fill();
-        g.shadowBlur = 0;
-        g.lineWidth = 2.6;
-        g.strokeStyle = 'rgba(240,255,244,0.92)';
-        g.stroke();
+        ctx.shadowColor = color === pal.main || color === pal.bright ? pal.glow : 'rgba(255,96,96,0.9)';
+        ctx.shadowBlur = 16;
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = 'rgba(240,255,244,0.92)';
+        ctx.stroke();
       } else {
-        g.strokeStyle = pal.dim2;
-        g.lineWidth = 4.4;
-        g.stroke();
+        ctx.strokeStyle = pal.dim2;
+        ctx.lineWidth = 4.4;
+        ctx.stroke();
       }
-      g.restore();
+      ctx.restore();
     };
-    const scan = () => {
-      g.fillStyle = pal.scan;
-      for (let y = 0; y < H; y += 8) g.fillRect(0, y, W, 3);
+    const scan = (ctx, w, h) => {
+      ctx.fillStyle = pal.scan;
+      for (let y = 0; y < h; y += 6) ctx.fillRect(0, y, w, 2.5);
     };
-    // ---- Round-transition banner takeover ----
-    const rb = this.roundBanner;
-    if (rb) {
-      const now = performance.now();
-      if (now > rb.until) {
-        this.roundBanner = null;
-      } else {
-        g.fillStyle = BG; g.fillRect(0, 0, W, H);
-        scan();
-        g.strokeStyle = GREEN; g.lineWidth = 8; g.strokeRect(16, 16, W - 32, H - 32);
-        const revealed = Math.max(0, Math.min(rb.hpCount, Math.floor((now - rb.start) / rb.step) + 1));
-        // v2.2 #28635: iconic stark glowing row 「I   II   ☠」 above 3 progress circles 「○  ○  ◉」
-        // — the incoming round glyph / filled circle blinks briefly with retro electric beep.
-        const roundNo = rb.roundNo || 2;
-        const glyphs = ['I', 'II', '\u2620'];
-        const gx = [W * 0.22, W * 0.5, W * 0.78];
-        const blinkOn = Math.sin(now / 85) > -0.25;
-        g.textAlign = 'center'; g.textBaseline = 'middle';
-        for (let i = 0; i < 3; i++) {
-          const on = i + 1 === roundNo;
-          g.font = font(i === 2 ? 210 : 180);
-          if (on) {
-            g.shadowColor = pal.glow; g.shadowBlur = 34; g.fillStyle = GREEN;
-            if (blinkOn) g.fillText(glyphs[i], gx[i], 220);
-          } else {
-            g.shadowBlur = 0; g.fillStyle = i + 1 < roundNo ? pal.dim2 : pal.dim;
-            g.fillText(glyphs[i], gx[i], 220);
-          }
-        }
-        g.shadowBlur = 0;
-        for (let i = 0; i < 3; i++) {
-          const cx = W * 0.5 + (i - 1) * 180, cy = 500, cr = 46;
-          g.beginPath(); g.arc(cx, cy, cr, 0, Math.PI * 2);
-          if (i + 1 === roundNo) {
-            if (blinkOn) { g.shadowColor = pal.glow; g.shadowBlur = 30; g.fillStyle = GREEN; g.fill(); g.shadowBlur = 0; }
-            g.beginPath(); g.arc(cx, cy, cr + 22, 0, Math.PI * 2); g.strokeStyle = GREEN; g.lineWidth = 6; g.stroke();
-          } else if (i + 1 < roundNo) {
-            g.fillStyle = pal.dim; g.fill();
-          } else {
-            g.strokeStyle = GREEN; g.lineWidth = 6; g.stroke();
-          }
-        }
-        g.textAlign = 'center'; g.fillStyle = GREEN; g.font = font(54);
-        g.fillText(`ROUND ${roundNo === 1 ? 'I' : roundNo === 2 ? 'II' : 'III'} · HP ${rb.hpCount}`, W / 2, 668);
-        g.textAlign = 'left'; g.textBaseline = 'top';
-        if (this.monitorTex) this.monitorTex.needsUpdate = true;
-        return;
-      }
-    }
     const s = st || {};
-    const rem = s.remaining || { live: 0, blank: 0 };
     const maxHp = Math.max(1, Math.min(6, Number(s.maxHp) || 1));
-    g.fillStyle = BG;
-    g.fillRect(0, 0, W, H);
-    scan();
-    g.textBaseline = 'top';
+    const hpDealer = s.hp ? Number(s.hp.dealer) || 0 : 0;
+    const hpMe = s.hp ? Number(s.hp.player) || 0 : 0;
+    const boD = !!(s.blackout && s.blackout.dealer);
+    const boP = !!(s.blackout && s.blackout.player);
+    const boAge = performance.now() - (this.blackoutAt || 0);
+    const boFlick = boAge < 2100 ? Math.sin(boAge / 60) > -0.2 : Math.sin(performance.now() / 900) > 0.86;
+    const n = maxHp;
+    const rem = s.remaining || { live: 0, blank: 0 };
+    const liveN = Number(rem.live) || 0, blankN = Number(rem.blank) || 0;
+    const rb = this.roundBanner;
+    const bannerActive = !!(rb && performance.now() <= rb.until);
+    if (rb && !bannerActive) this.roundBanner = null;
 
-    if (s.mode === 'multi' && Array.isArray(s.seats)) {
-      // multi (2P square table only)
-      const alive = s.seats.filter((p) => !(s.hpBySeat && s.hpBySeat[p.id] <= 0)).length;
-      g.textAlign = 'left';
-      g.fillStyle = GREEN; g.font = font(56);
-      g.fillText(`ALIVE ${alive}/${s.seats.length}`, 34, 22);
-      g.fillStyle = DIM; g.fillRect(28, 96, W - 56, 6);
-      let y = 116;
-      s.seats.slice(0, 4).forEach((p) => {
-        const hp = s.hpBySeat ? Number(s.hpBySeat[p.id]) || 0 : 0;
-        g.fillStyle = hp > 0 ? WHITE : '#3c4a41';
-        g.font = font(54);
-        g.fillText(String(p.name || '?').toUpperCase().slice(0, 8), 34, y);
-        const n = Math.min(6, maxHp);
-        const step = Math.min(84, (W - 560 - 24) / n);
-        for (let i = 0; i < n; i++) stepG(560 + i * step, y, 66, i < hp, GREEN);
-        y += 100;
-      });
-      g.textAlign = 'left';
+    // ================= RAIL DISPLAY (HP ONLY) =================
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    scan(g, W, H);
+    g.strokeStyle = DIM; g.lineWidth = 4; g.strokeRect(6, 6, W - 12, H - 12);
+    g.textBaseline = 'middle';
+    if (bannerActive) {
+      const roundNo = rb.roundNo || 2;
+      const glyphs = ['I', 'II', '\u2620'];
+      g.textAlign = 'center';
+      g.fillStyle = GREEN; g.font = font(150);
+      g.shadowColor = pal.glow; g.shadowBlur = 22;
+      g.fillText(glyphs[Math.max(0, Math.min(2, roundNo - 1))], W / 2, H * 0.42);
+      g.shadowBlur = 0;
+      g.fillStyle = WHITE; g.font = font(56);
+      g.fillText(`HP ${rb.hpCount}`, W / 2, H * 0.78);
     } else {
-      // SOLO — huge, razor-sharp, decluttered:
-      //   DEALER (name) + 6 huge phosphor ⚡ bolts, YOU + 6 huge bolts, BIG LIVE / BLANK, ROUND n/3
-      const hpDealer = s.hp ? Number(s.hp.dealer) || 0 : 0;
-      const hpMe = s.hp ? Number(s.hp.player) || 0 : 0;
-      const boD = !!(s.blackout && s.blackout.dealer);
-      const boP = !!(s.blackout && s.blackout.player);
-      // v2.1 IMG_1098: blackout flicker stays STRICTLY on that side's HP ⚡ bar (DEALER row / YOU row) with a
-      // tiny OFFLINE tag — the BIG LIVE / BLANK counters below y=502 stay 100% unobstructed ALWAYS.
-      const boAge = performance.now() - (this.blackoutAt || 0);
-      const boFlick = boAge < 2100 ? Math.sin(boAge / 60) > -0.2 : Math.sin(performance.now() / 900) > 0.86;
-      const boBand = (y0) => {
-        g.fillStyle = boFlick ? 'rgba(92,12,16,0.94)' : 'rgba(40,8,10,0.9)';
-        g.fillRect(26, y0, W - 52, 126);
-        g.strokeStyle = boFlick ? '#ff5c5c' : '#7c2327';
-        g.lineWidth = 6;
-        g.strokeRect(26, y0, W - 52, 126);
+      const rowH = H / 2;
+      const drawSide = (y0, label, hp, bo) => {
+        g.textAlign = 'left';
+        g.fillStyle = WHITE; g.font = font(64);
+        g.fillText(label, 18, y0 + 44);
+        if (bo) {
+          g.fillStyle = boFlick ? 'rgba(110,14,18,0.96)' : 'rgba(44,8,10,0.92)';
+          g.fillRect(14, y0 + 84, W - 28, 110);
+          g.strokeStyle = boFlick ? '#ff6060' : '#8a2a2e'; g.lineWidth = 4; g.strokeRect(14, y0 + 84, W - 28, 110);
+          g.textAlign = 'center'; g.fillStyle = boFlick ? '#ff7070' : '#b03a3e'; g.font = font(52);
+          g.fillText('OFFLINE', W / 2, y0 + 140);
+        } else {
+          const step = Math.min(118, (W - 60) / n);
+          const total = step * n - (step - 78);
+          const x0 = (W - total) / 2;
+          for (let i = 0; i < n; i++) stepG(g, x0 + i * step, y0 + 92, 88, i < hp, GREEN);
+        }
       };
-      const boTag = (y) => {
-        g.textAlign = 'right';
-        g.fillStyle = boFlick ? '#ff5c5c' : '#9a3034';
-        g.font = font(46);
-        g.fillText('OFFLINE', W - 36, y);
-        g.textAlign = 'left';
-      };
-      const n = maxHp;
-      const step = Math.min(154, (W - 80 - 112) / n);
-      g.textAlign = 'left';
-      g.fillStyle = WHITE; g.font = font(88);
-      g.fillText('DEALER', 36, 18);
-      if (boD) boTag(46);
-      else {
-        g.fillStyle = GREEN; g.font = font(64); g.textAlign = 'right';
-        g.fillText(`${hpDealer}/${maxHp}`, W - 36, 36);
-        g.textAlign = 'left';
-      }
-      if (boD) boBand(112);
-      for (let i = 0; i < n; i++) stepG(40 + i * step, 122, 108, i < hpDealer, boD ? '#ff6060' : GREEN);
-      g.textAlign = 'left';
-      g.fillStyle = WHITE; g.font = font(88);
-      g.fillText('YOU', 36, 258);
-      if (boP) boTag(286);
-      else {
-        g.fillStyle = GREEN; g.font = font(64); g.textAlign = 'right';
-        g.fillText(`${hpMe}/${maxHp}`, W - 36, 276);
-        g.textAlign = 'left';
-      }
-      if (boP) boBand(352);
-      for (let i = 0; i < n; i++) stepG(40 + i * step, 362, 108, i < hpMe, boP ? '#ff6060' : GREEN);
-      g.fillStyle = DIM; g.fillRect(28, 502, W - 56, 6);
-      // BIG LIVE / BLANK counters
-      g.font = font(112);
-      g.textAlign = 'left';
-      g.fillStyle = '#ff646c';
-      g.fillText(`LIVE ${Number(rem.live) || 0}`, 28, 528);
-      g.textAlign = 'right';
-      g.fillStyle = '#86d2ff';
-      g.fillText(`BLANK ${Number(rem.blank) || 0}`, W - 28, 528);
-      g.textAlign = 'left';
-      g.font = font(58);
-      g.fillStyle = GREEN;
-      g.fillText(`ROUND ${s.round || 1}/3`, 36, 672);
-      if (s.peeked) {
-        g.textAlign = 'right';
-        g.fillStyle = s.peeked === 'L' ? '#ff8b90' : '#9bd6ff';
-        g.fillText(s.peeked === 'L' ? 'NEXT: LIVE!' : 'NEXT: BLANK', W - 36, 672);
-        g.textAlign = 'left';
-      }
+      drawSide(0, 'DEALER', hpDealer, boD);
+      g.fillStyle = DIM; g.fillRect(14, rowH - 2, W - 28, 4);
+      drawSide(rowH, 'YOU', hpMe, boP);
     }
     if (this.monitorTex) this.monitorTex.needsUpdate = true;
+
+    // ================= VINTAGE CRT (LIVE / BLANK · ROUND) =================
+    if (gs) {
+      gs.fillStyle = BG; gs.fillRect(0, 0, WS, HS);
+      scan(gs, WS, HS);
+      gs.strokeStyle = DIM; gs.lineWidth = 4; gs.strokeRect(8, 8, WS - 16, HS - 16);
+      gs.textBaseline = 'middle';
+      if (bannerActive) {
+        const roundNo = rb.roundNo || 2;
+        const revealed = Math.max(0, Math.min(rb.hpCount, Math.floor((performance.now() - rb.start) / rb.step) + 1));
+        const blinkOn = Math.sin(performance.now() / 85) > -0.25;
+        const glyphs = ['I', 'II', '\u2620'];
+        const gx = [WS * 0.2, WS * 0.5, WS * 0.8];
+        gs.textAlign = 'center';
+        for (let i = 0; i < 3; i++) {
+          const on = i + 1 === roundNo;
+          gs.font = font(i === 2 ? 118 : 112);
+          if (on) {
+            gs.shadowColor = pal.glow; gs.shadowBlur = 22; gs.fillStyle = GREEN;
+            if (blinkOn) gs.fillText(glyphs[i], gx[i], 120);
+            gs.shadowBlur = 0;
+          } else { gs.fillStyle = i + 1 < roundNo ? pal.dim2 : pal.dim; gs.fillText(glyphs[i], gx[i], 120); }
+        }
+        for (let i = 0; i < 3; i++) {
+          const cx = WS * 0.5 + (i - 1) * 130, cy = 300, cr = 32;
+          gs.beginPath(); gs.arc(cx, cy, cr, 0, Math.PI * 2);
+          if (i + 1 === roundNo) {
+            if (blinkOn) { gs.shadowColor = pal.glow; gs.shadowBlur = 22; gs.fillStyle = GREEN; gs.fill(); gs.shadowBlur = 0; }
+            gs.beginPath(); gs.arc(cx, cy, cr + 14, 0, Math.PI * 2); gs.strokeStyle = GREEN; gs.lineWidth = 6; gs.stroke();
+          } else if (i + 1 < roundNo) { gs.fillStyle = pal.dim; gs.fill(); }
+          else { gs.strokeStyle = GREEN; gs.lineWidth = 6; gs.stroke(); }
+        }
+        gs.fillStyle = WHITE; gs.font = font(64);
+        gs.fillText(`⚡ HP ${rb.hpCount}  ·  ${revealed}/${rb.hpCount}`, WS / 2, 420);
+      } else {
+        gs.textAlign = 'center';
+        gs.font = font(116, 700);
+        gs.fillStyle = '#ff646c'; gs.shadowColor = 'rgba(255,80,90,0.85)'; gs.shadowBlur = 18;
+        gs.fillText(`LIVE ${liveN}`, WS / 2, 132);
+        gs.fillStyle = '#86d2ff'; gs.shadowColor = 'rgba(120,200,255,0.85)';
+        gs.fillText(`BLANK ${blankN}`, WS / 2, 268);
+        gs.shadowBlur = 0;
+        gs.fillStyle = DIM; gs.fillRect(30, 342, WS - 60, 4);
+        gs.fillStyle = GREEN; gs.font = font(56);
+        gs.fillText(`ROUND ${s.round || 1}/3 · POT ${Number(s.pot) || 0}`, WS / 2, 400);
+        const boAny = boD || boP;
+        if (boAny) {
+          gs.fillStyle = boFlick ? '#ff6060' : '#8a2a2e'; gs.font = font(40);
+          gs.fillText(boD && boP ? '⚡ BOTH OFFLINE — DOSES LOCKED' : boD ? '⚡ DEALER OFFLINE — DOSES LOCKED' : '⚡ YOU OFFLINE — DOSES LOCKED', WS / 2, 452);
+        }
+      }
+      if (this.monitorSubTex) this.monitorSubTex.needsUpdate = true;
+    }
+  }
+
+  // ---------- v2.3 sequence API (called by the duel view) ----------
+
+  // Mechanical elevator beat: the two tabletop slabs sink into the frame & rise back with a clunk.
+  elevatorBeat() {
+    this.slabPulse = 1;
+  }
+
+  // br_defibrillator.glb beat — kind: 'revive' (slide to the player + zap) | 'wirecut' (spark & shiver)
+  defibPlay(kind = 'revive') {
+    if (!this.defib) return;
+    this.defibAnim = { kind, t: 0, dur: kind === 'revive' ? 2.9 : 1.7 };
+  }
+
+  // R3 wire-cut (DefibCutter): zoom onto the defibrillator console + sparks
+  wireCut(who = 'player') {
+    if (this.defib) this.focusTarget = new THREE.Vector3(this.defibHome.pos.x - 0.1, 0.55, this.defibHome.pos.z);
+    this.monitorFocus = 1.9;
+    this.defibPlay('wirecut');
+    this.spawnSparks(this.defib ? this.defib.position.clone().add(new THREE.Vector3(0, 0.55, 0.1)) : new THREE.Vector3(2.5, 0.6, 0.8), 16);
+  }
+
+  // Death → revive: brief white burst + ember sparks at the defib
+  defibReviveFx() {
+    this.defibPlay('revive');
+    if (this.defib) this.spawnSparks(this.defib.position.clone().add(new THREE.Vector3(0, 0.55, 0.2)), 12);
+  }
+
+  spawnSparks(pos, n = 10) {
+    if (!pos) return;
+    const tex = (this.vfx && (this.vfx.ember || this.vfx.burst)) || null;
+    for (let i = 0; i < n; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: i % 2 ? 0xffe6a8 : 0xbfe3ff, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+      sp.position.copy(pos).add(new THREE.Vector3((Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.2));
+      const sc = 0.08 + Math.random() * 0.1;
+      sp.scale.set(sc, sc, 1);
+      this.scene.add(sp);
+      this.smokeLive.push({ sp, age: 0, life: 0.35 + Math.random() * 0.45, vel: new THREE.Vector3((Math.random() - 0.5) * 1.6, 0.5 + Math.random() * 1.4, (Math.random() - 0.5) * 1.6), grow: -0.1, peak: 1.0 });
+    }
+  }
+
+  // Victory / cashout (Results): red eyes → briefcase slides in & opens → onDone fires
+  victoryBriefcase(onDone, dur = 2.9) {
+    this.victory = { t: 0, dur, done: onDone || null };
+    if (this.briefcase) this.briefcase.lidPivot.rotation.x = 0;
+  }
+
+  // QA-only forced camera: qaCam([x,y,z], [lx,ly,lz], fov) · qaCam(null) restores normal framing
+  qaCam(pos, look, fov = 42) {
+    this._qaCam = pos ? { pos, look, fov } : null;
+  }
+
+  // QA hook: force one of the 7 hand poses (idle · grab · holdgun · load · aimplayer · aimself · cuffed)
+  _qaDealerPose(pose) {
+    this._qaPose = pose || null;
+    const d = this.dealer;
+    if (!d || !d.userData || !d.userData.viba) return;
+    const map = { idle: null, grab: 'grab', holdgun: 'raise', load: 'pump', aimplayer: 'raise', aimself: 'self', cuffed: null };
+    this.dealerGun.visible = !!(pose === 'aimplayer' || pose === 'aimself' || pose === 'load' || pose === 'holdgun');
+    if (this.dealerGun.visible) {
+      const gm = pose === 'aimself' ? 'self' : pose === 'load' ? 'pump' : 'raise';
+      const gp = this._dealerGunPose(gm, 0);
+      this.dealerGun.position.set(gp.x, gp.y, gp.z); this.dealerGun.rotation.set(gp.rx, gp.ry, gp.rz);
+    }
+    if (this.dealerCuff) this.dealerCuff.visible = pose === 'cuffed';
+    d.userData.hands.forEach((h, i) => {
+      const hp = this._vibaHandPose(i, map[pose] || null, pose === 'cuffed');
+      h.position.set(hp.x, hp.y, hp.z); h.quaternion.copy(hp.q);
+    });
+  }
+
+  // Dealer self-shot: the shotgun first returns to the centre of the table, then the blast
+  dealerReturnGun(dur = 0.4) {
+    if (!this.dealerGun || this.mode === 'multi') return;
+    this.dealerGunAnim = { mode: 'return', t: 0, dur };
+    this.dealerGun.visible = true;
+  }
+
+  // Dealer takes a live shell: snap-swap to the damaged face right now
+  dealerHit() {
+    this._setDealerMood('damaged');
+    this.flinch = 1;
+    this.flinchWho = 'dealer';
   }
 
   pause() {
@@ -3348,7 +3793,8 @@ export class BuckshotScene {
   _loop() {
     if (this.destroyed || this._paused) return;
     this._raf = requestAnimationFrame(() => this._loop());
-    const dt = Math.min(0.05, (this._clock ? (performance.now() - this._clock) / 1000 : 0.016));
+    const dtMax = (globalThis.__BLUFF_QA__ && Number(globalThis.__BLUFF_QA__.dtMax)) || 0.05;
+    const dt = Math.min(dtMax, (this._clock ? (performance.now() - this._clock) / 1000 : 0.016));
     this._clock = performance.now();
     this.time += dt;
     if (!this.ready) return;
@@ -3369,8 +3815,12 @@ export class BuckshotScene {
       const rad = 4.1 + Math.sin(this.time * 0.21) * 0.2;
       this.camBase.set(Math.sin(ang) * (portrait ? 1.5 : rad), (portrait ? 2.1 : 1.95) + Math.sin(this.time * 0.37) * 0.07, Math.cos(ang) * (portrait ? 5.2 : rad) + 0.12);
       this.camLookTarget.set(0, portrait ? 0.32 : 0.42, -0.15);
+    } else if (revealActive && !roundMode) {
+      // v2.3 #29631 SHELL REVEAL: zoom smoothly right over the right-side 8-slot SHELL RACK (sr_end_02)
+      this.camBase.set(narrow ? 0.50 : portrait ? 0.52 : 0.44, narrow ? 1.36 : portrait ? 1.22 : 1.02, narrow ? 1.55 : portrait ? 1.28 : 0.97);
+      this.camLookTarget.set(narrow ? 0.36 : portrait ? 0.40 : 0.40, 0.0, narrow ? -0.04 : 0.03);
+      wantFov = narrow ? 56 : portrait ? 52 : 42;
     } else if (revealActive) {
-      // v2.1 SHELL REVEAL: smooth tilt down onto the green mat + gun circle
       this.camBase.set(0, narrow ? 3.15 : portrait ? 2.85 : 2.46, narrow ? 4.5 : portrait ? 3.7 : 2.78);
       this.camLookTarget.set(0, 0.02, narrow ? 0.26 : 0.24);
       wantFov = narrow ? 62 : portrait ? 58 : 54;
@@ -3399,10 +3849,19 @@ export class BuckshotScene {
       }
     } else if (isPlay && this.monitorFocus > 0) {
       this.monitorFocus = Math.max(0, this.monitorFocus - dt);
-      const mp = new THREE.Vector3();
-      if (this.monitorWrap) this.monitorWrap.getWorldPosition(mp);
-      this.camBase.set(narrow ? 0.55 : 1.2, narrow ? 1.15 : 1.15, narrow ? 3.1 : 2.35);
-      this.camLookTarget.copy(mp).add(new THREE.Vector3(0, 0.32, 0));
+      const mp = this.focusTarget || this.monitorWorld || new THREE.Vector3(0, 0.225, -1.04);
+      if (this.monitorFocus <= 0.0001) this.focusTarget = null;
+      if (this.focusTarget) {
+        // R3 wire-cut: zoom right onto the defibrillator console
+        this.camBase.set(narrow ? 0.75 : 0.92, narrow ? 1.3 : 1.15, narrow ? 2.3 : 1.55);
+        this.camLookTarget.copy(mp);
+        wantFov = narrow ? 60 : 46;
+      } else {
+        // solo HUD console on the RIGHT side of the table
+        this.camBase.set(narrow ? 0.85 : 0.92, narrow ? 1.22 : 1.08, narrow ? 2.05 : 1.62);
+        this.camLookTarget.copy(mp);
+        wantFov = narrow ? 52 : 36;
+      }
     } else if (isPlay && this.aimSelect) {
       // high-angle table view while choosing a target
       this.camBase.set(0, narrow ? 3.5 : 3.2, narrow ? 4.4 : 3.1);
@@ -3419,12 +3878,13 @@ export class BuckshotScene {
         wantFov = narrow ? 60 : 54;
       }
     } else if (isPlay && st.crateActive) {
-      // f_03/f_04 crate opening beat: tilt-down onto the front-centre supply crate + trays
-      this.camBase.set(0, narrow ? 2.4 : 2.45, narrow ? 3.5 : 2.95);
-      this.camLookTarget.set(0, 0.02, narrow ? 0.78 : 0.86);
+      // v2.3 f_03/f_04 crate opening beat: tilt-down onto the SUPPLY elevator pit rising out of the table
+      this.camBase.set(0, narrow ? 2.2 : 2.05, narrow ? 3.2 : 2.35);
+      this.camLookTarget.set(0, 0.04, narrow ? 0.85 : 0.95);
+      wantFov = narrow ? 62 : 54;
     } else if (isPlay && st.aim && st.aim !== 'self') {
       // eye-level 1st-person aim toward the Dealer / opponent (v2.2 #28613: self-shot keeps seated camera)
-      let target = new THREE.Vector3(0, 0.82, -2.12);
+      let target = new THREE.Vector3(0, 1.12, -2.5);
       let sideX = 0;
       if (this.mode === 'multi' && Array.isArray(this.seats) && st.aim && st.aim !== 'self') {
         const idx = this.seats.findIndex((s) => (s.id || s.name) === st.aim || String(s.id) === String(st.aim));
@@ -3445,12 +3905,22 @@ export class BuckshotScene {
       const hoverItem = !!this.selectedItemKey;
       const inspect = (hoverItem || now < (this.inspectHoldUntil || 0)) && this.pickables && this.pickables.length > 0;
       if (inspect) {
-        this.camBase.set(0, narrow ? 2.65 : 2.45, narrow ? 4.15 : 3.05);
-        this.camLookTarget.set(0, 0.04, narrow ? 0.12 : 0.18);
+        this.camBase.set(0, narrow ? 2.55 : 2.35, narrow ? 4.0 : 2.85);
+        this.camLookTarget.set(0, 0.04, narrow ? 0.12 : 0.2);
+        wantFov = narrow ? 66 : 56;
       } else {
-        this.camBase.set(0, narrow ? 1.75 : portrait ? 1.55 : 1.35, narrow ? 4.9 : portrait ? 4.1 : 3.35);
-        this.camLookTarget.set(0, narrow ? 0.48 : 0.55, narrow ? -0.1 : -0.35);
+        // v2.3 #30095: seated EYE-LEVEL across the table (level horizon, zero roll, x=0) — portrait table fills the frame
+        // #30127: pulled slightly back (low eye-level, roll 0) so ALL 8 player slots (YOU L/R) + front rim stay in frame
+        this.camBase.set(0, narrow ? 1.36 : portrait ? 1.16 : 1.02, narrow ? 4.35 : portrait ? 3.55 : 2.95);
+        this.camLookTarget.set(0, narrow ? 0.50 : 0.44, narrow ? -0.30 : -0.45);
+        wantFov = narrow ? 70 : portrait ? 68 : 60;
       }
+    }
+    if (this._qaCam) {
+      // QA-only forced camera (pose / 3D-proof screenshots) — never used by normal play
+      this.camBase.set(this._qaCam.pos[0], this._qaCam.pos[1], this._qaCam.pos[2]);
+      this.camLookTarget.set(this._qaCam.look[0], this._qaCam.look[1], this._qaCam.look[2]);
+      wantFov = this._qaCam.fov || 42;
     }
     if (this.camera && Math.abs(this.camera.fov - wantFov) > 0.05) {
       this.camera.fov += (wantFov - this.camera.fov) * Math.min(1, dt * 5.5);
@@ -3492,7 +3962,7 @@ export class BuckshotScene {
     if (this.gunPivot) {
       if (this.mode === 'home' || this.mode === 'gliding' || this.mode === 'home-done') {
         this.gunPivot.position.set(0.0 + Math.sin(this.time * 0.4) * 0.004, 0.12, CIRCLE_WORLD_Z);
-        this.gunPivot.rotation.set(0.02, 0.9, 0.05);
+        this.gunPivot.rotation.set(0.02, 0.3, 0.05);
       } else {
         const swayX = Math.sin(this.time * 1.15) * 0.008;
         const swayY = Math.cos(this.time * 0.86) * 0.006;
@@ -3520,7 +3990,7 @@ export class BuckshotScene {
         } else {
           // v2.2 #28532: resting shotgun lies completely FLAT & flush on the felt (on its side, roll 1.44)
           wp = [swayX, (this._gunFlatY || 0.1) + swayY, CIRCLE_WORLD_Z + pumpOff];
-          wr = [0.0, 0.9, 1.44 - pumpOff * 0.3];
+          wr = [0.0, 0.24, 1.44 - pumpOff * 0.3]; // v2.3: lies along the circle pointing at the Dealer (±14°)
         }
         // v2.2: smooth swing between poses (table rest ↔ huge pickup ↔ eye-level aim ↔ recoil ↔ self aim)
         if (!this._gunPose) this._gunPose = { p: new THREE.Vector3(wp[0], wp[1], wp[2]), r: { x: wr[0], y: wr[1], z: wr[2] } };
@@ -3634,28 +4104,117 @@ export class BuckshotScene {
     }
     // v2.1 SHELL REVEAL timeline
     if (this.reveal) this._updateReveal(now);
-    // v2.2 #28478: dual rising-hatch supply crates (player front + dealer far side)
-    if (this.crateObjs && this.crateObjs.length) {
-      this.crateObjs.forEach((c, idx) => {
-        const wantUp = this.mode === 'home' ? (idx === 0 ? 1 : 0) : this.crateActiveNow ? 1 : 0;
-        if (wantUp) {
-          c.raise = Math.min(1, c.raise + dt * 2.2);
-          if (c.raise > 0.7) c.open = Math.min(1, c.open + dt * 3.6);
-        } else {
-          if (c.open > 0.02) c.open = Math.max(0, c.open - dt * 4.4);
-          else c.raise = Math.max(0, c.raise - dt * 1.9);
-        }
-        const er = 1 - Math.pow(1 - c.raise, 3);
-        if (c.lid) c.lid.rotation.x = -c.open * 1.85;
-        if (c.glow) c.glow.material.opacity = c.open * (0.72 + Math.sin(this.time * 5) * 0.12);
-        if (c.light) c.light.intensity = c.open * 2.8;
-        const wobble = c.open > 0.05 ? Math.sin(this.time * 1.3) * 0.0015 : 0;
-        c.g.position.set(0, this.crateSinkY + (this.crateBaseY - this.crateSinkY) * er + wobble, c.z);
-        c.g.rotation.z = Math.sin(c.raise * Math.PI * 3) * 0.012 * (1 - c.raise) * wantUp;
-        c.g.visible = (idx === 0 && this.mode === 'home') || this.crateActiveNow || c.raise > 0.001 || c.open > 0.02;
+    // ---------- v2.3 moving table: SUPPLY elevator lifts · movable slabs · waiver · defib · briefcase ----------
+    const wantLift = this.mode === 'home' ? 0 : (this.crateActiveNow || revealActive) ? 1 : 0;
+    if (this.lifts) {
+      for (const side of ['L', 'R']) {
+        const L = this.lifts[side];
+        if (!L) continue;
+        const up = wantLift > 0;
+        const prev = L.t;
+        L.t = Math.max(0, Math.min(1, L.t + dt * (up ? 2.4 : 2.0) * (up ? 1 : -1)));
+        const e = 1 - Math.pow(1 - L.t, 3);
+        const running = Math.abs(L.t - prev) > 0.0002;
+        const shudder = running ? Math.sin(L.t * Math.PI * 7) * 0.004 : 0;
+        L.lift.position.y = L.down + (L.up - L.down) * e + shudder;
+        if (L.lid) L.lid.rotation.x = -1.45 * Math.max(0, Math.min(1, (L.t - 0.55) / 0.45));
+        if (L.glow) L.glow.material.opacity = L.t * (0.5 + Math.sin(this.time * 5) * 0.12) * (1 - (L.lid ? Math.max(0, Math.min(1, (L.t - 0.55) / 0.45)) : 0));
+        if (L.light) L.light.intensity = L.t * 2.0;
+        L.grp.visible = !(L.hiddenAtRest && L.t < 0.002);
+      }
+      this.crateRaise = this.lifts.R ? this.lifts.R.t : 0;
+      this.crateOpen = this.crateRaise;
+      if (this.supplyHatch) {
+        // hatch flips open as the SUPPLY elevator rises, closes flush when the lift is down
+        const hp = this.lifts.R ? Math.max(0, Math.min(1, (this.lifts.R.t - 0.04) / 0.35)) : 0;
+        this._hatchOpen = (this._hatchOpen || 0) + (hp - (this._hatchOpen || 0)) * Math.min(1, dt * 12);
+        this.supplyHatch.rotation.x = -1.78 * this._hatchOpen;
+        this.supplyHatch.visible = true;
+      }
+    }
+    // movable tabletop slabs (Cube.011 / Cube.002) sink into the rusted frame on every reload / deal beat
+    if (this._slabs && this._slabs.length) {
+      if (this.slabPulse > 0) this.slabPulse = Math.max(0, this.slabPulse - dt / 0.95);
+      const pulse = this.slabPulse > 0 ? Math.sin((1 - this.slabPulse) * Math.PI) : 0;
+      const sink = pulse * 0.085 + (wantLift ? 0.012 : 0);
+      for (const sl of this._slabs) sl.position.y = sl.userData.homeY - sink;
+    }
+    // v2.3 #29631: 8-slot SHELL RACK hinged lid — flips down flush into the table after the reveal
+    if (this.rackRig) {
+      const R = this.rackRig;
+      const tgt = R.target || 0;
+      R.open += (tgt - R.open) * Math.min(1, dt * (tgt > R.open ? 10 : 15));
+      if (Math.abs(tgt - R.open) < 0.002) R.open = tgt;
+      R.hinge.rotation.x = -1.92 * R.open;
+    }
+    // waiver clipboard + numpad fades away once the duel starts
+    if (this.waiver) {
+      const wantW = (this.mode === 'home' || this.mode === 'gliding' || this.mode === 'home-done') ? 1 : 0;
+      if (this.waiverFade === undefined) this.waiverFade = wantW;
+      this.waiverFade += (wantW - this.waiverFade) * Math.min(1, dt * 6);
+      this.waiver.visible = this.waiverFade > 0.02;
+      this.waiver.traverse((o) => {
+        if (!o.isMesh) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of mats) if (m) m.opacity = this.waiverFade;
       });
-      this.crateRaise = this.crateObjs[0].raise;
-      this.crateOpen = this.crateObjs[0].open;
+    }
+    // dealer face-light flash when the calm face snap-swaps to damaged
+    if (this.dealerMoodFlash > 0) {
+      this.dealerMoodFlash = Math.max(0, this.dealerMoodFlash - dt * 2.4);
+      if (this.dealerFaceLight) this.dealerFaceLight.intensity = 20 + this.dealerMoodFlash * 46;
+    }
+    // defibrillator sequence (revive slide-in / wire-cut sparks)
+    if (this.defib && this.defibAnim) {
+      this.defib.visible = true;
+      const da = this.defibAnim; da.t += dt;
+      const p = Math.min(1, da.t / da.dur);
+      const home = this.defibHome;
+      if (da.kind === 'revive') {
+        const drive = p < 0.22 ? p / 0.22 : p > 0.82 ? Math.max(0, 1 - (p - 0.82) / 0.18) : 1;
+        const e = drive * drive * (3 - 2 * drive);
+        const tx = 1.0, ty = 0.62, tz = 1.32;
+        this.defib.position.set(home.pos.x + (tx - home.pos.x) * e, home.pos.y + (ty - home.pos.y) * e, home.pos.z + (tz - home.pos.z) * e);
+        this.defib.rotation.y = home.rotY + (-0.3 - home.rotY) * e;
+        this.defib.scale.setScalar(1 + 0.22 * e);
+        if (this.defibLight) this.defibLight.intensity = da.t > 0.55 && da.t < 1.15 ? 9 * Math.abs(Math.sin(da.t * 38)) : 0;
+      } else if (da.kind === 'wirecut') {
+        this.defib.scale.setScalar(1 + Math.sin(p * Math.PI) * 0.14);
+        if (this.defibLight) this.defibLight.intensity = da.t < 0.75 ? 12 * Math.abs(Math.sin(da.t * 64)) : 0;
+      }
+      if (p >= 1) {
+        this.defib.position.copy(home.pos); this.defib.rotation.y = home.rotY; this.defib.scale.setScalar(1);
+        if (this.defibLight) this.defibLight.intensity = 0;
+        this.defib.visible = false;
+        this.defibAnim = null;
+      }
+    }
+    // victory briefcase: two eerie red lights in darkness → briefcase slides in & opens
+    if (this.briefcase && this.victory) {
+      const vb = this.victory; vb.t += dt;
+      const t = vb.t;
+      const b = this.briefcase;
+      const eyeFade = t > vb.dur - 0.5 ? Math.max(0, (vb.dur - t) / 0.5) : 1;
+      const eye = Math.min(1, t / 0.5) * (0.78 + Math.sin(t * 9) * 0.2) * eyeFade;
+      this.redEyes.forEach((sp) => { sp.visible = eye > 0.01; sp.material.opacity = Math.max(0, eye); });
+      if (t >= 0.42) {
+        b.g.visible = true;
+        const sp = Math.min(1, (t - 0.42) / 0.8);
+        const e = 1 - Math.pow(1 - sp, 3);
+        b.g.position.set(0.25 + 1.35 * (1 - e), 0.02, -0.62);
+        b.g.rotation.y = -0.46 + 0.3 * e;
+        const op = Math.min(1, Math.max(0, (t - 1.2) / 0.5));
+        b.lidPivot.rotation.x = -op * 1.72;
+        b.glow.intensity = op * 2.4 * eyeFade;
+        b.cash.visible = op > 0.5;
+      }
+      if (t >= vb.dur) {
+        const done = vb.done;
+        this.victory = null;
+        b.g.visible = false; b.glow.intensity = 0;
+        this.redEyes.forEach((sp) => { sp.visible = false; sp.material.opacity = 0; });
+        if (typeof done === 'function') { try { done(); } catch (_) {} }
+      }
     }
     // shell physics
     for (let i = this.shells.length - 1; i >= 0; i--) {
@@ -3710,14 +4269,21 @@ export class BuckshotScene {
       // real gloved hands slide inward together when the dealer is handcuffed; while the dealer handles
       // the shotgun they reach forward to grip the stock & forend
       if (fig.userData.hands) {
-        const cuffed = !!(fig === this.dealer && this.state && this.state.cuffed);
-        const hm = fig === this.dealer && this.dealerGun && this.dealerGun.visible ? (this.dealerGunAnim && this.dealerGunAnim.mode) : null;
+        let cuffed = !!(fig === this.dealer && this.state && this.state.cuffed);
+        let hm = fig === this.dealer && this.dealerGun && this.dealerGun.visible ? (this.dealerGunAnim && this.dealerGunAnim.mode) : null;
+        if (!hm && fig === this.dealer && this.dealerPropAnim) hm = 'grab';
+        if (this._qaPose && fig === this.dealer) {
+          const qm = { idle: null, grab: 'grab', holdgun: 'raise', load: 'pump', aimplayer: 'raise', aimself: 'self', cuffed: null }[this._qaPose];
+          hm = qm || null;
+          cuffed = this._qaPose === 'cuffed';
+          if (fig.userData.viba) this.dealerGun.visible = !!(this._qaPose === 'aimplayer' || this._qaPose === 'aimself' || this._qaPose === 'load' || this._qaPose === 'holdgun');
+        }
         const kk = Math.min(1, dt * 7.5);
         // v2.2 #28286/#28295/#28413: relaxed palm-down resting hands on the far table edge (knuckles up,
         // fingers gently drooping), cuffed hands neatly together, and natural inward vertical grip
         // on the stock & pump forend while the dealer holds the shotgun (zero palm-up platter poses).
         fig.userData.hands.forEach((h, i) => {
-          const tp = this._handPose(i, hm, cuffed);
+          const tp = fig.userData.viba ? this._vibaHandPose(i, hm, cuffed) : this._handPose(i, hm, cuffed);
           h.position.x += (tp.x - h.position.x) * kk;
           h.position.y += (tp.y - h.position.y) * kk;
           h.position.z += (tp.z - h.position.z) * kk;
@@ -3789,7 +4355,11 @@ export class BuckshotScene {
       // dealer shotgun poses: raise / self / pump
       if (this.dealerGun) {
         const ga = this.dealerGunAnim;
-        if (!ga || ga.mode === 'idle' || !this.dealer.visible) {
+        if (this._qaPose) {
+          // QA forced pose (7-pose screenshot gate): static gun pose, no auto-hide
+          const qgm = { aimplayer: 'raise', aimself: 'self', load: 'pump', holdgun: 'raise' }[this._qaPose];
+          if (qgm) { const gp = this._dealerGunPose(qgm, 0); this.dealerGun.position.set(gp.x, gp.y, gp.z); this.dealerGun.rotation.set(gp.rx, gp.ry, gp.rz); }
+        } else if (!ga || ga.mode === 'idle' || !this.dealer.visible) {
           this.dealerGun.visible = false;
         } else {
           ga.t += dt;
@@ -3799,22 +4369,29 @@ export class BuckshotScene {
           if (ga.mode === 'raise') {
             const e = 1 - Math.pow(1 - Math.min(1, p * 3), 2.4);
             const settle = p > 0.34 ? Math.sin(this.time * 1.7) * 0.007 : 0;
-            // v2.1 #28233: 3/4 yaw across the chest so the barrel + wood stock silhouette visibly reads
-            // (no dead-centre foreshortening), held between the two cradled gloves.
-            g.position.set(0.06 + settle, 0.22 + 0.36 * e + settle * 0.5, 1.1 + 0.2 * e);
-            g.rotation.set(-0.1 + Math.max(0, p - 0.78) * 1.1, Math.PI + 0.62 + settle * 1.6, 0.16 + Math.sin(this.time * 2.1) * 0.014);
+            const gp0 = this._dealerGunPose('raise', 0);
+            g.position.set(gp0.x + settle, 0.26 + (gp0.y - 0.26) * e + settle * 0.5, gp0.z - 0.16 * (1 - e));
+            g.rotation.set(gp0.rx + Math.max(0, p - 0.78) * 1.1, gp0.ry + settle * 1.6, gp0.rz + Math.sin(this.time * 2.1) * 0.014);
             if (p >= 1) this.dealerGunAnim = { mode: 'idle', t: 0, dur: 0 };
           } else if (ga.mode === 'self') {
-            // dealer points the shotgun at their own mask with the same nervous micro-tremor
+            // dealer points the shotgun at their own face with a nervous micro-tremor
             const tr = Math.sin(this.time * 57) * 0.011 + Math.sin(this.time * 89) * 0.005;
-            g.position.set(0.08 + tr * 0.4, 0.58, 1.22);
-            g.rotation.set(0.22 + tr * 0.5, Math.PI * 0.6, 0.28 + tr);
+            const gp0 = this._dealerGunPose('self', 0);
+            g.position.set(gp0.x + tr * 0.4, gp0.y, gp0.z);
+            g.rotation.set(gp0.rx + tr * 0.5, gp0.ry, gp0.rz + tr);
             if (p >= 1) this.dealerGunAnim = { mode: 'idle', t: 0, dur: 0 };
           } else if (ga.mode === 'pump') {
             // horizontal chest-level pump rack: 찰칵!
             const slide = Math.sin(Math.min(1, p * 1.7) * Math.PI) * 0.1;
-            g.position.set(0.02 - slide, 0.58, 1.3);
-            g.rotation.set(0.05, Math.PI / 2, 0.1);
+            const gp0 = this._dealerGunPose('pump', slide);
+            g.position.set(gp0.x, gp0.y, gp0.z);
+            g.rotation.set(gp0.rx, gp0.ry, gp0.rz);
+            if (p >= 1) this.dealerGunAnim = { mode: 'idle', t: 0, dur: 0 };
+          } else if (ga.mode === 'return') {
+            // v2.3: self-shot — the shotgun returns to the centre of the table before the blast
+            const gp0 = this._dealerGunPose('return', 0);
+            g.position.set(gp0.x, gp0.y, gp0.z);
+            g.rotation.set(gp0.rx, gp0.ry, gp0.rz);
             if (p >= 1) this.dealerGunAnim = { mode: 'idle', t: 0, dur: 0 };
           }
         }
@@ -3893,10 +4470,10 @@ export class BuckshotScene {
           prop.visible = true;
           const e = Math.sin(p * Math.PI);
           if (pa.key === 'magnifier') {
-            prop.position.set(0.11, 0.3 + 0.3 * e, 1.1 + 0.14 * e);
+            prop.position.set(0.14, 0.3 + 0.3 * e, 1.20 + 0.12 * e);
             prop.rotation.set(-0.3 + e * 0.38, Math.sin(this.time * 2.6) * 0.42, e * 0.2);
           } else {
-            prop.position.set(0.34 - e * 0.34, 0.42 + 0.1 * e, 1.18);
+            prop.position.set(0.36 - e * 0.34, 0.42 + 0.1 * e, 1.26);
             prop.rotation.set(0.22, 0.4 + Math.sin(this.time * 9) * 0.18, 0.3 + Math.sin(this.time * 7) * 0.12);
           }
         }

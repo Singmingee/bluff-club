@@ -377,6 +377,15 @@ function boot() {
   startUpdateWatch();
   // v2.2 #28375: NO automatic full-screen What's New popup — the compact top banner announces a new
   // version instead, and the patch notes live behind the banner link / ? rules modal.
+  // v2.3 (#29327/#29346): first visit (no logged-in session) → auto-open the obsidian + gold 로그인 / 회원가입
+  // modal (NO guest login any more). A persisted session never sees it again.
+  if (!state.isLoggedIn) {
+    setTimeout(() => {
+      let hasAcc = true;
+      try { hasAcc = Object.keys(JSON.parse(localStorage.getItem('bluffclub.accounts.v1') || '{}')).length > 0; } catch (_) {}
+      openAuthModal(makeCtx(), { mode: hasAcc ? 'login' : 'signup' });
+    }, 450);
+  }
 }
 
 function syncSocialIdentity() {

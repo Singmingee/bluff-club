@@ -7,22 +7,10 @@
 
 import { kstDay } from './util.js';
 
-export const SHOP_CATS = ['felt', 'finish', 'crt', 'title'];
+export const SHOP_CATS = ['finish', 'crt', 'title'];
 
+// v2.3: TABLE FELT THEME removed — br_table.glb (the authentic rusted table) replaces the flat felt table.
 export const SHOP = {
-  felt: {
-    cat: 'felt',
-    en: 'TABLE FELT THEME',
-    kr: '테이블 펠트 테마',
-    desc: '3D 테이블 매트와 4인용 원형 테이블의 펠트 색조를 바꿔요.',
-    items: [
-      { id: 'emerald', name: '클래식 에메랄드', en: 'CLASSIC EMERALD', price: 0 },
-      { id: 'burgundy', name: '블러드 버건디', en: 'BLOOD BURGUNDY', price: 6000 },
-      { id: 'obsidian', name: '옵시디언 블랙', en: 'OBSIDIAN BLACK', price: 14000 },
-      { id: 'brass', name: '브라스 빈티지', en: 'BRASS VINTAGE', price: 26000 },
-      { id: 'navy', name: '딥 네이비', en: 'DEEP NAVY', price: 44000 },
-    ],
-  },
   finish: {
     cat: 'finish',
     en: 'SHOTGUN FINISH',

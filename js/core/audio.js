@@ -18,12 +18,13 @@ class AudioEngine {
     this._unlocked = false;
     this._foley = new Map();
     this._loading = new Map();
+    this._foleyLast = {}; // v2.3 #29534: per-SFX cooldown — identical recorded hits can never stack on top of each other
     this._preloadStarted = false;
     this._ambNode = null;
     this._ambGain = null;
     this._ambWanted = false;
     this._ambPending = false;
-    this._ambLevel = 0.07; // v2.0.1: trimmed from 0.16 — subtle basement hum under the music bed
+    this._ambLevel = 0.045; // v2.3 #29534: ultra-clean subtle basement hum (was 0.07) — never drowns the music bed
     this._bgmNode = null;
     this._bgmGain = null;
     this._bgmAudioEl = null;
@@ -511,6 +512,10 @@ class AudioEngine {
   _startBgmElement(k) {
     if (this.muted || this._bgmKind !== k || this._bgmAudioEl) return;
     try {
+      // stop-before-start: never leave the other track's element running underneath
+      for (const [ok, oel] of Object.entries(this._bgmAudioPool || {})) {
+        if (ok !== k && oel && !oel.paused) { try { oel.pause(); } catch (_) {} }
+      }
       let el = this._bgmAudioPool[k];
       if (!el) {
         el = new Audio(`${SFX_BASE}${this._bgmFile(k)}.mp3`);
@@ -625,9 +630,18 @@ class AudioEngine {
         return false;
       }
     };
+    // v2.3 #29534: single-instance + cooldown guard — one identical recorded hit at a time (no machine-gun stacking).
+    if (o.loop || o.allowStack) { /* loops / explicit stacks bypass the cooldown */ } else {
+      const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      const gap = o.minGap === undefined ? 55 : o.minGap;
+      if (this._foleyLast[name] !== undefined && nowMs - this._foleyLast[name] < gap) return true;
+      this._foleyLast[name] = nowMs;
+    }
     if (this._foley.has(name)) return play(this._foley.get(name));
-    this._loadFoley(name).then((buf) => { if (buf && !this.muted) play(buf); });
-    return false;
+    // Not decoded yet: queue the load and report "handled" so callers NEVER layer a synth beep on top of the
+    // recording that is about to arrive (that double-sound was the v2.2 live 'weird stacked audio' bug).
+    this._loadFoley(name).then((buf) => { if (buf && !this.muted && !o.loop) play(buf); else if (buf && !this.muted && o.loop) play(buf); });
+    return true;
   }
 
   // v2.2 CRT round-transition electric beep: pitched real phone_beep samples (oscillator only if missing).
@@ -1065,6 +1079,39 @@ class AudioEngine {
   tool() {
     this._playFoley('tool_scrape', { vol: 0.5 });
     this._playFoley('lock', { vol: 0.48, delay: 0.04 });
+  }
+
+  // v2.3 moving-table mechanical SFX: elevator pit / supply box rising & lowering (real recorded foley only)
+  elevator(dir = 'up') {
+    if (this.muted) return;
+    this._playFoley('tool_scrape', { vol: 0.42, rate: dir === 'up' ? 1.05 : 0.84 });
+    this._playFoley('metal_tick', { vol: 0.46, delay: 0.05, rate: 0.86 });
+    this._playFoley('shell_rack', { vol: 0.34, delay: 0.12, rate: dir === 'up' ? 0.8 : 0.7 });
+    this._playFoley('slam', { vol: 0.36, delay: dir === 'up' ? 0.44 : 0.5, rate: 1.08 });
+  }
+
+  // v2.3 dealer blasts back under the table: heavy recorded slam + metal crash
+  crash() {
+    if (this.muted) return;
+    this._playFoley('slam', { vol: 0.78, rate: 0.8 });
+    this._playFoley('metal_hit', { vol: 0.62, delay: 0.04, rate: 0.68 });
+    this._playFoley('shell_drop', { vol: 0.5, delay: 0.16, rate: 0.9 });
+  }
+
+  // v2.3 shell-rack hinged lid flipping down flush into the table (#29631)
+  rackLid() {
+    if (this.muted) return;
+    this._playFoley('tool_scrape', { vol: 0.34, rate: 0.95, dur: 0.32 });
+    this._playFoley('slam', { vol: 0.42, delay: 0.24, rate: 1.24 });
+    this._playFoley('metal_tick', { vol: 0.36, delay: 0.25, rate: 1.1 });
+  }
+
+  // v2.3 victory briefcase: dull latch clack as the case slides in and pops open
+  briefcase() {
+    if (this.muted) return;
+    this._playFoley('lock', { vol: 0.5, rate: 0.8 });
+    this._playFoley('metal_tick', { vol: 0.5, delay: 0.55, rate: 0.8 });
+    this._playFoley('slam', { vol: 0.3, delay: 1.15, rate: 1.15 });
   }
 
   spin() {

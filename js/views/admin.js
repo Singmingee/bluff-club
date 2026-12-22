@@ -81,6 +81,16 @@ export function openAdminConsole(ctx) {
   let logsBusy = false;
   let logFilterType = 'all';
   let logFilterQuery = '';
+  // #29455: hide operator (Singmingee / role=admin) + tester/QA accounts from the user-log feed by default
+  let logHideStaff = true;
+  const STAFF_RE = /(^|[^a-z0-9])(qa|test|tester|testing|bot|house|guest)([^a-z0-9]|$)|^(qa|test|tester|testing|bot|house|guest)\d*$/i;
+  let userHideStaff = true; // #30170: hide guest_* / qa* / test* / admin accounts in 유저 관리 by default
+  function isStaffLog(r) {
+    if (!r) return false;
+    if (String(r.role || '').toLowerCase() === 'admin') return true;
+    const vals = [r.name, r.uid].filter(Boolean).map((v) => String(v).trim().toLowerCase());
+    return vals.some((v) => v === 'singmingee' || v.includes('singmingee') || v === 'admin' || /^guest[_-]/i.test(v) || STAFF_RE.test(v));
+  }
   // reports tab
   let reportsList = null;
   let reportsBusy = false;
@@ -160,6 +170,7 @@ export function openAdminConsole(ctx) {
               <button type="button" class="btn btn-gold btn-sm" data-adm="user-search" id="admUserSearch">${icon('magnifyingGlass', 13)} 검색</button>
             </div>
             <div class="adm-users-status" id="admUsersStatus">검색어를 입력하고 [검색]을 누르세요.</div>
+            <label class="adm-staff-toggle" title="guest_* · qa* · test* · Singmingee(admin) 같은 자동/운영 계정을 기본으로 숨깁니다"><input type="checkbox" id="admUserHideStaff" ${userHideStaff ? 'checked' : ''}> <span>${icon('shield', 12)} 게스트/QA · 운영자 계정 숨기기 <small>(기본 ON — 실제 플레이어만 표시)</small></span></label>
             <ul class="adm-users" id="admUserList"></ul>
           </div>
           <div class="adm-box" id="admUserCard">
@@ -254,6 +265,7 @@ export function openAdminConsole(ctx) {
               <input class="field-input" id="admLogQuery" placeholder="유저 닉네임 / 아이디 필터" autocomplete="off" spellcheck="false" aria-label="유저 필터">
               <button type="button" class="btn btn-crimson btn-sm" data-adm="logs-clear" id="admLogsClear">${icon('trash', 13)} 로그 전체 삭제</button>
             </div>
+            <label class="adm-staff-toggle" title="운영자(Singmingee · role=admin)와 테스터/QA 계정(qa · test · tester · bot · house)의 로그를 기본으로 숨깁니다"><input type="checkbox" id="admLogHideStaff" ${logHideStaff ? 'checked' : ''}> <span>${icon('shield', 12)} 운영자 · 테스터/QA 계정 로그 숨기기 <small>(기본 ON — 실제 플레이어 로그만 표시)</small></span></label>
             <div class="adm-rooms-status" id="admLogsStatus">불러오는 중…</div>
             <ul class="adm-logs" id="admLogsList"></ul>
           </div>
@@ -517,8 +529,10 @@ export function openAdminConsole(ctx) {
       list.innerHTML = '';
       return;
     }
-    const rows = userList.filter((u) => !query || String(u.name || '').toLowerCase().includes(query) || String(u.id || '').toLowerCase().includes(query));
-    st.textContent = `${rows.length}명 표시 · 전체 ${userList.length}명 (닉네임 / 아이디 기준)`;
+    const staffHidden = userHideStaff ? userList.filter((u) => isStaffLog({ name: u.name, uid: u.id || u.norm, role: u.role })).length : 0;
+    const feed = userHideStaff ? userList.filter((u) => !isStaffLog({ name: u.name, uid: u.id || u.norm, role: u.role })) : userList;
+    const rows = feed.filter((u) => !query || String(u.name || '').toLowerCase().includes(query) || String(u.id || '').toLowerCase().includes(query));
+    st.textContent = `${rows.length}명 표시 · 전체 ${feed.length}명 (닉네임 / 아이디 기준)${staffHidden ? ` · 게스트/운영자 ${staffHidden}명 숨김` : ''}`;
     if (!rows.length) {
       list.innerHTML = `<li class="adm-room-empty">${icon('user', 15)} 일치하는 유저가 없어요.</li>`;
       return;
@@ -628,13 +642,16 @@ export function openAdminConsole(ctx) {
       return;
     }
     const qq = String(logFilterQuery || '').trim().toLowerCase();
-    const rows = logsList.filter((r) => {
+    // #29455: by default the feed only shows REAL players — operator + tester/QA accounts are filtered out
+    const hiddenStaff = logHideStaff ? logsList.filter((r) => isStaffLog(r)).length : 0;
+    const feed = logHideStaff ? logsList.filter((r) => !isStaffLog(r)) : logsList;
+    const rows = feed.filter((r) => {
       if (logFilterType !== 'all' && r.type !== logFilterType) return false;
       if (qq && !(String(r.name || '').toLowerCase().includes(qq) || String(r.uid || '').toLowerCase().includes(qq))) return false;
       return true;
     });
-    if (badge) badge.textContent = String(logsList.length);
-    st.textContent = `${rows.length}건 표시 · 전체 ${logsList.length}건${logsBusy ? ' · 갱신 중…' : ''}`;
+    if (badge) badge.textContent = String(feed.length);
+    st.textContent = `${rows.length}건 표시 · 전체 ${feed.length}건${hiddenStaff ? ` · 운영자/테스터 ${hiddenStaff}건 숨김` : ''}${logsBusy ? ' · 갱신 중…' : ''}`;
     if (!rows.length) {
       list.innerHTML = `<li class="adm-room-empty">${icon('clock', 15)} 표시할 로그가 없어요.</li>`;
       return;
@@ -661,7 +678,8 @@ export function openAdminConsole(ctx) {
       setStatus('유저 로그를 불러오지 못했어요 (Firebase 연결 실패).', 'err');
     } else {
       logsList = res;
-      setStatus(`유저 로그 ${res.length}건 불러옴`, 'ok');
+      const realN = res.filter((r) => !isStaffLog(r)).length;
+      setStatus(`유저 로그 ${res.length}건 불러옴 · 실제 플레이어 ${realN}건${res.length - realN ? ` (운영자/테스터 ${res.length - realN}건 제외)` : ''}`, 'ok');
     }
     renderLogs();
   }
@@ -837,6 +855,14 @@ export function openAdminConsole(ctx) {
     if (e.target && e.target.id === 'admLogType') {
       logFilterType = e.target.value || 'all';
       renderLogs();
+    }
+    if (e.target && e.target.id === 'admLogHideStaff') {
+      logHideStaff = !!e.target.checked;
+      renderLogs();
+    }
+    if (e.target && e.target.id === 'admUserHideStaff') {
+      userHideStaff = !!e.target.checked;
+      renderUserList();
     }
   });
   back.addEventListener('input', (e) => {

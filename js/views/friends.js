@@ -398,11 +398,14 @@ export function openOnlineUsersModal(ctx) {
         const canDuel = p.status !== 'playing' && p.status !== 'game';
         acts += `<button type="button" class="btn ${canDuel ? 'btn-crimson' : 'btn-ghost'} btn-sm" data-on-act="duel" data-id="${esc(p.id)}" data-name="${esc(p.name)}" ${canDuel ? '' : 'disabled'}>${icon('shotgun', 12)} ${canDuel ? '대결 신청' : '게임 중'}</button>`;
       }
+      // v2.3 #29782 (IMG_1117): clean 2-line structure — Row1 [Nickname · YOU · title badge], Row2 [@handle · status], right = actions
       return `<li class="fr-row online ${isMe ? 'me' : ''}" data-oid="${esc(p.id)}">
         <span class="fr-dot online"></span>
         <span class="fr-av ring-${esc(p.titleId || 'rookie')}">${esc(String(p.name || '?').slice(0, 1).toUpperCase())}</span>
-        <div class="fr-info"><b>${esc(p.name || '?')}${isMe ? ' <em class="lb-tag you">YOU</em>' : ''}${p.titleText ? ` <span class="title-chip title-${esc(p.titleId || 'rookie')} sm">${esc(p.titleText)}</span>` : ''}</b><small class="en">${esc(p.id)}</small></div>
-        <span class="on-status ${stCls}">${stLabel}${p.roomCode ? ' · ' + esc(p.roomCode) : ''}</span>
+        <div class="fr-info">
+          <b class="fr-name-line"><span class="fr-nick">${esc(p.name || '?')}</span>${isMe ? `<em class="lb-tag you">YOU</em>` : ''}${p.titleText ? `<span class="title-chip title-${esc(p.titleId || 'rookie')} sm">${esc(p.titleText)}</span>` : ''}</b>
+          <small class="fr-sub-line en"><span class="fr-handle">@${esc(p.id)}</span><span class="fr-sep">·</span><span class="on-status ${stCls}">${stLabel}${p.roomCode ? ' · ' + esc(p.roomCode) : ''}</span></small>
+        </div>
         <div class="fr-acts">${acts}</div>
       </li>`;
     }).join('');

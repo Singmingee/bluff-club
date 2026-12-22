@@ -1,0 +1,103 @@
+/* BLUFF CLUB v2.3 — moving table · 3D VibaPop dealer · defib/cashout sequences · big multi scoreboard · 3D studio shop thumbs */
+
+/* ---- cashout receipt (monospace) ---- */
+.bs-receipt {
+  margin: 12px auto 4px;
+  max-width: 340px;
+  padding: 12px 16px 10px;
+  text-align: left;
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  color: #e9e2cf;
+  background: rgba(8, 9, 11, 0.86);
+  border: 1px dashed rgba(242, 196, 109, 0.55);
+  border-radius: 8px;
+  box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.6);
+}
+.bs-receipt .rc-head { text-align: center; letter-spacing: 0.14em; font-size: 11px; color: #f2c46d; margin-bottom: 8px; }
+.bs-receipt .rc-row { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-bottom: 1px dotted rgba(255, 255, 255, 0.12); }
+.bs-receipt .rc-row b { color: #fff3d6; font-weight: 700; }
+.bs-receipt .rc-row.total { border-bottom: none; margin-top: 4px; padding-top: 7px; border-top: 1px solid rgba(242, 196, 109, 0.5); }
+.bs-receipt .rc-row.total span { color: #f2c46d; }
+.bs-receipt .rc-row.total b { color: #ffe1a1; font-size: 15px; }
+.bs-receipt .rc-foot { text-align: center; font-size: 9.5px; letter-spacing: 0.1em; color: rgba(233, 226, 207, 0.45); margin-top: 8px; }
+
+/* ---- shop: real 3D studio thumbnails ---- */
+.shop-prev.thumb-prev { position: absolute; inset: 0; padding: 0; margin: 0; border-radius: inherit; overflow: hidden; background: #060607; }
+.shop-prev.thumb-prev .shop-thumb { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; user-select: none; }
+.deal-prev .shop-prev.thumb-prev .shop-thumb { object-position: 50% 55%; }
+.shop-card .shop-prev-wrap .shop-prev.thumb-prev::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07), inset 0 -18px 26px rgba(0, 0, 0, 0.55); pointer-events: none; }
+
+/* ---- login / signup: no-guest note ---- */
+.auth-account-only { display: flex; align-items: flex-start; gap: 7px; margin: 12px 0 4px; padding: 9px 11px; font-size: 11.5px; line-height: 1.5; color: rgba(233, 226, 207, 0.72); background: rgba(242, 196, 109, 0.06); border: 1px solid rgba(242, 196, 109, 0.22); border-radius: 8px; }
+.auth-account-only svg { flex: none; margin-top: 2px; color: #f2c46d; }
+
+/* ---- admin: staff/QA log filter toggle ---- */
+.adm-staff-toggle { display: flex; align-items: center; gap: 8px; margin: 8px 0 2px; font-size: 12px; color: rgba(233, 226, 207, 0.82); cursor: pointer; user-select: none; }
+.adm-staff-toggle input { width: 15px; height: 15px; accent-color: #f2c46d; }
+.adm-staff-toggle small { color: rgba(233, 226, 207, 0.5); font-size: 11px; }
+
+/* ---- dealer / table polish ---- */
+.bs3d .bs-shoot small { letter-spacing: 0.02em; }
+
+@media (max-width: 520px) {
+  .bs-receipt { font-size: 12px; padding: 10px 12px 8px; }
+  .bs-receipt .rc-row.total b { font-size: 14px; }
+}
+
+/* ---- top-bar: nothing clips behind the account button at 1024×768 (#29587) ---- */
+.top-right { min-width: 0; gap: 6px; }
+.top-right .title-chip.top-title { max-width: 118px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: none; }
+.top-right .acct-btn { max-width: 150px; }
+@media (max-width: 1180px) {
+  .topbar { padding: 0 10px; gap: 6px; }
+  .top-right { gap: 5px; overflow: hidden; }
+  .top-right .pill { padding: 0 8px; height: 33px; gap: 4px; }
+  .top-right .pill-num { font-size: 14px; }
+  .top-right .pill-unit { font-size: 8.5px; letter-spacing: 0.1em; }
+  .top-right .title-chip.top-title { max-width: 88px; padding: 3px 7px; font-size: 10.5px; }
+  .top-right .acct-btn { padding: 0 8px; gap: 5px; }
+  .top-right .acct-btn .acct-name { max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .brand-en { font-size: 18px; }
+}
+@media (max-width: 1060px) {
+  .top-right #streakPill .pill-unit, .top-right #chipPill .pill-unit { display: none; }
+  .brand-sub { display: none; }
+  .top-right .icon-btn { width: 34px; }
+}
+
+/* ---- ONLINE 접속 중인 유저 modal: zero overlapping badges (#29782 · IMG_1117) ---- */
+.online-modal .fr-row.online { display: flex; align-items: center; gap: 9px; flex-wrap: nowrap; }
+.online-modal .fr-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.online-modal .fr-info .fr-name-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; font-size: 13.5px; line-height: 1.3; font-weight: 800; }
+.online-modal .fr-name-line > * { flex: none; }
+.online-modal .fr-nick { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.online-modal .lb-tag.you { margin: 0; padding: 2px 7px; border-radius: 999px; font-size: 9.5px; font-style: normal; font-weight: 900; line-height: 1.3; display: inline-flex; align-items: center; letter-spacing: 0.06em; }
+.online-modal .title-chip.sm { padding: 2px 7px; font-size: 10px; line-height: 1.3; margin: 0; }
+.online-modal .fr-sub-line { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin: 0; font-size: 11px; color: var(--muted); line-height: 1.35; }
+.online-modal .fr-sub-line .fr-handle { opacity: 0.85; }
+.online-modal .fr-sub-line .fr-sep { opacity: 0.45; }
+.online-modal .fr-sub-line .on-status { font-size: 11px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.online-modal .fr-sub-line .on-status.lobby { color: #9df0c5; }
+.online-modal .fr-sub-line .on-status.room { color: #ffd28a; }
+.online-modal .fr-sub-line .on-status.playing { color: #ff9a9e; }
+.online-modal .fr-acts { display: flex; align-items: center; gap: 5px; flex: 0 0 auto; flex-wrap: nowrap; }
+.online-modal .fr-acts .btn { white-space: nowrap; }
+.online-modal .fr-acts .fr-rel.me { font-size: 11px; color: var(--muted); padding: 0 4px; }
+@media (max-width: 520px) {
+  .online-modal .fr-row.online { gap: 7px; padding: 8px; }
+  .online-modal .fr-av { width: 30px; height: 30px; font-size: 12.5px; }
+  .online-modal .fr-acts .btn { padding: 0 7px; font-size: 11px; height: 30px; }
+  .online-modal .fr-name-line { font-size: 12.5px; gap: 4px; }
+  .online-modal .fr-sub-line { font-size: 10px; }
+}
+
+/* ---- ADMIN console: all 9 tabs visible (wrap, never clipped) & panes switch cleanly (#30170 · IMG_1119) ---- */
+.adm-tabs { flex-wrap: wrap; overflow: visible; row-gap: 5px; }
+.adm-tab { flex: 0 0 auto; }
+.adm-pane { display: none; }
+.adm-pane.active { display: flex; }
+@media (max-width: 1180px) {
+  .adm-tab { padding: 0 9px; font-size: 11.5px; height: 30px; }
+  .adm-tab-badge { display: inline-flex; }
+}
