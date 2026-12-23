@@ -54,7 +54,7 @@ export function mountShop(root, ctx) {
       return `<span class="shop-btn-row"><button type="button" class="btn btn-ghost btn-sm shop-btn" disabled>${icon('check', 13)} 장착중</button>${off}</span>`;
     }
     if (owned) return `<button type="button" class="btn btn-gold btn-sm shop-btn" data-act="equip" data-cat="${cat}" data-id="${item.id}">장착하기</button>`;
-    if (item.limited) return `<button type="button" class="btn btn-ghost btn-sm shop-btn" disabled>${icon('sparkles', 12)} 룰렛 전용</button>`;
+    if (item.limited) return `<button type="button" class="btn btn-ghost btn-sm shop-btn" disabled>${icon('sparkles', 12)} ${item.limitedBy === 'challenge' ? '챌린지 전용' : '룰렛 전용'}</button>`;
     return `<button type="button" class="btn btn-gold btn-sm shop-btn" data-act="buy" data-cat="${cat}" data-id="${item.id}" ${poor ? 'disabled' : ''}>${poor ? '칩 부족' : '구매하기'} <small class="tabular">${fmt(price)}</small></button>`;
   }
 
@@ -67,7 +67,7 @@ export function mountShop(root, ctx) {
     const poor = state.chips < price;
     const rar = item.rarity ? RARITY[item.rarity] : null;
     return `<article class="shop-card ${equipped ? 'equipped' : ''} ${owned ? 'owned' : ''} ${deal ? 'on-deal' : ''} ${rar ? rar.cls : ''} ${item.limited ? 'limited' : ''}" data-card="${cat}:${item.id}">
-      <div class="shop-prev-wrap">${previewHTML(cat, item)}${deal ? `<span class="shop-deal-tag en">-${deal.percent}%</span>` : ''}${rar ? `<span class="shop-rar ${rar.cls} en">${rar.kr}</span>` : ''}${item.limited ? '<span class="shop-limit-tag en">ROULETTE ONLY</span>' : ''}${equipped ? '<span class="shop-eq-tag en">EQUIPPED</span>' : owned ? '<span class="shop-own-tag en">OWNED</span>' : ''}</div>
+      <div class="shop-prev-wrap">${previewHTML(cat, item)}${deal ? `<span class="shop-deal-tag en">-${deal.percent}%</span>` : ''}${rar ? `<span class="shop-rar ${rar.cls} en">${rar.kr}</span>` : ''}${item.limited ? `<span class="shop-limit-tag en">${item.limitedBy === 'challenge' ? 'CHALLENGE ONLY' : 'ROULETTE ONLY'}</span>` : ''}${equipped ? '<span class="shop-eq-tag en">EQUIPPED</span>' : owned ? '<span class="shop-own-tag en">OWNED</span>' : ''}</div>
       <div class="shop-card-txt">
         <b class="shop-name">${esc(item.name)}</b>
         <small class="shop-en en">${cat === 'itemskin' ? `${esc(item.forItem || SLOT_KR[item.slot] || '')} · ` : ''}${esc(item.en)}</small>
@@ -76,7 +76,7 @@ export function mountShop(root, ctx) {
         ${owned
           ? '<span class="shop-price owned">소유 중</span>'
           : item.limited
-            ? '<span class="shop-price limited">출석 룰렛 전용</span>'
+            ? `<span class="shop-price limited">${item.limitedBy === 'challenge' ? '일일 챌린지 전용' : '출석 룰렛 전용'}</span>`
           : deal
             ? `<span class="shop-price deal ${poor ? 'poor' : ''}"><s class="tabular">${fmt(item.price)}</s> <b class="tabular">${fmt(price)}</b></span>`
             : `<span class="shop-price ${poor ? 'poor' : ''}">${icon('coin', 12)} <b class="tabular">${fmt(price)}</b></span>`}

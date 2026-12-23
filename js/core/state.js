@@ -15,6 +15,7 @@ import {
 } from './storage.js';
 import { shopItem, titleIdOf, titleTextOf, SHOP, SHOP_CATS, defaultShop, effectivePrice } from './shop.js';
 import { kstDay, fmt } from './util.js';
+import { verifyAdminCode, ADMIN_UNLOCK_KEY } from './admin-lock.js';
 import { queueLeaderboardSync } from './leaderboard.js';
 import { logEvent } from './social.js';
 
@@ -39,11 +40,14 @@ class State {
     this.profile = defaultProfile(GUEST_DEFAULT_NICK);
     this.listeners = new Set();
     this.booted = false;
+    // v3.2 #36211/#36220: operator (ADMIN) features stay LOCKED until the admin code is verified in the account popup.
+    this.isAdminUnlocked = false;
   }
 
   boot() {
     // v2.1 #28182: one-time reset of cumulative profit/loss + win/loss stats (runs exactly once per device).
     this.statsResetV21 = runStatsResetV21();
+    try { this.isAdminUnlocked = sessionStorage.getItem(ADMIN_UNLOCK_KEY) === '1'; } catch (_) { this.isAdminUnlocked = false; }
     const restored = Storage.restoreSession();
     if (restored) {
       this.identity = restored;
@@ -81,7 +85,27 @@ class State {
   get tableTier() { return ['normal', 'vip', 'high'].includes(this.profile.tableTier) ? this.profile.tableTier : 'normal'; }
   get dailyMissions() { return this.profile.dailyMissions || null; }
   get isLoggedIn() { return !this.identity.guest; }
-  get isAdmin() { return !!this.identity.isAdmin; }
+  // v3.2 #36211/#36220: an operator account still needs the admin code (SHA-256 verified) before any ADMIN UI appears.
+  get isAdminAccount() { return !!this.identity.isAdmin; }
+  get isAdmin() { return !!this.identity.isAdmin && this.isAdminUnlocked === true; }
+  async unlockAdmin(code) {
+    if (!this.identity.isAdmin) return false;
+    const ok = await verifyAdminCode(code);
+    if (!ok) return false;
+    this.isAdminUnlocked = true;
+    try { sessionStorage.setItem(ADMIN_UNLOCK_KEY, '1'); } catch (_) {}
+    this.emit();
+    try { window.dispatchEvent(new CustomEvent('bluff:admin-change', { detail: { unlocked: true } })); } catch (_) {}
+    return true;
+  }
+  lockAdmin() {
+    const was = this.isAdminUnlocked;
+    this.isAdminUnlocked = false;
+    try { sessionStorage.removeItem(ADMIN_UNLOCK_KEY); } catch (_) {}
+    if (was) this.emit();
+    try { window.dispatchEvent(new CustomEvent('bluff:admin-change', { detail: { unlocked: false } })); } catch (_) {}
+    return true;
+  }
   get username() { return this.identity.username || null; }
   get norm() { return this.identity.norm || null; }
   get shop() { return this.profile.shop; }
@@ -577,6 +601,9 @@ class State {
   // ---- auth (identity switch persists previous profile first) ----
   _switch(identity) {
     this.identity = identity || Object.assign({}, GUEST_IDENTITY);
+    // switching accounts always re-locks the operator console (the code must be entered again)
+    this.isAdminUnlocked = false;
+    try { sessionStorage.removeItem(ADMIN_UNLOCK_KEY); } catch (_) {}
     this.profile = Storage.loadProfile(identity);
     this.profile.bestChips = Math.max(this.profile.bestChips || 0, this.profile.chips || 0);
     globalThis.__BLUFF_PACE__ = this.pace;

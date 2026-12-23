@@ -14,7 +14,8 @@ import { openFriendsModal, updateFriendBadges, refreshFriendsCache, setFriendsCh
 import { openBugReportModal } from './bugreport.js';
 import { openCodeModal } from './codes.js';
 import { missionSummary, openMissionsModal } from '../core/missions.js';
-import { APP_LABEL } from '../core/update.js?v=3.1';
+import { todayChallenge, challengeClearedToday } from '../core/daily-challenge.js';
+import { APP_LABEL } from '../core/update.js?v=3.2';
 
 export function mountLobby(root, ctx) {
   const { state, audio, fx, toast } = ctx;
@@ -28,6 +29,9 @@ export function mountLobby(root, ctx) {
   const initial = String(state.nickname || '?').slice(0, 1).toUpperCase();
   const deals = getDailyDeals();
   const topDeal = deals.slice().sort((a, b) => b.percent - a.percent)[0];
+  // v3.2 #36281: today's special-rule challenge (00:00 KST rotation) — badge + entry on the home lobby
+  const dch = todayChallenge();
+  const dchDone = challengeClearedToday(state);
 
   function shopOwnedCount() {
     const shop = state.profile.shop;
@@ -107,6 +111,16 @@ export function mountLobby(root, ctx) {
           <span class="hms-txt"><b class="en">DAILY MISSIONS</b><small id="hmsSub">오늘의 미션 3종 · 0/3 완료</small></span>
           <span class="hms-go" id="hmsGo">오늘의 미션 ${icon('arrowRight', 12)}</span>
           <i class="hms-dot" aria-hidden="true"></i>
+        </button>
+
+        <button type="button" class="home-challenge-slim ${dchDone ? 'done' : ''}" id="hubChallenge" aria-label="오늘의 일일 챌린지 도전">
+          <span class="hcs-ic">${icon('sparkles', 15)}</span>
+          <span class="hcs-txt">
+            <b class="en">DAILY CHALLENGE · #${dch.no} ${esc(dch.name)} <i class="hcs-tag ${dchDone ? 'done' : 'new'}">${dchDone ? '오늘 보상 수령 완료' : `첫 클리어 +${fmt(dch.reward)} CHIPS`}</i></b>
+            <small class="hcs-rule"><i>룰</i> ${esc(dch.rule)}</small>
+            <small class="hcs-counter"><i>대응 보정</i> ${esc(dch.counter)}</small>
+          </span>
+          <span class="hcs-go" id="hcsGo">${dchDone ? '재도전' : '도전하기'} ${icon('arrowRight', 12)}</span>
         </button>
 
         <div class="hv2-cards">
@@ -255,7 +269,7 @@ export function mountLobby(root, ctx) {
   }
 
   function goWithGlide(hash) {
-    if (hash === '#/play') {
+    if (hash === '#/play' || hash.startsWith('#/play?')) {
       audio.startAmbience();
       stage.glide(() => {
         if (scope.alive) ctx.go(hash);
@@ -319,6 +333,11 @@ export function mountLobby(root, ctx) {
     if (e.target.closest('#nickBtn')) {
       audio.click();
       openProfileModal(ctx);
+      return;
+    }
+    if (e.target.closest('#hubChallenge')) {
+      audio.click();
+      goWithGlide('#/play?challenge=1');
       return;
     }
     if (e.target.closest('#hubRoulette')) {

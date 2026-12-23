@@ -759,21 +759,33 @@ function makeGridTexture() {
   g.textBaseline = 'top';
   g.fillText('SUPPLY · YOU', X(pcx), Y(TB.pocket.nearZ + TB.pocket.d / 2 + 0.014));
 
-  // ---- 8-slot SHELL RACK strip: right of centre, runs along X ----
-  g.shadowBlur = 4;
-  g.strokeStyle = 'rgba(246,248,226,0.95)'; g.lineWidth = 3;
+  // ---- v3.2 #36244: 8-slot SHELL RACK — NO dark floor plate any more. The rack is etched straight into the
+  // green felt: a thin dark engraved frame (with a faint light bevel on the lower edge) + engraved SHELL RACK text.
+  g.shadowBlur = 0;
   const rx0 = TB.rack.x0 - TB.rack.dx / 2, rx1 = TB.rack.x0 + TB.rack.dx * (TB.rack.n - 0.5), rz0 = TB.rack.z - 0.041, rz1 = TB.rack.z + 0.041;
-  g.strokeRect(X(rx0), Y(rz0), X(rx1) - X(rx0), Y(rz1) - Y(rz0));
-  g.lineWidth = 1.8; g.strokeStyle = 'rgba(242,245,219,0.6)';
+  const etchRect = (x, y, w, h, lw) => {
+    // soft light lip (bottom-right) → reads as a shallow carved groove on felt
+    g.strokeStyle = 'rgba(232,246,224,0.26)'; g.lineWidth = lw + 0.6;
+    g.strokeRect(x + 0.9, y + 1.1, w, h);
+    g.strokeStyle = 'rgba(3,8,5,0.62)'; g.lineWidth = lw;
+    g.strokeRect(x, y, w, h);
+  };
+  etchRect(X(rx0), Y(rz0), X(rx1) - X(rx0), Y(rz1) - Y(rz0), 2.2);
+  // inner hairline echo of the frame
+  g.strokeStyle = 'rgba(3,8,5,0.30)'; g.lineWidth = 1;
+  g.strokeRect(X(rx0) + 3.5, Y(rz0) + 3.5, (X(rx1) - X(rx0)) - 7, (Y(rz1) - Y(rz0)) - 7);
   for (let i = 0; i < TB.rack.n; i++) {
     const xc = TB.rack.x0 + i * TB.rack.dx;
-    g.strokeRect(X(xc - 0.022), Y(TB.rack.z - 0.03), X(0.044) - X(0), Y(0.06) - Y(0));
+    etchRect(X(xc - 0.022), Y(TB.rack.z - 0.03), X(0.044) - X(0), Y(0.06) - Y(0), 1.6);
   }
-  g.shadowBlur = 2;
-  g.fillStyle = 'rgba(246,247,222,0.8)';
   g.font = '600 11px "IBM Plex Mono", monospace';
   g.textAlign = 'center'; g.textBaseline = 'bottom';
+  g.fillStyle = 'rgba(232,246,224,0.28)';
+  g.fillText('SHELL RACK', X((rx0 + rx1) / 2) + 0.7, Y(rz0 - 0.014) + 1.1);
+  g.fillStyle = 'rgba(8,14,10,0.72)';
   g.fillText('SHELL RACK', X((rx0 + rx1) / 2), Y(rz0 - 0.014));
+  // restore the shadow state used by the remaining overlay labels
+  g.shadowBlur = 0;
 
   // table tag
   g.shadowBlur = 0;
@@ -1332,8 +1344,7 @@ export class BuckshotScene {
     this.tableKey = tableKey;
     this._buildShellRack();
     this._buildTableCovers();
-    // v2.6 #32891: the old brown cover strip behind SHELL RACK now shares the dark opaque floor plate material
-    if (this.rackLineStrip && this.rackFloor) this.rackLineStrip.material = this.rackFloor.material;
+    // v3.2 #36244: no dark floor plate, no dark strip — SHELL RACK blends into the green felt (transparent etched grid only).
   }
 
   // v2.3 #29727: keep the tabletop SOLID & FLUSH at rest — Cube.011's recessed tray troughs get flat opaque covers
@@ -1367,14 +1378,56 @@ export class BuckshotScene {
       plate.receiveShadow = true;
       this.tableRoot.add(plate);
     }
-    // #30620/v2.4 #30957: flush slab-matched strip over the baked dark hairline behind the rack (top ≤ 1.5 mm, axis-aligned)
+    // v3.2 #36244 (IMG_1165): the br_table.glb recessed rack tray (dark rim + cream metal floor) is covered with a
+    // SLAB/FELT-MATCHED plate (same weathered mat as the surrounding tabletop) — NOT a black board any more. The whole
+    // SHELL RACK area now reads as continuous green felt, with the 8-slot frame + 'SHELL RACK' etched into it by the
+    // transparent grid overlay above (top of cover 0.0042 → just under the grid overlay plane at 0.0048).
     {
-      const stripMat = mkCoverMat(0.50, 0.04);
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.0022, 0.050), stripMat);
-      strip.position.set(0.434, 0.0011, -0.028);
-      strip.receiveShadow = true;
-      this.tableRoot.add(strip);
-      this.rackLineStrip = strip;
+      // same material recipe as the slab itself (cleanMatTex · white × rough 0.96 · emissive 0b1511) so the patch is
+      // indistinguishable from the surrounding felt even under the warm key light
+      let rackCoverMat;
+      if (this._slabMap) {
+        const rt = this._slabMap.clone();
+        rt.wrapS = rt.wrapT = THREE.RepeatWrapping;
+        rt.repeat.set(0.425, 0.229); rt.offset.set(0.31, 0.08); rt.needsUpdate = true;
+        rackCoverMat = new THREE.MeshStandardMaterial({ map: rt, color: 0xffffff, roughness: 0.96, metalness: 0.04, envMapIntensity: 0.18, emissive: 0x0b1511, emissiveIntensity: 0.25, bumpMap: _cleanMatBumpTex || null, bumpScale: 0.012 });
+      } else {
+        rackCoverMat = mkCoverMat(0.74, 0.40);
+      }
+      // v3.2 #36244b: feather ALL four edges with an alpha map so the plate melts into the surrounding felt (no rectangle seam)
+      try {
+        const ac = document.createElement('canvas'); ac.width = 128; ac.height = 72;
+        const ag = ac.getContext('2d');
+        const img = ag.createImageData(ac.width, ac.height);
+        const fx = 0.22, fy = 0.24;
+        for (let yy = 0; yy < ac.height; yy++) {
+          for (let xx = 0; xx < ac.width; xx++) {
+            const u = xx / (ac.width - 1), v = yy / (ac.height - 1);
+            const ex = Math.min(1, Math.min(u, 1 - u) / fx);
+            const ey = Math.min(1, Math.min(v, 1 - v) / fy);
+            const e = Math.min(ex, ey);
+            const a = e * e * (3 - 2 * e); // smoothstep feather 0 → 1
+            const idx = (yy * ac.width + xx) * 4;
+            img.data[idx] = 255; img.data[idx + 1] = 255; img.data[idx + 2] = 255; img.data[idx + 3] = Math.round(a * 255);
+          }
+        }
+        ag.putImageData(img, 0, 0);
+        const at = new THREE.CanvasTexture(ac);
+        at.colorSpace = THREE.NoColorSpace; at.needsUpdate = true;
+        rackCoverMat.alphaMap = at;
+        rackCoverMat.transparent = true;
+        rackCoverMat.depthWrite = false;
+        rackCoverMat.alphaTest = 0.02;
+      } catch (_) {}
+      const rackCover = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 0.40), rackCoverMat);
+      rackCover.rotation.x = -Math.PI / 2;
+      rackCover.position.set(0.435, 0.0042, -0.012); // world x 0.065…0.805 · z −0.212…0.188 (solid core covers the rack tray)
+      rackCover.receiveShadow = true;
+      rackCover.renderOrder = 2;
+      rackCover.name = 'shellRackFeltCover';
+      this.tableRoot.add(rackCover);
+      this.rackFeltCover = rackCover;
+      this.rackLineStrip = null;
     }
     // SUPPLY pit hinged hatch (long rear edge at z = nearZ − d/2)
     const pcx = (TB.pocket.x0 + TB.pocket.x1) / 2;
@@ -1402,37 +1455,12 @@ export class BuckshotScene {
     const d = 0.088;
     const g = new THREE.Group();
     g.position.set(cx, 0, cz);
-    const wellMat = new THREE.MeshStandardMaterial({ color: 0x050607, roughness: 0.92, metalness: 0.1 });
-    const brass = new THREE.MeshStandardMaterial({ color: 0x9d8248, metalness: 0.85, roughness: 0.34, emissive: 0x241a08, emissiveIntensity: 0.5 });
-    const steelDark = new THREE.MeshStandardMaterial({ color: 0x23272a, metalness: 0.8, roughness: 0.42, emissive: 0x0a0d0e, emissiveIntensity: 0.4 });
-    // v2.6 #32891: ONE opaque matte-black floor plate closing the whole SHELL RACK trough — the 8 slots AND the
-    // recessed strip behind them (br_table's rusty brown trench used to show through under the white slot outlines).
-    // It sits 1.1 mm above the slab top (top y = 0.0015, under the white grid overlay at 0.0048) and is ALWAYS visible.
-    // v2.6: unlit matte-black plate — stays neutral dark (no warm-light brown cast) in every lighting state
-    const floorMat = new THREE.MeshBasicMaterial({ color: 0x0c0e10, toneMapped: false });
-    const plateW = 0.512, plateD = 0.206;
-    const plate = new THREE.Mesh(new THREE.BoxGeometry(plateW, 0.004, plateD), floorMat);
-    plate.position.set(cx + 0.001, -0.0005, cz - 0.0523); // world x 0.179…0.691 · z −0.115…0.091 (covers the whole trench + rear rim)
-    plate.receiveShadow = true;
-    plate.name = 'shellRackFloor';
-    this.tableRoot.add(plate);
-    this.rackFloor = plate;
-    if (this.rackLineStrip) this.rackLineStrip.material = floorMat; // old brown cover strip → same dark matte
-    // v2.3 #29882: everything FLUSH (≤4 mm) at rest — only a crisp painted 8-slot outline, no raised bar
-    for (let i = 0; i <= TB.rack.n; i++) {
-      const x = -w / 2 + 0.006 + i * TB.rack.dx;
-      const dv = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.003, d - 0.006), brass);
-      dv.position.set(x, 0.0018, 0);
-      g.add(dv);
-    }
-    for (const sz of [-1, 1]) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(w, 0.003, 0.005), brass);
-      rail.position.set(0, 0.0018, sz * (d / 2 - 0.0025));
-      g.add(rail);
-    }
-    // v2.5 #32130: the diagonal dark cover plate behind SHELL RACK is DELETED completely.
-    // Only the flat 8-slot wells + brass dividers remain; shells sit in the 8 slots and vanish in place.
+    // v3.2 #36244 (IMG_1165): the opaque matte-black floor plate AND the dark rear strip are REMOVED — they read as
+    // a separate black rectangle pasted on the green felt. No raised brass rails either: the 8-slot frame + 'SHELL
+    // RACK' label now live in the transparent grid overlay as a thin etched engraving straight on the felt.
+    // Keep an (empty) rackRig group so existing show/hide + reveal bookkeeping keeps working unchanged.
     this.tableRoot.add(g);
+    this.rackFloor = null;
     this.rackRig = { g, hinge: null, lid: null, w, d, cx, cz, open: 0, target: 0 };
   }
 
@@ -1460,15 +1488,55 @@ export class BuckshotScene {
       const rim = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.016, 0.28), brass);
       rim.position.y = 0.002;
       lift.add(rim);
-      // v3.1 #35797: the old crates that popped out of these pits are retired — the SUPPLY crate now arrives
-      // from the darkness across the table (see _buildSupplyCrate / startCrate). The lift plates stay for the reveal beat.
+      // v3.2 #36579/#36590/#36601: RESTORED v3.0 elevator crate — the supply box sits ON the lift and rises straight
+      // out of the SUPPLY pit (table stays still; no slabPulse). Hinged lid stays sealed until the player taps it.
+      let boxM = null;
+      let lid = null;
+      if (this.models.supply_box) {
+        try {
+          boxM = normalizeModel(this.models.supply_box.clone(true), { maxDim: 0.235, rotateY: Math.PI / 2, ground: true, center: true });
+          boxM.scale.multiply(new THREE.Vector3(1.0, 0.86, 0.9));
+          boxM.updateMatrixWorld(true);
+          const bb = new THREE.Box3().setFromObject(boxM);
+          boxM.position.y -= bb.min.y;
+          prepareReadableMaterials(boxM, { env: 0.6, rough: 0.48, metal: 0.42 });
+          prepMeshMaterial(boxM, { cast: true, receive: true, env: 0.7 });
+          boxM.traverse((o) => {
+            if (!o.isMesh) return;
+            const mats = Array.isArray(o.material) ? o.material : [o.material];
+            for (const m of mats) {
+              if (!m) continue;
+              if (m.color) m.color.multiply(new THREE.Color(0.46, 0.5, 0.56));
+              if (m.roughness !== undefined) m.roughness = Math.max(0.42, Math.min(0.68, m.roughness));
+            }
+          });
+          boxM.position.y += 0.024;
+          lift.add(boxM);
+          const bbb = new THREE.Box3().setFromObject(boxM);
+          const bw = bbb.max.x - bbb.min.x, bd = bbb.max.z - bbb.min.z, topY = bbb.max.y + 0.004;
+          // hinged lid plate on the box (opens when the player taps the parked crate)
+          const lh = new THREE.Group();
+          lh.position.set(0, topY, -bd / 2 + 0.01);
+          const lmesh = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.96, 0.012, bd * 0.96), new THREE.MeshStandardMaterial({ color: 0x343a41, metalness: 0.75, roughness: 0.42, emissive: 0x0c1014, emissiveIntensity: 0.5 }));
+          lmesh.position.set(0, 0.002, bd / 2 - 0.01);
+          lh.add(lmesh);
+          lift.add(lh);
+          lid = lh;
+        } catch (_) { boxM = null; lid = null; }
+      }
       const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.19), new THREE.MeshBasicMaterial({ color: 0xffd68f, transparent: true, opacity: 0, toneMapped: false, side: THREE.DoubleSide, depthWrite: false }));
       glow.rotation.x = -Math.PI / 2;
       glow.position.y = 0.22;
       lift.add(glow);
       const light = null; // v2.4 perf: lift glow plane only (removes 2 always-compiled point lights)
+      const hit = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.3, 0.3), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
+      hit.position.y = 0.14;
+      hit.userData.tipKey = 'crate';
+      hit.userData.tipOwner = 'crate';
+      grp.add(hit);
       (this.tableRoot || this.scene).add(grp);
-      this.lifts[c.key] = { grp, lift, box: null, lid: null, glow, light, hit: null, t: 0, side: c.key, down: c.down, up: c.up, hiddenAtRest: c.hiddenAtRest };
+      this.lifts[c.key] = { grp, lift, box: boxM, lid, glow, light, hit, t: 0, side: c.key, down: c.down, up: c.up, hiddenAtRest: c.hiddenAtRest };
+      if (c.key === 'R') this.crateHit = hit;
     }
     this.crateObjs = null;
   }
@@ -1626,6 +1694,11 @@ export class BuckshotScene {
       this.scene.add(sp, sp.target);
       this.caseSpots.push(sp);
     }
+    // v3.2 #36579: overhead pin spotlight that follows the briefcase as it glides out of the darkness behind the dealer
+    this.casePin = new THREE.SpotLight('#ffe6c2', 0, 11, 0.30, 0.7, 1.25);
+    this.casePin.position.set(0, 3.0, -2.2);
+    this.casePin.target.position.set(0, 0.3, -2.2);
+    this.scene.add(this.casePin, this.casePin.target);
     // two eerie red bulbs in the dark
     this.redEyes = [];
     for (const sx of [-0.62, 0.62]) {
@@ -2889,24 +2962,24 @@ export class BuckshotScene {
     try { await preloadItemMotionSprites(); } catch (_) {}
     this._prewarmInfo = { holders: Object.keys(this.itemRig.holderCache || {}).length, skinned: cacheCount };
     try { await this.itemRig.prewarm(this.renderer, this.scene, this.camera); } catch (_) {}
-    // v3.1 #35797: warm the supply-crate rig too (held in the dark until the reload) so its first visible frame
-    // doesn't stall on shader compile / texture upload mid-slide.
+    // v3.1 #35797 (retired v3.2 #36601): no separate slide-in crate rig any more — the elevator crate lives on lift R
+    // and is warmed together with the rest of the table.
     try {
-      const C = this.supplyCrate;
-      if (C && C.g && C.g.parent) {
-        const prevParent = C.g.parent;
-        const p0 = C.g.position.clone(), r0 = C.g.rotation.clone(), s0 = C.g.scale.clone();
-        const vis0 = C.g.visible;
-        C.g.visible = true;
-        this.camera.add(C.g);
-        C.g.position.set(0, 0, -1.0);
-        C.g.rotation.set(0, 0, 0);
-        C.g.scale.setScalar(0.12);
+      const C = this.lifts && this.lifts.R && this.lifts.R.box;
+      if (C && C.parent && C.parent.parent) {
+        const prevParent = C.parent;
+        const p0 = C.position.clone(), r0 = C.rotation.clone(), s0 = C.scale.clone();
+        const vis0 = C.visible;
+        C.visible = true;
+        this.camera.add(C);
+        C.position.set(0, 0, -1.0);
+        C.rotation.set(0, 0, 0);
+        C.scale.setScalar(0.12);
         try { this.renderer.compile(this.scene, this.camera); } catch (_) {}
         try { this.renderer.render(this.scene, this.camera); } catch (_) {}
-        this.camera.remove(C.g);
-        prevParent.add(C.g);
-        C.g.position.copy(p0); C.g.rotation.copy(r0); C.g.scale.copy(s0); C.g.visible = vis0;
+        this.camera.remove(C);
+        prevParent.add(C);
+        C.position.copy(p0); C.rotation.copy(r0); C.scale.copy(s0); C.visible = vis0;
       }
     } catch (_) {}
     // the warm frame renders once — force the live frame to be a fresh one
@@ -3054,9 +3127,10 @@ export class BuckshotScene {
   }
 
   _buildCrate() {
-    // v2.3: supply lift plates · v3.1 #35797: dedicated slide-in SUPPLY crate rig
+    // v3.2 #36579/#36601: supply crate = v3.0 elevator lift crate (rises out of the SUPPLY · YOU pit); the old
+    // darkness slide-in rig is retired.
     if (!this.lifts) this._buildLifts();
-    this._buildSupplyCrate();
+    this.supplyCrate = null;
   }
 
   _registerStaticHoverTargets() {
@@ -4277,29 +4351,28 @@ export class BuckshotScene {
   }
 
   startCrate() {
-    // v3.1 #35797: crate glides in from the darkness behind the dealer (far −Z) under a pin spotlight.
-    if (!this.supplyCrate) this._buildSupplyCrate();
-    const C = this.supplyCrate;
-    if (!C) { this.crateTarget = 1; return; }
+    // v3.2 #36579/#36590/#36601: v3.0 elevator crate — the supply box rises straight out of the SUPPLY · YOU pit
+    // (lift R). The table itself stays dead still (no slabPulse). Lid stays sealed until the tap.
+    if (!this.lifts) this._buildLifts();
     this.elevatorBeat();
-    // v3.1 #36493: 좌석이 나중에 배정되는 멀티에서도 착지 좌표를 확정 — 3P/4P 원형 테이블은 중앙(0.70), 그 외는 SUPPLY · YOU 박스(1.31)
-    const roundSeats = this.mode === 'multi' && Array.isArray(this.seats) && this.seats.length >= 3;
-    C.targetZ = roundSeats ? 0.70 : TB.pocket.nearZ;
-    C.targetY = roundSeats ? 0.048 : 0.026;
+    const R = this.lifts && this.lifts.R;
     this.crateTarget = 1;
     this.cratePhase = 'incoming';
     this.cratePhaseT0 = performance.now();
     this.crateT = 0;
+    this._crateLidE = 0;
     this._crateOpenFired = false;
     this._crateWaiters = [];
-    C.g.visible = true;
-    C.g.position.set(0, C.targetY, C.startZ);
-    C.g.rotation.set(0, 0, 0);
-    if (C.lid) C.lid.rotation.x = 0;
-    if (C.innerGlow) C.innerGlow.material.opacity = 0;
-    C.spot.intensity = 0;
-    C.spotTarget.position.set(0, 0.14, C.startZ);
-    C.spot.position.set(0, 3.0, C.startZ - 0.6);
+    if (R) {
+      R.t = 0;
+      R.lift.position.y = R.down;
+      if (R.lid) R.lid.rotation.x = 0;
+      R.grp.visible = true;
+    }
+    // dealer-side lift only rises with the shell reveal, not with the player's supply crate
+    if (this.lifts && this.lifts.L) {
+      // leave L to the reveal timeline
+    }
   }
   // resolves true once the crate has stopped at the table centre (ready to be tapped), false if cancelled
   waitCrateArrive() {
@@ -4341,67 +4414,40 @@ export class BuckshotScene {
     this._resolveCrateWaiters('open');
   }
 
-  // v3.1 #35797/#35808: frame update for the slide-in crate (ease-out glide · pin spotlight · lid flip · retreat)
+  // v3.2 #36579/#36601: frame update for the v3.0 elevator crate (lift R rises from the pit → parks sealed → tap
+  // opens the lid → retreats down into the pit). Phase mirrors lift R progress (driven in the main lift block).
   _updateCrate() {
-    const C = this.supplyCrate;
-    if (!C) return;
+    const R = this.lifts && this.lifts.R;
     const now = performance.now();
-    if (this.cratePhase === 'incoming') {
-      const qa = globalThis.__BLUFF_QA__;
-      const qs = qa && typeof qa.speed === 'number' ? Math.max(0.05, qa.speed) : 1;
-      const dur = Math.max(0.2, (Number(C.arriveDur) || 1.25) * qs) * 1000;
-      const t = Math.min(1, (now - this.cratePhaseT0) / dur);
-      this.crateT = t;
-      // heavy, slow ease-out: quick start off the darkness, long settling glide
-      const e = 1 - Math.pow(1 - t, 3.2);
-      const z = C.startZ + (C.targetZ - C.startZ) * e;
-      C.g.position.set(0, C.targetY + Math.sin(t * Math.PI) * 0.012, z);
-      C.g.rotation.x = Math.sin(t * Math.PI) * 0.018;
-      C.g.rotation.y = Math.sin(t * Math.PI * 2.2) * 0.02 * (1 - t);
-      // overhead pin light: strikes the silhouette first, then keeps tracking the crate
-      const pin = Math.min(1, t / 0.28);
-      C.spot.position.set(0, 3.0, Math.max(-2.6, z - 0.75));
-      C.spotTarget.position.set(0, 0.14, z);
-      C.spot.intensity = 26 * pin + 34 * pin * t;
-      if (C.lid) C.lid.rotation.x = 0;
-      if (C.innerGlow) C.innerGlow.material.opacity = 0;
-      if (t >= 1) {
+    const ph = this.cratePhase;
+    if (ph === 'incoming') {
+      const rt = R ? R.t : 1;
+      this.crateT = rt;
+      if (rt >= 0.995) {
         this.cratePhase = 'waiting';
         this.cratePhaseT0 = now;
-        C.g.position.set(0, C.targetY, C.targetZ);
-        C.g.rotation.set(0, 0, 0);
-        C.spot.position.set(0, 2.95, C.targetZ - 0.55);
-        C.spotTarget.position.set(0, 0.12, C.targetZ);
-        C.spot.intensity = 54;
+        this._crateLidE = 0;
         this._resolveCrateWaiters('arrive');
       }
-    } else if (this.cratePhase === 'waiting') {
-      C.g.position.set(0, C.targetY + Math.sin(this.time * 7) * 0.0025, C.targetZ);
-      C.spot.intensity = 54 + Math.sin(this.time * 3.4) * 4;
-      if (C.innerGlow) C.innerGlow.material.opacity = 0;
-    } else if (this.cratePhase === 'opened') {
-      const t = Math.min(1, (now - this.cratePhaseT0) / 380);
-      const e = 1 - Math.pow(1 - t, 3);
-      if (C.lid) C.lid.rotation.x = -C.lidOpen * e;
-      if (C.innerGlow) C.innerGlow.material.opacity = 0.55 * e;
-      C.spot.intensity = 60 + Math.sin(this.time * 6.5) * 5;
+    } else if (ph === 'waiting') {
+      this._crateLidE = 0;
+    } else if (ph === 'opened') {
+      const t = Math.min(1, (now - this.cratePhaseT0) / 340);
+      this._crateLidE = 1 - Math.pow(1 - t, 3);
       if (t >= 1 && !this._crateOpenFired) {
         this._crateOpenFired = true;
         this._resolveCrateWaiters('open');
       }
-    } else if (this.cratePhase === 'leaving') {
-      const t = Math.min(1, (now - this.cratePhaseT0) / 420);
-      const e = t * t * (3 - 2 * t);
-      C.g.position.set(0, C.targetY, C.targetZ - e * 2.4);
-      C.spot.intensity = 54 * (1 - e);
-      if (C.innerGlow) C.innerGlow.material.opacity = 0.55 * (1 - e);
-      if (t >= 1) {
+    } else if (ph === 'leaving') {
+      this._crateLidE = Math.max(0, (this._crateLidE || 0) - 0.06);
+      if (!R || R.t <= 0.004) {
         this.cratePhase = 'hidden';
-        C.g.visible = false;
-        C.spot.intensity = 0;
+        this._crateLidE = 0;
+        if (R) {
+          if (R.lid) R.lid.rotation.x = 0;
+          R.grp.visible = !R.hiddenAtRest;
+        }
       }
-    } else if (C.spot.intensity > 0) {
-      C.spot.intensity = 0;
     }
   }
 
@@ -4458,27 +4504,34 @@ export class BuckshotScene {
   _makeFlatShell(type, target = 0.12) {
     const tpl = type === 'L' ? this.shellRed : this.shellBlue;
     if (!tpl) return null;
-    const s = normalizeShellClone(tpl.clone(true), target);
-    s.updateMatrixWorld(true);
-    const b = new THREE.Box3().setFromObject(s);
+    const inner = normalizeShellClone(tpl.clone(true), target);
+    inner.updateMatrixWorld(true);
+    const b = new THREE.Box3().setFromObject(inner);
     const sz = b.getSize(new THREE.Vector3());
-    if (sz.x >= sz.y && sz.x >= sz.z) s.rotation.y = Math.PI / 2; // X-long → Z-long
-    else if (sz.y >= sz.x && sz.y >= sz.z) s.rotation.x = Math.PI / 2; // Y-long → Z-long
-    s.traverse((o) => { if (o.isMesh) o.castShadow = false; });
-    s.updateMatrixWorld(true);
-    // re-centre strictly on the rotated bounding box: center x/z at 0, bottom min.y at 0
-    const b2 = new THREE.Box3().setFromObject(s);
+    if (sz.x >= sz.y && sz.x >= sz.z) inner.rotation.y = Math.PI / 2; // X-long → Z-long
+    else if (sz.y >= sz.x && sz.y >= sz.z) inner.rotation.x = Math.PI / 2; // Y-long → Z-long
+    inner.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+    inner.updateMatrixWorld(true);
+    // v3.2 #36244 (IMG_1165): the old re-centering wrote offsets into the OUTER object's position, which the reveal
+    // then overwrote with slot coordinates → every red/blue shell hung off-centre (red +Z / blue −Z, up over the rim).
+    // Now the rotation + re-centering is baked into an INNER wrapper whose local origin is the true Box3 centre
+    // (centre x/z = 0, bottom y = 0). The returned outer wrapper sits exactly at the slot's 3D world centre.
+    const b2 = new THREE.Box3().setFromObject(inner);
     const c2 = b2.getCenter(new THREE.Vector3());
-    s.position.x -= c2.x;
-    s.position.z -= c2.z;
-    s.position.y -= b2.min.y;
-    s.updateMatrixWorld(true);
-    const b3 = new THREE.Box3().setFromObject(s);
+    inner.position.x -= c2.x;
+    inner.position.z -= c2.z;
+    inner.position.y -= b2.min.y;
+    inner.updateMatrixWorld(true);
+    const wrap = new THREE.Group();
+    wrap.add(inner);
+    wrap.updateMatrixWorld(true);
+    const b3 = new THREE.Box3().setFromObject(wrap);
     const half = Math.max(0.002, (b3.max.y - b3.min.y) / 2);
-    s.userData.flatHalfH = half;
-    s.userData.flatRestY = 0.012 + half; // clear of the rack rails (top ≈ 0.0033)
-    s.userData.flatSize = b3.getSize(new THREE.Vector3());
-    return s;
+    wrap.userData.flatHalfH = half;
+    wrap.userData.flatRestY = 0.0052; // local bottom (y=0) rests on the felt/grid surface (grid overlay y = 0.0048)
+    wrap.userData.flatSize = b3.getSize(new THREE.Vector3());
+    wrap.userData.flatCenter = b3.getCenter(new THREE.Vector3());
+    return wrap;
   }
 
   _makeStandingShell(type, target = 0.12) {
@@ -4510,18 +4563,22 @@ export class BuckshotScene {
     const roundMulti = !!(this.roundTable && this.roundTable.visible);
     // fit inside the painted white slot (0.044 wide × 0.060 deep): 0.050 long shell leaves a clean margin front & back
     const SLOT_SHELL = roundMulti ? 0.095 : 0.050;
-    const restYs = [];
     const made = types.map((t, i) => this._makeFlatShell(t, SLOT_SHELL));
-    for (const sh of made) if (sh && sh.userData.flatRestY) restYs.push(sh.userData.flatRestY);
-    const rackY = roundMulti ? 0.044 : (restYs.length ? Math.max(...restYs) : 0.02);
+    // v3.2 #36244: EVERY shell (red LIVE or blue BLANK) shares the SAME Box3 centre Y and Z inside its slot —
+    // bottoms rest on the felt (0.0052) and the vertical centre is aligned to the tallest shell's half-height.
+    const maxHalf = made.reduce((m, sh) => Math.max(m, (sh && sh.userData.flatHalfH) || 0), 0.007);
+    const rackCenterY = 0.0052 + maxHalf;
+    const rackY = roundMulti ? 0.044 : rackCenterY;
     for (let i = 0; i < n; i++) {
       const s = made[i];
       if (!s) continue;
       const x = roundMulti ? (i - (n - 1) / 2) * 0.125 : TB.rack.x0 + i * TB.rack.dx;
       const z = roundMulti ? 0.68 - Math.abs(i - (n - 1) / 2) * 0.03 : rackZ;
-      s.position.set(x, rackY, z);
+      const py = roundMulti ? rackY : (rackCenterY - ((s.userData.flatHalfH) || 0));
+      s.position.set(x, py, z);
+      s.userData._rCenterY = py + ((s.userData.flatHalfH) || 0);
       s.rotation.set(s.rotation.x, s.rotation.y + (roundMulti ? Math.PI / 2 : 0), 0); // strictly straight & parallel
-      s.userData._rBase = new THREE.Vector3(x, rackY, z);
+      s.userData._rBase = new THREE.Vector3(x, py, z);
       s.userData._rType = types[i];
       s.userData._rIdx = i;
       s.userData._rScale0 = s.scale.clone(); // real normalised shell scale
@@ -5082,7 +5139,7 @@ export class BuckshotScene {
     if (!this._briefcasePromise) {
       this._briefcasePromise = (async () => {
         try {
-          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.1');
+          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.2');
           if (this.destroyed) return null;
           const src = gltf.scene;
           src.updateMatrixWorld(true);
@@ -5156,7 +5213,9 @@ export class BuckshotScene {
         this.clearSpentShells();
         if (this.reveal) { try { this.cancelShellReveal(); } catch (_) {} }
         if (this.lifts) for (const k of Object.keys(this.lifts)) this.lifts[k].grp.visible = false;
-        if (this.supplyCrate) { this.supplyCrate.g.visible = false; this.supplyCrate.spot.intensity = 0; this.cratePhase = 'hidden'; }
+        this.cratePhase = 'hidden';
+        this._crateLidE = 0;
+        if (this.casePin) this.casePin.intensity = 0;
         if (this.rackRig && this.rackRig.g) this.rackRig.g.visible = false;
         if (this.monitorStand) this.monitorStand.visible = false;
         if (this.scoreWrap) this.scoreWrap.visible = false;
@@ -5172,10 +5231,12 @@ export class BuckshotScene {
     } catch (_) {}
   }
 
-  async startBriefcaseReveal({ onOpened, autoOpenAt = 0, autoCloseAt = 0 } = {}) {
+  async startBriefcaseReveal({ onOpened, onArrived, autoOpenAt = 0, autoCloseAt = 0, arriveDur = 1.35 } = {}) {
     this.cancelBriefcase();
     this._setBriefcaseClean(true);
-    this.caseReveal = { phase: 'in', t: 0, opened: false, openT: 0, openedFired: false, onOpened: onOpened || null, ready: false, fallbackT: 0, autoOpenAt: autoOpenAt || 0, autoCloseAt: autoCloseAt || 0 };
+    // v3.2 #36579/#36610: briefcase glides forward out of the deep darkness behind the dealer (ease-out ~1.35 s)
+    // under a pin spotlight, parks at the front-centre of the table, then waits for a tap ('가방을 눌러 열기').
+    this.caseReveal = { phase: 'in', t: 0, opened: false, openT: 0, openedFired: false, arrived: false, arriveDur: Number(arriveDur) || 1.35, onOpened: onOpened || null, onArrived: onArrived || null, ready: false, fallbackT: 0, autoOpenAt: autoOpenAt || 0, autoCloseAt: autoCloseAt || 0 };
     if (this.victory) this.victory = null;
     await this._ensureBriefcaseModel();
     if (!this.caseReveal || this.destroyed) return;
@@ -5184,7 +5245,7 @@ export class BuckshotScene {
 
   openBriefcase() {
     const cr = this.caseReveal;
-    if (!cr || cr.opened) return false;
+    if (!cr || cr.opened || !cr.arrived) return false;
     cr.opened = true;
     cr.openT = 0;
     cr.phase = 'open';
@@ -5193,6 +5254,7 @@ export class BuckshotScene {
 
   cancelBriefcase() {
     this.caseReveal = null;
+    if (this.casePin) this.casePin.intensity = 0;
     this._setBriefcaseClean(false);
     if (this._briefcaseModel) {
       const bm = this._briefcaseModel;
@@ -5404,18 +5466,19 @@ export class BuckshotScene {
       wantFov = this._qaCam.fov || 42;
     }
     if (this.caseReveal) {
-      // v2.7 #33875: straight-on frontal, level framing on the closed/open briefcase at table center-front
+      // v3.2 #36579/#36610: while the briefcase glides out of the darkness behind the dealer → wide elevated table view
+      // watching the pin-lit glide; once parked (arrived) → straight-on frontal close-up framing.
       const crz = 0.56;
-      if (this.caseReveal.opened) {
+      const cr = this.caseReveal;
+      if (cr.opened || cr.arrived) {
         this.camBase.set(0.0, 0.88, crz + 1.78);
         this.camLookTarget.set(0.0, 0.44, crz);
         wantFov = 42;
       } else {
-        const push = Math.min(1, this.caseReveal.t / 1.15);
-        const d = 2.55 - 0.72 * (1 - Math.pow(1 - push, 2.2));
-        this.camBase.set(0.0, 1.08 - 0.24 * push, crz + d);
-        this.camLookTarget.set(0.0, 0.30, crz);
-        wantFov = 42;
+        const k = Math.min(1, cr.t / (cr.arriveDur || 1.35));
+        this.camBase.set(0.0, 1.36 - 0.10 * k, 3.40);
+        this.camLookTarget.set(0.0, 0.40, -1.0 + 0.55 * k);
+        wantFov = 50;
       }
     }
     if (this.camera && Math.abs(this.camera.fov - wantFov) > 0.05) {
@@ -5654,23 +5717,39 @@ export class BuckshotScene {
     // v2.1 SHELL REVEAL timeline
     if (this.reveal) this._updateReveal(now);
     // ---------- v2.3 moving table: SUPPLY elevator lifts · movable slabs · waiver · defib · briefcase ----------
-    // v3.1 #35797: lifts only mark the magazine reveal; the crate itself is the slide-in rig (_updateCrate)
-    const wantLift = this.mode === 'home' ? 0 : revealActive ? 1 : 0;
+    // v3.2 #36579/#36601: the supply crate rides lift R again (v3.0 elevator) — lifts rise for the reveal AND while the
+    // crate phase is incoming / waiting / opened. The crate lid stays SEALED while it parks and only opens on tap.
+    const crateLiftOn = ['incoming', 'waiting', 'opened'].includes(this.cratePhase);
     if (this.lifts) {
       for (const side of ['L', 'R']) {
         const L = this.lifts[side];
         if (!L) continue;
-        const up = wantLift > 0;
+        // v3.2 #36590: the SUPPLY · YOU crate rises on lift R only; the dealer-side lift rises with the shell reveal
+        const up = this.mode !== 'home' && (side === 'R' ? (revealActive || crateLiftOn) : revealActive);
         const prev = L.t;
-        L.t = Math.max(0, Math.min(1, L.t + dt * (up ? 2.4 : 2.0) * (up ? 1 : -1)));
+        let rate = up ? 2.4 : 2.0;
+        // QA / speed: crate elevator rise is time-based friendly (0.55s normal, scaled by __BLUFF_QA__.speed)
+        if (side === 'R' && this.cratePhase === 'incoming') {
+          const qa = globalThis.__BLUFF_QA__;
+          const qs = qa && typeof qa.speed === 'number' ? Math.max(0.05, qa.speed) : 1;
+          rate = 1 / Math.max(0.05, 0.62 * qs); // reach t=1 in ~0.62 s (scaled by QA speed)
+        }
+        L.t = Math.max(0, Math.min(1, L.t + dt * rate * (up ? 1 : -1)));
         const e = 1 - Math.pow(1 - L.t, 3);
         const running = Math.abs(L.t - prev) > 0.0002;
         const shudder = running ? Math.sin(L.t * Math.PI * 7) * 0.004 : 0;
         L.lift.position.y = L.down + (L.up - L.down) * e + shudder;
-        if (L.lid) L.lid.rotation.x = -1.45 * Math.max(0, Math.min(1, (L.t - 0.55) / 0.45));
-        if (L.glow) L.glow.material.opacity = L.t * (0.5 + Math.sin(this.time * 5) * 0.12) * (1 - (L.lid ? Math.max(0, Math.min(1, (L.t - 0.55) / 0.45)) : 0));
+        const crateOwnsR = side === 'R' && crateLiftOn;
+        if (L.lid) {
+          if (crateOwnsR) L.lid.rotation.x = -1.45 * (this._crateLidE || 0);
+          else L.lid.rotation.x = -1.45 * Math.max(0, Math.min(1, (L.t - 0.55) / 0.45));
+        }
+        if (L.glow) {
+          const lidOpenFrac = crateOwnsR ? (this._crateLidE || 0) : (L.lid ? Math.max(0, Math.min(1, (L.t - 0.55) / 0.45)) : 0);
+          L.glow.material.opacity = (side === 'R' && crateOwnsR) ? L.t * (0.16 + Math.sin(this.time * 5) * 0.04) * (1 - lidOpenFrac) : L.t * (0.5 + Math.sin(this.time * 5) * 0.12) * (1 - lidOpenFrac);
+        }
         if (L.light) L.light.intensity = L.t * 2.0;
-        L.grp.visible = !(L.hiddenAtRest && L.t < 0.002);
+        L.grp.visible = !this._caseClean && !(L.hiddenAtRest && L.t < 0.002);
       }
       this.crateRaise = this.lifts.R ? this.lifts.R.t : 0;
       this.crateOpen = this.crateRaise;
@@ -5679,7 +5758,7 @@ export class BuckshotScene {
         const hp = this.lifts.R ? Math.max(0, Math.min(1, (this.lifts.R.t - 0.04) / 0.35)) : 0;
         this._hatchOpen = (this._hatchOpen || 0) + (hp - (this._hatchOpen || 0)) * Math.min(1, dt * 12);
         this.supplyHatch.rotation.x = -1.78 * this._hatchOpen;
-        this.supplyHatch.visible = true;
+        this.supplyHatch.visible = !this._caseClean;
       }
     }
     // v3.1 #35797: slide-in SUPPLY crate (darkness → table centre front · pin spotlight · lid)
@@ -5718,12 +5797,13 @@ export class BuckshotScene {
       this.dealerMoodFlash = Math.max(0, this.dealerMoodFlash - dt * 2.4);
       if (this.dealerFaceLight) this.dealerFaceLight.intensity = 20 + this.dealerMoodFlash * 46;
     }
-    // v2.5 #32166: real cash briefcase reveal (closed → click → latch & lid opens)
+    // v2.5 #32166 · v3.2 #36579/#36610: real cash briefcase reveal — glides out of the deep darkness behind the dealer
+    // (ease-out ~1.35 s, pin spotlight tracking) → parks front-centre → tap opens the latch & lid.
     if (this.caseReveal) {
       const cr = this.caseReveal;
       cr.t += dt;
-      // v2.8 #34666: self-timed multiplayer beat — auto-open after the slide-in, auto-clear after the reveal
-      if (cr.autoOpenAt && cr.ready && !cr.opened && cr.t >= cr.autoOpenAt) { cr.opened = true; cr.openT = 0; cr.phase = 'open'; }
+      // v2.8 #34666: self-timed multiplayer beat — auto-open once parked, auto-clear after the reveal
+      if (cr.autoOpenAt && cr.ready && cr.arrived && !cr.opened && cr.t >= cr.autoOpenAt) { cr.opened = true; cr.openT = 0; cr.phase = 'open'; }
       const eye = Math.min(1, cr.t / 0.45) * (0.7 + Math.sin(this.time * 9) * 0.16);
       this.redEyes.forEach((sp) => { sp.visible = eye > 0.02; sp.material.opacity = Math.max(0, Math.min(1, eye)); });
       const spotOn = Math.min(1, cr.t / 0.85);
@@ -5741,12 +5821,36 @@ export class BuckshotScene {
         const crz = 0.56;
         const groundY = 0.006; // tabletop plane — Box3.min.y lands exactly on the table (no sink, no float)
         if (!cr.opened) {
-          const e0 = 1 - Math.pow(1 - Math.min(1, cr.t / 0.95), 3);
-          bm.g.position.set(-1.55 * (1 - e0), groundY, crz);
+          if (!cr.arrived) {
+            const k = Math.min(1, cr.t / (cr.arriveDur || 1.35));
+            const e0 = 1 - Math.pow(1 - k, 3.0); // heavy ease-out glide
+            const zStart = -3.35;
+            bm.g.position.set(0, groundY, zStart + (crz - zStart) * e0);
+            if (k >= 1) {
+              cr.arrived = true;
+              cr.phase = 'waiting';
+              bm.g.position.set(0, groundY, crz);
+              const cbA = cr.onArrived;
+              if (typeof cbA === 'function') { try { cbA(); } catch (_) {} }
+            }
+          } else {
+            bm.g.position.set(0, groundY, crz);
+          }
+          if (this.casePin) {
+            const bz = bm.g.position.z;
+            this.casePin.position.set(0, 3.0, bz - 0.75);
+            this.casePin.target.position.set(0, 0.30, bz);
+            this.casePin.intensity = spotOn * 58;
+          }
           bm.g.rotation.set(0, 0, 0); // dead-front, level, square to the camera
           bm.lidPivot.rotation.x = bm.lidClosed; // fully sealed: no gap, no peeking bills
           if (bm.lidClosedPos) bm.lidPivot.position.copy(bm.lidClosedPos);
-        } else {
+        } else { 
+          if (this.casePin) {
+            this.casePin.position.set(0, 3.0, crz - 0.75);
+            this.casePin.target.position.set(0, 0.30, crz);
+            this.casePin.intensity = spotOn * 62;
+          }
           cr.openT += dt;
           const p = Math.min(1, cr.openT / 0.72);
           const ease = 1 - Math.pow(1 - p, 3.2);

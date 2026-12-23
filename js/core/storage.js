@@ -81,6 +81,8 @@ export function defaultProfile(name) {
     // v2.9 #34796: VIP 고액 테이블 티어 + 오늘의 미션 3종 전용 저장 키 (dailyMissions)
     tableTier: 'normal',
     dailyMissions: { day: null, progress: {}, claimed: {}, bonusClaimed: false },
+    // v3.2 #36281: daily special-rule challenge — first clear of the day (00:00 KST reset)
+    dailyChallenge: { lastDay: null, totalClears: 0, lastReward: 0 },
     updatedAt: Date.now(),
   };
 }
@@ -116,6 +118,14 @@ function mergeProfile(base, saved) {
       progress: dm.progress && typeof dm.progress === 'object' ? dm.progress : {},
       claimed: dm.claimed && typeof dm.claimed === 'object' ? dm.claimed : {},
       bonusClaimed: !!dm.bonusClaimed,
+    };
+  }
+  {
+    const dc = out.dailyChallenge && typeof out.dailyChallenge === 'object' ? out.dailyChallenge : {};
+    out.dailyChallenge = {
+      lastDay: typeof dc.lastDay === 'string' ? dc.lastDay : null,
+      totalClears: Math.max(0, Math.round(Number(dc.totalClears) || 0)),
+      lastReward: Math.max(0, Math.round(Number(dc.lastReward) || 0)),
     };
   }
   out.endless = !!out.endless;

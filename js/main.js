@@ -28,7 +28,8 @@ import { Net } from './multi/net.js';
 import { mountMultiLobby } from './multi/lobby.js';
 import { mountMpBuckshot } from './multi/mp-buckshot.js';
 import { openCreditsModal } from './game3d/credits.js';
-import { startUpdateWatch, showWhatsNew } from './core/update.js?v=3.1';
+import { stopHeartbeatTension } from './core/heartbeat-tense.js';
+import { startUpdateWatch, showWhatsNew } from './core/update.js?v=3.2';
 import { setSocialMe, guestUserId, syncDirectory, socialMe } from './core/social.js';
 import { initPresence, refreshPresenceNow, updatePresenceBadges, presenceBadgeHTML, subscribePresence, setPresenceStatus } from './core/presence.js';
 import { startSocialWatcher, bindDuelBanner } from './views/friends.js';
@@ -520,6 +521,6 @@ window.__bluff = {
 try { window.addEventListener('bluff:open-credits', () => openCreditsModal()); } catch (_) {}
 try { window.addEventListener('bluff:open-whatsnew', () => { try { showWhatsNew(); } catch (_) {} }); } catch (_) {}
 // v3.1 #36147: ANY route change fades the victory outro BGM out and fully stops it before the next screen's BGM.
-try { window.addEventListener('hashchange', () => { try { audio.stopVictoryBgm(0.6); } catch (_) {} }); } catch (_) {}
+try { window.addEventListener('hashchange', () => { try { audio.stopVictoryBgm(0.6); } catch (_) {} try { stopHeartbeatTension(); } catch (_) {} }); } catch (_) {}
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();

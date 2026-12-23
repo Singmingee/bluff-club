@@ -15,6 +15,7 @@ import { disposeHomeStage } from '../game3d/home.js';
 import { setPresenceStatus } from '../core/presence.js';
 import { logEvent } from '../core/social.js';
 import { recordMissionEvent } from '../core/missions.js';
+import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js';
 import { createEmotePicker, encodeEmote, parseEmote, emoteImgHTML, EMOTE_KR } from '../core/emotes.js';
 import { preloadSceneForMode } from '../game3d/scene.js';
 
@@ -1920,7 +1921,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       if (crateStarted || !scope.alive || revTok !== mpCrateToken) return;
       crateStarted = true;
       try { scene && scene.startCrate && scene.startCrate(); } catch (_) {}
-      try { audio.crateSlide && audio.crateSlide(1.25); } catch (_) {}
+      try { audio.thump(); } catch (_) {} // v3.2 #36579: elevator crate rises out of the SUPPLY · YOU pit
       runCrateDealMp(st);
     };
     scene.playShellReveal({
@@ -2239,13 +2240,17 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         if (iWonBeat && scene && scene.startBriefcaseReveal) {
           audio.cashout();
           // v3.1 #36028: winner's victory briefcase outro BGM — in-game BGM fades out, Transmission (SRG774, CC0) fades in
-          try { audio.startVictoryBgm && audio.startVictoryBgm(0.9); } catch (_) {}
+          try { audio.startVictoryBgm && audio.startVictoryBgm(0.7); } catch (_) {}
           victoryBgmOn = true;
-          scene.startBriefcaseReveal({ onOpened: () => {}, autoOpenAt: 1.15, autoCloseAt: 1.45 });
-          setTimeout(() => { if (scope.alive && scene && scene.caseReveal && !scene.caseReveal.opened) { try { showSubtitle('터치하여 가방 열기', 1400); } catch (_) {} } }, 350);
-          // wall-clock backstop (fires even when rAF is throttled / background tab): auto-open 1.25 s → clear 2.95 s
-          bcRevealTimers.push(setTimeout(() => { try { const sc3 = scene; if (scope.alive && sc3 && sc3.caseReveal && !sc3.caseReveal.opened) sc3.openBriefcase(); } catch (_) {} }, 1250));
-          bcRevealTimers.push(setTimeout(() => { try { if (scope.alive && scene && scene.cancelBriefcase) scene.cancelBriefcase(); } catch (_) {} }, 2950));
+          // v3.2 #36579/#36610: briefcase glides out of the darkness behind the dealer (~1.35 s) → parks → '가방을 눌러 열기'
+          scene.startBriefcaseReveal({
+            onOpened: () => {},
+            onArrived: () => { try { if (scope.alive) showSubtitle('가방을 눌러 열기', 1900); } catch (_) {} },
+            autoOpenAt: 2.25, autoCloseAt: 1.05, arriveDur: 1.35,
+          });
+          // wall-clock safety nets only (animation-time timeline drives the beat; slow devices must never skip the glide)
+          bcRevealTimers.push(setTimeout(() => { try { const sc3 = scene; if (scope.alive && sc3 && sc3.caseReveal && sc3.caseReveal.arrived && !sc3.caseReveal.opened) sc3.openBriefcase(); } catch (_) {} }, 2600));
+          bcRevealTimers.push(setTimeout(() => { try { if (scope.alive && scene && scene.cancelBriefcase) scene.cancelBriefcase(); } catch (_) {} }, 12000));
         } else if (scene && scene.cancelBriefcase) {
           try { scene.cancelBriefcase(); } catch (_) {}
         }
@@ -2265,7 +2270,8 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         try { audio.cutForHit(0.9, { fadeOut: 0.3, fadeIn: 0.95, heartbeat: false }); } catch (_) {}
       }
       showSubtitle('더 이상의 제세동기는 없다. 더 이상의 회복도 없다.', 3200);
-      try { audio.error(); } catch (_) {}
+      // v3.2 #36631: R3 HP ≤ 2 HP OFFLINE — breaker switch off + machine powering down (CC0)
+      try { audio.powerOffSfx(); } catch (_) {}
       fx.shake('sm'); fx.flash('crimson-edge');
     } else if (ev.kind === 'skip') {
       audio.skip();
@@ -2288,6 +2294,8 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       if (ev.actor === pid && ev.outcome === 'heal') recordMissionEvent(state, 'pill_heal', { mode: 'multi' });
       if (ev.outcome === 'heal') {
         audio.pillGood();
+        // v3.2 #36631: R3 HP ≤ 2 reached via pill → HP OFFLINE power-down SFX
+        if (Number(st.round) >= 3 && Number(ev.hp) <= 2) { try { audio.powerOffSfx(); } catch (_) {} }
         try { if (scene && scene.itemFx) scene.itemFx('pill', ownerA); } catch (_) {}
         showSubtitle(`${nm(ev.actor)} 유효기간 지난 약 — 효과 발동! HP +2`, 2000);
       } else if (ev.outcome === 'blocked') {
@@ -2684,6 +2692,16 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       if (sceneReady && scene) { try { scene.setStealPick(false); } catch (_) {} }
     }
     if (targeting && (!myTurn || !aliveIds(st).includes(targeting.targets[0]))) targeting = null;
+
+    // v3.2 #36281/#36771: MY HP === 1 → heartbeat suspense right away; fast when every remaining opponent is also at 1 HP
+    try {
+      const aliveNow = aliveIds(st);
+      const live = !st.finished && !['round', 'vote', 'finished'].includes(st.phase);
+      const hbOn = live && aliveNow.includes(pid) && (st.hp[pid] || 0) === 1;
+      const others = aliveNow.filter((id) => id !== pid);
+      const hbFast = hbOn && others.length > 0 && others.every((id) => (st.hp[id] || 0) === 1);
+      setHeartbeatTension(hbOn, { fast: hbFast });
+    } catch (_) {}
 
     // sync 3D scene
     if (sceneReady && scene) {
@@ -3230,6 +3248,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       }
       scene = null;
       sceneReady = false;
+      try { stopHeartbeatTension(); } catch (_) {}
       if (tipTimer) clearTimeout(tipTimer);
       if (labelRaf) { try { cancelAnimationFrame(labelRaf); } catch (_) {} labelRaf = 0; }
       if (lastCrateTimer) clearTimeout(lastCrateTimer);

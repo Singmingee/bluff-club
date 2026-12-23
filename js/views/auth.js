@@ -305,6 +305,17 @@ export function openAccountModal(ctx) {
       <div class="acct-stat"><span>플레이</span><b class="tabular">${me.played}판</b></div>
       <div class="acct-stat"><span>최고 연승</span><b class="tabular">${state.bestStreak}</b></div>
     </div>
+    ${state.isAdminAccount ? (state.isAdmin ? `
+    <div class="acct-admin-lock" id="acctAdminBox">
+      <span class="admin-flag">${icon('shield', 12)} 관리자 잠금 해제됨</span>
+      <button class="btn btn-ghost btn-sm" type="button" id="acctAdminLock">${icon('lock', 12)} 관리자 잠금</button>
+    </div>` : `
+    <form class="acct-admin-form" id="acctAdminForm" autocomplete="off">
+      <label for="acctAdminCode">${icon('lock', 12)} 관리자 코드</label>
+      <input type="password" id="acctAdminCode" name="acctAdminCode" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="관리자 코드">
+      <button class="btn btn-ghost btn-sm" type="submit" id="acctAdminGo">확인</button>
+      <span class="acct-admin-msg" id="acctAdminMsg" role="status"></span>
+    </form>`) : ''}
     ${state.isAdmin ? `<p class="acct-admin-note">${icon('shield', 13)} 관리자 권한 활성화 — 헤더의 <b>ADMIN</b> 버튼에서 관리자 콘솔을 열 수 있습니다.</p>` : `<p class="acct-admin-note subtle">${icon('lock', 12)} 로그인 상태는 이 브라우저에 저장되어, 다시 열어도 자동 로그인됩니다.</p>`}
     <div class="acct-actions">
       <button class="btn btn-ghost" type="button" id="acctNickBtn">${icon('edit', 14)} 닉네임 변경</button>
@@ -341,6 +352,39 @@ export function openAccountModal(ctx) {
     modal.close(true);
     openAuthModal(ctx, { mode: 'login' });
   });
+  // v3.2 #36211/#36220: operator code unlock (SHA-256 verified — plaintext never stored in source)
+  const adminForm = back.querySelector('#acctAdminForm');
+  if (adminForm) {
+    const inp = back.querySelector('#acctAdminCode');
+    const msg = back.querySelector('#acctAdminMsg');
+    adminForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = inp ? String(inp.value || '') : '';
+      if (!code.trim()) { if (msg) msg.textContent = '관리자 코드를 입력해 주세요.'; return; }
+      if (msg) msg.textContent = '확인 중…';
+      const ok = await state.unlockAdmin(code);
+      if (ok) {
+        try { audio.win(); } catch (_) {}
+        toast('관리자 잠금 해제됨', 'gold', 2000);
+        modal.close(true);
+        openAccountModal(ctx);
+      } else {
+        if (msg) msg.textContent = '관리자 코드가 올바르지 않습니다.';
+        if (inp) { inp.value = ''; try { inp.focus(); } catch (_) {} }
+        try { audio.error(); } catch (_) {}
+      }
+    });
+  }
+  const adminLockBtn = back.querySelector('#acctAdminLock');
+  if (adminLockBtn) {
+    adminLockBtn.addEventListener('click', () => {
+      audio.click();
+      state.lockAdmin();
+      toast('관리자 잠금 완료 — 관리자 기능이 숨겨졌습니다.', 'info', 1800);
+      modal.close(true);
+      openAccountModal(ctx);
+    });
+  }
   const recBtn = back.querySelector('#acctRecoverBtn');
   if (recBtn) {
     recBtn.addEventListener('click', async () => {

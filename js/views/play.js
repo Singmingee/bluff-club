@@ -7,6 +7,8 @@ import { icon } from '../core/icons.js';
 import { esc, fmt, createScope } from '../core/util.js';
 import { GAMES } from '../games-config.js';
 import { mountHomeStage } from '../game3d/home.js';
+import { todayChallenge, challengeClearedToday } from '../core/daily-challenge.js';
+import { icon as ic } from '../core/icons.js';
 
 const GAME = GAMES[0];
 const ANTES = [100, 250, 500, 1000];
@@ -31,9 +33,13 @@ const PACES = [
   { id: 'fast', kr: '빠르게', en: '0.65×', desc: '빠른 진행' },
 ];
 
-export function mountPlay(root, ctx) {
+export function mountPlay(root, ctx, query = {}) {
   const { state, audio } = ctx;
   const scope = createScope();
+  // v3.2 #36281: daily special-rule challenge toggle (from the home lobby badge: #/play?challenge=1)
+  const dch = todayChallenge();
+  const dchDone = challengeClearedToday(state);
+  let challengeMode = query.challenge === '1' || query.challenge === 'ch';
   let ante = state.ante;
   let tier = state.tableTier;
   if (tier !== 'normal' && state.chips < (TIER_ANTE[tier] || 0)) tier = 'normal';
@@ -83,6 +89,18 @@ export function mountPlay(root, ctx) {
             </div>
             <h1 class="wv-title en">GENERAL RELEASE<br>OF LIABILITY</h1>
             <p class="wv-sub"><b>벅샷 룰렛 3D</b> · 입장 전 아래 조건을 확인하세요. 100% 가상 칩이며 실제 총기·폭력·도박은 없습니다.</p>
+
+            <div class="wv-block wv-challenge-block">
+              <span class="wv-label en">DAILY CHALLENGE · 오늘의 특수 룰 <small class="wv-mult-note">00:00 KST 회전 · 하루 1회 보상 · 재도전 가능</small></span>
+              <button type="button" class="wv-challenge-card ${challengeMode ? 'active' : ''} ${dchDone ? 'done' : ''}" id="wvChallengeBtn" data-act="challenge-toggle" aria-pressed="${challengeMode ? 'true' : 'false'}">
+                <span class="wvc-badge en">#${dch.no} · ${esc(dch.en)}</span>
+                <b class="wvc-name">${esc(dch.name)}</b>
+                <small class="wvc-line rule"><i>룰</i> ${esc(dch.rule)}</small>
+                <small class="wvc-line counter"><i>대응 보정</i> ${esc(dch.counter)}</small>
+                <span class="wvc-reward">${ic('trophy', 11)} 첫 클리어 <b>+${fmt(dch.reward)} CHIPS</b>${dch.rewardBoost ? ` (+${Math.round((dch.rewardBoost - 1) * 100)}%)` : ''} + 한정 칭호 ‘${esc(dch.titleName)}’${dchDone ? ' <em>· 오늘 보상 수령 완료</em>' : ''}</span>
+                <span class="wvc-state" id="wvcState">${challengeMode ? '✓ 오늘의 챌린지 도전 중 — 다시 누르면 해제' : '눌러서 오늘의 챌린지 도전 켜기'}</span>
+              </button>
+            </div>
 
             <div class="wv-block">
               <span class="wv-label en">00 · TABLE TIER / 테이블 등급 <small class="wv-mult-note">VIP · HIGH ROLLER는 승자 독식 ×2.0 × 난이도</small></span>
@@ -163,12 +181,20 @@ export function mountPlay(root, ctx) {
   const stage = mountHomeStage(root.querySelector('#setupStageRoot'));
 
   function refreshSetup() {
+    // v3.2 #36281: challenge mode pins GENERAL tier · NORMAL difficulty · 3 rounds (honest symmetric balance)
+    if (challengeMode) { tier = 'normal'; diff = 'normal'; endless = false; }
+    const playEl = root.querySelector('.play');
+    if (playEl) playEl.classList.toggle('challenge-on', challengeMode);
+    const chCard = root.querySelector('#wvChallengeBtn');
+    if (chCard) { chCard.classList.toggle('active', challengeMode); chCard.setAttribute('aria-pressed', challengeMode ? 'true' : 'false'); }
+    const chState = root.querySelector('#wvcState');
+    if (chState) chState.textContent = challengeMode ? '✓ 오늘의 챌린지 도전 중 — 다시 누르면 해제' : '눌러서 오늘의 챌린지 도전 켜기';
     root.querySelectorAll('[data-tier]').forEach((b) => {
       const id = b.getAttribute('data-tier');
       const t = TIERS.find((x) => x.id === id);
       const afford = !t || t.ante === 0 || state.chips >= t.ante;
       b.classList.toggle('active', id === tier && afford);
-      b.disabled = !afford;
+      b.disabled = !afford || challengeMode;
     });
     const tierNote = root.querySelector('#anteTierNote');
     if (tierNote) tierNote.textContent = tier !== 'normal' ? 'VIP 티어 선택 중 — 판돈은 티어 입장료로 고정됩니다' : (state.chips < 50000 ? `보유 칩 부족 — VIP 50,000 · HIGH ROLLER 200,000 잠김 (보유 ${fmt(state.chips)} CHIPS)` : '');
@@ -188,7 +214,7 @@ export function mountPlay(root, ctx) {
       const tierLock = !!forced && d !== forced; // not the tier's fixed difficulty → locked
       const locked = hcLock || tierLock;
       b.classList.toggle('active', d === diff && !(hcLock && !forced));
-      b.disabled = locked;
+      b.disabled = locked || challengeMode;
       b.classList.toggle('locked', locked);
       b.classList.toggle('tier-forced-lock', tierLock);
       if (d === 'hardcore') {
@@ -214,14 +240,16 @@ export function mountPlay(root, ctx) {
       }
     }
     root.querySelectorAll('[data-pace]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-pace') === pace));
-    root.querySelectorAll('[data-endless]').forEach((b) => b.classList.toggle('active', (b.getAttribute('data-endless') === '1') === endless));
+    root.querySelectorAll('[data-endless]').forEach((b) => { b.classList.toggle('active', (b.getAttribute('data-endless') === '1') === endless); b.disabled = challengeMode; });
     const dInfo = DIFFS.find((x) => x.id === diff) || DIFFS[1];
     const eff = tierAnte();
     const line = root.querySelector('.wv-line');
     const tInfo = TIERS.find((x) => x.id === tier) || TIERS[0];
     const tierTag = tier === 'normal' ? '' : `${esc(tInfo.en)} · `;
     if (line) {
-      line.innerHTML = endless
+      line.innerHTML = challengeMode
+        ? `${icon('sparkles', 12)} <b>일일 챌린지</b> · <b>${esc(dch.name)}</b> — ${esc(dch.rule)} / ${esc(dch.counter)} · 일반 테이블 · 판돈 <b class="tabular">${fmt(eff)}</b> CHIPS · 첫 클리어 <b+>+${fmt(dch.reward)} CHIPS</b> + 칭호 ‘${esc(dch.titleName)}’ (하루 1회)`
+        : endless
         ? `${tierTag}무한 모드 <b>ENDLESS</b> · 클리어할 때마다 상금 <b>×1.5</b> · 기본 배수 <b>×${dInfo.mult}</b> (${esc(dInfo.kr)}) · 입장료 <b class="tabular">${fmt(eff)}</b> CHIPS · 쓰러지면 전액 몰수!`
         : `${tierTag}시작 상금 <b class="tabular">${fmt(Math.round(eff * 2 * dInfo.mult))}</b> CHIPS (입장료 ${fmt(eff)} × 승자 독식 ×2.0 × ${esc(dInfo.kr)} ×${dInfo.mult}) · R3 클리어 후 <b>DOUBLE OR NOTHING</b>으로 ×2 무제한 도전!`;
     }
@@ -237,8 +265,17 @@ export function mountPlay(root, ctx) {
 
   scope.on(root, 'click', (e) => {
     audio.unlock();
+    // v3.2 #36281: toggle today's daily challenge mode
+    if (e.target.closest('[data-act="challenge-toggle"]')) {
+      audio.click();
+      challengeMode = !challengeMode;
+      if (challengeMode) { tier = 'normal'; diff = 'normal'; endless = false; }
+      refreshSetup();
+      return;
+    }
     const tierBtn = e.target.closest('[data-tier]');
     if (tierBtn) {
+      if (challengeMode) { ctx.toast('일일 챌린지는 일반 테이블 고정입니다 — 챌린지를 해제하고 바꾸세요.', 'warn', 2200); return; }
       const id = tierBtn.getAttribute('data-tier');
       if (tierBtn.disabled) {
         audio.error();
@@ -297,6 +334,7 @@ export function mountPlay(root, ctx) {
     }
     const endBtn = e.target.closest('[data-endless]');
     if (endBtn) {
+      if (challengeMode) { ctx.toast('일일 챌린지는 3라운드 고정입니다 — 챌린지를 해제하고 바꾸세요.', 'warn', 2200); return; }
       audio.click();
       endless = endBtn.getAttribute('data-endless') === '1';
       state.setEndless(endless);
@@ -345,7 +383,8 @@ export function mountPlay(root, ctx) {
         if (!scope.alive) return;
         stage.glide(() => {
           if (!scope.alive) return;
-          ctx.go(`#/buckshot?ante=${eff}&tier=${tier}&diff=${forcedDiffOf(tier) || diff}&speed=${pace}&endless=${endless ? '1' : '0'}&instant=1`);
+          if (challengeMode) ctx.go(`#/buckshot?challenge=1&ante=${eff}&tier=normal&diff=normal&speed=${pace}&endless=0&instant=1`);
+          else ctx.go(`#/buckshot?ante=${eff}&tier=${tier}&diff=${forcedDiffOf(tier) || diff}&speed=${pace}&endless=${endless ? '1' : '0'}&instant=1`);
         }, 0.85);
       }, 380);
       setTimeout(() => { starting = false; }, 2200);
@@ -363,7 +402,7 @@ export function mountPlay(root, ctx) {
       scope.destroy();
     },
     debug() {
-      return { screen: 'play', ante, tier, effAnte: tierAnte(), diff, forcedDiff: forcedDiffOf(tier), hcLocked: hcLockedByTier(), pace, endless, chips: state.chips, scene3d: stage.scene ? { ready: stage.scene.ready, loaded: stage.scene.loaded, errors: stage.scene.errors } : null };
+      return { screen: 'play', ante, tier, effAnte: tierAnte(), diff, forcedDiff: forcedDiffOf(tier), hcLocked: hcLockedByTier(), pace, endless, challengeMode, challenge: dch, chips: state.chips, scene3d: stage.scene ? { ready: stage.scene.ready, loaded: stage.scene.loaded, errors: stage.scene.errors } : null };
     },
   };
 }

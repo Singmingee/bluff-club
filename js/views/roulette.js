@@ -78,6 +78,16 @@ export function mountRoulette(root, ctx) {
         ${state.isAdmin ? `<button type="button" class="rl-admin-retry" id="rlAdminRetry" data-act="admin-retry" title="관리자 테스트 스핀 — 하루 1회 제한을 무시하고 바로 다시 돌립니다">${icon('refresh', 13)} <span>다시 돌려보기</span></button>` : ''}
       </div>
     </section>`;
+    // v3.2: admin retry button follows the live admin lock (unlock in the account popup → appears without a reload)
+    const stageEl0 = root.querySelector('.rl-stage');
+    const curRetry = root.querySelector('#rlAdminRetry');
+    if (state.isAdmin && !curRetry && stageEl0) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'rl-admin-retry'; b.id = 'rlAdminRetry'; b.setAttribute('data-act', 'admin-retry');
+      b.title = '관리자 테스트 스핀 — 하루 1회 제한을 무시하고 바로 다시 돌립니다';
+      b.innerHTML = `${icon('refresh', 13)} <span>다시 돌려보기</span>`;
+      stageEl0.appendChild(b);
+    } else if (!state.isAdmin && curRetry) curRetry.remove();
     const stageHost = root.querySelector('#rltStage');
     if (stageHost && !stage) {
       const el = document.createElement('div');
@@ -162,6 +172,7 @@ export function mountRoulette(root, ctx) {
     else if (a === 'admin-retry') { if (!state.isAdmin) return; audio.click(); doSpin(true); }
   });
   scope.on(root, 'keydown', () => {});
+  scope.on(window, 'bluff:admin-change', () => { try { render(); } catch (_) {} });
   const timer = setInterval(() => {
     const el = root.querySelector('#rlReset');
     if (el) el.textContent = fmtCountdown(msUntilKstMidnight());

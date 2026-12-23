@@ -1,0 +1,132 @@
+/* BUCKSHOT ROULETTE v3.2 — DAILY CHALLENGE 10 · HP 1 vs 1 HEARTBEAT · SHELL RACK ETCH · ITEM SKIN 150K · CARD SKIN HD */
+
+/* ---------- #36281 HP 1 vs 1 heartbeat: subtle red edge breathing vignette ---------- */
+.hb-vignette {
+  position: fixed; inset: 0; pointer-events: none; z-index: 45; opacity: 0;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 56%, rgba(180, 12, 20, 0.13) 82%, rgba(150, 0, 8, 0.30) 100%);
+  transition: opacity .6s ease;
+}
+.hb-vignette.show { opacity: 1; animation: hbVignetteBreath 1.7s ease-in-out infinite; }
+.hb-vignette.show.fast { animation-duration: 1.1s; }
+@keyframes hbVignetteBreath {
+  0%, 100% { opacity: .62; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.012); }
+}
+@media (prefers-reduced-motion: reduce) { .hb-vignette.show { animation: none; opacity: .85; } }
+
+/* ---------- #36211/#36220 operator code lock (inside MY VIP ACCOUNT modal) ---------- */
+.acct-admin-form {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  margin: 0 0 10px; padding: 8px 10px; border-radius: 4px;
+  border: 1px solid rgba(242, 196, 109, 0.30); background: rgba(242, 196, 109, 0.05);
+}
+.acct-admin-form label { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: var(--gold-bright); white-space: nowrap; }
+.acct-admin-form input[type="password"] {
+  flex: 1 1 130px; min-width: 110px; height: 30px; padding: 0 9px; border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(0, 0, 0, 0.45); color: #f4efe2;
+  font-size: 13px; letter-spacing: 0.06em; outline: none;
+}
+.acct-admin-form input[type="password"]:focus { border-color: rgba(242, 196, 109, 0.7); }
+.acct-admin-msg { flex: 1 0 100%; font-size: 11px; color: #ff9c9c; min-height: 0; }
+.acct-admin-msg:empty { display: none; }
+.acct-admin-lock {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin: 0 0 10px; padding: 8px 10px; border-radius: 4px;
+  border: 1px solid rgba(76, 222, 128, 0.45); background: rgba(46, 214, 137, 0.08);
+}
+
+/* ---------- #36281 home lobby — slim DAILY CHALLENGE badge + entry ---------- */
+.home-challenge-slim {
+  display: flex; align-items: center; gap: 10px; width: min(760px, 100%); max-width: 100%;
+  padding: 8px 12px; border-radius: 4px; cursor: pointer; text-align: left;
+  color: #f3ecda; background: linear-gradient(90deg, rgba(20, 14, 30, 0.82), rgba(8, 10, 14, 0.74));
+  border: 1px solid rgba(167, 139, 250, 0.42);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  transition: border-color .15s, background .15s, transform .12s;
+}
+.home-challenge-slim:hover { border-color: rgba(196, 181, 253, 0.85); background: rgba(24, 18, 36, 0.88); transform: translateY(-1px); }
+.home-challenge-slim.done { border-color: rgba(120, 130, 140, 0.4); }
+.hcs-ic { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; background: rgba(167, 139, 250, 0.18); color: #d8c8ff; flex: 0 0 auto; }
+.hcs-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+.hcs-txt b { font-family: var(--font-mono); font-size: 10px; letter-spacing: .1em; color: #cdb8ff; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.hcs-tag { font-style: normal; font-size: 9px; padding: 1px 5px; border-radius: 3px; letter-spacing: .04em; }
+.hcs-tag.new { color: #1a1206; background: var(--gold-bright); }
+.hcs-tag.done { color: #9aa3ad; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14); }
+.hcs-txt small { font-size: 11.5px; font-weight: 700; color: #efe9dc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hcs-txt small i { font-style: normal; font-size: 9.5px; font-weight: 800; color: #a78bfa; margin-right: 4px; letter-spacing: .04em; }
+.hcs-txt small.hcs-counter { color: #bfe3d0; }
+.hcs-txt small.hcs-counter i { color: #4ade80; }
+.hcs-go { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 800; color: #e2d4ff; white-space: nowrap; flex: 0 0 auto; }
+.home-challenge-slim.done .hcs-go { color: #a8b0b8; }
+@media (max-width: 560px) {
+  .home-challenge-slim { width: 100%; padding: 7px 10px; gap: 8px; flex-wrap: wrap; }
+  .hcs-txt small { font-size: 10.5px; }
+  .hcs-go { font-size: 10px; }
+}
+
+/* ---------- #36281 play setup card — DAILY CHALLENGE toggle ---------- */
+.wv-challenge-block { margin: 10px 0 2px; }
+.wv-challenge-card {
+  display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; cursor: pointer;
+  padding: 10px 12px; border-radius: 6px; color: #ece6da;
+  background: linear-gradient(135deg, rgba(30, 22, 48, 0.78), rgba(10, 10, 14, 0.82));
+  border: 1px solid rgba(167, 139, 250, 0.42);
+  transition: border-color .15s, box-shadow .15s, transform .12s;
+}
+.wv-challenge-card:hover { border-color: rgba(196, 181, 253, 0.8); transform: translateY(-1px); }
+.wv-challenge-card.active { border-color: #c4b5fd; box-shadow: 0 0 26px -9px rgba(167, 139, 250, 0.9); background: linear-gradient(135deg, rgba(46, 30, 74, 0.9), rgba(14, 12, 22, 0.9)); }
+.wv-challenge-card.done { opacity: .92; }
+.wvc-badge { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .12em; color: #cdb8ff; }
+.wvc-name { font-size: 16px; font-weight: 900; color: #fff; letter-spacing: -.01em; }
+.wvc-line { font-size: 11.5px; font-weight: 700; color: #f0eadf; white-space: normal; line-height: 1.45; }
+.wvc-line i { font-style: normal; font-size: 9.5px; font-weight: 800; padding: 1px 5px; border-radius: 3px; margin-right: 5px; }
+.wvc-line.rule i { color: #ffd0d0; background: rgba(229, 72, 77, 0.24); border: 1px solid rgba(229, 72, 77, 0.45); }
+.wvc-line.counter i { color: #c9f7dd; background: rgba(46, 214, 137, 0.18); border: 1px solid rgba(46, 214, 137, 0.42); }
+.wvc-reward { font-size: 11px; font-weight: 700; color: var(--gold-bright); display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.wvc-reward em { font-style: normal; color: #9aa3ad; }
+.wvc-state { font-size: 10.5px; font-weight: 800; color: #a78bfa; letter-spacing: .02em; }
+.wv-challenge-card.active .wvc-state { color: #86efac; }
+.play.challenge-on .wv-tier-seg, .play.challenge-on .wv-seg-diff, .play.challenge-on .wv-mode-row { opacity: .35; filter: grayscale(.6); pointer-events: none; }
+
+/* ---------- #36281 solo in-game: daily badge · 12s turn timer · setup banner · receipt ---------- */
+.bs-daily-chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px;
+  font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .08em; font-weight: 800;
+  color: #e4d8ff; background: rgba(167, 139, 250, 0.18); border: 1px solid rgba(167, 139, 250, 0.55);
+  white-space: nowrap;
+}
+.bs-turn-timer {
+  display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px;
+  font-family: var(--font-mono); font-size: 11.5px; font-weight: 800; color: #ffe1a1;
+  background: rgba(255, 203, 92, 0.14); border: 1px solid rgba(255, 203, 92, 0.5);
+  white-space: nowrap;
+}
+.bs-turn-timer.low { color: #fff; background: rgba(229, 72, 77, 0.72); border-color: #ff8a8e; animation: bsTimerPulse .5s infinite; }
+@keyframes bsTimerPulse { 50% { opacity: .55; } }
+.bs-daily-setup {
+  margin: 10px 0 12px; padding: 10px 12px; border-radius: 6px;
+  background: linear-gradient(135deg, rgba(40, 26, 66, 0.78), rgba(12, 10, 18, 0.82));
+  border: 1px solid rgba(167, 139, 250, 0.55); display: flex; flex-direction: column; gap: 3px;
+}
+.bs-daily-setup .bds-kicker { font-family: var(--font-mono); font-size: 10px; letter-spacing: .12em; color: #cdb8ff; display: inline-flex; align-items: center; gap: 5px; }
+.bs-daily-setup .bds-name { font-size: 18px; font-weight: 900; color: #fff; }
+.bs-daily-setup .bds-rule { font-size: 12.5px; font-weight: 800; color: #ffd3d3; }
+.bs-daily-setup .bds-counter { font-size: 12px; font-weight: 700; color: #c9f7dd; display: inline-flex; align-items: center; gap: 4px; }
+.bs-daily-setup .bds-reward { font-size: 11.5px; font-weight: 700; color: var(--gold-bright); display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.bs-daily-note { margin: 8px 0 0; font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+.bs-receipt .rc-row.ch span { color: #cdb8ff; }
+.bs-receipt .rc-row.ch b { color: #e4d8ff; }
+
+/* ---------- #36610: parked victory briefcase keeps the small '가방을 눌러 열기' bottom subtitle visible (overrides .bs-case-stage hide) ---------- */
+.bs3d.bs-case-stage .bs3d-subtitle.crate-hint { display: inline-flex !important; }
+
+/* ---------- #36281 10 exclusive challenge titles ---------- */
+.title-ch_ripper, .title-ch_survivor, .title-ch_unbroken, .title-ch_inverter, .title-ch_12sec,
+.title-ch_pharmacist, .title-ch_blind, .title-ch_stealer, .title-ch_brawler, .title-ch_heavy {
+  color: #e9dcff; border-color: rgba(167, 139, 250, 0.62); background: rgba(167, 139, 250, 0.16);
+  box-shadow: 0 0 14px -6px rgba(167, 139, 250, 0.85);
+}
+.ring-ch_ripper, .ring-ch_survivor, .ring-ch_unbroken, .ring-ch_inverter, .ring-ch_12sec,
+.ring-ch_pharmacist, .ring-ch_blind, .ring-ch_stealer, .ring-ch_brawler, .ring-ch_heavy {
+  border-color: #b79cff; box-shadow: 0 0 0 2px rgba(167, 139, 250, 0.25), 0 0 14px -4px #a78bfa;
+}

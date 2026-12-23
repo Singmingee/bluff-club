@@ -6,7 +6,7 @@ const SFX_BASE = new URL('../../assets/sfx/', import.meta.url).href;
 // loudnorm 때문에 과하게 크던 회복·아이템·UI·룰렛·걸쇠음을 일괄 낮춰 총소리가 묵직하게 돋보이게 한다.
 const SFX_BALANCE = 0.28; // v2.7 #33818: 비-총성 SFX -11 dB — 총소리만 강렬하게
 const FOLEY_FILES = [
-  'amb_freezer', 'bgm_home', 'bgm_ingame', 'bgm_victory_1', 'bgm_victory_2', 'shell_insert_1', 'shell_insert_more', 'shell_chamber', 'shell_rack', 'shell_reload',
+  'amb_freezer', 'bgm_home', 'bgm_ingame', 'bgm_victory_1', 'shell_insert_1', 'shell_insert_more', 'shell_chamber', 'shell_rack', 'shell_reload',
   'shot_cock', 'gunfire', 'can_open', 'can_fizz', 'can_gulp', 'cuffs', 'cuffs_2', 'saw', 'lens',
   'medkit', 'phone', 'invert', 'steal', 'shell_drop', 'lock', 'tool_scrape', 'metal_hit', 'slam',
   'heartbeat_slow', 'heartbeat_fast', 'phone_beep', 'mag_click', 'cuffs_lock', 'saw_cut', 'charge_fizz',
@@ -23,6 +23,10 @@ const FOLEY_FILES = [
   'chips_collide_1', 'chips_collide_2', 'chips_collide_3', 'chips_collide_4',
   'chips_handle_1', 'chips_handle_2', 'chips_handle_3', 'chips_handle_4', 'chips_handle_5', 'chips_handle_6',
   'chips_stack_1', 'chips_stack_2', 'chips_stack_3', 'chips_stack_4',
+  // v3.2 #36281: HP 1 vs 1 heartbeat tension loop (bart — Heartbeat sounds, OpenGameArt CC0)
+  'heartbeat_tense_slow', 'heartbeat_tense_fast',
+  // v3.2 #36631: R3 HP ≤ 2 HP OFFLINE — circuit breaker switch off + machine powering down (CC0)
+  'breaker_off', 'machine_power_off',
 ];
 
 function randIntN(n) {
@@ -62,9 +66,14 @@ class AudioEngine {
     this._bgmHold = 1; // v2.9: soft duck hold factor (DOUBLE OR NOTHING modal = 0.65 — never a hard stop)
     this._bgmActiveFile = '';
     // v3.1 #36134/#36147: victory briefcase outro BGM — 50/50 random pick between two CC0 tracks
-    this._victoryPool = ['bgm_victory_1', 'bgm_victory_2'];
+    this._victoryPool = ['bgm_victory_1'];
     this._victoryTrack = null;
     this._victoryFadeTimer = null;
+    // v3.2 #36281: HP 1 vs 1 heartbeat tension loop (single source, fade-in/out, never overlaps)
+    this._hbWanted = false;
+    this._hbTension = null; // { src, g }
+    this._hbStopping = new Set();
+    this._hbLevel = 0.72;
 
     // v2.0.1: arm unlock on the very first pointer/touch/click anywhere (iPadOS Safari needs resume() inside a gesture)
     if (typeof document !== 'undefined' && document.addEventListener) {
@@ -175,6 +184,15 @@ class AudioEngine {
         if (this._ambWanted && !this._ambNode) this.startAmbience();
         if (this._bgmKind && !this._bgmNode && !this._bgmAudioEl) this._switchBgm(this._bgmKind);
         else this._kickBgmPlayback();
+        if (this._hbWanted && !this._hbTension) this.startHeartbeatTension(this._hbVariant === 'heartbeat_tense_fast');
+      }
+    } else {
+      // muted: silence the tension loop at once (state stays 'wanted' so unmuting resumes it)
+      const cur = this._hbTension;
+      if (cur) {
+        this._hbTension = null;
+        try { cur.src.stop(); } catch (_) {}
+        try { cur.g.disconnect(); } catch (_) {}
       }
     }
   }
@@ -225,6 +243,7 @@ class AudioEngine {
       const b = this._foley.get(this._bgmFile(k));
       if (b) this._startBgmBuffer(k, b, k === 'victory' ? 1.2 : 0.6);
     }
+    if (this._hbWanted && !this._hbTension) this.startHeartbeatTension(this._hbVariant === 'heartbeat_tense_fast');
   }
 
   unlock() {
@@ -323,8 +342,8 @@ class AudioEngine {
       .then((audioBuf) => {
         this._foley.set(name, audioBuf);
         this._loading.delete(name);
-        if (name === 'bgm_home' || name === 'bgm_ingame' || name === 'bgm_victory_1' || name === 'bgm_victory_2') {
-          const k = name === 'bgm_ingame' ? 'ingame' : (name === 'bgm_victory_1' || name === 'bgm_victory_2') ? 'victory' : 'home';
+        if (name === 'bgm_home' || name === 'bgm_ingame' || name === 'bgm_victory_1') {
+          const k = name === 'bgm_ingame' ? 'ingame' : (name === 'bgm_victory_1') ? 'victory' : 'home';
           if (k !== 'victory' || this._bgmFile('victory') === name) {
             if (this._bgmKind === k && this._bgmWanted && !this._bgmNode && !this._bgmAudioEl) {
               this._startBgmBuffer(k, audioBuf, k === 'victory' ? 1.2 : 0.6);
@@ -501,30 +520,37 @@ class AudioEngine {
     this._bgmActiveKind = null;
     this._bgmActiveFile = '';
     const token = ++this._bgmToken;
-    // v3.1 #36147: victory transitions fade out over ~0.65 s (both entering and leaving the victory track)
-    const cutMs = Math.min((k === 'victory' || oldKind === 'victory') ? 0.65 : 0.25, Math.max(0.05, fade)) * 1000;
-    // v3.1 #36147: victory track fades in slowly (1.0–1.4 s); other BGMs keep their quick fade
-    const fadeIn = k === 'victory' ? Math.min(1.4, Math.max(1.0, fade || 1.2)) : Math.min(fade, 0.45);
+    // v3.2 #36656/#36669: entering VICTORY — the old in-game BGM is stopped IMMEDIATELY (no 0.65 s fade wait) and the
+    // trimmed victory track fades in right away (0.6–0.8 s) as the ONLY playing track. Leaving victory keeps a short fade.
+    const enterVictory = k === 'victory';
+    const cutMs = enterVictory ? 0 : Math.min(oldKind === 'victory' ? 0.55 : 0.25, Math.max(0.05, fade)) * 1000;
+    const fadeIn = k === 'victory' ? Math.min(0.8, Math.max(0.6, fade || 0.7)) : Math.min(fade, 0.45);
     let hadOld = false;
     if (oldNode && oldGain) {
-      hadOld = true;
-      try {
-        const t = ctx.currentTime;
-        oldGain.gain.cancelScheduledValues(t);
-        oldGain.gain.setValueAtTime(oldGain.gain.value, t);
-        oldGain.gain.linearRampToValueAtTime(0.0001, t + cutMs / 1000);
-      } catch (_) {}
-      const fd = { node: oldNode, gain: oldGain };
-      this._bgmFading.add(fd);
-      setTimeout(() => {
+      if (enterVictory) {
+        // instant hard stop — just one track (victory) plays from the first sample
         try { oldNode.stop(); } catch (_) {}
         try { oldGain.disconnect(); } catch (_) {}
-        this._bgmFading.delete(fd);
-      }, cutMs + 60);
+      } else {
+        hadOld = true;
+        try {
+          const t = ctx.currentTime;
+          oldGain.gain.cancelScheduledValues(t);
+          oldGain.gain.setValueAtTime(oldGain.gain.value, t);
+          oldGain.gain.linearRampToValueAtTime(0.0001, t + cutMs / 1000);
+        } catch (_) {}
+        const fd = { node: oldNode, gain: oldGain };
+        this._bgmFading.add(fd);
+        setTimeout(() => {
+          try { oldNode.stop(); } catch (_) {}
+          try { oldGain.disconnect(); } catch (_) {}
+          this._bgmFading.delete(fd);
+        }, cutMs + 60);
+      }
     }
     if (oldEl) {
-      hadOld = true;
       try { oldEl.pause(); oldEl.currentTime = 0; } catch (_) {}
+      if (!enterVictory) hadOld = true;
     }
     const begin = () => {
       if (this._bgmKind !== k || this._bgmToken !== token || this.muted) return;
@@ -625,10 +651,11 @@ class AudioEngine {
   }
   // v3.1 #36134/#36147: victory cash-briefcase outro BGM — 50/50 random pick of Corrupt Data Stream / Pyro (CC0).
   // The in-game BGM fades out (~0.65 s), then the chosen track fades in slowly (1.0–1.4 s).
-  startVictoryBgm(fade = 1.2) {
-    const pool = this._victoryPool || ['bgm_victory_1', 'bgm_victory_2'];
+  startVictoryBgm(fade = 0.7) {
+    const pool = this._victoryPool || ['bgm_victory_1'];
     this._victoryTrack = pool[Math.min(pool.length - 1, Math.floor(Math.random() * pool.length))];
-    this._switchBgm('victory', Math.max(1.0, Math.min(1.4, Number(fade) || 1.2)));
+    // v3.2 #36656/#36669: trimmed tracks start straight into the music — quick 0.6–0.8 s fade-in, no delay
+    this._switchBgm('victory', Math.max(0.6, Math.min(0.8, Number(fade) || 0.7)));
   }
   // v3.1 #36147: fade the victory track out (~0.5–0.7 s) then fully stop — buffer stopped + disconnected + refs cleared,
   // <audio> element paused and currentTime reset. Safe to call from any button / route / destroy handler.
@@ -677,6 +704,87 @@ class AudioEngine {
       } catch (_) {}
     }
     return true;
+  }
+  // ---------------- v3.2 #36631: R3 HP ≤ 2 HP OFFLINE — breaker switch '탁' then machine powering down ----------------
+  powerOffSfx() {
+    this._playFoley('breaker_off', { vol: 1.3, raw: false });
+    this._playFoley('machine_power_off', { vol: 1.15, delay: 0.12, raw: false });
+  }
+
+  // ---------------- v3.2 #36281: HP 1 vs 1 heartbeat tension (CC0 real recording loop) ----------------
+  // Starts a looping low heartbeat with a gentle fade-in. Single source: repeat calls are ignored while playing.
+  startHeartbeatTension(fast = false, level) {
+    const variant = fast ? 'heartbeat_tense_fast' : 'heartbeat_tense_slow';
+    this._hbWanted = true;
+    this._hbVariant = variant;
+    if (typeof level === 'number' && level > 0) this._hbLevel = Math.max(0.05, Math.min(1, level));
+    if (this.muted) return false;
+    if (this._hbTension && this._hbTension.variant === variant) return true;
+    if (this._hbTension) { // tension level changed (fast ↔ slow) → swap the loop cleanly
+      const old = this._hbTension;
+      this._hbTension = null;
+      try { old.src.stop(); } catch (_) {}
+      try { old.g.disconnect(); } catch (_) {}
+    }
+    const ctx = this.ensure();
+    if (!ctx) return false;
+    // hard-stop any still-fading previous loop so two heartbeats never stack
+    for (const st of Array.from(this._hbStopping || [])) {
+      try { st.node.stop(); } catch (_) {}
+      try { st.gain.disconnect(); } catch (_) {}
+      this._hbStopping.delete(st);
+    }
+    if (ctx.state !== 'running') return true; // _onRunning() will start it the moment the context resumes
+    const go = (buf) => {
+      if (!buf || !this._hbWanted || this._hbTension || this.muted) return;
+      try {
+        const c2 = this.ctx;
+        if (!c2 || c2.state !== 'running') return;
+        const src = c2.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        const g = c2.createGain();
+        const t = c2.currentTime;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(this._hbLevel, t + 1.4);
+        src.connect(g);
+        g.connect(this.master);
+        src.start(t);
+        this._hbTension = { src, g, variant };
+      } catch (_) {}
+    };
+    if (this._foley.has(variant)) go(this._foley.get(variant));
+    else this._loadFoley(variant).then(go);
+    return true;
+  }
+  // Fade the loop out smoothly, then fully stop + disconnect it (calling again is safe).
+  stopHeartbeatTension(dur = 0.5) {
+    this._hbWanted = false;
+    const cur = this._hbTension;
+    if (!cur) return false;
+    this._hbTension = null;
+    const d = Math.max(0.06, Math.min(1.2, Number(dur) || 0.5));
+    const ctx = this.ctx;
+    try {
+      if (ctx) {
+        const t = ctx.currentTime;
+        cur.g.gain.cancelScheduledValues(t);
+        cur.g.gain.setValueAtTime(Math.max(0.0001, cur.g.gain.value), t);
+        cur.g.gain.linearRampToValueAtTime(0.0001, t + d);
+      }
+    } catch (_) {}
+    const rec = { node: cur.src, gain: cur.g };
+    this._hbStopping.add(rec);
+    setTimeout(() => {
+      try { cur.src.stop(); } catch (_) {}
+      try { cur.g.disconnect(); } catch (_) {}
+      this._hbStopping.delete(rec);
+    }, d * 1000 + 80);
+    return true;
+  }
+  heartbeatTensionState() {
+    const gv = this._hbTension && this._hbTension.g ? this._hbTension.g.gain.value : 0;
+    return { wanted: !!this._hbWanted, active: !!this._hbTension, variant: this._hbTension ? (this._hbTension.variant || '') : '', gain: +Number(gv || 0).toFixed(3), stopping: (this._hbStopping || new Set()).size, level: this._hbLevel };
   }
   // QA/debug snapshot — victory stop verification (playing=false after the fade completes)
   bgmState() {

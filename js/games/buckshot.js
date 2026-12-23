@@ -7,7 +7,7 @@
 //   Clear R3 → DOUBLE OR NOTHING: bank the pot or double it (endless sets).
 // 8-item kit: 돋보기 · 음료 캔 · 수갑 · 쇠톱 · 충전팩 · 반전기 · 예언폰 · 스틸칩 (max 8 slots each side).
 
-import { createScope, esc, fmt, signed, shuffle, randInt, pick, clamp, pace } from '../core/util.js';
+import { createScope, esc, fmt, signed, shuffle, randInt, pick, clamp, pace, kstDay } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { RULES, toast } from '../core/ui.js';
 import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js';
@@ -15,6 +15,8 @@ import { playItemMotionSfx } from '../game3d/item-motion.js';
 import { disposeHomeStage } from '../game3d/home.js';
 import { logEvent } from '../core/social.js';
 import { recordMissionEvent } from '../core/missions.js';
+import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js';
+import { todayChallenge, challengeById, challengeHp, challengeDamage, challengeItemBonus, challengePool, challengeLoads, pickChallengeItem, challengeGuaranteed, challengeItemCopies, claimDailyChallengeClear } from '../core/daily-challenge.js';
 
 // v2.9 #34796: VIP High Roller tables — entry stake 50,000 / 200,000 (winner takes all ×2.0 × difficulty)
 const ANTE_ALLOWED = [100, 250, 500, 1000, 50000, 200000];
@@ -159,18 +161,24 @@ export function mountBuckshot(root, ctx, query = {}) {
   const { state, audio, fx } = ctx;
   const scope = createScope();
 
+  // v3.2 #36281: daily special-rule challenge (query challenge=1 → today's rotation; challenge=<id> → that rule)
+  const qChRaw = query.challenge === '1' ? todayChallenge() : (query.challenge ? (challengeById(query.challenge) || todayChallenge()) : null);
+  const qCh = qChRaw ? Object.assign({}, qChRaw, { dayKey: qChRaw.dayKey || kstDay() }) : null;
   const qAnte = Number(query.ante);
   const initialAnte = ANTE_ALLOWED.includes(qAnte) ? qAnte : state.ante || DEFAULT_ANTE;
   const B = {
+    daily: qCh, // { id, no, name, rule, counter, reward, titleId, titleName, dayKey } | null
+    challengeReward: null,
+    turnTimer: null,
     phase: 'setup', // setup | intro | reload | draw | player | dealer | anim | intermission | double | gameOver
     ante: initialAnte,
     tier: tierOfAnte(initialAnte),
-    diff: (() => {
+    diff: qCh ? 'normal' : (() => {
       let d = ['easy', 'normal', 'hard', 'hardcore'].includes(query.diff) ? query.diff : state.difficulty || 'normal';
       if (d === 'hardcore' && !state.hardcoreUnlocked()) d = 'normal';
       return d;
     })(),
-    endless: query.endless === '1' ? true : query.endless === '0' ? false : !!state.endless,
+    endless: qCh ? false : (query.endless === '1' ? true : query.endless === '0' ? false : !!state.endless),
     mult: 1,
     casePrompt: false,
     scene: null,
@@ -244,7 +252,19 @@ export function mountBuckshot(root, ctx, query = {}) {
   };
 
   B.mult = DIFF_MULT[B.diff] || 1;
-  const getRoundCfg = (n) => (B.endless && n > 3 ? endlessCfg(n) : ROUNDS[Math.max(0, Math.min(2, n - 1))]);
+  const getRoundCfg = (n) => {
+    const base = (B.endless && n > 3 ? endlessCfg(n) : ROUNDS[Math.max(0, Math.min(2, n - 1))]);
+    if (!B.daily) return base;
+    const id = B.daily.id;
+    return Object.assign({}, base, {
+      hp: challengeHp(base.hp, id),
+      items: base.items + challengeItemBonus(id),
+      pool: challengePool(base.pool, id),
+      loads: challengeLoads(id, n) || base.loads,
+      tag: `DAILY · ${B.daily.name}`,
+      rule: `${B.daily.name} — ${B.daily.rule} / ${B.daily.counter}`,
+    });
+  };
   const otherOf = (w) => (w === 'player' ? 'dealer' : 'player');
   const whoEn = (w) => (w === 'player' ? 'YOU' : 'DEALER');
   const whoKr = (w) => (w === 'player' ? '나' : '딜러');
@@ -265,7 +285,8 @@ export function mountBuckshot(root, ctx, query = {}) {
     return { live: r.live, blank: r.blank, total, p: total ? r.live / total : 0 };
   };
   // v2.7 #33607/#33618: inverter used this magazine OR hardcore difficulty → LIVE/BLANK counts masked (??)
-  const countsMasked = () => !!B.inverted || B.diff === 'hardcore';
+  const dailyIs = (id) => !!(B.daily && B.daily.id === id);
+  const countsMasked = () => !!B.inverted || B.diff === 'hardcore' || dailyIs('blind_mag');
   // v2.9 #34908: R3(final round, incl. ENDLESS stage ≥3) HP ≤ 2 or blackout (wiresCut) → ALL healing is blocked (HP +0)
   const healBlocked = (who) => B.round >= 3 && ((B.hp[who] || 0) <= 2 || !!B.blackout[who]);
   const maskCountsText = (t) => (countsMasked() ? String(t).replace(/LIVE\s*\d+/g, 'LIVE ??').replace(/BLANK\s*\d+/g, 'BLANK ??') : t);
@@ -277,7 +298,8 @@ export function mountBuckshot(root, ctx, query = {}) {
   function gbarHTML() {
     return `<div class="gbar">
       <button class="btn btn-ghost btn-sm gbar-back" type="button" data-act="back">${icon('arrowLeft', 14)} <span>LOBBY</span></button>
-      <div class="gbar-title"><span class="en">BUCKSHOT ROULETTE</span><small>벅샷 룰렛 · 3라운드</small></div>
+      <div class="gbar-title"><span class="en">BUCKSHOT ROULETTE</span><small>${B.daily ? `DAILY CHALLENGE · ${esc(B.daily.name)}` : '벅샷 룰렛 · 3라운드'}</small></div>
+      ${B.daily ? `<span class="bs-daily-chip en" title="${esc(B.daily.rule)} / ${esc(B.daily.counter)}">${icon('sparkles', 11)} DAILY #${B.daily.no}</span>` : ''}
       ${B.tier !== 'normal' ? `<span class="bs-tierbadge ${esc(B.tier)} bs-gbar-tier" title="VIP 고액 테이블 — 승자 독식 ×2.0 × 난이도">${icon('crown', 12)} ${esc(TIER_LABEL[B.tier])}</span>` : ''}
       <span class="gbar-chips">${icon('coin', 13)} <b class="tabular">${fmt(state.chips)}</b></span>
       <button class="icon-btn gbar-help" type="button" data-act="help" aria-label="게임 방법">${icon('help', 18)}</button>
@@ -296,6 +318,13 @@ export function mountBuckshot(root, ctx, query = {}) {
         <div class="setup-card bs-setup">
           <div class="setup-kicker">GAME SETUP · 게임 설정</div>
           <h2 class="setup-title en">BUCKSHOT <em>ROULETTE</em></h2>
+          ${B.daily ? `<div class="bs-daily-setup">
+            <div class="bds-kicker en">${icon('sparkles', 12)} DAILY CHALLENGE · #${B.daily.no} · ${esc(B.daily.dayKey)}</div>
+            <b class="bds-name">${esc(B.daily.name)}</b>
+            <p class="bds-rule">${esc(B.daily.rule)}</p>
+            <p class="bds-counter">${icon('shield', 12)} 대응 보정 — ${esc(B.daily.counter)}</p>
+            <p class="bds-reward">${icon('trophy', 12)} 당일 첫 클리어 <b>+${fmt(B.daily.reward)} CHIPS</b>${B.daily.rewardBoost ? ` (+${Math.round((B.daily.rewardBoost - 1) * 100)}%)` : ''} + 한정 칭호 ‘${esc(B.daily.titleName)}’</p>
+          </div>` : ''}
           <p class="setup-desc">3개 라운드 에스컬레이션 대결! 탄창 구성은 공개, 순서는 무작위. <b>공포탄으로 나를 쏘면 추가 턴</b> — 도구 8종을 털어 딜러를 무너뜨리고 <b>더블 오어 낫싱</b>으로 상금을 키우세요.</p>
           <div class="bs-round-preview">
             ${ROUNDS.map((r) => `<div class="bs-rp r${r.round}">
@@ -314,6 +343,7 @@ export function mountBuckshot(root, ctx, query = {}) {
               <button type="button" class="btn btn-gold btn-lg" data-act="start" ${poor ? 'disabled' : ''}>START DUEL ${icon('arrowRight', 15)}</button>
             </div>
           </div>
+          ${B.daily ? `<p class="bs-daily-note">${icon('lock', 12)} 일일 챌린지는 일반 테이블 · 보통 난이도 · 3라운드 고정 — 보상·칭호는 하루 1회(00:00 KST 초기화), 재도전 가능.</p>` : ''}
           ${poor ? `<p class="setup-warn">${icon('shield', 13)} 칩이 부족해요. 로비에서 일일 보너스를 받아가세요.</p>` : ''}
         </div>
       </div>
@@ -346,6 +376,8 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.busy = false;
     B.dealerThink = false;
     B.reloadNo = 0;
+    B.turnTimer = null;
+    B.challengeReward = null;
     B.flash = null;
     B.hitPulse = null;
     B.healPulse = null;
@@ -396,6 +428,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.dpredict = null;
     B.inverted = false;
     B.display = null;
+    B.turnTimer = null;
     B.roundReloadIdx = 0;
     B.lastLoadKey = '';
     B.shotSeq += 1;
@@ -525,22 +558,41 @@ export function mountBuckshot(root, ctx, query = {}) {
 
     // 2) Item box draw sequence (R1/R2/R3): the supply crate rises out of the hatch and deals items one by one.
     const cfg = getRoundCfg(B.round);
-    if (cfg.items > 0) {
+    const chId = B.daily ? B.daily.id : null;
+    if (cfg.items > 0 || chId) {
       const queue = [];
       const sim = { player: Object.assign({}, B.items), dealer: Object.assign({}, B.ditems) };
       // v2.4 #31034: every dealt item goes into a currently EMPTY (null) slot index — never overlaps, never shifts
       const simSlots = { player: B.itemSlots.slice(), dealer: B.dealerSlots.slice() };
-      for (let i = 0; i < cfg.items; i++) {
+      // v3.2 #36281: daily challenge — weighted pool, per-slot copy multiplier (INVERTER ×2) + symmetric guarantees
+      const perSide = (side) => {
+        const keys = [];
+        for (let i = 0; i < cfg.items; i++) keys.push(chId ? pickChallengeItem(cfg.pool, chId) : pick(cfg.pool));
+        if (chId) {
+          const gs = challengeGuaranteed(chId, Math.max(0, B.roundReloadIdx - 1));
+          for (const g of gs) keys.push(g);
+        }
+        const out = [];
+        for (const k of keys) {
+          const copies = chId ? challengeItemCopies(chId, k) : 1;
+          for (let c = 0; c < copies; c++) out.push(k);
+        }
+        return out;
+      };
+      const sideKeys = { player: perSide('player'), dealer: perSide('dealer') };
+      const maxLen = Math.max(sideKeys.player.length, sideKeys.dealer.length);
+      for (let i = 0; i < maxLen; i++) {
         for (const side of ['player', 'dealer']) {
+          const key = sideKeys[side][i];
+          if (!key) continue;
           const slot = simSlots[side].indexOf(null);
-          const key = pick(cfg.pool);
           if (slot < 0) {
             // v2.8 #34292: player's 8 slots are full → OFFER (swap 1 of 8 slots or skip). Dealer (AI) just skips.
             if (side === 'player') queue.push({ who: 'player', key, slot: null, offer: true });
             continue;
           }
           simSlots[side][slot] = key;
-          sim[side][key] += 1;
+          sim[side][key] = (sim[side][key] || 0) + 1;
           queue.push({ who: side, key, slot });
         }
       }
@@ -552,8 +604,8 @@ export function mountBuckshot(root, ctx, query = {}) {
         B.lastDraw = null;
         renderArena();
         if (B.sceneReady && B.scene) {
-          B.scene.startCrate(); // v3.1 #35797: glides from the dark behind the dealer to the table centre under a pin light
-          try { audio.crateSlide && audio.crateSlide(1.25); } catch (_) {}
+          B.scene.startCrate(); // v3.2 #36579/#36601: v3.0 elevator crate rises out of the SUPPLY · YOU pit
+          try { audio.thump(); } catch (_) {}
         } else {
           audio.thump();
         }
@@ -662,6 +714,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.busy = false;
     B.aim = null;
     B.tension = false;
+    if (who !== 'player') B.turnTimer = null;
     if (who === 'player') {
       if (B.playerCuffed) {
         B.playerCuffed = false;
@@ -678,6 +731,8 @@ export function mountBuckshot(root, ctx, query = {}) {
       }
       B.phase = 'player';
       B.dealerThink = false;
+      // v3.2 #36281: 1턴 12초 타임어택 — every fresh player turn starts at 12.0 s
+      B.turnTimer = dailyIs('time_12s') ? { remain: 12, last: performance.now() } : null;
       renderArena();
       audio.tick();
     } else {
@@ -722,7 +777,8 @@ export function mountBuckshot(root, ctx, query = {}) {
       if (who !== 'player') say(pick(DEALER_TAUNTS.blackout));
       // v2.3 R3 DefibCutter: zoom onto the defibrillator console → sparks + error sound → ⚡ bar OFFLINE
       audio.thump();
-      try { audio.error(); } catch (_) {}
+      // v3.2 #36631: R3 HP ≤ 2 HP OFFLINE — heavy circuit-breaker switch off + machine powering down (CC0)
+      try { audio.powerOffSfx(); } catch (_) {}
       fx.shake('sm');
       fx.flash('crimson-edge');
       if (B.sceneReady && B.scene && B.scene.wireCut) B.scene.wireCut(who);
@@ -1218,6 +1274,48 @@ export function mountBuckshot(root, ctx, query = {}) {
     return '';
   }
 
+  // v3.2 #36281: 1턴 12초 타임어택 — timer pauses during animations (busy / tension / non-player phases)
+  function addTurnTimer(sec) {
+    if (!B.turnTimer) return;
+    B.turnTimer.remain = Math.min(60, Math.max(0, B.turnTimer.remain + sec));
+    B.turnTimer.last = performance.now();
+    const el = root.querySelector('#bsTurnTimer');
+    if (el) { el.textContent = `⏱ ${B.turnTimer.remain.toFixed(1)}s`; el.classList.toggle('low', B.turnTimer.remain <= 3); }
+  }
+  function turnTimerTick() {
+    const T = B.turnTimer;
+    if (!T) return;
+    const paused = B.phase !== 'player' || B.turn !== 'player' || B.busy || B.tension || B.victoryHold || B.settled;
+    const now = performance.now();
+    if (paused) { T.last = now; return; }
+    const dt = Math.min(0.4, Math.max(0, (now - (T.last || now)) / 1000));
+    T.last = now;
+    T.remain = Math.max(0, T.remain - dt);
+    const el = root.querySelector('#bsTurnTimer');
+    if (el) { el.textContent = `⏱ ${T.remain.toFixed(1)}s`; el.classList.toggle('low', T.remain <= 3); }
+    if (T.remain <= 0) expireTurnTimer();
+  }
+  function expireTurnTimer() {
+    if (!dailyIs('time_12s')) return;
+    if (B.phase !== 'player' || B.turn !== 'player' || B.busy || B.tension || B.settled) return;
+    B.turnTimer = null;
+    B.shotSeq += 1;
+    B.aimSelect = false;
+    B.selectedItem = null;
+    B.stealMode = false;
+    if (B.sceneReady && B.scene) { try { B.scene.setAimSelect(false); B.scene.setSelectedItem(null); B.scene.setStealPick(false); } catch (_) {} }
+    B.log.unshift('시간 초과! 12초 제한 — 턴을 넘긴다.');
+    B.lastEvent = { kind: 'skip', seq: ++B.evSeq, who: 'player' };
+    B.phase = 'anim';
+    B.turn = 'dealer';
+    renderArena();
+    showSubtitle('시간 초과 — 턴을 넘긴다.', 1900);
+    try { audio.error(); } catch (_) {}
+    scope.wait(820).then((ok) => { if (ok && B.phase === 'anim') beginTurn('dealer'); });
+  }
+  let turnTimerIv = 0;
+  try { turnTimerIv = setInterval(turnTimerTick, 100); scope.add(() => clearInterval(turnTimerIv)); } catch (_) {}
+
   async function usePlayerItem(key, chosenKey = null) {
     if (key !== 'steal' && B.selectedItem) clearItemSelection();
     if (!canUseItem(key)) return;
@@ -1225,6 +1323,8 @@ export function mountBuckshot(root, ctx, query = {}) {
       if (chosenKey === null) { enterStealMode(); return; }
     }
     audio.click();
+    // v3.2 #36281: 아이템 사용 시 타이머 +4초 연장
+    addTurnTimer(4);
     if (key === 'steal') B.scene && B.scene.pulseItem('steal', 'player');
     if (key === 'steal') {
       B.busy = true;
@@ -1504,7 +1604,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.display = { remaining: Object.assign({}, B.remaining), comp: Object.assign({}, B.comp), hp: Object.assign({}, B.hp), maxHp: B.maxHp, shellsLeft: B.shells.length };
     const shell = B.shells.shift();
     const sawedShot = shooter === 'player' ? !!B.sawed : !!B.dsawed;
-    const dmg = sawedShot ? 2 : 1;
+    const dmg = dailyIs('top_dmg_x3') ? challengeDamage(sawedShot ? 2 : 1, 'top_dmg_x3') : (sawedShot ? 2 : 1);
     if (shooter === 'player') B.sawed = false;
     else B.dsawed = false;
     B.stats.shots += 1;
@@ -1705,6 +1805,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.busy = false;
     B.aim = null;
     B.tension = false;
+    B.turnTimer = null;
     recordMissionEvent(state, 'round_clear', { mode: 'solo', round: B.round, diff: B.diff });
     if (B.endless) { onStageClearEndless(); return; }
     if (B.round < 3) {
@@ -1746,9 +1847,22 @@ export function mountBuckshot(root, ctx, query = {}) {
       // camera close-up → [ 클릭하여 열기 ] → latch '찰칵' real CC0 SFX & lid opens → $100 stacks → settlement.
       // #31724: clearing R3 marks this difficulty as cleared (easy+normal+hard ⇒ hardcore unlocked).
       const newly = state.markDifficultyCleared(B.diff);
-      if (newly) {
+      if (newly && !B.daily) {
         const hc = state.hardcoreUnlocked();
         toast(hc ? '하드코어 난이도 해금! (PRE-GAME WAIVER에서 선택)' : `${DIFF_KR[B.diff] || B.diff} 난이도 클리어 기록 저장`, 'gold', 2600);
+      }
+      // v3.2 #36281: daily challenge R3 clear — first clear of the day grants the big chip reward + limited title
+      if (B.daily && !B.challengeReward) {
+        try {
+          const res = claimDailyChallengeClear(state, B.daily.dayKey, B.daily);
+          B.challengeReward = res;
+          if (res && res.first) {
+            toast(`DAILY CHALLENGE CLEAR! +${fmt(res.chips)} CHIPS · 칭호 ‘${res.title.name}’ 획득`, 'gold', 4200);
+            try { fx.float(`+${fmt(res.chips)} CHIPS · DAILY CLEAR`, fx.w / 2, fx.h * 0.30, { color: '#ffe1a1', size: 30 }); } catch (_) {}
+          } else {
+            toast('오늘의 챌린지 보상은 이미 받았어요 — 재도전 클리어!', 'info', 2400);
+          }
+        } catch (_) {}
       }
       B.phase = 'anim';
       B.busy = true;
@@ -1758,8 +1872,8 @@ export function mountBuckshot(root, ctx, query = {}) {
       renderArena();
       audio.thump();
       try { audio.caseUnlock(); } catch (_) {}
-      // v3.1 #36028: victory briefcase outro BGM — in-game BGM fades out, SRG774 “Transmission” (CC0) fades in
-      try { audio.startVictoryBgm(0.9); } catch (_) {}
+      // v3.1 #36028: victory briefcase outro BGM — in-game BGM fades out, random CC0 track fades in
+      try { audio.startVictoryBgm(0.7); } catch (_) {}
       const reveal = () => {
         if (!scope.alive || !B.victoryHold) return;
         B.victoryHold = false;
@@ -1769,20 +1883,25 @@ export function mountBuckshot(root, ctx, query = {}) {
         renderArena();
         audio.cashout();
       };
-      const begin = () => {
-        if (!scope.alive || !B.victoryHold) return;
-        B.casePrompt = true;
-        renderArena();
-      };
       if (B.sceneReady && B.scene && B.scene.startBriefcaseReveal) {
-        B.scene.startBriefcaseReveal({ onOpened: () => {
-          if (!scope.alive) return;
-          audio.cashout();
-          B.caseOpened = true;
-          renderArena();
-          setTimeout(() => { if (scope.alive) reveal(); }, 1150);
-        } });
-        setTimeout(begin, 1250);
+        // v3.2 #36579/#36610: briefcase glides out of the darkness behind the dealer → parks → '가방을 눌러 열기' → tap opens
+        B.scene.startBriefcaseReveal({
+          onArrived: () => {
+            if (!scope.alive || !B.victoryHold) return;
+            B.casePrompt = true;
+            renderArena();
+            showCaseHint();
+          },
+          onOpened: () => {
+            hideSubtitleNow();
+            B.casePrompt = false;
+            if (!scope.alive) return;
+            audio.cashout();
+            B.caseOpened = true;
+            renderArena();
+            setTimeout(() => { if (scope.alive) reveal(); }, 1150);
+          },
+        });
       } else {
         setTimeout(reveal, 400);
       }
@@ -1907,6 +2026,7 @@ export function mountBuckshot(root, ctx, query = {}) {
   function endGameLose() {
     if (B.settled) return;
     B.settled = true;
+    B.turnTimer = null;
     try { audio.restoreBgm(0.2); } catch (_) {}
     // v2.9.1 #35069: a defeat must NEVER leave the victory cash briefcase on screen
     B.victoryHold = false;
@@ -2009,6 +2129,7 @@ export function mountBuckshot(root, ctx, query = {}) {
         <b class="bs-roundtxt">${B.endless ? `ENDLESS · STAGE ${B.round}` : `ROUND ${B.round}/3`}${B.setIndex > 0 ? ` · SET ${B.setIndex + 1} ×2` : ''} · ${esc(DIFF_KR[B.diff] || B.diff)} ×${B.mult}</b>
       </div>
       <span class="bs-roundrule">${esc(cfg.rule)}</span>
+      ${B.turnTimer ? `<span class="bs-turn-timer${B.turnTimer.remain <= 3 ? ' low' : ''}" id="bsTurnTimer" title="1턴 12초 타임어택 — 아이템 사용 시 +4초">⏱ ${B.turnTimer.remain.toFixed(1)}s</span>` : ''}
       ${B.endless && B.phase === 'player' ? `<button type="button" class="btn btn-gold btn-sm bs-endless-bank" data-act="endless-bank-now" id="bsEndlessBankNow">${icon('coin', 12)} 정산하고 종료 <b class="tabular">${fmt(Math.round(B.pot * B.mult))}</b></button>` : ''}
       <span class="bs-potbox">${icon('trophy', 13)} <small class="en">POT</small> <b class="tabular" id="bsPot">${fmt(B.pot)}</b> <small>CHIPS${B.mult !== 1 ? ` ×${B.mult}` : ''}</small></span>
     </div>`;
@@ -2052,7 +2173,7 @@ export function mountBuckshot(root, ctx, query = {}) {
         <span class="bs-tube-label en">SHELLS LEFT · 남은 탄 ${dShells}</span>
         <div class="bs-caps">${liveCaps}${blankCaps}</div>
       </div>
-      <div class="bs-comp">이번 탄창 <b class="live">LIVE ${masked ? '??' : dComp.live}</b> · <b class="blank">BLANK ${masked ? '??' : dComp.blank}</b> · 남은 <b class="live">LIVE ${masked ? '??' : dr.live}</b> / <b class="blank">BLANK ${masked ? '??' : dr.blank}</b>${masked ? ` <small class="bs-mask-note">(${B.diff === 'hardcore' ? '하드코어 — 탄약 비표시' : '반전기 — 다음 장전까지 비표시'})</small>` : ''}</div>`;
+      <div class="bs-comp">이번 탄창 <b class="live">LIVE ${masked ? '??' : dComp.live}</b> · <b class="blank">BLANK ${masked ? '??' : dComp.blank}</b> · 남은 <b class="live">LIVE ${masked ? '??' : dr.live}</b> / <b class="blank">BLANK ${masked ? '??' : dr.blank}</b>${masked ? ` <small class="bs-mask-note">(${dailyIs('blind_mag') ? '블라인드 탄창 — 탄 수 ??' : B.diff === 'hardcore' ? '하드코어 — 탄약 비표시' : '반전기 — 다음 장전까지 비표시'})</small>` : ''}</div>`;
   }
 
   function renderOverlay() {
@@ -2073,15 +2194,8 @@ export function mountBuckshot(root, ctx, query = {}) {
         </div>
       </div>`;
     }
-    if (B.phase === 'anim' && B.casePrompt && B.victoryHold) {
-      return `<div class="bs-over case-prompt">
-        <button type="button" class="bs-case-open" data-act="case-open" id="bsCaseOpen" aria-label="돈가방 열기">
-          <span class="bs-case-kicker en">FINAL PAYOUT · 최종 정산</span>
-          <span class="bs-case-click">터치하여 가방 열기</span>
-          <small>어둠 속 스포트라이트 아래 놓인 돈가방 — 클릭하면 걸쇠가 열립니다.</small>
-        </button>
-      </div>`;
-    }
+    // v3.2 #36579/#36610: no full-screen case prompt — once the briefcase parks, a small bottom subtitle
+    // '가방을 눌러 열기' (clickable) waits for the tap.
     if (B.phase === 'intermission' && B.intermission && B.intermission.endless) {
       const nx = getRoundCfg(B.intermission.next);
       return `<div class="bs-over intermission endless">
@@ -2143,7 +2257,9 @@ export function mountBuckshot(root, ctx, query = {}) {
           <div class="rc-row"><span>회복 사용</span><b class="tabular">${stt.revives}</b></div>
           ${o.mult && o.mult !== 1 ? `<div class="rc-row"><span>난이도 배수</span><b class="tabular">${esc(DIFF_KR[B.diff] || B.diff)} ×${o.mult}</b></div>` : ''}
           ${o.endless ? `<div class="rc-row"><span>무한 모드 스테이지</span><b class="tabular">${o.stage} STAGE (최고 ${state.bestStage})</b></div>` : ''}
-          <div class="rc-row total"><span>최종 획득 칩</span><b class="tabular">+${fmt(o.payout)} CHIPS</b></div>
+          ${B.daily ? `<div class="rc-row ch"><span>일일 챌린지 · ${esc(B.daily.name)}</span><b class="tabular">${B.challengeReward && B.challengeReward.first ? `+${fmt(B.challengeReward.chips)} CHIPS` : '오늘 보상 수령 완료'}</b></div>` : ''}
+          ${B.challengeReward && B.challengeReward.first && B.challengeReward.title ? `<div class="rc-row ch"><span>한정 칭호 지급</span><b>${esc(B.challengeReward.title.name)}</b></div>` : ''}
+          <div class="rc-row total"><span>최종 획득 칩</span><b class="tabular">+${fmt(o.payout)}${B.challengeReward && B.challengeReward.first ? ` <small>(+${fmt(B.challengeReward.chips)} 챌린지 보상 별도)</small>` : ''}</b></div>
           <div class="rc-foot en">BUCKSHOT ROULETTE · ${o.endless ? 'ENDLESS' : `SET ${o.sets}`} · 100% VIRTUAL CHIPS</div>
         </div>` : '';
       return `<div class="bs-over gameover">
@@ -2163,7 +2279,16 @@ export function mountBuckshot(root, ctx, query = {}) {
     return '';
   }
 
+  function syncHeartbeat() {
+    // v3.2 #36281/#36771: MY HP === 1 → heartbeat loop + subtle red edge breathing right away.
+    // fast when the dealer is also at 1 HP · slow when only I am at 1 HP. Stops on heal (HP ≥ 2), round/game end, death, leave.
+    const live = ['player', 'dealer', 'anim', 'reload', 'draw'].includes(B.phase) && !B.victoryHold && !B.settled;
+    const on = live && B.hp.player === 1;
+    setHeartbeatTension(on, { fast: on && B.hp.dealer === 1 });
+  }
+
   function destroyScene() {
+    try { stopHeartbeatTension(); } catch (_) {}
     if (B.scene) {
       try { B.scene.dispose(); } catch (_) {}
     }
@@ -2207,6 +2332,27 @@ export function mountBuckshot(root, ctx, query = {}) {
     el.classList.add('show'); el.classList.add('crate-hint');
     el.onclick = () => { try { if (B.scene && B.scene.cratePhase === 'waiting' && B.scene.openCrate) B.scene.openCrate(); } catch (_) {} };
     syncBottomBars();
+  }
+  // v3.2 #36610: parked briefcase hint — small bottom subtitle, click opens the case
+  function showCaseHint() {
+    const el = root.querySelector('#bs3dSubtitle');
+    if (!el) return;
+    if (B.subTimer) { clearTimeout(B.subTimer); B.subTimer = null; }
+    el.textContent = '가방을 눌러 열기';
+    el.classList.add('show'); el.classList.add('crate-hint');
+    el.onclick = () => { openCaseFromTap(); };
+    syncBottomBars();
+  }
+  function openCaseFromTap() {
+    if (!B.victoryHold || B.caseOpened || !B.sceneReady || !B.scene) return;
+    const cr = B.scene.caseReveal;
+    if (!cr || !cr.arrived || cr.opened) return;
+    hideSubtitleNow();
+    B.casePrompt = false;
+    audio.click();
+    try { audio.caseOpen(); } catch (_) {}
+    B.scene.openBriefcase();
+    renderArena();
   }
   function waitCrateArrived(maxMs = 6000) {
     if (!B.sceneReady || !B.scene || !B.scene.waitCrateArrive) {
@@ -2564,6 +2710,7 @@ export function mountBuckshot(root, ctx, query = {}) {
       ${offerHTML()}`;
     renderItemConfirm();
     updateScene();
+    syncHeartbeat();
     if (B.aimSelect) renderAimLabels();
   }
 
@@ -2754,6 +2901,7 @@ export function mountBuckshot(root, ctx, query = {}) {
       if (patch.dpeek !== undefined) B.dpeek = patch.dpeek;
       if (patch.dpredict !== undefined) B.dpredict = patch.dpredict;
       if (patch.diff) B.diff = patch.diff;
+      if (patch.turnTimer !== undefined) B.turnTimer = patch.turnTimer === null ? null : { remain: Math.max(0, Number(patch.turnTimer) || 0), last: performance.now() };
       if (patch.peeked !== undefined) B.peeked = patch.peeked;
       if (patch.cuffed !== undefined) B.cuffed = !!patch.cuffed;
       if (patch.playerCuffed !== undefined) B.playerCuffed = !!patch.playerCuffed;
@@ -2798,6 +2946,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     },
     destroy() {
       destroyScene();
+      try { stopHeartbeatTension(); } catch (_) {}
       try { audio.stopVictoryBgm(0.6); audio.restoreBgm(0.15); } catch (_) {}
       audio.stopAmbience();
       scope.destroy();
@@ -2886,6 +3035,7 @@ export function mountBuckshot(root, ctx, query = {}) {
         masked: countsMasked(),
         display: B.display ? JSON.parse(JSON.stringify(B.display)) : null,
         hardcore: B.diff === 'hardcore',
+        challenge: B.daily ? { id: B.daily.id, no: B.daily.no, name: B.daily.name, rule: B.daily.rule, counter: B.daily.counter, reward: B.daily.reward, dayKey: B.daily.dayKey, timer: B.turnTimer ? +B.turnTimer.remain.toFixed(2) : null, rewardResult: B.challengeReward ? { first: !!B.challengeReward.first, chips: B.challengeReward.chips || 0, title: B.challengeReward.title ? B.challengeReward.title.name : null } : null } : null,
         fireLockAt: B.fireLockAt || 0,
         lastDealerMistake: !!B.lastDealerMistake,
       };

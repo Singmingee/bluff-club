@@ -62,9 +62,13 @@ export const CREDITS = [
   { file: 'assets/sfx/snd_purchase.mp3', title: 'Purchasing Sound Effect — purchase / cash-register chime (loudnorm)', author: 'Spring Spring', handle: 'springspring', url: 'https://opengameart.org/content/purchasing-sound-effect', license: 'CC0' },
   { file: 'assets/sfx/coin_01~12.mp3', title: '12 Coin Sound Effects — real recorded coin drops / rolls (loudnorm)', author: 'StarNinjas', handle: 'starninjas', url: 'https://opengameart.org/content/12-coin-sound-effects', license: 'CC0' },
   { file: 'assets/sfx/chip_lay / chips_stack / chips_collide / chips_handle', title: '54 Casino Sound Effects — cards, dice, chips (chip-lay · chips-stack · chips-collide · chips-handle, loudnorm)', author: 'Kenney (www.kenney.nl)', handle: 'kenney', url: 'https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips', license: 'CC0' },
-  // v3.1 additions — victory briefcase outro BGM (2 CC0 tracks, 50/50 random · loudnorm 112 kbps)
-  { file: 'assets/sfx/bgm_victory_1.mp3', title: 'Corrupt Data Stream — victory briefcase outro BGM (Dark Sci-Fi Audio Pack)', author: 'Tsorthan Grove', handle: 'tsorthangrove', url: 'https://opengameart.org/content/dark-sci-fi-audio-pack', license: 'CC0' },
-  { file: 'assets/sfx/bgm_victory_2.mp3', title: 'Pyro — victory briefcase outro BGM (Dark Sci-Fi Audio Pack)', author: 'cinameng', handle: 'cinameng', url: 'https://opengameart.org/content/dark-sci-fi-audio-pack', license: 'CC0' },
+  // v3.1/v3.2 additions — victory briefcase outro BGM: 100% Corrupt Data Stream (CC0) · leading section trimmed to the 28.5 s main drop + 0.6 s fade-in (#36691)
+  { file: 'assets/sfx/bgm_victory_1.mp3', title: 'Corrupt Data Stream — victory briefcase outro BGM (Dark Sci-Fi Audio Pack · 19.0 s synth drop trim · 100% solo)', author: 'Tsorthan Grove', handle: 'tsorthangrove', url: 'https://opengameart.org/content/dark-sci-fi-audio-pack', license: 'CC0' },
+  // v3.2 additions — HP 1 vs 1 heartbeat tension loop (CC0, OpenGameArt)
+  { file: 'assets/sfx/heartbeat_tense_slow.mp3 · heartbeat_tense_fast.mp3', title: 'Heartbeat sounds — slow / fast reverb heartbeat loop (HP 1 vs 1 suspense)', author: 'bart — Heartbeat sounds (CC0)', handle: 'bart', url: 'https://opengameart.org/content/heartbeat-sounds', license: 'CC0' },
+  // v3.2 additions — R3 HP ≤ 2 HP OFFLINE power-down SFX (CC0, OpenGameArt)
+  { file: 'assets/sfx/breaker_off.mp3', title: 'Circuit breaker — switch off (heavy breaker thunk)', author: 'CleytonKauffman — Circuit breaker (CC0)', handle: 'cleytonkauffman', url: 'https://opengameart.org/content/circuit-breaker', license: 'CC0' },
+  { file: 'assets/sfx/machine_power_off.mp3', title: 'Machine shutting down — power off (R3 HP OFFLINE)', author: 'Cough-E — Machine shutting down (CC0)', handle: 'cough-e', url: 'https://opengameart.org/content/machine-shutting-down', license: 'CC0' },
 ];
 
 export function openCreditsModal() {
