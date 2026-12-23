@@ -10,6 +10,40 @@ function loadCardsScene() {
   return CARDS_PROMISE;
 }
 
+// v2.7.1 #34374 — RAZOR-SHARP Hi-Low cards: the 208-card 4096/2048 atlas gave each card only ~75×136 px
+// (blurry on iPad retina). Now every visible card (slot 0/1 only) gets its own freshly generated 512×716 texture
+// from the CC0 vector deck (assets/cards/*.svg, Wikimedia Commons public domain) recolored into the 4 deck themes.
+// Only 2 textures live at a time (2 × 1.4 MB ≈ 3 MB VRAM vs 16–67 MB atlas); previous card texture is disposed at once.
+const CARD_SVG_BASE = new URL('../../assets/cards/', import.meta.url).href;
+const CARD_FACE_W = 512, CARD_FACE_H = 716;
+const CARD_SVG_PROMISES = new Map();
+function cardSvgFile(cardName) {
+  const m = /^([a-z0-9]+)_of_([a-z]+)$/.exec(String(cardName || ''));
+  if (!m) return null;
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  return `${cap(m[1])}_of_${cap(m[2])}.svg`;
+}
+function loadCardSvg(cardName) {
+  if (CARD_SVG_PROMISES.has(cardName)) return CARD_SVG_PROMISES.get(cardName);
+  const p = new Promise((resolve, reject) => {
+    const file = cardSvgFile(cardName);
+    if (!file) { reject(new Error('bad card ' + cardName)); return; }
+    const img = new Image();
+    try { img.decoding = 'async'; } catch (_) {}
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('card svg failed: ' + file));
+    img.src = CARD_SVG_BASE + file;
+  });
+  CARD_SVG_PROMISES.set(cardName, p);
+  return p;
+}
+// 4 deck themes — recolor the CC0 vector card (classic 'simple' keeps the original print colors)
+const CARD_THEME_PALETTES = {
+  fantasy: { bg: [216, 195, 154], ink: [58, 42, 26], red: [122, 44, 36] },     // VINTAGE PARCHMENT — sepia + wine
+  anime: { bg: [244, 227, 224], ink: [42, 22, 34], red: [176, 30, 78] },       // ROSE NOIR — ivory pink + deep rose
+  cyberpunk: { bg: [6, 10, 20], ink: [63, 227, 255], red: [255, 63, 143] },    // DARK CYBER — obsidian + neon cyan/magenta
+};
+
 function baseStage(container) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); // v2.7 #34175: iPad DPR cap 1.5 (lag-free Hi-Lo)
@@ -174,34 +208,40 @@ export class CardStage {
     try {
       const src = await loadCardsScene();
       if (this.destroyed) return;
-      // collect one mesh (with its transform baked) per theme + card
+      // v2.7.1 #34374: keep ONLY geometry + each card's front-face UV rect. The shared 208-card atlas texture is
+      // disposed right after (it is never sampled again — faces are drawn from the 512×716 per-card textures).
       const byName = new Map();
+      const uvRects = new Map();
+      const atlasMaps = new Set();
       src.updateMatrixWorld(true);
-      // v2.6 #33061: razor-sharp cards — trilinear mipmaps + max anisotropy on the 4096 atlas texture
-      const maxAniso = Math.min(8, (this.renderer.capabilities && this.renderer.capabilities.getMaxAnisotropy) ? this.renderer.capabilities.getMaxAnisotropy() : 4);
       src.traverse((o) => {
         if (!o.isMesh) return;
         try {
           const ms = Array.isArray(o.material) ? o.material : [o.material];
-          for (const m of ms) {
-            if (!m) continue;
-            if (m.map) {
-              m.map.anisotropy = maxAniso;
-              m.map.magFilter = THREE.LinearFilter;
-              m.map.minFilter = THREE.LinearMipmapLinearFilter;
-              m.map.generateMipmaps = true;
-              m.map.needsUpdate = true;
-            }
-            if ('roughness' in m) m.roughness = Math.min(m.roughness, 0.72);
-            m.needsUpdate = true;
-          }
+          for (const m of ms) { if (m && m.map) atlasMaps.add(m.map); }
         } catch (_) {}
         const nm = `${o.parent ? o.parent.name : ''}`;
         const m = nm.match(/^(anime|cyberpunk|fantasy|simple)_(.+_of_.+)$/);
         if (!m) return;
-        byName.set(`${m[1]}|${m[2]}`, o);
+        const key = `${m[1]}|${m[2]}`;
+        const geo = o.geometry;
+        byName.set(key, geo);
+        const uv = geo && geo.attributes && geo.attributes.uv;
+        const pos = geo && geo.attributes && geo.attributes.position;
+        if (uv && pos) {
+          let u0 = Infinity, v0 = Infinity, u1 = -Infinity, v1 = -Infinity, n = 0;
+          for (let i = 0; i < uv.count; i++) {
+            if (pos.getZ(i) > 0.0003) { // front face only (the back face is hidden by the card-back plane)
+              const u = uv.getX(i), v = uv.getY(i);
+              if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v; n++;
+            }
+          }
+          if (n > 0 && u1 > u0 && v1 > v0) uvRects.set(key, { u0, v0, u1, v1 });
+        }
       });
       this._cardMeshes = byName;
+      this._uvRects = uvRects;
+      for (const t of atlasMaps) { try { t.dispose(); } catch (_) {} }
     } catch (e) { console.warn('[CARDS] load failed', e); }
     this.ready = true;
     if (!this.holder.children.length) this.showBack(0); // idle: one face-down deck card on the felt
@@ -218,13 +258,14 @@ export class CardStage {
   }
 
   _instantiate(cardName, theme) {
-    const src = this._cardMeshes && this._cardMeshes.get(`${theme}|${cardName}`);
-    if (!src) return null;
-    const mesh = src.clone(true);
-    mesh.matrixAutoUpdate = false;
-    // bake only the mesh's own geometry; wrap fresh (cards share a common local layout)
+    const geo = this._cardMeshes && this._cardMeshes.get(`${theme}|${cardName}`);
+    if (!geo) return null;
+    // v2.7.1 #34374: the card face material is assigned per card (512×716 texture) — placeholder until it arrives.
+    if (!this._placeholderMat) {
+      this._placeholderMat = new THREE.MeshStandardMaterial({ color: 0xe9e4d8, roughness: 0.78, metalness: 0.0, side: THREE.DoubleSide, envMapIntensity: 0.5 });
+    }
     const g = new THREE.Group();
-    const m2 = new THREE.Mesh(src.geometry, src.material);
+    const m2 = new THREE.Mesh(geo, this._placeholderMat);
     m2.castShadow = true; m2.receiveShadow = false;
     g.add(m2);
     g.updateMatrixWorld(true);
@@ -253,6 +294,81 @@ export class CardStage {
     return wrap;
   }
 
+  // v2.7.1 #34374 — draw the CC0 vector card at 512×716 and recolor it into the equipped deck theme.
+  async _makeCardTexture(cardName) {
+    const cv = document.createElement('canvas');
+    cv.width = CARD_FACE_W; cv.height = CARD_FACE_H;
+    const g = cv.getContext('2d');
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    try {
+      const img = await loadCardSvg(cardName);
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, CARD_FACE_W, CARD_FACE_H);
+      g.drawImage(img, 0, 0, CARD_FACE_W, CARD_FACE_H);
+      const pal = CARD_THEME_PALETTES[this.theme];
+      if (pal) this._recolorCardCanvas(g, pal);
+    } catch (e) {
+      g.fillStyle = '#f4efe4'; g.fillRect(0, 0, CARD_FACE_W, CARD_FACE_H);
+      console.warn('[CARDS] svg fallback', cardName, e && e.message ? e.message : e);
+    }
+    const tex = new THREE.CanvasTexture(cv);
+    tex.flipY = false; // glTF UV rows start at the top of the atlas → match the canvas top row
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.magFilter = THREE.LinearFilter;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.generateMipmaps = true;
+    try { tex.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy ? this.renderer.capabilities.getMaxAnisotropy() : 4); } catch (_) {}
+    return tex;
+  }
+  _recolorCardCanvas(g, pal) {
+    const W = CARD_FACE_W, H = CARD_FACE_H;
+    const im = g.getImageData(0, 0, W, H);
+    const d = im.data;
+    const [br, bgc, bb] = pal.bg, [ir, ig, ib] = pal.ink, [rr, rg, rb] = pal.red;
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], gg = d[i + 1], bl = d[i + 2];
+      const mn = gg < bl ? gg : bl;
+      const aTot = 1 - mn / 255; // total ink coverage over the white paper
+      if (aTot <= 0.004) { d[i] = br; d[i + 1] = bgc; d[i + 2] = bb; continue; }
+      let aRed = (r - (gg + bl) / 2) / 255;
+      if (aRed < 0) aRed = 0; else if (aRed > aTot) aRed = aTot;
+      const aInk = aTot - aRed, aBg = 1 - aTot;
+      d[i] = aBg * br + aInk * ir + aRed * rr;
+      d[i + 1] = aBg * bgc + aInk * ig + aRed * rg;
+      d[i + 2] = aBg * bb + aInk * ib + aRed * rb;
+    }
+    g.putImageData(im, 0, 0);
+  }
+  _disposeSlotTex(slot) {
+    this._slotTex = this._slotTex || {};
+    const cur = this._slotTex[slot];
+    if (!cur) return;
+    try { if (cur.tex) cur.tex.dispose(); } catch (_) {}
+    try { if (cur.mat) cur.mat.dispose(); } catch (_) {}
+    this._slotTex[slot] = null;
+  }
+  async _applyCardFace(wrap, cardName, slot, req) {
+    let tex;
+    try { tex = await this._makeCardTexture(cardName); } catch (_) { return false; }
+    if (this.destroyed || !wrap.parent || (this._slotReq && this._slotReq[slot] !== req)) { try { tex.dispose(); } catch (_) {} return false; }
+    const rect = this._uvRects && this._uvRects.get(`${this.theme}|${cardName}`);
+    if (rect) {
+      const du = rect.u1 - rect.u0, dv = rect.v1 - rect.v0;
+      tex.repeat.set(1 / du, 1 / dv);
+      tex.offset.set(-rect.u0 / du, -rect.v0 / dv);
+      tex.needsUpdate = true;
+    }
+    let mesh = null;
+    wrap.traverse((o) => { if (!mesh && o.isMesh && o.material === this._placeholderMat) mesh = o; });
+    if (!mesh) { try { tex.dispose(); } catch (_) {} return false; }
+    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.72, metalness: 0.0, side: THREE.DoubleSide, envMapIntensity: 0.5 });
+    mesh.material = mat;
+    this._slotTex = this._slotTex || {};
+    this._slotTex[slot] = { tex, mat };
+    this._dirty = true;
+    return true;
+  }
+
   _clear() {
     while (this.holder.children.length) this.holder.remove(this.holder.children[0]);
   }
@@ -267,6 +383,24 @@ export class CardStage {
     return out;
   }
 
+  // v2.7.1 #34374 QA: per-slot live card texture size (proves the 512×716 razor-sharp face + dispose)
+  slotTexInfo() {
+    const out = [];
+    for (const c of this.holder.children) {
+      const slot = c.userData ? c.userData.slot : null;
+      const info = { slot: slot, card: null, texW: 0, texH: 0, texCount: 0 };
+      if (c.userData && c.userData.card) info.card = c.userData.card;
+      c.traverse((o) => {
+        if (!o.isMesh || !o.material || !o.material.map) return;
+        const m = o.material.map;
+        if (m.image && m.image.width) { info.texW = m.image.width; info.texH = m.image.height; info.texCount += 1; }
+      });
+      out.push(info);
+    }
+    const live = this._slotTex ? Object.values(this._slotTex).filter(Boolean).length : 0;
+    return { slots: out, liveSlotTextures: live };
+  }
+
   _clearSlot(slot) {
     for (const c of this.holder.children.slice()) {
       if (!c.userData || c.userData.slot === slot || c.userData.slot === undefined) this.holder.remove(c);
@@ -278,28 +412,44 @@ export class CardStage {
     return new Promise((resolve) => {
       this._busy = true;
       const go = () => {
+        // v2.7.1 #34374: request token is taken INSIDE go() — the idle showBack(0) that runs when _init finishes
+        // must not invalidate a showCard that was queued before `ready`.
+        this._slotReq = this._slotReq || {};
+        const req = (this._slotReq[slot] = (this._slotReq[slot] || 0) + 1);
         this._dirty = true;
         this._clearSlot(slot);
+        this._disposeSlotTex(slot);
         const wrap = this._instantiate(cardName, this.theme);
         if (!wrap) { this._busy = false; resolve(false); return; }
         wrap.userData.slot = slot;
+        wrap.userData.card = cardName;
         wrap.position.set(slot === 0 ? -0.3 : 0.3, 0.9, 0.02 - slot * 0.04);
         wrap.rotation.y = flip ? Math.PI : 0;
         wrap.rotation.z = slot ? (slot * -0.06) : 0.02;
         this.holder.add(wrap);
-        if (!flip) { this._busy = false; this._dirty = true; resolve(true); return; }
-        const t0 = performance.now();
-        const dur = 360;
-        const step = () => {
-          if (this.destroyed) { resolve(false); return; }
-          const p = Math.min(1, (performance.now() - t0) / dur);
-          const e = 1 - Math.pow(1 - p, 3);
-          wrap.rotation.y = Math.PI * (1 - e);
-          wrap.position.y = 0.9 + Math.sin(p * Math.PI) * 0.08;
-          if (p < 1) { this._dirty = true; requestAnimationFrame(step); }
-          else { wrap.rotation.y = 0; this._busy = false; this._dirty = true; resolve(true); }
+        const faceJob = this._applyCardFace(wrap, cardName, slot, req);
+        let started = false;
+        const startFlip = () => {
+          if (started) return;
+          started = true;
+          if (this.destroyed || this._slotReq[slot] !== req) { resolve(false); return; }
+          if (!flip) { this._busy = false; this._dirty = true; resolve(true); return; }
+          const t0 = performance.now();
+          const dur = 360;
+          const step = () => {
+            if (this.destroyed) { resolve(false); return; }
+            if (!wrap.parent) { resolve(false); return; }
+            const p = Math.min(1, (performance.now() - t0) / dur);
+            const e = 1 - Math.pow(1 - p, 3);
+            wrap.rotation.y = Math.PI * (1 - e);
+            wrap.position.y = 0.9 + Math.sin(p * Math.PI) * 0.08;
+            if (p < 1) { this._dirty = true; requestAnimationFrame(step); }
+            else { wrap.rotation.y = 0; this._busy = false; this._dirty = true; resolve(true); }
+          };
+          requestAnimationFrame(step);
         };
-        requestAnimationFrame(step);
+        Promise.resolve(faceJob).then(startFlip, startFlip);
+        setTimeout(startFlip, 140); // keep the flip snappy if the SVG image is still decoding
       };
       if (this.ready) go(); else { const iv = setInterval(() => { if (this.ready) { clearInterval(iv); go(); } }, 60); }
     });
@@ -309,6 +459,9 @@ export class CardStage {
     // wait for the GLB card map before instancing (CardStage._init is async)
     if (!this.ready || !this._cardMeshes || !this._cardMeshes.size) { setTimeout(() => { if (!this.destroyed) this.showBack(slot); }, 90); return; }
     // face-down card: card mesh covered by an opaque dark card-back plane (single-sided GLB cards)
+    this._slotReq = this._slotReq || {};
+    this._slotReq[slot] = (this._slotReq[slot] || 0) + 1;
+    this._disposeSlotTex(slot);
     this._clearSlot(slot);
     const wrap = this._instantiate('ace_of_spades', this.theme);
     if (!wrap) return;
@@ -350,6 +503,10 @@ export class CardStage {
     this.destroyed = true;
     cancelAnimationFrame(this._raf);
     if (this.vigEl) { try { this.vigEl.remove(); } catch (_) {} }
+    // v2.7.1 #34374: free the two live 512×716 card textures + placeholder/back materials at once
+    try { for (const s of [0, 1]) this._disposeSlotTex(s); } catch (_) {}
+    try { if (this._placeholderMat) this._placeholderMat.dispose(); } catch (_) {}
+    try { for (const m of Object.values(this._backMats || {})) { if (m && m.map) m.map.dispose(); if (m && m.dispose) m.dispose(); } } catch (_) {}
     try { this.renderer.dispose(); } catch (_) {}
     if (this.renderer.domElement.parentNode) this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);
   }

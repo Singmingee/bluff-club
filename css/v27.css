@@ -266,3 +266,7 @@ body.auth-gated #toastRoot { z-index: 400; }
 .bs3d .bs3d-top .bs3d-meta { flex-wrap: wrap; row-gap: 4px; max-width: calc(100vw - 28px); }
 .bs3d .bs3d-meta .st-pill { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 1100px) { .bs3d .bs3d-top { padding-left: 10px; padding-right: 10px; } .bs3d .bs3d-meta { right: 10px; } }
+
+/* v2.7.1 #34503: Hi-Low same-rank tie = DRAW / 무승부 (PUSH) notice */
+.mg-res.hl-push-row { border-color: rgba(255, 214, 92, 0.6); background: rgba(120, 92, 20, 0.28); }
+.mg-res.hl-push-row b { color: #ffd65c; }

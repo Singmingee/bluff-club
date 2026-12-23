@@ -169,13 +169,15 @@ function drawSkull(g, x, y, s, color, glow) {
 // Multiplayer skips the heavy SOLO-only GLBs (VibaPop dealer head, defibrillator, waiver, solo CRT monitor,
 // hifi stack, stage spotlights) — the table / masks / items still load in parallel via Promise.all.
 const MULTI_SKIP_MODELS = new Set(['dealer_head', 'defib', 'waiver', 'crt_monitor', 'hifi', 'spotlight']);
+// v2.7.1 #34413: the 3D defibrillator robot-arm close-up is retired in SOLO too (blackout → white flash only) — never load it.
+const ALWAYS_SKIP_MODELS = new Set(['defib']);
 const MODELS_BY_KEY = {};
 const MODELS_PROMISES = {};
 let MODELS_STATUS = { loaded: [], errors: [] };
 let MODELS_LOADER = null;
 
 function keysForMode(mode) {
-  const all = Object.keys(MODEL_FILES);
+  const all = Object.keys(MODEL_FILES).filter((k) => !ALWAYS_SKIP_MODELS.has(k));
   return mode === 'multi' ? all.filter((k) => !MULTI_SKIP_MODELS.has(k)) : all;
 }
 
@@ -934,7 +936,9 @@ export class BuckshotScene {
     this._buildWaiver();
     this._buildDefib();
     this._buildBriefcase();
-    this._buildScoreboard();
+    // v2.7.1 #34371: the overhead multi scoreboard is built ONLY for a real multiplayer table — a solo/home scene
+    // never even creates it, so a stale "WAITING FOR PLAYERS…" board can never leak into solo play.
+    if (this.mode === 'multi') this._buildScoreboard();
     this._applyCosmetics();
     if (this.mode === 'home') this._scatterHomeShells();
     // v2.2 #29052: player first-person arms are HIDDEN per user request — only the clean remington_870.glb is shown
@@ -1433,6 +1437,8 @@ export class BuckshotScene {
 
   // v2.3: br_defibrillator.glb — staged beside the table for revive & R3 wire-cut beats
   _buildDefib() {
+    // v2.7.1 #34413: 3D defibrillator retired — surviving hits use clean blackout → white flash → table only.
+    if (this.mode !== 'multi') return;
     if (!this.models.defib) return;
     try {
       const g = new THREE.Group();
@@ -3203,6 +3209,18 @@ export class BuckshotScene {
     this._applyState();
   }
 
+  // v2.7.1 #34371: explicit mode switch — entering solo/home force-hides every multi-only object.
+  setMode(mode) {
+    const m = mode === 'multi' || mode === 'home' ? mode : 'solo';
+    this.mode = m;
+    if (m !== 'multi') {
+      if (this.scoreWrap) this.scoreWrap.visible = false;
+      if (this.scoreLight) this.scoreLight.visible = false;
+      if (this.seatFigures) this.seatFigures.forEach((f) => { if (f) f.visible = false; });
+    }
+    try { this._applyModeLayout(); } catch (_) {}
+  }
+
   _feltThemeId() {
     const ds = (typeof document !== 'undefined' && document.body && document.body.dataset) || {};
     return FELT_THEMES[ds.felt] ? ds.felt : 'emerald';
@@ -3307,6 +3325,13 @@ export class BuckshotScene {
     if (Array.isArray(st.seats)) this.seats = st.seats;
     if (typeof st.mySeat === 'number') this.mySeat = st.mySeat;
     this._applyModeLayout();
+    // v2.7.1 #34371: defensive — a solo / home scene must never show any multiplayer-only object
+    // (overhead shared scoreboard, seat figures, direction markers…).
+    if (this.mode !== 'multi') {
+      if (this.scoreWrap) this.scoreWrap.visible = false;
+      if (this.scoreLight) this.scoreLight.visible = false;
+      if (this.seatFigures) this.seatFigures.forEach((f) => { if (f) f.visible = false; });
+    }
 
     // item trays: player's own items (pickable) + opponent(s)
     // v2.4 #31034: fixed 8-slot indexing — each item keeps its own square until consumed (no left-shifting / overlap)
@@ -4398,21 +4423,15 @@ export class BuckshotScene {
     this.defibAnim = { kind, t: 0, dur: kind === 'revive' ? 2.9 : 1.7 };
   }
 
-  // R3 wire-cut (DefibCutter): zoom onto the defibrillator console + sparks
+  // R3 wire-cut (DefibCutter): v2.7.1 #34413 — no 3D defib model; just CRT monitor focus + error SFX/sparks.
   wireCut(who = 'player') {
-    if (this.defib) this.focusTarget = new THREE.Vector3(this.defibHome.pos.x - 0.1, 0.55, this.defibHome.pos.z);
-    this.monitorFocus = 1.9;
-    this.defibPlay('wirecut');
-    this.spawnSparks(this.defib ? this.defib.position.clone().add(new THREE.Vector3(0, 0.55, 0.1)) : new THREE.Vector3(2.5, 0.6, 0.8), 16);
+    this.monitorFocus = 1.4;
+    this.focusTarget = null;
   }
 
-  // v2.7 #33202/#33403: surviving hit (HP > 0) → defibrillator charges in at the player's CENTERED CHEST-FRONT close-up
-  // (never the empty space beside the camera) → heartbeat → shock. sourcePos lets QA place sparks on the real close-up point.
+  // v2.7.1 #34413: 3D defibrillator model is gone — surviving hit uses blackout → white flash + shock sound only.
   defibReviveFx() {
     this._defibPlays = (this._defibPlays || 0) + 1;
-    this.defibPlay('revive');
-    this.defibCloseupAt = performance.now();
-    this.spawnSparks(new THREE.Vector3(0, 0.74, 1.62), 12);
   }
 
   spawnSparks(pos, n = 10) {
@@ -4729,10 +4748,10 @@ export class BuckshotScene {
         wantFov = narrow ? 78 : portrait ? 78 : 68;
       }
     } else if (isPlay && this.defibAnim && this.defibAnim.kind === 'revive' && this.defibAnim.t > 0.12) {
-      // v2.7 #33202: chest-front defibrillator close-up (centered, never empty space)
-      this.camBase.set(0, narrow ? 1.0 : 0.96, narrow ? 2.56 : 2.52);
-      this.camLookTarget.set(0, narrow ? 0.72 : 0.73, 1.62);
-      wantFov = narrow ? 42 : 34;
+      // v2.7.1 #34413: 3D defib close-up removed — keep the normal table camera during the blackout→flash beat.
+      this.camBase.set(0, narrow ? 1.62 : portrait ? 1.44 : 1.32, narrow ? 4.25 : portrait ? 3.35 : 2.85);
+      this.camLookTarget.set(0, narrow ? 0.2 : 0.24, narrow ? -0.25 : -0.42);
+      wantFov = narrow ? 78 : portrait ? 78 : 68;
     } else if (isPlay && this.monitorFocus > 0) {
       this.monitorFocus = Math.max(0, this.monitorFocus - dt);
       const mp = this.focusTarget || this.monitorWorld || this._mpDef || (this._mpDef = new THREE.Vector3(0, 0.225, -1.04));
@@ -5451,7 +5470,8 @@ export class BuckshotScene {
         if (this.lifts) for (const k in this.lifts) { if (this.lifts[k] && this.lifts[k].grp) this.lifts[k].grp.visible = false; }
         if (this.rackRig && this.rackRig.g) this.rackRig.g.visible = false;
         for (const g of this.trayGroups || []) g.visible = false;
-      } else if (this.scoreWrap && this.mode !== 'home') { this.scoreWrap.visible = true; }
+      } else if (this.scoreWrap && this.mode === 'multi' && this.seats && this.seats.length > 1) { this.scoreWrap.visible = true; if (this.scoreLight) this.scoreLight.visible = true; }
+      else if (this.scoreWrap) { this.scoreWrap.visible = false; if (this.scoreLight) this.scoreLight.visible = false; }
       // v2.2 #28513/#28519: rigged 1st-person arms + Remington during express/aim/shot beats
       if (this.fpsRig) {
         const stt = this.state || {};

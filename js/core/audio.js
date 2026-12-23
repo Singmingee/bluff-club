@@ -35,6 +35,7 @@ class AudioEngine {
     this._ambLevel = 0.045; // v2.3 #29534: ultra-clean subtle basement hum (was 0.07) — never drowns the music bed
     this._bgmNode = null;
     this._bgmGain = null;
+    this._bgmFading = new Set(); // v2.7.1 #34424: fading-out BGM sources (hard-stopped on the next switch — single source)
     this._bgmAudioEl = null;
     this._bgmAudioPool = {};
     this._bgmWanted = false;
@@ -422,6 +423,16 @@ class AudioEngine {
     return kind === 'ingame' ? 'bgm_ingame' : 'bgm_home';
   }
 
+  // v2.7.1 #34424: immediately stop every BGM source that is still fading out (no stacked/overlapping BGM).
+  _hardStopBgmFading() {
+    if (!this._bgmFading) { this._bgmFading = new Set(); return; }
+    for (const f of this._bgmFading) {
+      try { if (f.node) f.node.stop(); } catch (_) {}
+      try { if (f.gain) f.gain.disconnect(); } catch (_) {}
+    }
+    this._bgmFading.clear();
+  }
+
   _switchBgm(kind, fade = 0.85) {
     if (!kind) return this.fadeOutBgm(fade);
     const k = kind === 'ingame' ? 'ingame' : 'home';
@@ -441,6 +452,9 @@ class AudioEngine {
       this._kickBgmPlayback();
       return;
     }
+    // v2.7.1 #34424: STRICT single-source BGM — kill any earlier fading source, fade the current track out in ≤0.25 s,
+    // stop it completely, and only THEN start the new track (no two BGMs overlapping when switching views quickly).
+    this._hardStopBgmFading();
     const oldNode = this._bgmNode;
     const oldGain = this._bgmGain;
     const oldEl = this._bgmAudioEl;
@@ -448,44 +462,50 @@ class AudioEngine {
     this._bgmGain = null;
     this._bgmAudioEl = null;
     this._bgmActiveKind = null;
+    const token = ++this._bgmToken;
+    const cutMs = Math.min(0.25, Math.max(0.05, fade)) * 1000;
+    let hadOld = false;
     if (oldNode && oldGain) {
+      hadOld = true;
       try {
         const t = ctx.currentTime;
         oldGain.gain.cancelScheduledValues(t);
         oldGain.gain.setValueAtTime(oldGain.gain.value, t);
-        oldGain.gain.linearRampToValueAtTime(0.0001, t + fade);
+        oldGain.gain.linearRampToValueAtTime(0.0001, t + cutMs / 1000);
       } catch (_) {}
+      const fd = { node: oldNode, gain: oldGain };
+      this._bgmFading.add(fd);
       setTimeout(() => {
-        try {
-          oldNode.stop();
-        } catch (_) {}
-        try {
-          oldGain.disconnect();
-        } catch (_) {}
-      }, fade * 1000 + 90);
+        try { oldNode.stop(); } catch (_) {}
+        try { oldGain.disconnect(); } catch (_) {}
+        this._bgmFading.delete(fd);
+      }, cutMs + 60);
     }
     if (oldEl) {
-      try {
-        oldEl.pause();
-      } catch (_) {}
+      hadOld = true;
+      try { oldEl.pause(); } catch (_) {}
     }
-    const token = ++this._bgmToken;
-    const file = this._bgmFile(k);
-    // Cached buffer → start synchronously (inside the user gesture whenever possible — required on iPadOS Safari)
-    const cached = this._foley.get(file);
-    if (cached) {
-      this._startBgmBuffer(k, cached, fade);
-      return;
-    }
-    this._loadFoley(file).then((buf) => {
+    const begin = () => {
       if (this._bgmKind !== k || this._bgmToken !== token || this.muted) return;
-      if (!buf) {
-        // decodeAudioData failed on this browser (long mp3 on older Safari) → native <audio> fallback
-        this._startBgmElement(k);
+      const file = this._bgmFile(k);
+      // Cached buffer → start synchronously (inside the user gesture whenever possible — required on iPadOS Safari)
+      const cached = this._foley.get(file);
+      if (cached) {
+        this._startBgmBuffer(k, cached, Math.min(fade, 0.45));
         return;
       }
-      this._startBgmBuffer(k, buf, fade);
-    });
+      this._loadFoley(file).then((buf) => {
+        if (this._bgmKind !== k || this._bgmToken !== token || this.muted) return;
+        if (!buf) {
+          // decodeAudioData failed on this browser (long mp3 on older Safari) → native <audio> fallback
+          this._startBgmElement(k);
+          return;
+        }
+        this._startBgmBuffer(k, buf, Math.min(fade, 0.45));
+      });
+    };
+    if (hadOld) setTimeout(begin, cutMs + 70);
+    else begin();
   }
 
   _startBgmBuffer(k, buf, fade = 0.85) {
@@ -498,6 +518,8 @@ class AudioEngine {
       return;
     }
     this._bgmPendingStart = false;
+    // v2.7.1 #34424: single-source — never leave an <audio> fallback element running under the buffer BGM
+    if (this._bgmAudioEl) { try { this._bgmAudioEl.pause(); } catch (_) {} this._bgmAudioEl = null; }
     try {
       const src = ctx.createBufferSource();
       src.buffer = buf;
@@ -521,10 +543,11 @@ class AudioEngine {
   _startBgmElement(k) {
     if (this.muted || this._bgmKind !== k || this._bgmAudioEl) return;
     try {
-      // stop-before-start: never leave the other track's element running underneath
+      // stop-before-start: never leave any other source running underneath
       for (const [ok, oel] of Object.entries(this._bgmAudioPool || {})) {
         if (ok !== k && oel && !oel.paused) { try { oel.pause(); } catch (_) {} }
       }
+      if (this._bgmNode) { try { this._bgmNode.stop(); } catch (_) {} this._bgmNode = null; this._bgmGain = null; }
       let el = this._bgmAudioPool[k];
       if (!el) {
         el = new Audio(`${SFX_BASE}${this._bgmFile(k)}.mp3`);
@@ -562,6 +585,7 @@ class AudioEngine {
     this._bgmWanted = false;
     this._bgmPendingStart = false;
     this._bgmToken += 1;
+    this._hardStopBgmFading();
     if (this._bgmDuckTimer) clearTimeout(this._bgmDuckTimer);
     this._bgmDuckTimer = null;
     try {
@@ -580,6 +604,7 @@ class AudioEngine {
     this._bgmWanted = false;
     this._bgmPendingStart = false;
     this._bgmToken += 1;
+    this._hardStopBgmFading();
     const node = this._bgmNode;
     const g = this._bgmGain;
     const el = this._bgmAudioEl;

@@ -470,7 +470,10 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
 
   function privFor(id) {
     if (host.players[id] && host.players[id].isBot) return;
-    Net.hostSetPrivate(id, { peek: host.peeked[id] || null, pred: host.pred[id] || null });
+    // v2.7.1 #34448: private payload carries a fresh seq so a repeated peek of the SAME value (or a stolen
+    // magnifier/phone right after one) still triggers the result subtitle / shell close-up on that player's screen.
+    host.privSeq = (host.privSeq || 0) + 1;
+    Net.hostSetPrivate(id, { peek: host.peeked[id] || null, pred: host.pred[id] || null, seq: host.privSeq });
   }
 
   function clearPeeksAndShift() {
@@ -1831,7 +1834,23 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       audio.steal();
       audio.chipCascade();
       fxSeat(ev.actor, 'steal');
-      showSubtitle(`${nm(ev.actor)} 스틸칩 — ${ITEMS[ev.item] ? ITEMS[ev.item].name : '도구'} 훔침!`, 1900);
+      // v2.7.1 #34448: give the stolen prop its own beat + show the RESULT to the thief only (magnifier/phone)
+      try { if (scene && scene.pulseItem) scene.pulseItem(ev.item, seatOwner(st, ev.target)); } catch (_) {}
+      if (ev.item === 'magnifier' || ev.item === 'phone') {
+        try { audio.peek(); } catch (_) {}
+      }
+      let stTxt = `${nm(ev.actor)} 스틸칩 — ${ITEMS[ev.item] ? ITEMS[ev.item].name : '도구'} 훔침!`;
+      if (ev.actor === pid) {
+        const pv = Net.getPriv() || {};
+        if (ev.item === 'magnifier' && pv.peek) stTxt = `스틸칩 — 돋보기: 현재 탄은… ${pv.peek === 'L' ? '실탄이다.' : '공탄이다.'}`;
+        else if (ev.item === 'phone' && pv.pred) stTxt = `스틸칩 — 예언폰: ${phonePhrase(pv.pred.idx, pv.pred.type, 1)}`;
+        else if (ev.item === 'invert') stTxt = '스틸칩 — 반전기: 이번 탄 실탄↔공탄 반전';
+        else if (ev.item === 'cuffs') stTxt = `스틸칩 — ${isManyPlayers(st) ? '재머' : '수갑'}: ${nm(ev.target)}의 다음 턴 스킵`;
+        else if (ev.item === 'saw') stTxt = '스틸칩 — 쇠톱: 다음 발사 ×2';
+        else if (ev.item === 'drink') stTxt = '스틸칩 — 음료 캔: 탄 1발 배출';
+        else if (ev.item === 'charge') stTxt = '스틸칩 — 구급함: HP +1';
+      }
+      showSubtitle(stTxt, 2400);
     } else if (ev.kind === 'heal') {
       showItemBanner(ev, st); flashItemSeats(ev);
       // v2.7 #33180/#33356: short soft charge + shared scoreboard / HUD seat slot pulse — camera stays on the table
@@ -2250,14 +2269,15 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       if (dk !== lastDrawnKey) { lastDrawnKey = dk; drawnItemsRef = {}; }
     }
     // v2.4 #30208 MAGNIFIER FIX: private peek is shown ONLY to the actor — 3D shell close-up + unmistakable subtitle
-    if (priv && priv.peek && priv.peek !== lastPrivPeek) {
+    const peekSig = priv && priv.peek ? `${priv.seq || 0}:${priv.peek}` : '';
+    if (priv && priv.peek && peekSig !== lastPrivPeek) {
       audio.peek();
       try { if (scene && scene.peekShell) scene.peekShell(priv.peek); } catch (_) {}
       showSubtitle(priv.peek === 'L' ? '돋보기 — 현재 탄은… 실탄이다.' : '돋보기 — 현재 탄은… 공탄이다.', 3000);
     }
-    lastPrivPeek = priv ? priv.peek : null;
+    lastPrivPeek = peekSig;
     // v2.4 #31045: private phone prediction → unmistakable "relative to right now" subtitle
-    const predKey = priv && priv.pred ? `${priv.pred.idx}:${priv.pred.type}:${priv.pred.len || ''}` : '';
+    const predKey = priv && priv.pred ? `${priv.seq || ''}:${priv.pred.idx}:${priv.pred.type}:${priv.pred.len || ''}` : '';
     if (predKey && predKey !== lastPredShown) {
       lastPredShown = predKey;
       if (priv.pred) {
@@ -2507,6 +2527,11 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     name: 'buckshot-mp',
     destroy() {
       try { loaderEl.remove(); } catch (_) {}
+      // v2.7.1 #34371: full cleanup of every multi-only DOM overlay on leaving the table (no stale banner/emote pop
+      // or scoreboard leftovers when the next view is solo play).
+      try { const bn = root.querySelector('#mpItemBanner'); if (bn) bn.remove(); } catch (_) {}
+      try { document.querySelectorAll('.emote-pop').forEach((n) => n.remove()); } catch (_) {}
+      try { document.querySelectorAll('#mpEmoteDock, #mpItemBanner, #mpLoaderV27').forEach((n) => n.remove()); } catch (_) {}
       if (mpEmotePicker) { try { mpEmotePicker.destroy(); } catch (_) {} mpEmotePicker = null; }
       if (seatFxTimer) clearTimeout(seatFxTimer);
       if (itemBannerTimer) clearTimeout(itemBannerTimer);
@@ -2517,6 +2542,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         } catch (_) {}
       }
       scene = null;
+      sceneReady = false;
       if (tipTimer) clearTimeout(tipTimer);
       if (labelRaf) { try { cancelAnimationFrame(labelRaf); } catch (_) {} labelRaf = 0; }
       if (lastCrateTimer) clearTimeout(lastCrateTimer);

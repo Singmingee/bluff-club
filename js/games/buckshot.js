@@ -646,16 +646,12 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.busy = true;
     const bo = root.querySelector('#bs3dBlackout');
     if (bo) bo.classList.add('show');
-    try { audio.cutForHit(3.1, { fadeOut: 0.3, fadeIn: 1.15 }); } catch (_) {}
+    try { audio.cutForHit(2.4, { fadeOut: 0.3, fadeIn: 1.15 }); } catch (_) {}
     audio.thump();
-    // defibrillator model glides to the exact chest-front close-up while the screen is dark
-    if (B.sceneReady && B.scene && B.scene.defibReviveFx) { try { B.scene.defibReviveFx(); } catch (_) {} }
+    // v2.7.1 #34413: 3D defibrillator robot-arm close-up REMOVED — clean blackout → white flash + shock sound → table.
     if (!(await scope.wait(420))) return false;
-    if (bo) bo.classList.remove('show'); // 0.55s CSS fade → the close-up defibrillator is revealed in center frame
     audio.heartbeatSfx('slow');
-    if (!(await scope.wait(520))) return false;
-    audio.heartbeatSfx('fast');
-    if (!(await scope.wait(520))) return false;
+    if (!(await scope.wait(440))) return false;
     const fl = root.querySelector('#bs3dDefibFlash');
     if (fl) {
       fl.classList.remove('show');
@@ -666,9 +662,9 @@ export function mountBuckshot(root, ctx, query = {}) {
     fx.flash('white');
     fx.shake('md');
     B.lastEvent = Object.assign({}, B.lastEvent || {}, { defibAt: performance.now() });
-    if (!(await scope.wait(760))) return false;
+    if (!(await scope.wait(640))) return false;
     if (bo) bo.classList.remove('show');
-    if (!(await scope.wait(420))) return false;
+    if (!(await scope.wait(360))) return false;
     B.busy = false;
     return true;
   }

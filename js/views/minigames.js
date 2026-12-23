@@ -59,9 +59,10 @@ export function mountMinigames(root, ctx, query = {}) {
   function mountTabBody() {
     const body = root.querySelector('#mgBody');
     if (!body) return;
-    // dispose the other stage
-    if (tab === 'hilo' && revStage) { try { revStage.destroy(); } catch (_) {} revStage = null; }
-    if (tab === 'rr' && cardStage) { try { cardStage.destroy(); } catch (_) {} cardStage = null; }
+    // v2.7.1 #34374: destroy the CURRENT stage too before rebuilding (render() is called on bet/start/result) —
+    // otherwise every re-render leaked a WebGL context + its 512×716 card textures.
+    if (cardStage) { try { cardStage.destroy(); } catch (_) {} cardStage = null; }
+    if (revStage) { try { revStage.destroy(); } catch (_) {} revStage = null; }
 
     if (tab === 'hilo') {
       const theme = cardThemeOf(state.profile);
@@ -73,7 +74,7 @@ export function mountMinigames(root, ctx, query = {}) {
             <span class="mg-theme-tag en">CARD SKIN · ${esc((SHOP.cardskin.items.find((i) => i.theme === theme) || {}).name || 'CLASSIC')}</span>
           </div>
           <h2 class="mg-title en">HIGH <em>or</em> LOW</h2>
-          <p class="mg-desc">다음 카드가 지금 카드보다 <b>높을지(HIGH)</b> / <b>낮을지(LOW)</b> 배팅하세요. 맞힐 때마다 연승 배수가 쭉쭉 오르고, 언제든 <b>[정산]</b>으로 챙길 수 있어요. (같은 숫자 = 패배)</p>
+          <p class="mg-desc">다음 카드가 지금 카드보다 <b>높을지(HIGH)</b> / <b>낮을지(LOW)</b> 배팅하세요. 맞힐 때마다 연승 배수가 쭉쭉 오르고, 언제든 <b>[정산]</b>으로 챙길 수 있어요. (같은 숫자 = 무승부 · 다시 선택)</p>
           <div class="mg-bet-row" id="mgBetRow">
             ${BETS.map((b) => `<button type="button" class="mg-bet ${bet === b ? 'active' : ''}" data-bet="${b}" ${H.phase !== 'idle' && H.phase !== 'over' ? 'disabled' : ''}>${fmt(b)}</button>`).join('')}
           </div>
@@ -82,6 +83,7 @@ export function mountMinigames(root, ctx, query = {}) {
         </div>`;
       const stageEl = body.querySelector('#mgStage');
       cardStage = new CardStage(stageEl, { theme });
+      try { window.__CARDSTAGE__ = cardStage; } catch (_) {}
       // re-show the live cards after a re-render
       if (H.cur && (H.phase === 'play' || H.phase === 'over')) {
         cardStage.showCard(cardName(H.cur), { flip: false, slot: 0 });
@@ -137,7 +139,9 @@ export function mountMinigames(root, ctx, query = {}) {
     }
     const nextHint = H.cur ? `${cardLabel(H.cur)} (${RANK_LABEL[H.cur.r] || H.cur.r})` : '-';
     const m = H.streak > 0 ? hiloMult(H.streak) : hiloMult(1);
-    stEl.innerHTML = `
+    // v2.7.1 #34503: same-rank tie = PUSH / 무승부 — streak, pot & bet stay untouched
+    const pushHTML = H.pushMsg ? `<div class="mg-res hl-push-row"><b>DRAW · 무승부</b><span>${esc(H.pushMsg)}</span></div>` : '';
+    stEl.innerHTML = `${pushHTML}
       <div class="mg-stat-row">
         <span class="mg-stat"><small>현재 카드</small><b>${esc(nextHint)}</b></span>
         <span class="mg-stat"><small>연승</small><b class="tabular">${H.streak}연승</b></span>
@@ -239,6 +243,7 @@ export function mountMinigames(root, ctx, query = {}) {
     H.lastNext = null;
     H.result = null;
     H.reveal = null;
+    H.pushMsg = null;
     H.phase = 'play';
     H.busy = false;
     audio.cardShuffle();
@@ -254,11 +259,29 @@ export function mountMinigames(root, ctx, query = {}) {
   async function hiloPick(dir) {
     if (H.phase !== 'play' || H.busy) return;
     H.busy = true;
+    H.pushMsg = null;
     audio.cardFlip();
-    const next = H.deck.pop();
+    let next;
+    if (H.forceNext) { next = H.forceNext; H.forceNext = null; } // QA-only deterministic next card (tie/push test)
+    else next = H.deck.pop();
     H.lastNext = next;
     // v2.7 #33452: keep slot 0 visible — only slot 1 is replaced (two-card layout stays readable every hand)
     if (cardStage) await cardStage.showCard(cardName(next), { flip: true, slot: 1 });
+    const tie = next.r === H.cur.r;
+    if (tie) {
+      // v2.7.1 #34503: same rank = DRAW / 무승부 (PUSH) — no loss: streak, pot and bet stay, pick again.
+      const msg = `${cardLabel(H.cur)} → ${cardLabel(next)} · 무승부 — 다시 선택`;
+      H.cur = next;
+      H.lastNext = null;
+      H.pushMsg = msg;
+      if (cardStage) { cardStage.showCard(cardName(H.cur), { flip: false, slot: 0 }); cardStage.showBack(1); }
+      audio.matchPing();
+      fx.float('DRAW · 무승부 — 다시 선택', fx.w / 2, fx.h * 0.36, { color: '#ffd65c', size: 24 });
+      H.busy = false;
+      H.phase = 'play';
+      renderHiloPanel();
+      return;
+    }
     const win = dir === 'high' ? next.r > H.cur.r : next.r < H.cur.r;
     if (win) {
       H.streak += 1;
@@ -474,10 +497,12 @@ export function mountMinigames(root, ctx, query = {}) {
       return {
         screen: 'minigames', tab, bet, rrLive,
         remaining: mgRemaining(), unlimited: mgUnlimited(), chips: state.chips,
-        hilo: { phase: H.phase, streak: H.streak, pot: H.pot, cur: H.cur, result: H.result, reveal: H.reveal, lastNext: H.lastNext, deck: (H.deck || []).length, cards: cardStage && cardStage.slotInfo ? cardStage.slotInfo() : [] },
+        hilo: { phase: H.phase, streak: H.streak, pot: H.pot, cur: H.cur, next: H.lastNext, result: H.result, reveal: H.reveal, pushMsg: H.pushMsg || null, lastNext: H.lastNext, deck: (H.deck || []).length, cards: cardStage && cardStage.slotInfo ? cardStage.slotInfo() : [] },
         rr: { phase: R.phase, turn: R.turn, chambers: (R.chambers || []).slice(), result: R.result, fired: (R.fired || []).slice() },
-        stage: cardStage ? { kind: 'cards', ready: !!cardStage.ready, children: cardStage.holder.children.length, slots: cardStage.holder.children.map((c) => c.userData.slot), theme: cardStage.theme, meshCount: cardStage._cardMeshes ? cardStage._cardMeshes.size : -1 } : revStage ? { kind: 'revolver', ready: !!revStage.ready } : null,
+        stage: cardStage ? { kind: 'cards', ready: !!cardStage.ready, children: cardStage.holder.children.length, slots: cardStage.holder.children.map((c) => c.userData.slot), theme: cardStage.theme, meshCount: cardStage._cardMeshes ? cardStage._cardMeshes.size : -1, tex: cardStage.slotTexInfo ? cardStage.slotTexInfo() : null } : revStage ? { kind: 'revolver', ready: !!revStage.ready } : null,
       };
     },
+    // QA-only: force the next drawn card (deterministic same-rank tie/PUSH regression)
+    qaHiloForceNext(card) { H.forceNext = card || null; return true; },
   };
 }
