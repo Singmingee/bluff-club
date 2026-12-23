@@ -1,0 +1,124 @@
+{
+ "tag": "after",
+ "quality_env": "low",
+ "stages": {
+  "solo1024": {
+   "tag": "after",
+   "stage": "solo",
+   "viewport": [
+    1024,
+    768
+   ],
+   "t_scene_ready_s": 4.85,
+   "t_playable_s": 12.01,
+   "info": {
+    "mode": "solo",
+    "profile": "low",
+    "dpr": 0.78,
+    "canvasW": 798,
+    "canvasH": 555,
+    "drawingBuffer": [
+     798,
+     555
+    ],
+    "calls": 87,
+    "triangles": 160973,
+    "points": 90,
+    "lines": 0,
+    "geometries": 204,
+    "textures": 120,
+    "programs": 56,
+    "census": {
+     "meshes": 176,
+     "visMeshes": 158,
+     "casters": 47,
+     "lights": 17,
+     "lightTypes": {
+      "PointLight": 8,
+      "HemisphereLight": 1,
+      "SpotLight": 8
+     },
+     "mats": 94,
+     "geos": 138,
+     "texs": 99,
+     "sprites": 18,
+     "skinned": 0,
+     "sceneTris": 487995
+    },
+    "heapMB": 39.21,
+    "res": {
+     "n": 141,
+     "MB": 32.6
+    }
+   },
+   "info_after": {
+    "mode": "solo",
+    "profile": "low",
+    "dpr": 0.78,
+    "canvasW": 798,
+    "canvasH": 555,
+    "drawingBuffer": [
+     798,
+     555
+    ],
+    "calls": 116,
+    "triangles": 172662,
+    "points": 90,
+    "lines": 0,
+    "geometries": 204,
+    "textures": 120,
+    "programs": 56,
+    "census": {
+     "meshes": 176,
+     "visMeshes": 158,
+     "casters": 47,
+     "lights": 17,
+     "lightTypes": {
+      "PointLight": 8,
+      "HemisphereLight": 1,
+      "SpotLight": 8
+     },
+     "mats": 94,
+     "geos": 138,
+     "texs": 99,
+     "sprites": 18,
+     "skinned": 0,
+     "sceneTris": 487995
+    },
+    "heapMB": 39.11,
+    "res": {
+     "n": 145,
+     "MB": 32.6
+    }
+   },
+   "frames": {
+    "n": 13,
+    "avg": 402.7,
+    "median": 346.8,
+    "p95": 1006.7,
+    "worst": 1006.7,
+    "renderAvg": 2.6,
+    "loopJsAvg": 2.8,
+    "callsAvg": 116,
+    "callsMax": 116,
+    "frames": [
+     45.1,
+     49.8,
+     269.9,
+     315.8,
+     341.8,
+     345.2,
+     346.8,
+     347.1,
+     370.6,
+     524.8,
+     612.6,
+     658.7,
+     1006.7
+    ]
+   },
+   "errors": [],
+   "shot": "/workspace/bluff-club/screenshots/v323/v323_after_low_tier.png"
+  }
+ }
+}

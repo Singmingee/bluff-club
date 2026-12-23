@@ -1,5 +1,7 @@
 // BLUFF CLUB — juice layer: canvas particles, coin homing, shatter, confetti, screen shake, hitstop, floating text
 
+import { fxDprCap } from '../game3d/quality.js?v=3.2.3';
+
 const TAU = Math.PI * 2;
 const REDUCE_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -29,7 +31,7 @@ class FX {
 
   _resize() {
     if (!this.canvas) return;
-    this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.dpr = Math.min(fxDprCap(), window.devicePixelRatio || 1); // v3.2.3: low 등급 1.0
     this.w = window.innerWidth;
     this.h = window.innerHeight;
     this.canvas.width = Math.round(this.w * this.dpr);

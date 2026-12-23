@@ -4,9 +4,10 @@
 
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
-import { openModal } from '../core/ui.js?v=3.2.2';
-import { esc } from '../core/util.js?v=3.2.2';
-import { ItemMotionRig, playItemMotionSfx, itemMotionSpec, bakeSkinnedModel } from './item-motion.js?v=3.2.2';
+import { openModal } from '../core/ui.js?v=3.2.3';
+import { esc } from '../core/util.js?v=3.2.3';
+import { ItemMotionRig, playItemMotionSfx, itemMotionSpec, bakeSkinnedModel } from './item-motion.js?v=3.2.3';
+import { secondaryDprCap } from './quality.js?v=3.2.3';
 
 const ASSET_3D = new URL('../../assets/3d/', import.meta.url).href;
 export const SLOT_KR = {
@@ -104,7 +105,7 @@ export function openItemPreview(ctx, item) {
 
       try {
         renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, secondaryDprCap())); // v3.2.3: low 등급 1.0
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.08;

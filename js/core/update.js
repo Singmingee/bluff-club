@@ -1,14 +1,15 @@
 // BLUFF CLUB v2.2 — version.json update banner + What's New archive (public notes only, no admin features)
 // v2.2 #28375: NO full-screen auto popup on entry. A compact dismissible top banner announces a newer
 // version ("새 업데이트가 있어요 (v2.2) · [새로고침]"), and the patch notes open only on demand (banner link / ? rules modal).
-import { openModal } from './ui.js?v=3.2.2';
-import { icon } from './icons.js?v=3.2.2';
+import { openModal } from './ui.js?v=3.2.3';
+import { icon } from './icons.js?v=3.2.3';
 
-export const APP_VERSION = 19;
-export const APP_LABEL = 'v3.2.2';
+export const APP_VERSION = 20;
+export const APP_LABEL = 'v3.2.3';
 export const WHATS_NEW = [
-  "보급 상자 실사 교체 — 어둡고 밋밋한 군용 상자 대신 실제 소련군 탄약 상자(녹색 철제 · 녹슨 걸쇠 · 파손된 페인트)가 SUPPLY · YOU 구획에서 엘리베이터처럼 올라옵니다. 앞쪽 걸쇠 두 개가 풀리며 뚜껑이 뒤로 180° 활짝 젖혀지고, 상자 안에서 새 도구가 테이블 격자 칸으로 배급됩니다. 누르기 전에는 '상자를 눌러 열기' 안내가 뜨고 테이블 위 아이템은 잠깁니다",
-  "카드 뒷면 꽉 채움 수정 — 클래식(파랑 로제트)·빈티지(빨강 로제트) 카드 뒷면이 카드 왼쪽 위에 작게 그려지고 흰 여백이 크게 남던 문제를 고쳤습니다. 이제 파랑·빨강 로제트 테두리가 카드 전체를 꽉 채우고, 상점 CARD SKIN 썸네일도 새 뒷면으로 다시 만들었습니다",
+  "전 기기 렉·발열 최적화 — 아이폰 · 갤럭시 · 구형 아이패드 · 보급형 갤탭까지 기기 성능을 자동으로 감지해 알맞은 품질로 맞춥니다. 지하실 조명 · 대비 · 질감 · 실사 모델 선명도는 그대로 두고, 눈에 덜 띄는 부분(과도한 해상도 · 그림자 갱신 주기 · 먼지 입자 · 유리 패널 블러 합성)만 덜어냅니다. 게임 중에도 프레임을 계속 살펴 느려지면 한 단계 더 가볍게 자동 조정합니다",
+  "메모리 누수 정리 · 재진입 로딩 개선 — 여러 판을 오가도 메모리와 GPU 자원이 쌓이지 않고, 로비 ↔ 게임을 다시 오갈 때 모델과 텍스처를 새로 불러오지 않아 전환이 빨라졌습니다. 출석 룰렛 · 카드 스테이지 · 스킨 미리보기 · ATM 3D 화면은 유휴 상태에서 불필요한 재렌더를 멈춰 GPU를 덜 씁니다",
+  "보급 상자 마감 — 소련군 탄약 상자가 열린 뒤에 뒤편으로 예전 사각 해치 덮개가 세워져 보이던 부분을 정리했습니다. 상자가 열린 동안은 깔끔하게 상자와 뚜껑만 보입니다",
 ];
 
 function shownKey() {
@@ -22,7 +23,7 @@ export function showWhatsNew() {
   const rows = WHATS_NEW.map((n, i) => `<li class="wn-item"><span class="wn-num en tabular">${String(i + 1).padStart(2, '0')}</span><span>${n}</span></li>`).join('');
   openModal({
     title: `WHAT'S NEW <span class="modal-kr">${APP_LABEL} 업데이트</span>`,
-    sub: 'BUCKSHOT ROULETTE v3.2.2 — 실사 소련군 탄약 상자 교체 · 카드 뒷면 풀블리드 수정',
+    sub: 'BUCKSHOT ROULETTE v3.2.3 — 전 기기 성능 최적화 · 메모리 누수 정리 · 보급 상자 마감',
     html: `<div class="wn-card">
       <div class="wn-hero"><b class="en">BUCKSHOT ROULETTE 3D</b><span>마지막 한 발이 당신의 차례입니다.</span></div>
       <ol class="wn-list">${rows}</ol>

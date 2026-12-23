@@ -1,6 +1,7 @@
 // BLUFF CLUB v2.5 — 3D minigame stages: real 52-card GLB (4 deck themes) + Colt Python .357 revolver with built-in animations
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
+import { secondaryDprCap } from './quality.js?v=3.2.3';
 
 const ASSET_BASE = new URL('../../assets/3d/', import.meta.url).href;
 
@@ -57,7 +58,7 @@ function loadCardHdImage(dir, file) {
     try { img.decoding = 'async'; } catch (_) {}
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error('card hd failed: ' + key));
-    img.src = CARD_HD_BASE + key + '?v=3.2.2'; // v3.2.1: bust the stale cached iPad card skin
+    img.src = CARD_HD_BASE + key + '?v=3.2.3'; // v3.2.1: bust the stale cached iPad card skin
   });
   CARD_HD_PROMISES.set(key, p);
   return p;
@@ -71,7 +72,7 @@ const CARD_THEME_PALETTES = {
 
 function baseStage(container) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); // v2.7 #34175: iPad DPR cap 1.5 (lag-free Hi-Lo)
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, secondaryDprCap())); // v2.7 #34175: iPad DPR cap 1.5 (v3.2.3: low 등급 1.0)
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.22;

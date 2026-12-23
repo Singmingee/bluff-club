@@ -1,0 +1,39 @@
+{
+ "tag": "after",
+ "stage": "cycles",
+ "cycles": [
+  {
+   "cycle": 1,
+   "solo": {
+    "heapMB": 41.08,
+    "geos": 81,
+    "texs": 51,
+    "calls": 108,
+    "programs": 29
+   },
+   "afterLeave": {
+    "heapMB": 37.51,
+    "scenes": 0,
+    "canvases": 0
+   },
+   "t_s": 123.8
+  },
+  {
+   "cycle": 2,
+   "solo": {
+    "heapMB": 43.1,
+    "geos": 200,
+    "texs": 126,
+    "calls": 110,
+    "programs": 56
+   },
+   "afterLeave": {
+    "heapMB": 39.06,
+    "scenes": 0,
+    "canvases": 0
+   },
+   "t_s": 247.6
+  }
+ ],
+ "errors": []
+}

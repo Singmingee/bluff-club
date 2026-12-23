@@ -8,6 +8,7 @@
 //     throttled to segment crossings only.
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
+import { secondaryDprCap } from './quality.js?v=3.2.3';
 
 const ASSET_BASE = new URL('../../assets/3d/', import.meta.url).href;
 
@@ -181,7 +182,8 @@ export class RouletteStage {
 
   async _init() {
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    // v3.2.3: 저사양 등급은 DPR 1.0 상한
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, secondaryDprCap()));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.25;
@@ -303,6 +305,7 @@ export class RouletteStage {
     this.camera.position.set(0, portrait ? 1.75 : 1.55, portrait ? 2.35 : 2.1);
     this.camera.lookAt(0, 0.12, 0.02);
     this.renderer.shadowMap.needsUpdate = true;
+    this._dirty = true;
   }
 
   // spin so that segment index lands under the pointer. returns Promise resolved when settled.
@@ -362,6 +365,9 @@ export class RouletteStage {
   _loop() {
     if (this.destroyed) return;
     this._raf = requestAnimationFrame(() => this._loop());
+    // v3.2.3: 유휴(정지) 상태에서는 다시 그리지 않는다 — 회전·당첨 연출 중에만 렌더 (출석 룰렛 페이지 GPU 절약)
+    if (!this._spin && !this.revealAnim && !this._dirty) return;
+    this._dirty = false;
     const now = performance.now();
     const dt = Math.min(0.05, (now - this._last) / 1000);
     this._last = now;

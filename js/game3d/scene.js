@@ -4,8 +4,9 @@
 
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
-import { shopItem } from '../core/shop.js?v=3.2.2';
-import { ItemMotionRig, itemMotionSpec, bakeSkinnedModel, preloadItemMotionSprites } from './item-motion.js?v=3.2.2';
+import { shopItem } from '../core/shop.js?v=3.2.3';
+import { ItemMotionRig, itemMotionSpec, bakeSkinnedModel, preloadItemMotionSprites } from './item-motion.js?v=3.2.3';
+import { detectQuality, tierOf, nextLowerTier, applyDomTier } from './quality.js?v=3.2.3';
 
 const ASSET_BASE = new URL('../../assets/3d/', import.meta.url).href;
 const VFX_BASE = new URL('../../assets/vfx/', import.meta.url).href;
@@ -13,7 +14,7 @@ const MODEL_FILES = {
   dealer_mask: 'dealer_mask.glb',
   // v3.2.2 (#37210): supply crate → REAL Soviet weapons ammo crate (lil_bentley, CC BY 4.0, WebP 0.68 MB).
   // Authored nodes: body · lid (rear hinge) · locks (front latches) · carbines (inner rifles → hidden).
-  ammo_crate: '../models/soviet_ammo_crate.glb?v=3.2.2',
+  ammo_crate: '../models/soviet_ammo_crate.glb?v=3.2.3',
   dealer_hands: 'dealer_hands.glb',
   inverter: 'inverter.glb',
   steal_chip: 'steal_chip.glb',
@@ -956,11 +957,32 @@ export class BuckshotScene {
   }
 
   async _init() {
+    // v3.2.3: 전 기기 자동 적응형 품질 프로파일 — 기기(GPU·메모리·코어·UA) 1차 판별 → low / balanced / high
+    // (그래픽 하한선 유지: 텍스처·모델·조명·대비는 그대로, 비용만 눈에 안 띄는 곳에서 줄인다)
+    if (!this._qualityParams) {
+      const qd = detectQuality();
+      this._qualityInitial = qd.id;
+      this._qualityReason = qd.reason;
+      this._qualityDevice = {
+        gpu: String((qd.device && qd.device.gpu) || '').slice(0, 80),
+        memory: qd.device ? qd.device.memory : null,
+        cores: qd.device ? qd.device.cores : null,
+        software: !!(qd.device && qd.device.software),
+        iOS: !!(qd.device && qd.device.ios),
+        iPad: !!(qd.device && qd.device.iPad),
+      };
+      this.qualityProfile = qd.id;
+      this._qualityParams = tierOf(qd.id);
+      applyDomTier(qd.id);
+    }
     try {
-      this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+      this.renderer = new THREE.WebGLRenderer({ antialias: !!this._qualityParams.antialias, alpha: false, powerPreference: 'high-performance' });
     } catch (e) {
-      this.errors.push('WebGL: ' + (e && e.message ? e.message : e));
-      throw e;
+      // low 등급 antialias:false 실패 시 기본값으로 폴백
+      try { this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' }); } catch (e2) {
+        this.errors.push('WebGL: ' + (e2 && e2.message ? e2.message : e2));
+        throw e2;
+      }
     }
     const renderer = this.renderer;
     // v2.5: production perf — skip three's per-program validateProgram() debug check (it also throws spurious
@@ -968,15 +990,15 @@ export class BuckshotScene {
     try { renderer.debug.checkShaderErrors = false; } catch (_) {}
     // Lo-fi indie-horror render: soft PS1-era haze (CSS filter adds gentle blur on top).
     // v2.4 perf (#30946): explicit DPR cap on iPad/mobile so Safari never burns 4× fillrate behind the grain/scan lines.
-    const dprCap = Math.min(window.devicePixelRatio || 1, 1.5); // #31638: hard ≤1.5 cap (retina 2–3× fillrate off)
-    renderer.setPixelRatio(Math.min(dprCap, window.innerWidth < 600 ? 0.8 : 0.9));
+    // v3.2.3: balanced/high 는 기존 0.9 / 0.8 그대로(선명도 동일) · low 만 0.78 / 0.70 + MSAA off
+    this._applyPixelRatio();
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
     renderer.shadowMap.enabled = true;
     // v2.4 perf (#30946): single-pass PCF instead of multi-tap PCFSoft — tighter, cheaper on iPad
     renderer.shadowMap.type = THREE.PCFShadowMap;
-    renderer.shadowMap.autoUpdate = false; // #31638: re-render shadows only every 3rd frame (see _loop)
+    renderer.shadowMap.autoUpdate = false; // #31638: re-render shadows only every N-th frame (see _loop · profile.shadowEvery)
     this._shadowTick = 0;
     renderer.domElement.className = 'bs3d-canvas';
     renderer.domElement.setAttribute('aria-label', '3D 벅샷 룰렛 테이블');
@@ -997,7 +1019,8 @@ export class BuckshotScene {
     warm.position.set(-1.75, 3.1, 1.35);
     warm.target.position.set(0, 0, -0.05);
     warm.castShadow = true;
-    const smSize = (window.innerWidth || 1024) < 700 ? 512 : 768; // #31638: trimmed shadow resolution
+    // #31638: trimmed shadow resolution · v3.2.3 low 등급은 512 고정 (balanced/high 는 기존 768/512 그대로)
+    const smSize = (this._qualityParams && this._qualityParams.shadowSize) || ((window.innerWidth || 1024) < 700 ? 512 : 768);
     warm.shadow.mapSize.set(smSize, smSize);
     warm.shadow.bias = -0.0008;
     this.scene.add(warm, warm.target);
@@ -1142,6 +1165,10 @@ export class BuckshotScene {
     dustGeo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
     const dustMat = new THREE.PointsMaterial({ color: 0xffe2b5, size: 0.012, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending });
     this.dust = new THREE.Points(dustGeo, dustMat);
+    this.dustGeo = dustGeo;
+    this._dustFull = N;
+    const dustN = Math.min(N, (this._qualityParams && this._qualityParams.dust) || N);
+    if (dustN < N) dustGeo.setDrawRange(0, dustN);
     this.scene.add(this.dust);
   }
 
@@ -1609,88 +1636,6 @@ export class BuckshotScene {
       if (c.key === 'R') this.crateHit = hit;
     }
     this.crateObjs = null;
-  }
-
-  // v3.1 #35797/#35808: the SUPPLY crate now starts deep in the darkness behind the dealer (far −Z) and glides
-  // slowly forward to the front-centre of the table under a dedicated overhead pin spotlight. It then waits for
-  // a tap ("상자를 눌러 열기"), flips its lid open and only then do the items fly out to the trays.
-  _buildSupplyCrate() {
-    if (this.supplyCrate) return this.supplyCrate;
-    // v3.1 #36493 (배치 좌표 교정): solo 보급 상자는 탁자 하단 중앙의 흰 사각형 SUPPLY · YOU 박스 정중앙에 안착
-    // (탁자 정중앙 z=0.58 은 샷건 총신과 겹쳤음) · 3P/4P 원형 테이블은 중앙 유지 — 실제 좌석 수는 startCrate() 에서 재확정
-    const roundM = this.mode === 'multi' && Array.isArray(this.seats) && this.seats.length >= 3;
-    const targetZ = roundM ? 0.70 : TB.pocket.nearZ;
-    const targetY = roundM ? 0.048 : 0.026;
-    const startZ = -3.55;
-    const g = new THREE.Group();
-    g.visible = false;
-    let boxM = null;
-    let lid = null;
-    if (this.models.supply_box) {
-      try {
-        boxM = normalizeModel(this.models.supply_box.clone(true), { maxDim: 0.30, rotateY: Math.PI / 2, ground: true, center: true });
-        boxM.scale.multiply(new THREE.Vector3(1.0, 0.86, 0.9));
-        boxM.updateMatrixWorld(true);
-        const bb = new THREE.Box3().setFromObject(boxM);
-        boxM.position.y -= bb.min.y;
-        prepareReadableMaterials(boxM, { env: 0.6, rough: 0.48, metal: 0.42 });
-        prepMeshMaterial(boxM, { cast: true, receive: true, env: 0.7 });
-        boxM.traverse((o) => {
-          if (!o.isMesh) return;
-          const mats = Array.isArray(o.material) ? o.material : [o.material];
-          for (const m of mats) {
-            if (!m) continue;
-            if (m.color) m.color.multiply(new THREE.Color(0.46, 0.5, 0.56));
-            if (m.roughness !== undefined) m.roughness = Math.max(0.42, Math.min(0.68, m.roughness));
-          }
-        });
-        boxM.position.y += 0.004;
-        g.add(boxM);
-        const bbb = new THREE.Box3().setFromObject(boxM);
-        const bw = bbb.max.x - bbb.min.x, bd = bbb.max.z - bbb.min.z, topY = bbb.max.y + 0.004;
-        // hinged steel lid (rear edge hinge — lifts up when the player taps the crate)
-        const lh = new THREE.Group();
-        lh.position.set(0, topY, -bd / 2 + 0.01);
-        const lmesh = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.96, 0.014, bd * 0.96), new THREE.MeshStandardMaterial({ color: 0x343a41, metalness: 0.75, roughness: 0.42, emissive: 0x0c1014, emissiveIntensity: 0.5 }));
-        lmesh.position.set(0, 0.006, bd / 2 - 0.01);
-        lh.add(lmesh);
-        // inner warm glow plate revealed when the lid opens
-        const innerGlow = new THREE.Mesh(new THREE.PlaneGeometry(bw * 0.82, bd * 0.82), new THREE.MeshBasicMaterial({ color: 0xffd68f, transparent: true, opacity: 0, toneMapped: false, side: THREE.DoubleSide, depthWrite: false }));
-        innerGlow.rotation.x = -Math.PI / 2;
-        innerGlow.position.set(0, topY - 0.004, 0.01);
-        g.add(innerGlow);
-        g.add(lh);
-        lid = lh;
-        g.userData.innerGlow = innerGlow;
-      } catch (_) { boxM = null; lid = null; }
-    }
-    if (!boxM) {
-      // procedural fallback crate (only if supply_box.glb is missing)
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.17, 0.24), new THREE.MeshStandardMaterial({ color: 0x2a2e33, metalness: 0.4, roughness: 0.6 }));
-      body.position.y = 0.085; body.castShadow = true; body.receiveShadow = true; g.add(body);
-      const lh = new THREE.Group(); lh.position.set(0, 0.17, -0.12);
-      const lm = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.014, 0.23), new THREE.MeshStandardMaterial({ color: 0x343a41, metalness: 0.75, roughness: 0.42 }));
-      lm.position.set(0, 0.006, 0.12); lh.add(lm); g.add(lh); lid = lh;
-    }
-    // generous tap target (crate + lid zone) — never blocks anything outside the crate itself
-    const hit = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.40, 0.44), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
-    hit.position.y = 0.18;
-    hit.userData.tipKey = 'crate';
-    hit.userData.tipOwner = 'crate';
-    g.add(hit);
-    // overhead pin spotlight — built once (constant light count: intensity-only toggles, never added/removed per use)
-    const spot = new THREE.SpotLight('#ffe6bf', 0, 10, 0.32, 0.6, 1.15);
-    spot.position.set(0, 3.0, -1.2);
-    spot.castShadow = false;
-    const spotTarget = new THREE.Object3D();
-    spotTarget.position.set(0, 0.14, startZ);
-    this.scene.add(spot, spotTarget);
-    spot.target = spotTarget;
-    this.scene.add(g);
-    this.crateHit = hit;
-    this.raycastTargets = [this.gunHit, this.dealerHitMesh, this.monitorHit, this.crateHit].filter(Boolean);
-    this.supplyCrate = { g, box: boxM, lid, hit, spot, spotTarget, innerGlow: g.userData.innerGlow || null, startZ, targetZ, targetY, arriveDur: 1.25, lidOpen: 1.55 };
-    return this.supplyCrate;
   }
 
   // v2.3: BR waiver clipboard + numpad on the front table edge during the 3D lobby (fades out on play)
@@ -3734,6 +3679,7 @@ export class BuckshotScene {
 
   resize() {
     if (!this.renderer || !this.camera) return;
+    this._applyPixelRatio();
     const w = Math.max(1, this.container.clientWidth || window.innerWidth);
     const h = Math.max(1, this.container.clientHeight || window.innerHeight);
     this.renderer.setSize(w, h, false);
@@ -3748,6 +3694,75 @@ export class BuckshotScene {
     this.camBase.set(0, narrow ? 1.75 : portrait ? 1.55 : 1.35, narrow ? 4.9 : portrait ? 4.1 : 3.35);
     this.camLookTarget.set(0, narrow ? 0.48 : 0.55, narrow ? -0.1 : -0.35);
     this.fitSig = `${w}x${h}`;
+  }
+
+  // ---------- v3.2.3 adaptive quality (per-device profile · live downgrade) ----------
+  _applyPixelRatio() {
+    if (!this.renderer) return 1;
+    const q = this._qualityParams || tierOf('balanced');
+    const devPr = Math.max(0.5, Math.min(window.devicePixelRatio || 1, 1.5)); // #31638: hard ≤ 1.5 cap
+    const w = window.innerWidth || 1024;
+    const base = w < 600 ? q.dprSmall : q.dprLarge;
+    const pr = Math.max(0.5, Math.min(devPr, base));
+    this.renderer.setPixelRatio(pr);
+    this._pixelRatio = +pr.toFixed(3);
+    return pr;
+  }
+
+  // 실시간 모니터링으로 한 단계씩 하향 (high → balanced → low). 대부분의 knob 은 재컴파일 없이 바로 적용된다.
+  setQuality(id, why = '') {
+    if (!tierOf(id) || id === this.qualityProfile) return false;
+    if (!['low', 'balanced', 'high'].includes(id)) return false;
+    this._qualityDowngrades = this._qualityDowngrades || [];
+    this._qualityDowngrades.push({ from: this.qualityProfile, to: id, why: String(why || '').slice(0, 60), at: Date.now() });
+    this.qualityProfile = id;
+    this._qualityParams = tierOf(id);
+    applyDomTier(id);
+    try { this.resize(); } catch (_) {}
+    try {
+      if (this.dustGeo) this.dustGeo.setDrawRange(0, Math.min(this._dustFull || 220, this._qualityParams.dust));
+      const L = this.spotWarm;
+      const sz = this._qualityParams.shadowSize || ((window.innerWidth || 1024) < 700 ? 512 : 768);
+      if (L && L.shadow && L.shadow.mapSize.x !== sz) {
+        L.shadow.mapSize.set(sz, sz);
+        if (L.shadow.map) { try { L.shadow.map.dispose(); } catch (_) {} L.shadow.map = null; }
+      }
+      if (this.renderer && this.renderer.shadowMap) this.renderer.shadowMap.needsUpdate = true;
+    } catch (_) {}
+    return true;
+  }
+
+  // 실시간 프레임 시간 감시 — 지속 저프레임(평균 > 34 ms, 약 30 fps 미만) 두 창 연속이면 자동 하향
+  _qualityWatch(rawMs) {
+    if (this.destroyed) return;
+    const qa = globalThis.__BLUFF_QA__ || {};
+    const dev = this._qualityDevice || {};
+    if (dev.software && !qa.autoQuality) return; // SwiftShader 헤드리스: 자동 하향 비활성(결정적 before/after QA)
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    if (!(rawMs > 0) || rawMs > 500) return; // 탭 전환 · GC 스파이크는 표본 제외
+    const w = this._qualityWatchState || (this._qualityWatchState = { n: 0, sum: 0, bad: 0, settle: 90 });
+    if (w.settle > 0) { w.settle--; return; }
+    w.n++; w.sum += rawMs;
+    if (w.n < 45) return;
+    const avg = w.sum / w.n; w.n = 0; w.sum = 0;
+    this._qualityMeasuredMs = +avg.toFixed(1);
+    if (avg > 34) w.bad++; else w.bad = 0;
+    if (w.bad >= 2) {
+      w.bad = 0; w.settle = 60;
+      const nxt = nextLowerTier(this.qualityProfile);
+      if (nxt) this.setQuality(nxt, 'auto-frame ' + avg.toFixed(1) + 'ms');
+    }
+  }
+
+  qualityState() {
+    const q = this._qualityParams || tierOf(this.qualityProfile || 'balanced');
+    return {
+      profile: this.qualityProfile, initial: this._qualityInitial || this.qualityProfile, reason: this._qualityReason || '',
+      device: this._qualityDevice || null,
+      dpr: this._pixelRatio || (this.renderer ? +this.renderer.getPixelRatio().toFixed(3) : null),
+      shadowEvery: q.shadowEvery, shadowSize: q.shadowSize || 'auto', dust: q.dust, antialias: !!q.antialias,
+      measuredMs: this._qualityMeasuredMs || null, downgrades: (this._qualityDowngrades || []).slice(),
+    };
   }
 
   _applyModeLayout() {
@@ -5292,7 +5307,7 @@ export class BuckshotScene {
     if (!this._briefcasePromise) {
       this._briefcasePromise = (async () => {
         try {
-          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.2.2');
+          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.2.3');
           if (this.destroyed) return null;
           const src = gltf.scene;
           src.updateMatrixWorld(true);
@@ -5488,12 +5503,16 @@ export class BuckshotScene {
   _loop() {
     if (this.destroyed || this._paused) return;
     this._raf = requestAnimationFrame(() => this._loop());
+    const nowPerf = performance.now();
+    const rawMs = this._clock ? nowPerf - this._clock : 16.667;
     const dtMax = (globalThis.__BLUFF_QA__ && Number(globalThis.__BLUFF_QA__.dtMax)) || 0.05;
-    const dt = Math.min(dtMax, (this._clock ? (performance.now() - this._clock) / 1000 : 0.016));
-    this._clock = performance.now();
+    const dt = Math.min(dtMax, rawMs / 1000);
+    this._clock = nowPerf;
     this.time += dt;
     if (!this.ready) return;
-    const now = performance.now();
+    const now = nowPerf;
+    // v3.2.3: 실시간 프레임 시간 모니터링 — 지속 저프레임이면 품질 등급을 한 단계씩 자동 하향
+    this._qualityWatch(rawMs);
     const aspect = window.innerWidth / Math.max(1, window.innerHeight);
     const portrait = aspect < 0.82;
     const narrow = aspect < 0.58;
@@ -5909,11 +5928,19 @@ export class BuckshotScene {
       this.crateRaise = this.lifts.R ? this.lifts.R.t : 0;
       this.crateOpen = this.crateRaise;
       if (this.supplyHatch) {
-        // hatch flips open as the SUPPLY elevator rises, closes flush when the lift is down
-        const hp = this.lifts.R ? Math.max(0, Math.min(1, (this.lifts.R.t - 0.04) / 0.35)) : 0;
-        this._hatchOpen = (this._hatchOpen || 0) + (hp - (this._hatchOpen || 0)) * Math.min(1, dt * 12);
-        this.supplyHatch.rotation.x = -1.78 * this._hatchOpen;
-        this.supplyHatch.visible = !this._caseClean;
+        if (this.lifts && this.lifts.R && this.lifts.R.isAmmo) {
+          // v3.2.3: 소련군 탄약 상자가 피트 뚜껑 역할을 한다 — 예전 사각 해치(플랩)는 열린 채 세워두지 않고
+          // 상자가 올라와 있는 동안 숨김 · 상자가 내려가 있을 때만 테이블에 납작히 덮여 있음
+          this._hatchOpen = 0;
+          this.supplyHatch.rotation.x = 0;
+          this.supplyHatch.visible = !this._caseClean && !(this.lifts.R.grp.visible && this.lifts.R.t > 0.004);
+        } else {
+          // hatch flips open as the SUPPLY elevator rises, closes flush when the lift is down
+          const hp = this.lifts.R ? Math.max(0, Math.min(1, (this.lifts.R.t - 0.04) / 0.35)) : 0;
+          this._hatchOpen = (this._hatchOpen || 0) + (hp - (this._hatchOpen || 0)) * Math.min(1, dt * 12);
+          this.supplyHatch.rotation.x = -1.78 * this._hatchOpen;
+          this.supplyHatch.visible = !this._caseClean;
+        }
       }
     }
     // v3.1 #35797: slide-in SUPPLY crate (darkness → table centre front · pin spotlight · lid)
@@ -5941,11 +5968,15 @@ export class BuckshotScene {
       if (this.waiverFade === undefined) this.waiverFade = wantW;
       this.waiverFade += (wantW - this.waiverFade) * Math.min(1, dt * 6);
       this.waiver.visible = this.waiverFade > 0.02;
-      this.waiver.traverse((o) => {
-        if (!o.isMesh) return;
-        const mats = Array.isArray(o.material) ? o.material : [o.material];
-        for (const m of mats) if (m) m.opacity = this.waiverFade;
-      });
+      // v3.2.3 GC: fade 가 바뀔 때만 traverse (매 프레임 모든 메시 재할당 제거)
+      if (this.waiver.visible && (this._waiverApplied === undefined || Math.abs(this._waiverApplied - this.waiverFade) > 0.0008)) {
+        this._waiverApplied = this.waiverFade;
+        this.waiver.traverse((o) => {
+          if (!o.isMesh) return;
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          for (const m of mats) if (m) m.opacity = this.waiverFade;
+        });
+      }
     }
     // dealer face-light flash when the calm face snap-swaps to damaged
     if (this.dealerMoodFlash > 0) {
@@ -5960,11 +5991,12 @@ export class BuckshotScene {
       // v2.8 #34666: self-timed multiplayer beat — auto-open once parked, auto-clear after the reveal
       if (cr.autoOpenAt && cr.ready && cr.arrived && !cr.opened && cr.t >= cr.autoOpenAt) { cr.opened = true; cr.openT = 0; cr.phase = 'open'; }
       const eye = Math.min(1, cr.t / 0.45) * (0.7 + Math.sin(this.time * 9) * 0.16);
-      this.redEyes.forEach((sp) => { sp.visible = eye > 0.02; sp.material.opacity = Math.max(0, Math.min(1, eye)); });
+      for (let i = 0; i < this.redEyes.length; i++) { const sp = this.redEyes[i]; sp.visible = eye > 0.02; sp.material.opacity = Math.max(0, Math.min(1, eye)); }
       const spotOn = Math.min(1, cr.t / 0.85);
       if (this.caseSpots) {
         const lv = this._caseSpotLevels || { closed: 4, opened: 5.5 };
-        this.caseSpots.forEach((sp) => { sp.intensity = spotOn * (cr.opened ? lv.opened : lv.closed); });
+        const iv = spotOn * (cr.opened ? lv.opened : lv.closed);
+        for (let i = 0; i < this.caseSpots.length; i++) this.caseSpots[i].intensity = iv;
       }
       if (this.briefcase && this.briefcase.glow) {
         this.briefcase.glow.position.set(0, 0.62, 0.86);
@@ -6033,7 +6065,7 @@ export class BuckshotScene {
       const b = this.briefcase;
       const eyeFade = t > vb.dur - 0.5 ? Math.max(0, (vb.dur - t) / 0.5) : 1;
       const eye = Math.min(1, t / 0.5) * (0.78 + Math.sin(t * 9) * 0.2) * eyeFade;
-      this.redEyes.forEach((sp) => { sp.visible = eye > 0.01; sp.material.opacity = Math.max(0, eye); });
+      for (let i = 0; i < this.redEyes.length; i++) { const sp = this.redEyes[i]; sp.visible = eye > 0.01; sp.material.opacity = Math.max(0, eye); }
       if (t >= 0.42) {
         b.g.visible = true;
         const sp = Math.min(1, (t - 0.42) / 0.8);
@@ -6049,7 +6081,7 @@ export class BuckshotScene {
         const done = vb.done;
         this.victory = null;
         b.g.visible = false; b.glow.intensity = 0;
-        this.redEyes.forEach((sp) => { sp.visible = false; sp.material.opacity = 0; });
+        for (let i = 0; i < this.redEyes.length; i++) { this.redEyes[i].visible = false; this.redEyes[i].material.opacity = 0; }
         if (typeof done === 'function') { try { done(); } catch (_) {} }
       }
     }
@@ -6335,9 +6367,12 @@ export class BuckshotScene {
         if (mesh && this.camera) {
           const p = Math.min(1, pa.t / pa.dur);
           const env = Math.sin(Math.min(1, p * 2.4) * Math.PI * 0.5) * (1 - Math.max(0, (p - 0.7) / 0.3));
-          const fwd = new THREE.Vector3(); this.camera.getWorldDirection(fwd);
-          const right = new THREE.Vector3().crossVectors(fwd, this.camera.up).normalize();
-          const upv = new THREE.Vector3().crossVectors(right, fwd).normalize();
+          const fwd = this._peekFwd || (this._peekFwd = new THREE.Vector3());
+          const right = this._peekRight || (this._peekRight = new THREE.Vector3());
+          const upv = this._peekUp || (this._peekUp = new THREE.Vector3());
+          this.camera.getWorldDirection(fwd);
+          right.crossVectors(fwd, this.camera.up).normalize();
+          upv.crossVectors(right, fwd).normalize();
           mesh.position.copy(this.camera.position).addScaledVector(fwd, 0.86).addScaledVector(right, 0.24).addScaledVector(upv, -0.06 + Math.sin(this.time * 2) * 0.008);
           mesh.rotation.set(0.55 + Math.sin(this.time * 1.2) * 0.1, this.time * 1.1, 0.25);
           mesh.scale.setScalar(0.55 + 0.55 * env);
@@ -6400,7 +6435,8 @@ export class BuckshotScene {
           this.dealerPropAnim = null;
         }
       } else if (this.dealerProps) {
-        for (const g of Object.values(this.dealerProps)) if (g) g.visible = false;
+        const dpv = this._dealerPropList || (this._dealerPropList = Object.values(this.dealerProps));
+        for (let i = 0; i < dpv.length; i++) { const g = dpv[i]; if (g) g.visible = false; }
       }
     }
     if (this.seatFigures) this.seatFigures.forEach(dealerMove);
@@ -6411,10 +6447,12 @@ export class BuckshotScene {
       this._tipTick = (this._tipTick || 0) + 1;
       if (this._tipTick % 3 === 0) this._emitHover();
     }
+    this._dealingNow = false;
     for (const g of this.raycastTargets) {
       const ud = g.userData;
       if (!ud || !ud.itemKey) continue;
       if (ud.dealT > 0) {
+        this._dealingNow = true;
         // v2.9.1 #35149: staggered launch — the item waits hidden at the crate mouth until its turn
         const from = ud.dealFrom || new THREE.Vector3(0, 0.34, 1.02);
         if (ud.dealDelay > 0) {
@@ -6485,9 +6523,22 @@ export class BuckshotScene {
       this.spotWarm.color.setRGB(1.0, 0.84 + this.screenGlow * 0.1, 0.64 + this.screenGlow * 0.25);
     }
 
-    // #31638: shadow map refresh at ~1/3 frame rate (lights are static; moving gun/dealer shadows stay smooth enough)
+    // #31638: shadow map refresh at reduced frame rate (lights are static; moving gun/dealer shadows stay smooth enough)
+    // v3.2.3: profile.shadowEvery (high 3 · balanced 4 · low 6) + 유휴(idle) 프레임 스킵 —
+    //   동적 요소(상자 · 탄피 공개 · 돈가방 · 아이템 모션 · 딜러 낙하/기상 · 조준 · 아이템 거래/발사)가 없으면
+    //   정적 그림자 맵을 다시 그리지 않는다 (47 캐스터 × 그림자 패스 절약). 24프레임마다 안전 갱신.
+    let shellMoving = false;
+    for (let i = 0; i < this.shells.length; i++) { if (!this.shells[i].rest) { shellMoving = true; break; } }
+    const shadowDyn = this.cratePhase !== 'hidden' || revealActive || !!this.caseReveal || !!this.victory || !!(this.itemRig && this.itemRig.active)
+      || (this.dealerAnim && this.dealerAnim.mode !== 'idle') || !!this.dealerPropAnim || !!this.selectedItemKey || !!this.hover || !!this.stealPick || !!this.aimSelect
+      || !!(this.state && this.state.aim) || this.flinch > 0 || this.recoil > 0 || !!this._dealingNow || !!(this.pendingDeals && this.pendingDeals.length) || shellMoving;
     this._shadowTick = (this._shadowTick || 0) + 1;
-    if (this._shadowTick % 3 === 0 && this.renderer && this.renderer.shadowMap) this.renderer.shadowMap.needsUpdate = true;
+    const shadowEvery = (this._qualityParams && this._qualityParams.shadowEvery) || 3;
+    const wasDynShadow = !!this._wasDynShadow;
+    this._wasDynShadow = shadowDyn;
+    if (shadowDyn ? (!wasDynShadow || this._shadowTick % shadowEvery === 0) : (this._shadowTick % 24 === 0)) {
+      if (this.renderer && this.renderer.shadowMap) this.renderer.shadowMap.needsUpdate = true;
+    }
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -6527,29 +6578,66 @@ export class BuckshotScene {
     this.destroyed = true;
     cancelAnimationFrame(this._raf);
     if (this._cleanup) this._cleanup();
-    // #31638: thorough GPU cleanup — geometries, materials & every texture freed so back-to-back games never leak
+    // v3.2.3: 백투백 재진입 최적화 + 누수 0 —
+    //  · GLB 캐시(MODELS_BY_KEY · ITEM_SKIN_CACHE · itemRig holder)의 공유 geometry/material/texture 는 유지
+    //    (예전에는 공유 캐시까지 dispose 해서 다음 판에서 텍스처 재업로드·셰이더 재컴파일 히치가 났다)
+    //  · 이 씬이 직접 만든 것(캔버스 텍스처 · clone 된 머티리얼 · 임시 geometry · 스프라이트)만 dispose
+    //  · __BS_SCENES__ QA 배열에서 제거 + 큰 참조 null 처리 → JS 힙 평탄
     try {
-      const seenMat = new Set();
+      const sharedGeos = new Set(), sharedMats = new Set(), sharedTexs = new Set();
+      const markShared = (root) => {
+        if (!root || !root.traverse) return;
+        root.traverse((o) => {
+          if (o.geometry) sharedGeos.add(o.geometry);
+          const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+          for (const m of mats) {
+            if (!m) continue;
+            sharedMats.add(m);
+            for (const k of ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'alphaMap', 'envMap', 'lightMap', 'specularMap', 'bumpMap', 'clearcoatMap', 'sheenColorMap']) {
+              if (m[k]) sharedTexs.add(m[k]);
+            }
+          }
+        });
+      };
+      const keyCache = (MODELS_BY_KEY && typeof MODELS_BY_KEY === 'object') ? MODELS_BY_KEY : {};
+      for (const k of Object.keys(keyCache)) markShared(keyCache[k]);
+      for (const k of Object.keys(ITEM_SKIN_CACHE)) {
+        const v = ITEM_SKIN_CACHE[k];
+        if (v && typeof v.then === 'function') v.then(markShared).catch(() => {}); else markShared(v);
+      }
+      if (this.itemRig && this.itemRig.holderCache) for (const k of Object.keys(this.itemRig.holderCache)) markShared(this.itemRig.holderCache[k]);
+      // 1인칭 아이템 모션 리그(카메라 자식 스프라이트 · 오버레이 DOM · 리스너) 정리
+      if (this.itemRig) { try { this.itemRig.dispose(); } catch (_) {} this.itemRig = null; }
+
+      const seenMat = new Set(), seenGeo = new Set();
       const disposeObj = (root) => {
         if (!root || !root.traverse) return;
         root.traverse((o) => {
-          if (o.geometry && o.geometry.dispose) { try { o.geometry.dispose(); } catch (_) {} }
+          if (o.geometry && o.geometry.dispose && !sharedGeos.has(o.geometry) && !seenGeo.has(o.geometry)) {
+            seenGeo.add(o.geometry); try { o.geometry.dispose(); } catch (_) {}
+          }
           const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
           for (const m of mats) {
-            if (!m || seenMat.has(m)) continue;
+            if (!m || sharedMats.has(m) || seenMat.has(m)) continue;
             seenMat.add(m);
-            for (const k of ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'alphaMap', 'envMap', 'lightMap', 'specularMap', 'bumpMap']) {
+            for (const k of ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'alphaMap', 'envMap', 'lightMap', 'specularMap', 'bumpMap', 'clearcoatMap', 'sheenColorMap']) {
               const tx = m[k];
-              if (tx && tx.dispose) { try { tx.dispose(); } catch (_) {} }
+              if (tx && tx.dispose && !sharedTexs.has(tx)) { try { tx.dispose(); } catch (_) {} }
             }
             try { m.dispose(); } catch (_) {}
           }
         });
       };
       disposeObj(this.scene);
-      disposeObj(this.models || {});
-      for (const t of [this.scoreTex].concat(Object.values(this._feltTexCache || {}))) {
-        if (t && t.dispose) { try { t.dispose(); } catch (_) {} }
+      // 씬 전용 생성 텍스처 (캔버스 펠트 · CRT · 점수판 · 그리드)
+      const ownTex = [this.scoreTex, this.monitorTex, this.monitorSubTex, this.gridTexture].concat(Object.values(this._feltTexCache || {}));
+      for (const t of ownTex) { if (t && t.dispose && !sharedTexs.has(t)) { try { t.dispose(); } catch (_) {} } }
+      // 씬 그래프 밖 템플릿 클론 중 씬 소유 clone 머티리얼이 있으면 정리 (공유분은 위 set 으로 보호)
+      if (this.templates) for (const tk of Object.keys(this.templates)) { try { disposeObj(this.templates[tk]); } catch (_) {} }
+      // 먼지 입자
+      if (this.dust) {
+        if (this.dust.geometry && !sharedGeos.has(this.dust.geometry)) { try { this.dust.geometry.dispose(); } catch (_) {} }
+        if (this.dust.material) { try { this.dust.material.dispose(); } catch (_) {} }
       }
     } catch (_) {}
     try {
@@ -6560,9 +6648,30 @@ export class BuckshotScene {
         if (this.renderer.domElement && this.renderer.domElement.parentNode) this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);
       }
     } catch (_) {}
+    // QA 레지스트리에서 제거 — v3.2.2 까지는 dispose 된 씬이 __BS_SCENES__ 에 남아 JS 힙을 붙잡았다
+    try {
+      const arr = globalThis.__BS_SCENES__;
+      if (Array.isArray(arr)) { const i = arr.indexOf(this); if (i >= 0) arr.splice(i, 1); }
+    } catch (_) {}
+    // 큰 참조 정리 (GC 가 씬 그래프 전체를 회수할 수 있게)
     this.scene = null;
     this.camera = null;
     this.renderer = null;
+    this.models = null;
+    this.templates = null;
+    this.dealerProps = null;
+    this._dealerPropList = null;
+    this._maskCache = null;
+    this._vibaTpl = null;
+    this._handsTemplate = null;
+    this.raycastTargets = [];
+    this.pickables = [];
+    this.shells = [];
+    this.vfxPuffs = [];
+    this.smokeLive = [];
+    this._feltTexCache = null;
+    this.dust = null;
+    this.dustGeo = null;
   }
 }
 

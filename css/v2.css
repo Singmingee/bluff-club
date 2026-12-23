@@ -122,7 +122,7 @@ body::after {
 .home-stage-canvas { position: absolute; inset: 0; }
 .home-stage-canvas .bs3d-canvas {
   width: 100% !important; height: 100% !important; display: block;
-  filter: contrast(1.06) brightness(0.95) saturate(0.86) sepia(0.08) blur(0.35px);
+  filter: contrast(1.06) brightness(0.95) saturate(0.86) sepia(0.08); /* v3.2.3: 0.35px blur pass 제거 — 합성 비용만 절감, 화면 동일 */
   transform: scale(1.02);
 }
 .home-stage-tint {
@@ -372,7 +372,7 @@ body::after {
 .bs3d-canvas-host { position: absolute; inset: 0; }
 .bs3d-canvas {
   width: 100% !important; height: 100% !important; display: block;
-  filter: contrast(1.06) brightness(0.95) saturate(0.86) sepia(0.08) blur(0.35px);
+  filter: contrast(1.06) brightness(0.95) saturate(0.86) sepia(0.08); /* v3.2.3: 0.35px blur pass 제거 */
   transform: scale(1.01);
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;

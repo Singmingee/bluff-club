@@ -1,0 +1,317 @@
+{
+ "tag": "after",
+ "quality_env": "",
+ "stages": {
+  "solo1024": {
+   "tag": "after",
+   "stage": "solo",
+   "viewport": [
+    1024,
+    768
+   ],
+   "t_scene_ready_s": 5.1,
+   "t_playable_s": 12.45,
+   "info": {
+    "mode": "solo",
+    "profile": "balanced",
+    "dpr": 0.9,
+    "canvasW": 921,
+    "canvasH": 640,
+    "drawingBuffer": [
+     921,
+     640
+    ],
+    "calls": 87,
+    "triangles": 208585,
+    "points": 180,
+    "lines": 0,
+    "geometries": 205,
+    "textures": 120,
+    "programs": 56,
+    "census": {
+     "meshes": 176,
+     "visMeshes": 158,
+     "casters": 47,
+     "lights": 17,
+     "lightTypes": {
+      "PointLight": 8,
+      "HemisphereLight": 1,
+      "SpotLight": 8
+     },
+     "mats": 94,
+     "geos": 138,
+     "texs": 99,
+     "sprites": 18,
+     "skinned": 0,
+     "sceneTris": 535607
+    },
+    "heapMB": 39.2,
+    "res": {
+     "n": 141,
+     "MB": 32.6
+    }
+   },
+   "info_after": {
+    "mode": "solo",
+    "profile": "balanced",
+    "dpr": 0.9,
+    "canvasW": 921,
+    "canvasH": 640,
+    "drawingBuffer": [
+     921,
+     640
+    ],
+    "calls": 116,
+    "triangles": 220274,
+    "points": 180,
+    "lines": 0,
+    "geometries": 205,
+    "textures": 120,
+    "programs": 56,
+    "census": {
+     "meshes": 176,
+     "visMeshes": 158,
+     "casters": 47,
+     "lights": 17,
+     "lightTypes": {
+      "PointLight": 8,
+      "HemisphereLight": 1,
+      "SpotLight": 8
+     },
+     "mats": 94,
+     "geos": 138,
+     "texs": 99,
+     "sprites": 18,
+     "skinned": 0,
+     "sceneTris": 535607
+    },
+    "heapMB": 39.1,
+    "res": {
+     "n": 149,
+     "MB": 32.6
+    }
+   },
+   "frames": {
+    "n": 13,
+    "avg": 546.9,
+    "median": 528.9,
+    "p95": 1322.6,
+    "worst": 1322.6,
+    "renderAvg": 2.7,
+    "loopJsAvg": 2.9,
+    "callsAvg": 116,
+    "callsMax": 116,
+    "frames": [
+     9.6,
+     30.8,
+     468.3,
+     520.3,
+     521.4,
+     525.8,
+     528.9,
+     530.3,
+     534.1,
+     544,
+     547.8,
+     1025.9,
+     1322.6
+    ]
+   },
+   "errors": [],
+   "shot": "/workspace/bluff-club/screenshots/v323/v323_after_solo.png"
+  },
+  "home1024": {
+   "tag": "after",
+   "stage": "home",
+   "viewport": [
+    1024,
+    768
+   ],
+   "t_scene_ready_s": 3.56,
+   "info": {
+    "mode": "home",
+    "profile": "balanced",
+    "dpr": 0.9,
+    "canvasW": 921,
+    "canvasH": 965,
+    "drawingBuffer": [
+     921,
+     965
+    ],
+    "calls": 112,
+    "triangles": 105803,
+    "points": 180,
+    "lines": 0,
+    "geometries": 82,
+    "textures": 56,
+    "programs": 31,
+    "census": {
+     "meshes": 164,
+     "visMeshes": 144,
+     "casters": 53,
+     "lights": 16,
+     "lightTypes": {
+      "HemisphereLight": 1,
+      "SpotLight": 8,
+      "PointLight": 7
+     },
+     "mats": 84,
+     "geos": 133,
+     "texs": 103,
+     "sprites": 18,
+     "skinned": 0,
+     "sceneTris": 413627
+    },
+    "heapMB": 48.82,
+    "res": {
+     "n": 128,
+     "MB": 32.6
+    }
+   },
+   "frames": {
+    "n": 13,
+    "avg": 400.2,
+    "median": 600.7,
+    "p95": 683.2,
+    "worst": 683.2,
+    "renderAvg": 2.7,
+    "loopJsAvg": 2.9,
+    "frames": [
+     12.1,
+     17.6,
+     37.5,
+     78,
+     79.7,
+     445.1,
+     600.7,
+     619.4,
+     650.5,
+     657.1,
+     660.4,
+     661,
+     683.2
+    ]
+   },
+   "errors": [],
+   "shot": "/workspace/bluff-club/screenshots/v323/v323_after_home.png"
+  },
+  "solo390": {
+   "tag": "after",
+   "stage": "solo390",
+   "viewport": [
+    390,
+    844
+   ],
+   "t_scene_ready_s": 4.94,
+   "t_playable_s": 12.04,
+   "info": {
+    "mode": "solo",
+    "profile": "balanced",
+    "dpr": 0.8,
+    "canvasW": 312,
+    "canvasH": 630,
+    "drawingBuffer": [
+     312,
+     630
+    ],
+    "calls": 118,
+    "triangles": 121618,
+    "points": 180,
+    "lines": 0,
+    "geometries": 205,
+    "textures": 120,
+    "programs": 56,
+    "census": {
+     "meshes": 181,
+     "visMeshes": 163,
+     "casters": 47,
+     "lights": 17,
+     "lightTypes": {
+      "PointLight": 8,
+      "HemisphereLight": 1,
+      "SpotLight": 8
+     },
+     "mats": 94,
+     "geos": 138,
+     "texs": 99,
+     "sprites": 18,
+     "skinned": 0,
+     "sceneTris": 460795
+    },
+    "heapMB": 39.25,
+    "res": {
+     "n": 140,
+     "MB": 32.6
+    }
+   },
+   "info_after": {
+    "mode": "solo",
+    "profile": "balanced",
+    "dpr": 0.8,
+    "canvasW": 312,
+    "canvasH": 630,
+    "drawingBuffer": [
+     312,
+     630
+    ],
+    "calls": 119,
+    "triangles": 122303,
+    "points": 180,
+    "lines": 0,
+    "geometries": 205,
+    "textures": 120,
+    "programs": 56,
+    "census": {
+     "meshes": 181,
+     "visMeshes": 163,
+     "casters": 47,
+     "lights": 17,
+     "lightTypes": {
+      "PointLight": 8,
+      "HemisphereLight": 1,
+      "SpotLight": 8
+     },
+     "mats": 94,
+     "geos": 138,
+     "texs": 99,
+     "sprites": 18,
+     "skinned": 0,
+     "sceneTris": 460795
+    },
+    "heapMB": 39.13,
+    "res": {
+     "n": 143,
+     "MB": 32.6
+    }
+   },
+   "frames": {
+    "n": 13,
+    "avg": 270.5,
+    "median": 242.8,
+    "p95": 659.2,
+    "worst": 659.2,
+    "renderAvg": 3.6,
+    "loopJsAvg": 4,
+    "callsAvg": 119,
+    "callsMax": 119,
+    "frames": [
+     26.1,
+     227.7,
+     237.4,
+     238.6,
+     241.2,
+     242.7,
+     242.8,
+     249.7,
+     254.8,
+     289,
+     294.8,
+     312.9,
+     659.2
+    ]
+   },
+   "errors": [],
+   "shot": "/workspace/bluff-club/screenshots/v323/v323_after_solo390.png"
+  }
+ }
+}

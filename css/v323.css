@@ -1,0 +1,28 @@
+/* BUCKSHOT ROULETTE v3.2.3 — 저사양 등급(html[data-gfx="low"]) 합성 비용 절감
+   · 지하실 조명·대비·질감은 3D 씬 그대로 유지 — 브라우저 합성 단계의 비싼 효과만 정리한다. */
+
+/* 필름 그레인: 레이어는 그대로 두고 0.12s 마다 다시 합성되는 transform 애니메이션만 정지 (정적 그레인 유지) */
+html[data-gfx="low"] .bs3d-grain,
+html[data-gfx="low"] .home-stage-grain { animation: none; }
+
+/* HUD 유리 패널의 backdrop-filter(매 프레임 캔버스 배경 블러 샘플링) 비활성 — 살짝 진한 반투명 배경으로 대체 */
+html[data-gfx="low"] .bs3d .bs-hud *,
+html[data-gfx="low"] .bs3d-stage *,
+html[data-gfx="low"] .home-stage-root ~ .home-content * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* 저사양에서도 유지할 것: 목표 프레임의 그림자/비네트/스캔라인/그레인 색감은 일절 건드리지 않는다 */
+
+/* v3.2.3 — 360px 급 좁은 화면(갤럭시)에서 상점 "오늘의 특가" 타일이 오른쪽으로 2px 넘치며 [구매하기] 버튼·할인 배지가 잘리던 문제 */
+@media (max-width: 400px) {
+  .deal-tile { flex-wrap: wrap; row-gap: 8px; }
+  .deal-info { flex: 1 1 120px; }
+  .deal-act { width: 100%; }
+  .deal-act .shop-btn { width: 100%; justify-content: center; }
+  .deal-tile .deal-pct { right: 8px; }
+  /* 상점 카드 하단(가격 + [구매하기 150,000])이 2열 좁은 카드에서 카드 밖으로 넘치던 문제 */
+  .shop-card-foot { flex-wrap: wrap; row-gap: 4px; }
+  .shop-card-foot .shop-btn { flex: 1 1 100%; justify-content: center; }
+}
