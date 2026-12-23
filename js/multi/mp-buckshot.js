@@ -19,12 +19,16 @@ import { preloadSceneForMode } from '../game3d/scene.js';
 const ITEMS = {
   magnifier: { name: '돋보기', en: 'MAGNIFIER', icon: 'magnifier', short: '이번 탄 확인' },
   drink: { name: '음료 캔', en: 'DRINK CAN', icon: 'can', short: '이번 탄 배출' },
-  cuffs: { name: '수갑', en: 'CUFFS', icon: 'cuffs', short: '대상 턴 1회 스킵' },
+  // v2.8 #34560: multiplayer-only 3D JAMMER (jammer.glb) — same slot/key as cuffs, targets 1 living opponent,
+  // skips their next turn (SKIP badge on the scoreboard).
+  cuffs: { name: '재머', en: 'JAMMER', icon: 'jammer', short: '대상의 다음 턴 1회 스킵' },
   saw: { name: '쇠톱', en: 'HANDSAW', icon: 'saw', short: '데미지 ×2' },
   charge: { name: '구급함', en: 'MEDKIT', icon: 'pulse', short: '+1 HP 회복' },
   invert: { name: '반전기', en: 'INVERTER', icon: 'swap', short: '이번 탄 실탄↔공탄' },
   phone: { name: '예언폰', en: 'ORACLE PHONE', icon: 'phone', short: '미래 탄 순서 예언' },
   steal: { name: '스틸칩', en: 'STEAL CHIP', icon: 'chip', short: '대상 도구 훔치기' },
+  remote: { name: '리모트', en: 'REMOTE', icon: 'remote', short: '3–4P 전용 · 진행 방향 반전' },
+  pill: { name: '유효기간 지난 약', en: 'EXPIRED MEDICINE', icon: 'pill', short: '50% +2 HP · 50% −1 HP' },
 };
 const ITEM_KEYS = Object.keys(ITEMS);
 const MAX_SLOTS = 8;
@@ -51,7 +55,7 @@ function phonePhrase(idx, type, len) {
 }
 
 function zeroItems() {
-  return { magnifier: 0, drink: 0, cuffs: 0, saw: 0, charge: 0, invert: 0, phone: 0, steal: 0 };
+  return { magnifier: 0, drink: 0, cuffs: 0, saw: 0, charge: 0, invert: 0, phone: 0, steal: 0, remote: 0, pill: 0 };
 }
 function totalItems(inv) {
   return ITEM_KEYS.reduce((a, k) => a + (Number(inv && inv[k]) || 0), 0);
@@ -156,6 +160,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
   let lastRoundBannerKey = '';
   let lastDefibHandledSeq = 0;
   let drawnItemsRef = {};
+  let drawnSlotsRef = {}; // v2.8 #34303: per-seat 8-slot snapshot for exact-slot crate flights
   let optimistic = null; // { kind:'shoot'|'item', at } — instant local feedback while the host confirms (#30245)
   let lastPredShown = '';
   let aimOpenedAt = 0; // v2.4 #31983: ghost-click guard for aim labels
@@ -270,7 +275,12 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     magNo: 0,
     fireAt: 0,
     revealUntil: 0,
+    // v2.8: turn direction (+1 clockwise / -1 reversed by 리모트) · 8-slot full-tray incoming item offers
+    dir: 1,
+    offers: {},
+    offerSeq: 0,
   };
+  const offerTimers = {};
   const totalRounds = () => ((host.roundMode === 'quick' || host.roundMode === 'survival') ? 1 : 3);
   // v2.5 #32556: quick/survival single round keeps 2 HP; the full 3-round mode uses 3 / 5 / 7
   const roundHpOf = (cfg) => (totalRounds() === 1 && cfg.quickHp !== undefined ? cfg.quickHp : cfg.hp);
@@ -297,6 +307,8 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         order: host.order.slice(),
         players: JSON.parse(JSON.stringify(host.players)),
         hp: Object.assign({}, host.hp),
+        // v2.8 #34677: per-seat max HP map — every seat (host · guests · AI) shares the round's exact maxHp (3/5/7)
+        maxHpBySeat: host.order.reduce((m, id) => { m[id] = host.maxHp; return m; }, {}),
         blackout: Object.assign({}, host.blackout),
         defibUsed: Object.assign({}, host.defibUsed),
         roundWins: Object.assign({}, host.roundWins),
@@ -314,7 +326,10 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         winnerId: host.winnerId || null,
         rev: host.rev,
         inverted: !!host.inverted,
+        shellsUnknown: !!host.inverted, // v2.8 #34644: inverter → LIVE/BLANK masked as ?? for EVERY player until reload
         hardcore: !!host.hardcoreMode,
+        dir: host.dir === -1 ? -1 : 1, // v2.8 #34560: 리모트 turn direction
+        offers: JSON.parse(JSON.stringify(host.offers || {})),
         magNo: host.magNo || 0,
         fireAt: host.fireAt || 0,
         revealUntil: host.phase === 'play' ? Math.min(serverNow() + 4500, Number(host.revealUntil) || 0) : 0,
@@ -347,19 +362,39 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     for (const id of host.order) if (!host.players[id].isBot) Net.hostSetPrivate(id, { peek: null, pred: null });
   }
 
+  const itemPool = () => ITEM_KEYS.filter((k) => k !== 'remote' || host.order.length >= 3);
   function hostGrantItems(id, n) {
     if (!host.items[id] || !host.slots[id] || !living(id)) return;
     const it = host.items[id];
     const slots = host.slots[id];
+    const pool = itemPool();
     for (let i = 0; i < n; i++) {
-      if (totalItems(it) >= MAX_SLOTS) break;
+      const key = pool[randBelow(pool.length)];
       const empty = slots.indexOf(null);
-      if (empty < 0) break;
-      // v2.4 #31034: fixed 8-slot indexing — each new item fills the first EMPTY (null) slot only
-      const key = ITEM_KEYS[randBelow(ITEM_KEYS.length)];
-      slots[empty] = key;
-      it[key] += 1;
+      if (empty >= 0) {
+        // v2.4 #31034: fixed 8-slot indexing — each new item fills the first EMPTY (null) slot only
+        slots[empty] = key;
+        it[key] += 1;
+      } else {
+        // v2.8 #34292: all 8 slots full → the player gets an OFFER (swap 1 of 8 slots, or skip) with a 15 s auto-skip.
+        if (!host.offers[id]) {
+          const seq = ++host.offerSeq;
+          host.offers[id] = { key, seq, deadline: serverNow() + 15000 };
+          if (offerTimers[id]) clearTimeout(offerTimers[id]);
+          offerTimers[id] = setTimeout(() => hostAutoSkipOffer(id, seq), 15200);
+        }
+        break;
+      }
     }
+  }
+  function hostClearOffer(id) {
+    if (offerTimers[id]) { clearTimeout(offerTimers[id]); offerTimers[id] = null; }
+    if (host.offers) delete host.offers[id];
+  }
+  function hostAutoSkipOffer(id, seq) {
+    if (!host.offers || !host.offers[id] || host.offers[id].seq !== seq) return;
+    hostClearOffer(id);
+    if (host.on && !host.finished) publish({ phase: host.phase, turn: host.turn });
   }
   const grantItems = hostGrantItems;
 
@@ -447,6 +482,9 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     host.sawed = {};
     host.peeked = {};
     host.pred = {};
+    host.dir = 1; // v2.8: 리모트 방향 reset every round
+    for (const id of Object.keys(host.offers || {})) hostClearOffer(id);
+    host.offers = {};
     host.event = null;
     for (const id of host.order) {
       if (host.left[id]) { host.hp[id] = 0; host.items[id] = zeroItems(); host.slots[id] = new Array(8).fill(null); host.blackout[id] = false; host.defibUsed[id] = false; continue; }
@@ -513,17 +551,18 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
   }
 
   function nextTurnAfter(shooter, target, shell) {
-    // Self + BLANK = extra turn; otherwise next living clockwise.
+    // Self + BLANK = extra turn; otherwise next living player in the CURRENT direction (리모트 flips it: +1 ⇄ -1).
     if (target === shooter && shell === 'B' && living(shooter)) return shooter;
+    const dirStep = host.dir === -1 ? -1 : 1;
     let idx = host.order.indexOf(shooter);
     let ev = null;
     for (let k = 0; k < host.order.length * 2; k++) {
-      idx = (idx + 1) % host.order.length;
+      idx = (idx + host.order.length + dirStep) % host.order.length;
       const id = host.order[idx];
       if (!living(id)) continue;
       if (host.cuffSkip[id]) {
         host.cuffSkip[id] = false;
-        ev = { kind: 'skip', target: id, text: `수갑! ${host.players[id].name}의 턴을 건너뜁니다.` };
+        ev = { kind: 'skip', target: id, text: `재머! ${host.players[id].name}의 턴을 건너뜁니다.` };
         host.log.unshift(ev.text);
         continue;
       }
@@ -535,6 +574,8 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
   // v2.4 (IMG_1125): AI turns are paced so every beat is clearly readable —
   //   turn start 0.85–1.1 s · item use highlight 1.05–1.3 s · aim 0.85–1.05 s → fire → result 0.9–1.2 s+.
   function maybeBot(delay) {
+    if (host.botsFrozen) return; // v2.8 QA: freeze dealer-AI turns for deterministic E2E
+
     if (hostRevealLocked()) {
       const waitMs = Math.max(120, Math.min(4500, (Number(host.revealUntil) || 0) - serverNow() + 60));
       scope.wait(waitMs).then((ok) => { if (ok && host.on && !host.finished && host.current) maybeBot(0); });
@@ -555,7 +596,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
 
   // v2.5 #32666: AIM HOLD — after the aim event the shotgun visibly points at the target for ~2.2–2.5 s
   // before the live/blank blast lands (was 0.82–1.05 s → opponents seemed to die instantly).
-  const AIM_HOLD_MS = 2300;
+  const AIM_HOLD_MS = 1250; // v2.8 #34589: aim beat tightened 2300 → 1250 ms (snappier turns, still readable)
   function botAimThenShoot(botId, targetId) {
     const p = host.players[botId];
     const tg = host.players[targetId];
@@ -655,6 +696,31 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       else if (action.type === 'toLobby') Net.hostPatch({ status: 'lobby', state: null, actions: {} });
       return;
     }
+    // v2.8 #34292: 8-slot full-tray item offer — answerable at ANY time (not tied to the player's turn)
+    if (action.type === 'offer') {
+      const of = host.offers && host.offers[actorId];
+      if (!of) return;
+      if (action.seq !== undefined && Number(action.seq) !== of.seq) return;
+      const slot = Number(action.slot);
+      if (Number.isInteger(slot) && slot >= 0 && slot < MAX_SLOTS) {
+        const slots = host.slots[actorId];
+        const it2 = host.items[actorId];
+        if (slots && it2) {
+          const old = slots[slot];
+          if (old && it2[old] > 0) it2[old] -= 1;
+          slots[slot] = of.key;
+          it2[of.key] = (it2[of.key] || 0) + 1;
+          const pn = host.players[actorId] ? host.players[actorId].name : '?';
+          host.log.unshift(`${pn} ${ITEMS[of.key].name}(으)로 ${ITEMS[old] ? ITEMS[old].name : '빈 칸'} 교체`);
+        }
+      } else {
+        const pn = host.players[actorId] ? host.players[actorId].name : '?';
+        host.log.unshift(`${pn} ${ITEMS[of.key].name} 건너뜀`);
+      }
+      hostClearOffer(actorId);
+      if (host.on && !host.finished) publish({ phase: host.phase, turn: host.turn });
+      return;
+    }
     if (st.phase !== 'play' || host.turn !== actorId) return;
     if (hostRevealLocked()) return; // v2.7 #34093: reload/reveal animation still playing — reject early input
     const p = host.players[actorId];
@@ -691,7 +757,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         it.cuffs -= 1;
         hostRemoveSlot(actorId, 'cuffs');
         host.cuffSkip[tid] = true;
-        pushEvent({ kind: 'cuff', actor: actorId, target: tid, text: `${p.name} ${host.order.length >= 3 ? '턴 스킵' : '수갑'} → ${host.players[tid].name} 턴 스킵!` }, 'play');
+        pushEvent({ kind: 'cuff', actor: actorId, target: tid, text: `${p.name} · 재머 → ${host.players[tid].name} (다음 턴 스킵)` }, 'play');
         if (isBot) botScheduleNext();
       } else if (kind === 'saw') {
         if (host.sawed[actorId]) return;
@@ -743,6 +809,55 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         privFor(actorId);
         pushEvent({ kind: 'phone', actor: actorId, text: `${p.name} 예언폰 — ${idx === 0 ? '바로 다음 탄' : `앞으로 ${idx + 1}번째 탄`} 예언` }, 'play');
         if (isBot) botScheduleNext();
+      } else if (kind === 'remote') {
+        // v2.8 #34560: 리모트 — 3–4P only. Flips the turn direction (clockwise ↔ counterclockwise).
+        if (host.order.length < 3) return;
+        if (host.shells.length === 0) return;
+        it.remote -= 1;
+        hostRemoveSlot(actorId, 'remote');
+        host.dir = host.dir === -1 ? 1 : -1;
+        pushEvent({ kind: 'remote', actor: actorId, dir: host.dir, text: `${p.name} · 리모트 — 진행 방향 반전 (${host.dir === -1 ? '반시계' : '시계'})` }, 'play');
+        if (isBot) botScheduleNext();
+      } else if (kind === 'pill') {
+        // v2.8 유효기간 지난 약 — 50% +2 HP (cap maxHp) / 50% −1 HP (HP 0 → eliminated immediately, no revive)
+        it.pill -= 1;
+        hostRemoveSlot(actorId, 'pill');
+        const good = randBelow(2) === 0;
+        if (good) {
+          host.hp[actorId] = Math.min(host.maxHp, host.hp[actorId] + 2);
+          pushEvent({ kind: 'pill', actor: actorId, outcome: 'heal', hp: host.hp[actorId], text: `${p.name} 유효기간 지난 약 — 효과 발동! HP +2 (${host.hp[actorId]}/${host.maxHp})` }, 'play');
+          if (isBot) botScheduleNext();
+        } else {
+          host.hp[actorId] = Math.max(0, host.hp[actorId] - 1);
+          const dead = host.hp[actorId] <= 0;
+          host.event = { seq: ++host.evSeq, kind: 'pill', actor: actorId, outcome: 'hurt', hp: host.hp[actorId], dead, text: `${p.name} 유효기간 지난 약 — 부작용! HP -1 (${host.hp[actorId]}/${host.maxHp})` };
+          host.log.unshift(host.event.text);
+          if (dead) {
+            host.items[actorId] = zeroItems();
+            host.slots[actorId] = new Array(8).fill(null);
+            host.peeked[actorId] = null;
+            host.pred[actorId] = null;
+            host.cuffSkip[actorId] = false;
+            hostClearOffer(actorId);
+            privFor(actorId);
+            host.log.unshift(`${p.name} 탈락!`);
+            const alive = livingIds();
+            if (alive.length <= 1) { hostEndRound(alive[0] || actorId); return; }
+            host.turn = nextTurnAfter(actorId, actorId, 'B');
+            host.event = { seq: ++host.evSeq, kind: 'elim', target: actorId, text: `${p.name} 탈락!` };
+            host.log.unshift(host.event.text);
+            host.phase = 'anim';
+            publish({ phase: 'anim', event: host.event, turn: host.turn });
+            host.event = { seq: ++host.evSeq, kind: 'pill', actor: actorId, outcome: 'hurt', hp: 0, dead: true, text: host.event.text };
+            // publish the pill result first so every screen shows the pill, then the elim roll-call
+            host.phase = 'play';
+            publish({ phase: 'play', turn: host.turn });
+            maybeBot(1100);
+          } else {
+            publish({ phase: 'play', turn: host.turn, event: host.event });
+            if (isBot) botScheduleNext();
+          }
+        }
       } else if (kind === 'steal') {
         // v2.7 #34104: dead players (HP 0 / not alive) can NEVER be steal targets (client list + host check)
         const aliveOpps = opps.filter((x) => living(x) && Number(host.hp[x]) > 0);
@@ -825,6 +940,23 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         const idx = host.shells.length <= 1 ? 0 : randBelow(host.shells.length);
         host.pred[actorId] = { idx, type: host.shells[idx], len: host.shells.length };
         privFor(actorId);
+      }
+    } else if (key === 'remote') {
+      if (host.order.length >= 3 && host.shells.length > 0) host.dir = host.dir === -1 ? 1 : -1;
+    } else if (key === 'pill') {
+      const good = randBelow(2) === 0;
+      if (good) host.hp[actorId] = Math.min(host.maxHp, host.hp[actorId] + 2);
+      else host.hp[actorId] = Math.max(0, host.hp[actorId] - 1);
+      if (host.hp[actorId] <= 0) {
+        host.items[actorId] = zeroItems();
+        host.slots[actorId] = new Array(8).fill(null);
+        host.peeked[actorId] = null;
+        host.pred[actorId] = null;
+        host.cuffSkip[actorId] = false;
+        hostClearOffer(actorId);
+        privFor(actorId);
+        // note: caller (steal branch) publishes the steal event; the death resolves via the same nextTurn logic below
+        reloadInfo = { pillDead: true };
       }
     }
     return reloadInfo;
@@ -916,41 +1048,49 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
   }
 
   // v2.4 #30338: end of a round → CRT I · II · ☠ transition to next round, or DOUBLE OR NOTHING vote after the last round
+  // v2.8 #34666: the last survivor's cash briefcase (closed → open) plays for 3.2 s BEFORE the next round / final result.
+  const ROUND_WIN_BEAT_MS = 3400;
   function hostEndRound(winnerId) {
     host.botToken += 1;
     if (host.roundTimer) clearTimeout(host.roundTimer);
     host.roundTimer = null;
     host.roundWins[winnerId] = (host.roundWins[winnerId] || 0) + 1;
     const total = totalRounds();
-    // v2.7 #33403: quick (single-round) → last survivor = instant game over (no vote)
-    if (host.roundMode === 'quick') {
-      host.phase = 'finished';
-      host.finished = true;
-      host.winnerId = winnerId;
-      host.turn = null;
-      host.event = { seq: ++host.evSeq, kind: 'finished', winnerId, text: `${host.players[winnerId] ? host.players[winnerId].name : '?'} 최후의 생존자 — 게임 종료!` };
-      host.log.unshift(host.event.text);
-      publish({ phase: 'finished', finished: true, winnerId, turn: null, event: host.event });
-      return;
-    }
-    if (host.round < total) {
-      host.phase = 'round';
-      host.turn = null;
+    const isFinal = host.roundMode === 'quick' || host.round >= total;
+    const wn = host.players[winnerId] ? host.players[winnerId].name : '?';
+    host.phase = 'round';
+    host.turn = null;
+    for (const id of Object.keys(host.offers || {})) hostClearOffer(id);
+    host.offers = {};
+    if (!isFinal) {
       const next = host.round + 1;
       const ncfg = MP_ROUNDS[next - 1];
       const ccfg = MP_ROUNDS[host.round - 1];
       const nhp = roundHpOf(ncfg);
-      const wn = host.players[winnerId] ? host.players[winnerId].name : '?';
       host.event = { seq: ++host.evSeq, kind: 'round', round: host.round, nextRound: next, hp: nhp, items: ncfg.items, prevWinner: winnerId, text: `ROUND ${ccfg.glyph} 승리: ${wn} — ROUND ${ncfg.glyph} (HP ${nhp} · 도구 ${ncfg.items})` };
       host.log.unshift(host.event.text);
       publish({ phase: 'round', turn: null, event: host.event, round: host.round, nextRound: next });
-      host.roundTimer = setTimeout(() => {
-        host.roundTimer = null;
-        if (!host.finished && host.phase === 'round') hostStartRound(next, { starter: winnerId });
-      }, 2900);
     } else {
-      hostEnterVote(winnerId);
+      host.event = { seq: ++host.evSeq, kind: 'round', final: true, round: host.round, nextRound: 0, prevWinner: winnerId, winnerId, text: `${wn} 최후의 생존자 — 돈가방 오픈!` };
+      host.log.unshift(host.event.text);
+      publish({ phase: 'round', turn: null, event: host.event, round: host.round, nextRound: 0 });
     }
+    host.roundTimer = setTimeout(() => {
+      host.roundTimer = null;
+      if (host.finished || host.phase !== 'round') return;
+      if (!isFinal) { hostStartRound(host.round + 1, { starter: winnerId }); return; }
+      if (host.roundMode === 'quick') {
+        host.phase = 'finished';
+        host.finished = true;
+        host.winnerId = winnerId;
+        host.turn = null;
+        host.event = { seq: ++host.evSeq, kind: 'finished', winnerId, text: `${wn} 최후의 생존자 — 게임 종료!` };
+        host.log.unshift(host.event.text);
+        publish({ phase: 'finished', finished: true, winnerId, turn: null, event: host.event });
+        return;
+      }
+      hostEnterVote(winnerId);
+    }, ROUND_WIN_BEAT_MS);
   }
 
   function hostResolveShot(shooter, target) {
@@ -1004,7 +1144,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     publish({ phase: 'anim', event: ev, turn: host.turn });
 
     const token = ++host.nextToken;
-    scope.wait(1650).then((ok) => {
+    scope.wait(1100).then((ok) => {
       if (!ok || host.nextToken !== token || host.finished) return;
       if (host.phase === 'round' || host.phase === 'vote' || host.phase === 'finished') return;
       let extraDelay = 0;
@@ -1017,6 +1157,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         host.peeked[target] = null;
         host.pred[target] = null;
         host.cuffSkip[target] = false;
+        hostClearOffer(target);
         privFor(target);
         host.log.unshift(`${tgName} 탈락!`);
         const alive = livingIds();
@@ -1024,14 +1165,14 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         host.event = { seq: ++host.evSeq, kind: 'elim', target, text: `${tgName} 탈락!` };
         host.log.unshift(host.event.text);
         publish({ phase: 'anim', event: host.event, turn: host.turn });
-        extraDelay = 1250;
+        extraDelay = 900;
       } else if (host.round === 3 && host.hp[target] <= 2 && !host.blackout[target]) {
         host.blackout[target] = true;
         host.phase = 'anim';
         host.event = { seq: ++host.evSeq, kind: 'blackout', target, text: `제세동기 오프라인 — ${tgName} HP ${host.hp[target]} · 회복 불가` };
         host.log.unshift(host.event.text);
         publish({ phase: 'anim', event: host.event, turn: host.turn });
-        extraDelay = 1300;
+        extraDelay = 950;
       }
       const finish = () => {
         if (host.finished || host.phase === 'round' || host.phase === 'vote' || host.phase === 'finished') return;
@@ -1051,7 +1192,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
           for (const cid of host.order) {
             if (cid !== shooter && host.cuffSkip[cid]) {
               host.cuffSkip[cid] = false;
-              host.log.unshift('수갑 해제 — 추가 턴과 함께 풀린다.');
+              host.log.unshift('재머 해제 — 추가 턴과 함께 풀린다.');
             }
           }
         }
@@ -1101,9 +1242,10 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         }
         return;
       } else if (host.phase === 'play' && host.turn && !living(host.turn)) {
+        const dStep = host.dir === -1 ? -1 : 1;
         let idx = host.order.indexOf(host.turn);
         for (let k = 0; k < host.order.length; k++) {
-          idx = (idx + 1) % host.order.length;
+          idx = (idx + host.order.length + dStep) % host.order.length;
           if (living(host.order[idx])) {
             host.turn = host.order[idx];
             break;
@@ -1305,7 +1447,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       const skipped = !!(st.cuffSkip && st.cuffSkip[id]);
       return `<div class="bs3d-seatlabel ${active ? 'active' : ''} ${dead ? 'dead' : ''}" data-seat="${i}">
         <b>${active ? icon('arrowRight', 10) + ' ' : ''}${esc(p.name || '?')}</b>
-        <small>${dead ? '탈락' : `${hp} HP${skipped ? (isManyPlayers(st) ? ' · SKIP' : ' · 수갑') : ''}`}</small>
+        <small>${dead ? '탈락' : `${hp} HP${skipped ? ' · SKIP' : ''}`}</small>
       </div>`;
     }).join('');
     if (wrap.dataset.sig !== html) {
@@ -1324,6 +1466,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     if (k === 'charge' && (st.blackout && st.blackout[pid])) return true; // R3 defibrillator offline → no healing
     if (k === 'charge' && (st.hp[pid] || 0) >= st.maxHp) return true;
     if (k === 'phone' && st.shellsLeft < 1) return true;
+    if (k === 'remote' && ((st.order || []).length < 3 || st.shellsLeft < 1)) return true;
     if (k === 'cuffs' && !opps.some((id) => !(st.cuffSkip && st.cuffSkip[id]))) return true;
     if (k === 'steal' && !opps.some((id) => totalItems((st.items && st.items[id]) || {}) > 0)) return true;
     return false;
@@ -1364,10 +1507,9 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       return;
     }
     const k = selectedItem;
-    const manyCf = k === 'cuffs' && isManyPlayers(st);
-    const desc = String((manyCf ? '살아 있는 상대 1명을 골라\n그 사람의 다음 턴을 1회 건너뛴다.' : (PROP_TIPS[k] && PROP_TIPS[k].desc) || ITEMS[k].short)).replace(/\n/g, ' ');
+    const desc = String(k === 'cuffs' ? '살아 있는 상대 1명을 골라\n그 사람의 다음 턴을 1회 건너뛴다. (SKIP)' : (PROP_TIPS[k] && PROP_TIPS[k].desc) || ITEMS[k].short).replace(/\n/g, ' ');
     el.innerHTML = `<div class="bs3d-confirm-card">
-      <div class="bs3d-confirm-txt"><b>${manyCf ? '턴 스킵' : esc(ITEMS[k].name)}</b><span>${esc(desc)}</span></div>
+      <div class="bs3d-confirm-txt"><b>${esc(ITEMS[k].name)}</b><span>${esc(desc)}</span></div>
       <div class="bs3d-confirm-btns">
         <button type="button" class="bs3d-cbtn use" data-act="mp-item-use">사용</button>
         <button type="button" class="bs3d-cbtn" data-act="mp-item-cancel">취소</button>
@@ -1493,29 +1635,36 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     if (!(sceneReady && scene && typeof scene.playShellReveal === 'function')) return;
     const live = Number(st.comp && st.comp.live) || 0;
     const blank = Number(st.comp && st.comp.blank) || 0;
+    // v2.8 #34622: opening / reload subtitle always shows on EVERY screen (even hardcore — the CRT/HUD hides
+    // the counts afterwards); in a hardcore room the SHELL RACK shell types stay secret (no rack shells).
     showSubtitle(`실탄 ${live}발 · 공탄 ${blank}발`, 3800);
     try { scene.clearSpentShells && scene.clearSpentShells(); } catch (_) {}
     try { scene.elevatorBeat && scene.elevatorBeat(); } catch (_) {}
     try { audio.elevator('up'); } catch (_) {}
     scene.playShellReveal({
-      live, blank,
-      onLoad: () => { audio.shellInsert(false); audio.tick({ minGap: 30 }); },
+      live: st.hardcore ? 0 : live,
+      blank: st.hardcore ? 0 : blank,
+      onLoad: (i) => { audio.shellInsert(false); if (i === 0 || i === undefined) audio.tick({ minGap: 30 }); },
       onRack: () => { audio.shellRack(); audio.shellChamber(); },
       onLidClose: () => { try { audio.rackLid(); } catch (_) {} },
       onDone: () => {},
     });
     try { scene.startCrate && scene.startCrate(); } catch (_) {}
-    // items fly out of the SUPPLY elevator into their NEW empty slots (diff vs previously drawn items)
+    // v2.8 #34303: items fly out of the SUPPLY elevator into their ACTUAL assigned 8-slot world positions
+    // (slot diff: new key in slot i vs the previous magazine → that exact slot; never "first same key").
     try {
       const vo = visualOrder(st);
       for (const id of vo) {
         const seatName = id === pid ? 'player' : `seat${vo.indexOf(id)}`;
-        const now = (st.items && st.items[id]) || {};
-        const prev = drawnItemsRef[id] || {};
-        for (const k of ITEM_KEYS) {
-          const d = (Number(now[k]) || 0) - (Number(prev[k]) || 0);
-          for (let i = 0; i < d; i++) { try { scene.dealFromCrate(seatName, k); } catch (_) {} }
+        const curSlots = (st.slots && st.slots[id]) || [];
+        const prevSlots = (drawnSlotsRef && drawnSlotsRef[id]) || [];
+        for (let i = 0; i < 8; i++) {
+          const k = curSlots[i] || null;
+          const pk = prevSlots[i] || null;
+          if (k && k !== pk) { try { scene.dealFromCrate(seatName, k, i); } catch (_) {} }
         }
+        drawnSlotsRef = drawnSlotsRef || {};
+        drawnSlotsRef[id] = curSlots.slice(0, 8);
       }
       drawnItemsRef = JSON.parse(JSON.stringify(st.items || {}));
     } catch (_) {}
@@ -1602,7 +1751,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     return (pid, st) => (st.items && st.items[pid]) || zeroItems();
   }
 
-  // v2.4 #30979: multiplayer hit drama — blackout + smooth BGM fade out + heartbeat → defib shock flash → fade back
+  // v2.8 #34611: multiplayer hit drama — blackout → white shock flash + shock SFX → table (NO 3D defibrillator)
   function multiHitDrama(hold = 1.7) {
     const bo = root.querySelector('#mpBsBlackout');
     if (bo) bo.classList.add('show');
@@ -1621,6 +1770,8 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
   // v2.7 #33930: multiplayer item-use visibility — top-center dark/gold action banner (SVG icon + nickname + item → target)
   // and brief seat highlight on the shared scoreboard + HUD card. Magnifier/phone RESULT values are never shown.
   let itemBannerTimer = null;
+  let bcRevealTimers = []; // v2.8 #34666: multiplayer cash-briefcase reveal timers
+  let bcTicking = false;
   function showItemBanner(ev, st) {
     try {
       const stageEl = root.querySelector('#mpBsStage') || root;
@@ -1633,7 +1784,9 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       }
       const nm = (id) => (st && st.players && st.players[id] ? st.players[id].name : '?');
       let ic = 'gift', label = '', targetId = null;
-      if (ev.kind === 'cuff') { const manyC = isManyPlayers(st); ic = manyC ? 'skip' : 'cuffs'; label = manyC ? '턴 스킵' : '수갑'; targetId = ev.target; }
+      if (ev.kind === 'cuff') { ic = 'jammer'; label = '재머 · 다음 턴 스킵'; targetId = ev.target; }
+      else if (ev.kind === 'remote') { ic = 'remote'; label = `리모트 · 진행 방향 반전 (${ev.dir === -1 ? '반시계' : '시계'})`; }
+      else if (ev.kind === 'pill') { ic = 'pill'; label = ev.outcome === 'heal' ? '유효기간 지난 약 · HP +2' : '유효기간 지난 약 · 부작용 HP -1'; }
       else if (ev.kind === 'saw') { ic = 'saw'; label = '쇠톱 · 다음 발사 ×2'; }
       else if (ev.kind === 'item') { ic = 'magnifier'; label = '돋보기 · 현재 탄 확인'; }
       else if (ev.kind === 'phone') { ic = 'phone'; label = '예언폰 · 미래 탄 예언'; }
@@ -1757,30 +1910,37 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       audio.shellReload();
       audio.shellRack();
     } else if (ev.kind === 'round') {
-      // v2.4 #30338 CRT I · II · ☠ round transition + v2.5 #32783/#32794 "ROUND II START · 2라운드 시작" notice
-      const next = Number(ev.nextRound) || 2;
-      const label = next === 2 ? 'ROUND II' : next === 3 ? 'ROUND III' : 'ROUND';
+      // v2.4 #30338 CRT I · II · ☠ round transition · v2.5 #32783/#32794 notice
+      // v2.8 #34666: BEFORE the next round / final result, the last survivor's cash briefcase (closed → open) is shown.
+      const next = Number(ev.nextRound) || 0;
+      const isFinal = !!ev.final || next === 0;
       const hp = Number(ev.hp) || 2;
-      showSubtitle(next === 3 ? `ROUND III START · 3라운드 시작 — 최후의 라운드 · HP ${hp} · 도구 ${Number(ev.items) || 2}` : `ROUND II START · 2라운드 시작 — HP ${hp} · 도구 ${Number(ev.items) || 2}`, 2800);
-      try { audio.cashout(); } catch (_) {}
-      // let the just-ended round's HP 0 show on the big CRT for a beat before the I II ☠ takeover
-      setTimeout(() => {
-        if (scope.alive && scene && scene.showRoundBanner) scene.showRoundBanner(label, hp, 2600);
-      }, 520);
-      for (let i = 0; i < hp; i++) setTimeout(() => { if (scope.alive) try { audio.retroBeep(i); } catch (_) {} }, 900 + i * 180);
-    } else if (ev.kind === 'defib') {
-      // defibrillator revive: heartbeat → white electric shock flash → "일어나. 밤은 아직 일러."
-      showSubtitle('제세동기 부활 — "일어나. 밤은 아직 일러."', 2800);
-      try { audio.heartbeatSfx('slow'); } catch (_) {}
-      setTimeout(() => {
-        if (!scope.alive) return;
-        const bo = root.querySelector('#mpBsBlackout');
-        if (bo) { bo.classList.remove('show'); }
-        const fl = root.querySelector('#mpBsDefibFlash');
-        if (fl) { fl.classList.remove('show'); void fl.offsetWidth; fl.classList.add('show'); }
-        try { audio.defibShock(); } catch (_) {}
-        fx.flash('white'); fx.shake('lg');
-      }, 900);
+      if (!isFinal) {
+        showSubtitle(`ROUND ${next === 3 ? 'III' : next === 2 ? 'II' : 'I'} START · ${next}라운드 시작 — HP ${hp} · 도구 ${Number(ev.items) || 2}`, 2800);
+        for (let i = 0; i < hp; i++) setTimeout(() => { if (scope.alive) try { audio.retroBeep(i); } catch (_) {} }, 1500 + i * 150);
+      } else {
+        showSubtitle(`${nm(ev.winnerId || ev.prevWinner)} 최후의 생존자 — ${fmt(st.pot)} CHIPS!`, 3000);
+      }
+      // money briefcase open beat (v2.8 #34666): frame-driven timeline — closed slide-in → auto-open after 1.15 s of
+      // ANIMATION time (so a slow device load can never race the host's round timer) → clear 1.5 s after opening.
+      try {
+        if (scene && scene.startBriefcaseReveal) {
+          bcRevealTimers.forEach((t) => clearTimeout(t)); bcRevealTimers = [];
+          audio.cashout();
+          scene.startBriefcaseReveal({ onOpened: () => {}, autoOpenAt: 1.15, autoCloseAt: 1.45 });
+          setTimeout(() => { if (scope.alive && scene && scene.caseReveal && !scene.caseReveal.opened) { try { showSubtitle('터치하여 가방 열기', 1400); } catch (_) {} } }, 350);
+          // wall-clock backstop (fires even when rAF is throttled / background tab): auto-open 1.25 s → clear 2.95 s
+          bcRevealTimers.push(setTimeout(() => { try { const sc3 = scene; if (scope.alive && sc3 && sc3.caseReveal && !sc3.caseReveal.opened) sc3.openBriefcase(); } catch (_) {} }, 1250));
+          bcRevealTimers.push(setTimeout(() => { try { if (scope.alive && scene && scene.cancelBriefcase) scene.cancelBriefcase(); } catch (_) {} }, 2950));
+        }
+      } catch (_) {}
+      if (!isFinal) {
+        // let the just-ended round's HP 0 show on the big CRT for a beat before the I II ☠ takeover
+        setTimeout(() => {
+          if (scope.alive && scene && scene.showRoundBanner) scene.showRoundBanner(next === 3 ? 'ROUND III' : next === 2 ? 'ROUND II' : 'ROUND I', hp, 2400);
+        }, 2950);
+      }
+      try { audio.retroBeep && 0; } catch (_) {}
     } else if (ev.kind === 'blackout') {
       // R3 ≤2 HP → defibrillator permanent OFFLINE
       if (ev.target === pid) {
@@ -1794,13 +1954,32 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     } else if (ev.kind === 'skip') {
       audio.skip();
       fx.shake('sm');
-      if (ev.target === pid) showSubtitle('수갑 — 내 턴을 건너뛴다.', 1900);
+      showSubtitle(ev.target === pid ? '재머 — 내 턴을 건너뛴다. (SKIP)' : `${nm(ev.target)} — 재머로 턴 스킵 (SKIP)`, 2200);
     } else if (ev.kind === 'cuff') {
       showItemBanner(ev, st); flashItemSeats(ev);
-      audio.cuff();
+      audio.jammer(); // v2.8: LED beep SFX (CC0 recordings)
       try { if (scene && scene.itemFx) scene.itemFx('cuffs', ownerA, seatVisualId(st, ev.target)); } catch (_) {}
       fx.shake('sm');
-      showSubtitle(`${nm(ev.actor)} ${isManyPlayers(st) ? '턴 스킵' : '수갑'} → ${nm(ev.target)}`, 1600);
+      showSubtitle(`${nm(ev.actor)} · 재머 → ${nm(ev.target)} — 다음 턴 스킵!`, 1900);
+    } else if (ev.kind === 'remote') {
+      showItemBanner(ev, st); flashItemSeats(ev);
+      audio.remote(); // click + beep (CC0)
+      try { if (scene && scene.itemFx) scene.itemFx('remote', ownerA); } catch (_) {}
+      fx.shake('sm');
+      showSubtitle(`${nm(ev.actor)} · 리모트 — 진행 방향 반전 (${ev.dir === -1 ? '반시계 ⟲' : '시계 ⟳'})`, 2400);
+    } else if (ev.kind === 'pill') {
+      showItemBanner(ev, st); flashItemSeats(ev);
+      if (ev.outcome === 'heal') {
+        audio.pillGood();
+        try { if (scene && scene.itemFx) scene.itemFx('charge', ownerA); } catch (_) {}
+        showSubtitle(`${nm(ev.actor)} 유효기간 지난 약 — 효과 발동! HP +2`, 2000);
+      } else {
+        audio.pillBad();
+        fx.flash('crimson-edge');
+        fx.shake('sm');
+        try { if (scene && scene.itemFx) scene.itemFx('pill', ownerA); } catch (_) {}
+        showSubtitle(`${nm(ev.actor)} 유효기간 지난 약 — 부작용! HP -1${ev.dead ? ' · 탈락!' : ''}`, 2300);
+      }
     } else if (ev.kind === 'saw') {
       showItemBanner(ev, st); flashItemSeats(ev);
       audio.saw();
@@ -1821,9 +2000,17 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       fxSeat(ev.actor, 'magnifier');
       if (ev.actor !== pid) showSubtitle(`${nm(ev.actor)} 돋보기 — 현재 탄을 확인했다.`, 1900);
     } else if (ev.kind === 'phone') {
+      // v2.8 #34600/#34655: EVERY screen sees the actor's motion + banner "○○ — 예언폰 사용".
+      // The prediction CONTENT goes only to the phone's owner (priv.pred → onRoom priv handler + here as a fallback).
       showItemBanner(ev, st); flashItemSeats(ev);
       audio.phone();
       fxSeat(ev.actor, 'phone');
+      if (ev.actor === pid) {
+        const pv = Net.getPriv() || {};
+        if (pv.pred) showSubtitle(`예언폰 — ${phonePhrase(pv.pred.idx, pv.pred.type, 1)}`, 4200);
+      } else {
+        showSubtitle(`${nm(ev.actor)} — 예언폰 사용`, 1900);
+      }
     } else if (ev.kind === 'invert') {
       showItemBanner(ev, st); flashItemSeats(ev);
       audio.invert();
@@ -1845,7 +2032,9 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         if (ev.item === 'magnifier' && pv.peek) stTxt = `스틸칩 — 돋보기: 현재 탄은… ${pv.peek === 'L' ? '실탄이다.' : '공탄이다.'}`;
         else if (ev.item === 'phone' && pv.pred) stTxt = `스틸칩 — 예언폰: ${phonePhrase(pv.pred.idx, pv.pred.type, 1)}`;
         else if (ev.item === 'invert') stTxt = '스틸칩 — 반전기: 이번 탄 실탄↔공탄 반전';
-        else if (ev.item === 'cuffs') stTxt = `스틸칩 — ${isManyPlayers(st) ? '재머' : '수갑'}: ${nm(ev.target)}의 다음 턴 스킵`;
+        else if (ev.item === 'cuffs') stTxt = `스틸칩 — 재머: ${nm(ev.target)}의 다음 턴 스킵`;
+        else if (ev.item === 'remote') stTxt = `스틸칩 — 리모트: 진행 방향 반전 (${(ev.dir || st.dir) === -1 ? '반시계 ⟲' : '시계 ⟳'})`;
+        else if (ev.item === 'pill') stTxt = '스틸칩 — 유효기간 지난 약: 50/50 도박!';
         else if (ev.item === 'saw') stTxt = '스틸칩 — 쇠톱: 다음 발사 ×2';
         else if (ev.item === 'drink') stTxt = '스틸칩 — 음료 캔: 탄 1발 배출';
         else if (ev.item === 'charge') stTxt = '스틸칩 — 구급함: HP +1';
@@ -1896,10 +2085,12 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       })(),
       seats,
       hpBySeat: st.hp || {},
+      maxHpBySeat: st.maxHpBySeat || {},
       maxHp: st.maxHp,
       remaining: st.remaining,
       comp: st.comp,
-      hideCounts: !!(st.hardcore || st.inverted), // v2.7 #33607/#33618: inverter / hardcore ammo-hidden
+      hideCounts: !!(st.hardcore || st.inverted || st.shellsUnknown), // v2.7 #33607/#33618 + v2.8 #34644: inverter / hardcore ammo-hidden for EVERY seat
+      dir: st.dir === -1 ? -1 : 1, // v2.8 #34560: 리모트 turn direction arrow on the shared scoreboard
       loading: null,
       items: itemsBySeat[pid] || zeroItems(),
       itemsBySeat,
@@ -1940,9 +2131,10 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       <div class="bs3d-seat-txt">
         <b>${esc(playerName(st, id))}${isMe ? ' <em class="lb-tag you">YOU</em>' : ''}${isTurn ? ' <em class="lb-tag host">TURN</em>' : ''}</b>
         <span class="mp-pips" data-seat="${esc(id)}">${pips}</span>
+        <span class="mp-hpnum tabular">${hp}/${st.maxHp}</span>
       </div>
       <div class="bs3d-seat-tags">
-        ${cuffed ? `<span class="bs-cuffbadge">${icon(manySeat ? 'skip' : 'cuffs', 11)} ${manySeat ? 'SKIP' : '수갑'}</span>` : ''}
+        ${cuffed ? `<span class="bs-cuffbadge">${icon('jammer', 11)} SKIP</span>` : ''}
         ${sawed ? `<span class="bs-sawbadge">${icon('saw', 11)} ×2</span>` : ''}
         <span class="bs3d-seat-items">${icon('gift', 10)} ${cnt}</span>
       </div>
@@ -1971,7 +2163,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     const myItems = (st.items && st.items[pid]) || zeroItems();
     const opps = aliveIds(st).filter((id) => id !== pid);
     // v2.7 #33607/#33618: inverter used this magazine OR hardcore room → LIVE/BLANK counts masked as ??
-    const hideCounts = !!(st.hardcore || st.inverted);
+    const hideCounts = !!(st.hardcore || st.inverted || st.shellsUnknown); // v2.8 #34644: inverter masks ?? for EVERY player until reload
     const revealLock = (st.phase === 'reloading') || (Number(st.revealUntil) > serverNow());
     const maskCnt = (t) => (hideCounts ? String(t).replace(/LIVE\s*\d+/g, 'LIVE ??').replace(/BLANK\s*\d+/g, 'BLANK ??').replace(/실탄\s*\d+발/g, '실탄 ??발').replace(/공탄\s*\d+발/g, '공탄 ??발').replace(/L\d+/g, 'L?').replace(/B\d+/g, 'B?') : String(t));
     const myTurnLocked = pending || !!optimistic;
@@ -1991,9 +2183,11 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     const manyP = isManyPlayers(st);
     const itemsHTML = ITEM_KEYS.map((k) => {
       const it = ITEMS[k];
-      const nmK = k === 'cuffs' && manyP ? '턴 스킵' : it.name;
-      const icK = k === 'cuffs' && manyP ? 'skip' : it.icon;
-      const subK = k === 'cuffs' && manyP ? '살아 있는 상대 1명의 다음 턴 1회 스킵' : it.short;
+      // v2.8: 재머 (3D jammer) is named 재머 in every MP seat count; 리모트 only exists in 3–4P rooms
+      const nmK = it.name;
+      const icK = it.icon;
+      const subK = k === 'cuffs' ? '살아 있는 상대 1명의 다음 턴 1회 스킵 (SKIP)' : it.short;
+      if (k === 'remote' && !manyP) return '';
       const active = (k === 'magnifier' && !!myPeek) || (k === 'saw' && st.sawed && st.sawed[pid]) || (targeting && targeting.item === k) || selectedItem === k;
       const sentNow = optimistic && optimistic.action && optimistic.action.type === 'item' && optimistic.action.item === k;
       return `<button type="button" class="bs-item ${active ? 'active' : ''}${sentNow ? ' sent' : ''}" data-act="mp-item" data-item="${k}" ${itemDisabledFor(st, k) || optimistic || revealLock ? 'disabled' : ''} aria-label="${nmK}" title="${nmK} · ${subK}">
@@ -2001,6 +2195,27 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       </button>`;
     }).join('');
 
+    let offerHTML = '';
+    { // v2.8 #34292: full 8-slot tray → incoming item offer (swap 1 of 8 slots · or skip · 15 s auto-skip)
+      const of = st.offers && st.offers[pid];
+      if (of && !st.finished && !spectating && st.phase !== 'vote') {
+        const inc = ITEMS[of.key] || { name: '?', icon: 'gift', short: '' };
+        const secs = Math.max(0, Math.ceil(((Number(of.deadline) || 0) - serverNow()) / 1000));
+        const slotBtns = (st.slots && st.slots[pid] ? st.slots[pid] : new Array(8).fill(null)).map((k, i) => {
+          const it = k ? ITEMS[k] : null;
+          return `<button type="button" class="bs-offer-slot ${k ? '' : 'empty'}" data-act="mp-offer-slot" data-slot="${i}" ${optimistic ? 'disabled' : ''}>
+            <small class="en">SLOT ${i + 1}</small><span class="bos-ic">${icon(it ? it.icon : 'close', 18)}</span><b>${esc(it ? it.name : '빈 칸')}</b>
+          </button>`;
+        }).join('');
+        offerHTML = `<div class="bs-offer-back"><div class="bs-offer-card">
+          <div class="bos-kicker en">SUPPLY CRATE · 8/8 SLOTS FULL · <span class="tabular">${secs}s</span></div>
+          <div class="bos-incoming"><span class="bos-inc-ic">${icon(inc.icon, 26)}</span><div><b>${esc(inc.name)}</b><small>${esc(inc.short)}</small></div><em class="en">NEW</em></div>
+          <p class="bos-desc">8칸이 모두 찼다 — 교체할 칸 1개를 고르거나 <b>안 받기</b>로 넘긴다.</p>
+          <div class="bs-offer-grid">${slotBtns}</div>
+          <div class="bos-actions"><button type="button" class="btn btn-ghost btn-lg" data-act="mp-offer-skip" ${optimistic ? 'disabled' : ''}>안 받기</button></div>
+        </div></div>`;
+      }
+    }
     let overlayHTML = '';
     if (st.finished) {
       const won = !spectating && st.winnerId === pid;
@@ -2050,6 +2265,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         <div class="bs3d-meta mp-meta">
           <div class="bs-roundbar">
             <span class="bs-potbox">${icon('trophy', 13)} <small class="en">POT</small> <b class="tabular">${fmt(st.pot)}</b> <small>CHIPS</small></span>
+            <span class="mp-dirpill ${st.dir === -1 ? 'rev' : ''}" title="진행 방향 — 리모트로 반전됩니다"><span class="en">${st.dir === -1 ? '⟲ 반시계' : '⟳ 시계'}</span><small>${st.dir === -1 ? 'REVERSED' : 'TURN DIR'}</small></span>
             <span class="bs-roundrule">${esc(hint)}</span>
           </div>
           <div class="bs3d-chamber">
@@ -2070,7 +2286,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         <div class="bs-items bs3d-items mp-items">${itemsHTML}</div>
         <div class="bs-log">${(st.log || []).slice(0, 2).map((l, i) => `<span class="bs-logline ${i === 0 ? 'fresh' : ''}">${esc(hideCounts ? maskCnt(l) : l)}</span>`).join('')}</div>
       </div>`}
-      ${overlayHTML}`;
+      ${offerHTML}${overlayHTML}`;
 
     if (aimSelect && (!myTurn || st.finished)) {
       aimSelect = false;
@@ -2092,6 +2308,8 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
 
     // sync 3D scene
     if (sceneReady && scene) {
+      // v2.8 #34666: the cash-briefcase beat only lives during the round-win phase — drop it when the next phase starts
+      if (scene.caseReveal && st.phase !== 'round') { bcTicking = false; try { scene.cancelBriefcase(); } catch (_) {} }
       scene.update(sceneStateFrom(st));
       // v2.7 #33381/#33574: exactly ONE reveal per real magazine (host bumps st.magNo on every reload).
       // No heuristic on shellsLeft → using an item can never trigger a spurious late reload animation.
@@ -2166,7 +2384,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     if (!Net.isHost()) pending = true;
     pendingAt = Date.now();
     submitLocal(action);
-    if (Net.poke) { try { Net.poke(1400); } catch (_) {} }
+    if (Net.poke) { try { Net.poke(2200); } catch (_) {} }
     if (optimisticTimer) clearTimeout(optimisticTimer);
     optimisticTimer = setTimeout(() => {
       if (optimistic && Date.now() - optimistic.at >= 2500) {
@@ -2266,7 +2484,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         } catch (_) {}
       }
       const dk = `${st.gameNo}:${st.matchNo}:${st.round}`;
-      if (dk !== lastDrawnKey) { lastDrawnKey = dk; drawnItemsRef = {}; }
+      if (dk !== lastDrawnKey) { lastDrawnKey = dk; drawnItemsRef = {}; drawnSlotsRef = {}; }
     }
     // v2.4 #30208 MAGNIFIER FIX: private peek is shown ONLY to the actor — 3D shell close-up + unmistakable subtitle
     const peekSig = priv && priv.peek ? `${priv.seq || 0}:${priv.peek}` : '';
@@ -2301,6 +2519,13 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
 
   scope.on(root, 'click', (e) => {
     audio.unlock();
+    // v2.8 #34666/#34875: during the round-win briefcase beat, any tap on the closed case opens it at once
+    try {
+      if (scene && scene.caseReveal && !scene.caseReveal.opened && !e.target.closest('[data-act], button, a, input')) {
+        scene.openBriefcase();
+        try { audio.caseOpen(); } catch (_) {}
+      }
+    } catch (_) {}
     const el = e.target.closest('[data-act]');
     if (!el || el.disabled) return;
     const act = el.getAttribute('data-act');
@@ -2344,6 +2569,15 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       pending = true;
       submitLocal({ type: 'vote', value: val });
       render();
+      return;
+    }
+    if (act === 'mp-offer-slot' || act === 'mp-offer-skip') {
+      // v2.8 #34292: full 8-slot tray item offer — swap chosen slot (0–7) or skip
+      const of = st.offers && st.offers[pid];
+      if (!of || optimistic) return;
+      audio.click();
+      const slot = act === 'mp-offer-skip' ? -1 : Number(el.getAttribute('data-slot'));
+      send({ type: 'offer', slot, seq: of.seq });
       return;
     }
     if (act === 'mp-item-target') {
@@ -2492,6 +2726,8 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     if (patch.maxHp) host.maxHp = patch.maxHp;
     if (patch.revealUntil !== undefined) host.revealUntil = patch.revealUntil;
     if (patch.hardcore !== undefined) host.hardcoreMode = !!patch.hardcore;
+    if (patch.botsFrozen !== undefined) host.botsFrozen = !!patch.botsFrozen;
+    if (patch.dir !== undefined) host.dir = patch.dir === -1 ? -1 : 1;
     if (patch.clearItems) { for (const id of host.order) { host.items[id] = zeroItems(); host.slots[id] = new Array(8).fill(null); } }
     if (Array.isArray(patch.giveMe)) {
       for (const key of patch.giveMe) {
@@ -2536,6 +2772,8 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       if (seatFxTimer) clearTimeout(seatFxTimer);
       if (itemBannerTimer) clearTimeout(itemBannerTimer);
       if (optimisticTimer) clearTimeout(optimisticTimer);
+      try { (bcRevealTimers || []).forEach((t) => clearTimeout(t)); bcRevealTimers = []; bcTicking = false; } catch (_) {}
+      try { Object.keys(offerTimers || {}).forEach((k) => clearTimeout(offerTimers[k])); } catch (_) {}
       if (scene) {
         try {
           scene.dispose();
@@ -2574,6 +2812,9 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         spectating, exitQueued, exitLeaving,
         loadMs,
         fireAt: host.fireAt || 0,
+        dir: room && room.state ? (room.state.dir || 1) : 1,
+        offers: room && room.state ? (room.state.offers || {}) : {},
+        shellsUnknown: !!(room && room.state && (room.state.shellsUnknown || room.state.inverted)),
         hardcore: !!(room && room.state && room.state.hardcore),
         inverted: !!(room && room.state && room.state.inverted),
         magNo: room && room.state ? room.state.magNo : 0,

@@ -4,13 +4,14 @@
 import { openModal } from './ui.js';
 import { icon } from './icons.js';
 
-export const APP_VERSION = 11;
-export const APP_LABEL = 'v2.7.1';
+export const APP_VERSION = 12;
+export const APP_LABEL = 'v2.8';
 export const WHATS_NEW = [
-  '멀티 전광판 잔상 수정 — 멀티플레이 → 로비 → 솔로 플레이로 돌아왔을 때 멀티 전용 공용 전광판(WAITING FOR PLAYERS…)이 딜러 얼굴을 가리던 문제를 고쳤습니다. 멀티 종료 시 전용 전광판·배너·이모지 오버레이가 전부 정리됩니다',
-  '하이로우 카드 칼해상도 — 208장 통짜 아틀라스 대신 화면에 보이는 카드 2장에만 512×716 고해상도 개별 텍스처를 적용해 픽셀 깨짐 없이 선명하게 보입니다 (클래식 · 빈티지 양피지 · 로즈 누아르 · 다크 사이버 4테마 · 좌우 정방향 · 메모리 대폭 절감)',
-  '생존 피격 연출 정리 — 3D 제세동기 로봇 팔 연출을 제거하고 깔끔하게 암전 → 백색 플래시 + 감전음 → 테이블 복귀만 재생합니다. HP 0 사망은 플래시 없이 깔끔하게 암전 후 종료됩니다',
-  '오디오 겹침 방지 — 배경음악은 항상 단일 소스만 재생되도록 전환 시 이전 음원을 완전히 정지하고, 같은 효과음의 연속 중복 재생을 막았습니다 (배경음악 · 앰비언스 · 스킬음 겹침 해소)',
+  '멀티 전용 3D 도구 3종 — 재머(상대 1명 다음 턴 스킵 · SKIP 배지), 리모트(3~4P 전용 · 진행 방향 반전 + 방향 표시), 유효기간 지난 약(50% HP +2 / 50% HP -1, HP 0 즉시 탈락)이 새 3D 모델로 등장합니다',
+  '8칸 교체/건너뛰기 — 보급 상자의 도구가 8칸을 모두 채운 상태면 들어온 도구를 미리 보여 주고, 교체할 칸 1개를 고르거나 [안 받기]로 넘길 수 있습니다 (멀티는 15초 자동 건너뛰기) · 상자에서 실제 칸으로 날아가는 비행 연출도 정확하게 고쳤습니다',
+  '탄피 공개 자막 "실탄 N발 · 공탄 N발" 이 시작·재장전 때 항상 표시되고(하드코어 포함), 멀티에서도 SHELL RACK 장전 모션과 장전음이 모든 화면에 함께 재생됩니다',
+  '왼쪽 나무 선반 위로 CRT 모니터·스피커·오디오가 나란히 올라갔습니다 · 하이로우 카드 좌우 반전 최종 교정(정방향) · 연승 문구가 카드 화면 안에만 표시됩니다 · 돈가방 닫힌 뚜껑이 수평으로 딱 맞게 닫힙니다',
+  '멀티 체감 딜레이 대폭 단축(조준 대기 2.3초→1.25초, 상태 폴링 130→85ms, 즉시 로컬 피드백) · 멀티 생존 피격도 암전→백색 플래시→테이블 복귀 · 반전기 사용 시 전광판·HUD가 전원 ??로 표시 · 멀티 최후의 1인 돈가방 오픈 연출 추가',
 ];
 
 function shownKey() {
@@ -24,7 +25,7 @@ export function showWhatsNew() {
   const rows = WHATS_NEW.map((n, i) => `<li class="wn-item"><span class="wn-num en tabular">${String(i + 1).padStart(2, '0')}</span><span>${n}</span></li>`).join('');
   openModal({
     title: `WHAT'S NEW <span class="modal-kr">${APP_LABEL} 업데이트</span>`,
-    sub: 'BUCKSHOT ROULETTE v2.7.1 — 멀티 전광판 잔상 제거 · 하이로우 카드 칼해상도 · 제세동기 연출 제거 · 오디오 겹침 방지',
+    sub: 'BUCKSHOT ROULETTE v2.8 — 재머 · 리모트 · 유효기간 지난 약 · 8칸 교체 · 탄피 공개 자막 · 나무 선반 · 돈가방 · 멀티 딜레이 단축',
     html: `<div class="wn-card">
       <div class="wn-hero"><b class="en">BUCKSHOT ROULETTE 3D</b><span>마지막 한 발이 당신의 차례입니다.</span></div>
       <ol class="wn-list">${rows}</ol>

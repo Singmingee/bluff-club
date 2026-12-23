@@ -23,6 +23,7 @@ const ITEMS = {
   invert: { name: '반전기', en: 'INVERTER', icon: 'swap', short: '이번 탄 실탄↔공탄' },
   phone: { name: '예언폰', en: 'ORACLE PHONE', icon: 'phone', short: '미래 탄 순서 예언' },
   steal: { name: '스틸칩', en: 'STEAL CHIP', icon: 'chip', short: '상대 도구 훔치기' },
+  pill: { name: '유효기간 지난 약', en: 'EXPIRED MEDICINE', icon: 'pill', short: '50% +2 HP · 50% −1 HP' },
 };
 const ITEM_KEYS = Object.keys(ITEMS);
 const MAX_SLOTS = 8;
@@ -38,7 +39,7 @@ function endlessCfg(n) {
     round: n,
     hp,
     items: 4,
-    pool: ['magnifier', 'drink', 'cuffs', 'saw', 'charge', 'invert', 'phone', 'steal'],
+    pool: ['magnifier', 'drink', 'cuffs', 'saw', 'charge', 'invert', 'phone', 'steal', 'pill'],
     loads: ENDLESS_LOADS,
     tag: `ENDLESS · STAGE ${n}`,
     rule: `무한 모드 STAGE ${n} · HP ${hp} vs ${hp} · 도구 4개 · 클리어마다 상금 ×1.5`,
@@ -51,7 +52,7 @@ const ROUNDS = [
     round: 1,
     hp: 2,
     items: 2,
-    pool: ['magnifier', 'drink', 'cuffs', 'saw', 'charge', 'invert', 'phone', 'steal'],
+    pool: ['magnifier', 'drink', 'cuffs', 'saw', 'charge', 'invert', 'phone', 'steal', 'pill'],
     loads: [[1, 2], [2, 1], [1, 3], [2, 2], [3, 1]],
     tag: 'ROUND 1 · WARM-UP',
     rule: 'HP 2 vs 2 · 재장전마다 도구 2개 (최대 8칸)',
@@ -61,7 +62,7 @@ const ROUNDS = [
     round: 2,
     hp: 4,
     items: 3,
-    pool: ['magnifier', 'drink', 'cuffs', 'saw', 'charge', 'invert', 'phone', 'steal'],
+    pool: ['magnifier', 'drink', 'cuffs', 'saw', 'charge', 'invert', 'phone', 'steal', 'pill'],
     loads: [[2, 2], [3, 2], [2, 3], [3, 3], [4, 2], [2, 4], [4, 1]],
     tag: 'ROUND 2 · TACTICAL',
     rule: 'HP 4 vs 4 · 재장전마다 도구 3개 (최대 8칸)',
@@ -71,7 +72,7 @@ const ROUNDS = [
     round: 3,
     hp: 6,
     items: 4,
-    pool: ['magnifier', 'drink', 'cuffs', 'saw', 'charge', 'invert', 'phone', 'steal'],
+    pool: ['magnifier', 'drink', 'cuffs', 'saw', 'charge', 'invert', 'phone', 'steal', 'pill'],
     loads: [[3, 2], [3, 3], [4, 2], [4, 3], [3, 4], [4, 4], [5, 2], [5, 3], [3, 5]],
     tag: 'ROUND 3 · FINAL',
     rule: 'HP 6 vs 6 · 재장전마다 도구 4개 · HP 2칸 이하면 제세동기 오프라인(회복 불가)',
@@ -109,7 +110,7 @@ const GUN_SVG = `
 </svg>`;
 
 function zeroItems() {
-  return { magnifier: 0, drink: 0, cuffs: 0, saw: 0, charge: 0, invert: 0, phone: 0, steal: 0 };
+  return { magnifier: 0, drink: 0, cuffs: 0, saw: 0, charge: 0, invert: 0, phone: 0, steal: 0, pill: 0 };
 }
 function totalItems(inv) {
   return ITEM_KEYS.reduce((a, k) => a + (inv[k] || 0), 0);
@@ -192,6 +193,8 @@ export function mountBuckshot(root, ctx, query = {}) {
     // v2.4 #31034: fixed 8-slot item trays — each item keeps its exact square until used (no left-shifting / overlap)
     itemSlots: new Array(8).fill(null),
     dealerSlots: new Array(8).fill(null),
+    offer: null,        // v2.8 #34292: full 8-slot tray → pending incoming-item swap offer
+    offerResolve: null,
     blackout: { player: false, dealer: false }, // R3 ≤2 HP → defib OFFLINE, healing permanently blocked
     defibUsed: false,
     inverted: false, // v2.7 #33607: inverter used in this magazine → LIVE/BLANK counts masked as ?? until next reload
@@ -360,6 +363,8 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.ditems = zeroItems();
     B.itemSlots = new Array(8).fill(null);
     B.dealerSlots = new Array(8).fill(null);
+    B.offer = null;
+    B.offerResolve = null;
     B.blackout = { player: false, dealer: false };
     B.defibUsed = false;
     B.selectedItem = null;
@@ -510,10 +515,13 @@ export function mountBuckshot(root, ctx, query = {}) {
       const simSlots = { player: B.itemSlots.slice(), dealer: B.dealerSlots.slice() };
       for (let i = 0; i < cfg.items; i++) {
         for (const side of ['player', 'dealer']) {
-          if (totalItems(sim[side]) >= MAX_SLOTS) continue;
           const slot = simSlots[side].indexOf(null);
-          if (slot < 0) continue;
           const key = pick(cfg.pool);
+          if (slot < 0) {
+            // v2.8 #34292: player's 8 slots are full → OFFER (swap 1 of 8 slots or skip). Dealer (AI) just skips.
+            if (side === 'player') queue.push({ who: 'player', key, slot: null, offer: true });
+            continue;
+          }
           simSlots[side][slot] = key;
           sim[side][key] += 1;
           queue.push({ who: side, key, slot });
@@ -531,12 +539,22 @@ export function mountBuckshot(root, ctx, query = {}) {
         if (!(await scope.wait(320))) return false;
         for (let i = 0; i < queue.length; i++) {
           const it = queue[i];
+          if (it.offer) {
+            B.lastDraw = { who: 'player', key: it.key, seq: ++B.evSeq, offer: true };
+            renderArena();
+            audio.thump();
+            await offerSwap(it.key); // blocks until the player picks a slot or [안 받기]
+            if (!scope.alive) return false;
+            B.lastDraw = null;
+            if (!(await scope.wait(160))) return false;
+            continue;
+          }
           if (it.who === 'player') { B.items[it.key] += 1; B.itemSlots[it.slot] = it.key; }
           else { B.ditems[it.key] += 1; B.dealerSlots[it.slot] = it.key; }
           B.drawShown = i + 1;
           B.lastDraw = { who: it.who, key: it.key, seq: ++B.evSeq };
           renderArena();
-          if (B.sceneReady && B.scene) B.scene.dealFromCrate(it.who, it.key);
+          if (B.sceneReady && B.scene) B.scene.dealFromCrate(it.who, it.key, it.slot);
           // v2.7 #33648: no item-list text during supply crate dealing — clean 3D drop + SFX only
           audio.chip();
           audio.cardFlip();
@@ -552,6 +570,54 @@ export function mountBuckshot(root, ctx, query = {}) {
     }
     B.busy = false;
     return true;
+  }
+
+  // v2.8 #34292: full 8-slot item offer — choose 1 of 8 existing slots to replace (positions stay fixed) OR skip.
+  async function offerSwap(key) {
+    return new Promise((resolve) => {
+      B.offer = { key, seq: ++B.evSeq };
+      B.offerResolve = (slot) => {
+        B.offer = null;
+        if (Number.isInteger(slot) && slot >= 0 && slot < MAX_SLOTS) {
+          const old = B.itemSlots[slot];
+          if (old) B.items[old] = Math.max(0, (B.items[old] || 0) - 1);
+          B.itemSlots[slot] = key;
+          B.items[key] = (B.items[key] || 0) + 1;
+          B.log.unshift(`공급 상자: ${ITEMS[old] ? ITEMS[old].name : '빈 칸'} → ${ITEMS[key].name}(으)로 교체!`);
+          showSubtitle(`${ITEMS[key].name} — ${ITEMS[old] ? ITEMS[old].name : '빈 칸'} 자리와 교체`, 2200);
+          audio.chip();
+        } else {
+          B.log.unshift(`공급 상자: ${ITEMS[key].name} 건너뜀`);
+          showSubtitle(`${ITEMS[key].name} — 안 받기`, 1700);
+        }
+        renderArena();
+        resolve(Number.isInteger(slot) && slot >= 0);
+      };
+      renderArena();
+    });
+  }
+  function resolveOffer(slot) {
+    if (!B.offer) return;
+    const r = B.offerResolve;
+    B.offerResolve = null;
+    if (r) r(slot);
+  }
+  function offerHTML() {
+    const of = B.offer;
+    if (!of) return '';
+    const inc = ITEMS[of.key] || { name: '?', icon: 'gift', short: '' };
+    const slots = B.itemSlots.map((k, i) => {
+      const it = k ? ITEMS[k] : null;
+      return `<button type="button" class="bs-offer-slot ${k ? '' : 'empty'}" data-act="offer-slot" data-slot="${i}">
+        <small class="en">SLOT ${i + 1}</small><span class="bos-ic">${icon(it ? it.icon : 'close', 18)}</span><b>${esc(it ? it.name : '빈 칸')}</b></button>`;
+    }).join('');
+    return `<div class="bs-offer-back"><div class="bs-offer-card">
+      <div class="bos-kicker en">SUPPLY CRATE · 8/8 SLOTS FULL</div>
+      <div class="bos-incoming"><span class="bos-inc-ic">${icon(inc.icon, 26)}</span><div><b>${esc(inc.name)}</b><small>${esc(inc.short)}</small></div><em class="en">NEW</em></div>
+      <p class="bos-desc">8칸이 모두 찼다 — 교체할 칸 1개를 고르거나 <b>안 받기</b>로 넘긴다. (칸 위치 고정)</p>
+      <div class="bs-offer-grid">${slots}</div>
+      <div class="bos-actions"><button type="button" class="btn btn-ghost btn-lg" data-act="offer-skip">안 받기</button></div>
+    </div></div>`;
   }
 
   function beginTurn(who) {
@@ -667,47 +733,6 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (!(await scope.wait(360))) return false;
     B.busy = false;
     return true;
-  }
-
-  async function runDefibRevive() {
-    B.phase = 'anim';
-    B.busy = true;
-    B.aim = null;
-    B.tension = false;
-    B.stats.deaths += 1;
-    renderArena();
-    const el = root.querySelector('#bs3dBlackout');
-    if (el) el.classList.add('show');
-    try { audio.cutForHit(2.7, { fadeOut: 0.35, fadeIn: 1.15 }); } catch (_) {}
-    // defibrillator enters
-    if (B.sceneReady && B.scene && B.scene.defibReviveFx) { try { B.scene.defibReviveFx(); } catch (_) {} }
-    audio.heartbeatSfx('slow');
-    if (!(await scope.wait(1150))) return;
-    audio.heartbeatSfx('fast');
-    if (!(await scope.wait(950))) return;
-    const fl = root.querySelector('#bs3dDefibFlash');
-    if (fl) {
-      fl.classList.remove('show');
-      void fl.offsetWidth;
-      fl.classList.add('show');
-    }
-    try { audio.defibShock(); } catch (_) {}
-    fx.flash('white');
-    fx.shake('lg');
-    if (!(await scope.wait(170))) return;
-    if (el) el.classList.remove('show');
-    B.hp.player = 1;
-    B.defibUsed = true;
-    B.stats.revives += 1;
-    B.log.unshift('제세동기 부활 — "일어나. 밤은 아직 일러." (HP 1)');
-    renderArena();
-    showSubtitle('일어나. 밤은 아직 일러.', 3000);
-    audio.thump();
-    if (!(await scope.wait(1150))) return;
-    checkBlackout('player'); // R3: revived at HP 1 → defib now OFF (wire cut) — next death is permanent
-    renderArena();
-    if (!(await scope.wait(350))) return;
-    B.busy = false;
   }
 
   // ---------------- TWO-STEP ITEM ACTIVATION (tap 1 = preview + [사용], tap 2 = execute) ----------------
@@ -966,6 +991,31 @@ export function mountBuckshot(root, ctx, query = {}) {
       audio.phone();
       renderArena();
       if (!(await scope.wait(840))) return { ejectedLast: false };
+    } else if (key === 'pill') {
+      // v2.8 유효기간 지난 약 — 50% +2 HP (cap maxHp) / 50% −1 HP (HP === 0 → immediate loss, NO revive)
+      const good = randBelow(2) === 0;
+      if (good) {
+        B.hp[who] = Math.min(B.maxHp, B.hp[who] + 2);
+        B.healPulse = { who, seq: ++B.evSeq };
+        B.log.unshift(isP ? `유효기간 지난 약: 효과 발동! HP +2 (${B.hp.player}/${B.maxHp})` : `딜러가 유효기간 지난 약을 삼켰다 — HP +2 (${B.hp.dealer}/${B.maxHp})`);
+        audio.pillGood();
+        if (B.sceneReady && B.scene && B.scene.heal) B.scene.heal(who);
+        renderArena();
+        showSubtitle(isP ? `유효기간 지난 약 — 효과 발동! HP +2 (${B.hp.player}/${B.maxHp})` : '딜러 유효기간 지난 약 — HP +2', 2100);
+        if (!(await scope.wait(700))) return { ejectedLast: false };
+        B.healPulse = null;
+        renderArena();
+        if (!(await scope.wait(140))) return { ejectedLast: false };
+      } else {
+        B.hp[who] = Math.max(0, B.hp[who] - 1);
+        B.log.unshift(isP ? `유효기간 지난 약: 부작용! HP -1 (${B.hp.player}/${B.maxHp})` : `딜러가 유효기간 지난 약을 삼켰다 — 부작용! HP -1 (${B.hp.dealer}/${B.maxHp})`);
+        audio.pillBad();
+        fx.flash('crimson-edge'); fx.shake('sm');
+        renderArena();
+        showSubtitle(isP ? `유효기간 지난 약 — 부작용! HP -1 (${B.hp.player}/${B.maxHp})` : '딜러 유효기간 지난 약 — 부작용! HP -1', 2300);
+        if (!(await scope.wait(650))) return { ejectedLast: false };
+        if (B.hp[who] <= 0) { clearFlash(); return { ejectedLast: false, diedByPill: who }; }
+      }
     } else if (key === 'steal') {
       renderArena();
       await scope.wait(240);
@@ -1065,6 +1115,14 @@ export function mountBuckshot(root, ctx, query = {}) {
     const res = await applyItemEffect('player', key);
     B.busy = false;
     if (!scope.alive) return;
+    if (res && res.diedByPill === 'player') {
+      // v2.8: HP === 0 by expired medicine → immediate defeat (no revive, no defib flash)
+      B.stats.deaths += 1;
+      B.log.unshift('유효기간 지난 약의 부작용으로 쓰러졌다.');
+      renderArena();
+      endGameLose();
+      return;
+    }
     if (res && res.ejectedLast && B.hp.player > 0 && B.hp.dealer > 0) {
       const ok = await runReload(false);
       if (ok) beginTurn('player');
@@ -1116,6 +1174,8 @@ export function mountBuckshot(root, ctx, query = {}) {
       const comboGate = normal ? Math.random() < 0.85 : true;
       // 1) Heal first when hurt and not blocked by R3 blackout
       if (canHeal && (hard || hardcore || Math.random() < (easy ? 0.55 : 0.85))) return dealerUseItem('charge');
+      // v2.8: expired medicine gamble — dealer risks it only when it cannot drop him to 0 (HP ≥ 2)
+      if (d.pill > 0 && B.hp.dealer >= 2 && B.hp.dealer < B.maxHp && (hard || hardcore || Math.random() < (easy ? 0.3 : 0.55))) return dealerUseItem('pill');
       // 2) Magnifier when unknown & both shell types remain
       if (d.magnifier > 0 && !k2 && o.live > 0 && o.blank > 0 && (hard || hardcore || Math.random() < (easy ? 0.5 : 0.85))) return dealerUseItem('magnifier');
       // 3) Steal when player has juicy items
@@ -1211,6 +1271,13 @@ export function mountBuckshot(root, ctx, query = {}) {
     }
     const res = await applyItemEffect('dealer', key);
     if (!scope.alive) return;
+    if (res && res.diedByPill === 'dealer') {
+      B.stats.deaths += 1;
+      B.log.unshift('딜러가 유효기간 지난 약의 부작용으로 쓰러졌다.');
+      renderArena();
+      onDealerDown();
+      return;
+    }
     if (res && res.ejectedLast && B.hp.player > 0 && B.hp.dealer > 0) {
       const ok = await runReload(false);
       if (!ok) return;
@@ -1773,7 +1840,7 @@ export function mountBuckshot(root, ctx, query = {}) {
       return `<div class="bs-over case-prompt">
         <button type="button" class="bs-case-open" data-act="case-open" id="bsCaseOpen" aria-label="돈가방 열기">
           <span class="bs-case-kicker en">FINAL PAYOUT · 최종 정산</span>
-          <span class="bs-case-click en">[ 클릭하여 열기 ]</span>
+          <span class="bs-case-click">터치하여 가방 열기</span>
           <small>어둠 속 스포트라이트 아래 놓인 돈가방 — 클릭하면 걸쇠가 열립니다.</small>
         </button>
       </div>`;
@@ -2214,7 +2281,8 @@ export function mountBuckshot(root, ctx, query = {}) {
         </div>
       </div>
       ${crateHTML}
-      ${renderOverlay()}`;
+      ${renderOverlay()}
+      ${offerHTML()}`;
     renderItemConfirm();
     updateScene();
     if (B.aimSelect) renderAimLabels();
@@ -2280,6 +2348,10 @@ export function mountBuckshot(root, ctx, query = {}) {
     } else if (act === 'cancel-steal') {
       audio.click();
       cancelStealMode();
+    } else if (act === 'offer-slot' || act === 'offer-skip') {
+      if (!B.offer) return;
+      audio.click();
+      resolveOffer(act === 'offer-skip' ? -1 : Number(el.getAttribute('data-slot')));
     } else if (act === 'shoot') {
       const t = el.getAttribute('data-target');
       playerShoot(t === 'self' ? 'player' : 'dealer');
@@ -2388,6 +2460,8 @@ export function mountBuckshot(root, ctx, query = {}) {
       if (patch.comp) B.comp = Object.assign({}, patch.comp);
       if (patch.items) Object.assign(B.items, patch.items);
       if (patch.ditems) Object.assign(B.ditems, patch.ditems);
+      if (Array.isArray(patch.itemSlots)) B.itemSlots = patch.itemSlots.slice(0, 8).concat(new Array(Math.max(0, 8 - patch.itemSlots.length)).fill(null));
+      if (Array.isArray(patch.dealerSlots)) B.dealerSlots = patch.dealerSlots.slice(0, 8).concat(new Array(Math.max(0, 8 - patch.dealerSlots.length)).fill(null));
       if (patch.blackout) Object.assign(B.blackout, patch.blackout);
       if (patch.defibUsed !== undefined) B.defibUsed = !!patch.defibUsed;
       if (patch.round) B.round = patch.round;
@@ -2462,6 +2536,8 @@ export function mountBuckshot(root, ctx, query = {}) {
         comp: Object.assign({}, B.comp),
         items: Object.assign({}, B.items),
         ditems: Object.assign({}, B.ditems),
+        itemSlots: B.itemSlots.slice(),
+        dealerSlots: B.dealerSlots.slice(),
         blackout: Object.assign({}, B.blackout),
         turn: B.turn,
         peeked: B.peeked,
@@ -2474,6 +2550,7 @@ export function mountBuckshot(root, ctx, query = {}) {
         tension: B.tension,
         selectedItem: B.selectedItem,
         stealMode: B.stealMode,
+        offer: B.offer ? { key: B.offer.key, seq: B.offer.seq } : null,
         defibUsed: B.defibUsed,
         stats: Object.assign({}, B.stats),
         shotSeq: B.shotSeq,

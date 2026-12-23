@@ -26,6 +26,10 @@ export const CREDITS = [
   { file: 'br_dealer_3d.glb', title: 'The Dealer (Low Poly) - Buckshot Roulette (calm & damaged 3D heads + VibaPop hands)', author: 'VibaPop', handle: 'vibapop', url: 'https://sketchfab.com/3d-models/the-dealer-low-poly-buckshot-roulette-b85a059a87264991907ebfc7cdbe98d0' },
   { file: 'br_table.glb', title: 'Buckshot Roulette Table (moving tabletop · recessed pits · built-in TV)', author: 'mihirdoesvfx', handle: 'mihirdoesvfx', url: 'https://sketchfab.com/3d-models/buckshot-roulette-table-3d-model-b278e1f4bc334616bd9cf27073e9283c', license: 'CC BY-NC 4.0 (비영리 개인 프로젝트)' },
   { file: 'br_defibrillator.glb', title: 'Buckshot Roulette Defibrillator', author: 'Infrared', handle: 'infrared', url: 'https://sketchfab.com/', license: 'Free Standard' },
+  // v2.8 additions — multiplayer Jammer · Remote · Expired Medicine (CC BY 4.0, Sketchfab)
+  { file: 'assets/3d/jammer.glb', title: 'Signal Jammer {Draft}', author: 'AspectStudios', handle: 'aspectstudios', url: 'https://sketchfab.com/3d-models/signal-jammer-draft', license: 'CC BY 4.0' },
+  { file: 'assets/3d/remote.glb', title: "90's TV Remote", author: 'KhalifaAdam96', handle: 'khalifaadam96', url: 'https://sketchfab.com/3d-models/90s-tv-remote', license: 'CC BY 4.0' },
+  { file: 'assets/3d/pill_bottle.glb', title: 'Pill Bottle', author: 'stfuaahil', handle: 'stfuaahil', url: 'https://sketchfab.com/3d-models/pill-bottle', license: 'CC BY 4.0' },
   // v2.7 additions — 3D ATM bank machine (BatOnDrugs, CC BY 4.0) + Simply Expressive emotes (CC0, SplendidJams)
   { file: 'assets/3d/atm_machine.glb', title: 'Game ready dystopian gritty cash machine (ATM)', author: 'BatOnDrugs', handle: 'batondrugs', url: 'https://sketchfab.com/3d-models/game-ready-dystopian-gritty-cash-machine-atm-2c6c8a7a6e0e45e1a5b0c6b7d8e9f0a1', license: 'CC BY 4.0' },
   { file: 'assets/emotes/*', title: 'Simply Expressive — 2D Emotion Button/Icon Pack (24 emotions × 3 packs)', author: 'SplendidJams', handle: 'splendidjams', url: 'https://opengameart.org/content/simply-expressive-72-emotion-buttonsicons', license: 'CC0' },

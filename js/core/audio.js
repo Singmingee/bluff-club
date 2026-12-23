@@ -1043,6 +1043,25 @@ class AudioEngine {
     this._playFoley('lock', { vol: 0.42, delay: 0.08 });
   }
 
+  // v2.8 — multiplayer Jammer (LED beep · CC0 recordings), Remote (click+beep), Expired Medicine (good/bad)
+  jammer() {
+    this._playFoley('mech_click1', { vol: 0.62 });
+    this._playFoley('phone_beep', { vol: 0.5, delay: 0.05, dur: 0.12 });
+    this._playFoley('mech_tick1', { vol: 0.42, delay: 0.15, rate: 1.25 });
+  }
+  remote() {
+    this._playFoley('switch_click', { vol: 0.88 });
+    this._playFoley('phone_beep', { vol: 0.55, delay: 0.06, dur: 0.1 });
+  }
+  pillGood() {
+    this._playFoley('heal_charge', { vol: 0.62 });
+    this._playFoley('medkit', { vol: 0.42, delay: 0.05 });
+  }
+  pillBad() {
+    this._playFoley('zap', { vol: 0.72, rate: 0.82 });
+    this._playFoley('metal_hit', { vol: 0.4, delay: 0.02, rate: 1.2 });
+  }
+
   error() { this._playFoley('lock', { vol: 0.4, rate: 0.78 }); }
 }
 

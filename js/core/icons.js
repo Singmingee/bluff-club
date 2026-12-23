@@ -59,6 +59,10 @@ const ICONS = {
   boltSpark: '<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2z" fill="currentColor" stroke="none"/>',
   timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.6 1.8M9.2 2.6h5.6M18.6 5.4l1.6-1.6"/>',
   wheel: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M12 3v6.5M12 14.5V21M3 12h6.5M14.5 12H21M5.6 5.6l4.6 4.6M13.8 13.8l4.6 4.6M18.4 5.6l-4.6 4.6M9.2 13.8l-4.6 4.6"/>',
+  // v2.8 items — expired medicine (capsule) · jammer (blocked signal tower) · remote (TV remote)
+  pill: '<rect x="3.2" y="8.4" width="17.6" height="7.2" rx="3.6" transform="rotate(-45 12 12)"/><path d="M8.9 8.9l6.2 6.2"/>',
+  jammer: '<rect x="9.2" y="13" width="5.6" height="8" rx="1.2"/><path d="M12 13V4.2"/><path d="M8.8 7.6a4.6 4.6 0 0 1 6.4 0"/><path d="M6 4.9a8.6 8.6 0 0 1 12 0"/><path d="M4 20 20 4"/>',
+  remote: '<rect x="7" y="2.4" width="10" height="19.2" rx="3"/><circle cx="12" cy="7.2" r="1.2" fill="currentColor" stroke="none"/><rect x="9.4" y="11.6" width="2.1" height="2.1"/><rect x="12.5" y="11.6" width="2.1" height="2.1"/><rect x="9.4" y="15.4" width="2.1" height="2.1"/><rect x="12.5" y="15.4" width="2.1" height="2.1"/>',
 };
 
 export function icon(name, size = 18, cls = '') {

@@ -354,8 +354,10 @@ export class CardStage {
     const rect = this._uvRects && this._uvRects.get(`${this.theme}|${cardName}`);
     if (rect) {
       const du = rect.u1 - rect.u0, dv = rect.v1 - rect.v0;
-      tex.repeat.set(1 / du, 1 / dv);
-      tex.offset.set(-rect.u0 / du, -rect.v0 / dv);
+      // v2.8: this card GLB is authored landscape with U running along the portrait length → after the +90° portrait
+      // rotation the U axis is mirrored. Map U backwards (u' = (u1 - u)/du) so the face reads true orientation.
+      tex.repeat.set(-1 / du, 1 / dv);
+      tex.offset.set(rect.u1 / du, -rect.v0 / dv);
       tex.needsUpdate = true;
     }
     let mesh = null;

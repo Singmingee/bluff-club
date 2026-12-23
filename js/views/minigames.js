@@ -229,6 +229,21 @@ export function mountMinigames(root, ctx, query = {}) {
     if (q) q.innerHTML = `${icon('bolt', 12)} 남은 횟수 <b class="tabular">${mgUnlimited() ? '∞' : state.minigameRemaining() + '/30'}</b>`;
   }
 
+  // v2.8: floating reward text must stay INSIDE the card stage (never overlap the right-side description panel)
+  function stageFloat(text, color = '#7fffb0', size = 26) {
+    const host = root.querySelector('#mgStage') || root.querySelector('.mg-stage');
+    if (!host) { fx.float(text, fx.w / 2, fx.h * 0.36, { color, size }); return; }
+    const el = document.createElement('div');
+    el.className = 'mg-stage-float';
+    el.textContent = text;
+    el.style.color = color;
+    el.style.fontSize = `clamp(17px, ${size}px, 7vw)`;
+    host.appendChild(el);
+    const kill = () => { try { el.remove(); } catch (_) {} };
+    el.addEventListener('animationend', kill, { once: true });
+    setTimeout(kill, 1500);
+  }
+
   // ---------------- Hi-Low logic ----------------
   async function hiloStart() {
     if (H.busy) return;
@@ -276,7 +291,7 @@ export function mountMinigames(root, ctx, query = {}) {
       H.pushMsg = msg;
       if (cardStage) { cardStage.showCard(cardName(H.cur), { flip: false, slot: 0 }); cardStage.showBack(1); }
       audio.matchPing();
-      fx.float('DRAW · 무승부 — 다시 선택', fx.w / 2, fx.h * 0.36, { color: '#ffd65c', size: 24 });
+      stageFloat('DRAW · 무승부 — 다시 선택', '#ffd65c', 24);
       H.busy = false;
       H.phase = 'play';
       renderHiloPanel();
@@ -289,7 +304,7 @@ export function mountMinigames(root, ctx, query = {}) {
       H.cur = next;
       H.lastNext = null;
       audio.chip();
-      fx.float(`×${hiloMult(H.streak).toFixed(2)} · ${H.streak}연승!`, fx.w / 2, fx.h * 0.36, { color: '#7fffb0', size: 26 });
+      stageFloat(`×${hiloMult(H.streak).toFixed(2)} · ${H.streak}연승!`, '#7fffb0', 26);
       if (H.streak >= 10) {
         // max multiplier reached → auto bank
         H.busy = false;

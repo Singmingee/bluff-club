@@ -510,7 +510,7 @@ function startPolling() {
         if (kickAfter) schedule(0);
         else {
           const fast = Date.now() < (N.fastUntil || 0);
-          schedule(fast ? 130 : POLL_MS);
+          schedule(fast ? 85 : POLL_MS); // v2.8 #34589: faster fast-poll (130 → 85 ms) while a match action is in flight
         }
       }
     }
