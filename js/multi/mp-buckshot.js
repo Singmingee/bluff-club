@@ -1623,7 +1623,11 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
   function showSubtitle(text, ms = 1750) {
     const el = root.querySelector('#mpBsSubtitle');
     if (!el) return;
+    // v3.1 #35808: while the parked supply crate waits for a tap, keep the "상자를 눌러 열기" hint on screen
+    if (mpCrateWaiting) return;
     el.textContent = text;
+    el.classList.remove('crate-hint');
+    el.onclick = null;
     el.classList.add('show');
     syncBottomBars();
     if (subTimer) clearTimeout(subTimer);
@@ -1632,6 +1636,46 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       if (cur) cur.classList.remove('show');
       syncBottomBars();
     }, ms);
+  }
+
+  // v3.1 #35797/#35808: multiplayer supply crate — same slide-in from the dark → park → tap to open beat
+  // v3.1 #36028: victory outro BGM flag — cleared when a new match/round begins or the view is left
+  let victoryBgmOn = false;
+  let victoryHoldSeen = false;
+  let mpCrateToken = 0;
+  let mpCrateWaiting = false;
+  function hideSubtitleNowMp() {
+    if (subTimer) { clearTimeout(subTimer); subTimer = null; }
+    const el = root.querySelector('#mpBsSubtitle');
+    if (el) { el.classList.remove('show'); el.classList.remove('crate-hint'); el.onclick = null; }
+    syncBottomBars();
+  }
+  function showCrateHintMp() {
+    const el = root.querySelector('#mpBsSubtitle');
+    if (!el) return;
+    if (subTimer) { clearTimeout(subTimer); subTimer = null; }
+    el.textContent = '상자를 눌러 열기';
+    el.classList.add('show'); el.classList.add('crate-hint');
+    el.onclick = () => { try { if (scene && scene.cratePhase === 'waiting' && scene.openCrate) scene.openCrate(); } catch (_) {} };
+    syncBottomBars();
+  }
+  function waitCrateArrivedMp(maxMs = 6000) {
+    if (!scene || !scene.waitCrateArrive) return new Promise((resolve) => setTimeout(() => resolve(true), 1250));
+    return new Promise((resolve) => {
+      let done = false;
+      const fin = () => { if (done) return; done = true; resolve(true); };
+      try { scene.waitCrateArrive().then((ok) => { if (ok) fin(); }); } catch (_) { fin(); }
+      setTimeout(fin, maxMs);
+    });
+  }
+  function waitCrateOpenedMp(maxMs = 9000) {
+    if (!scene || !scene.waitCrateOpen) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      let done = false;
+      const fin = (v) => { if (done) return; done = true; resolve(v); };
+      try { scene.waitCrateOpen().then((ok) => { if (ok) fin(true); }); } catch (_) { fin(true); }
+      setTimeout(() => fin(false), maxMs);
+    });
   }
 
   // ================= v2.1 CLIENT HELPERS: labels, cue, confirm, steal-pick, chat, reveal =================
@@ -1870,16 +1914,44 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     try { scene.clearSpentShells && scene.clearSpentShells(); } catch (_) {}
     try { scene.elevatorBeat && scene.elevatorBeat(); } catch (_) {}
     try { audio.elevator('up'); } catch (_) {}
+    let crateStarted = false;
+    const revTok = ++mpCrateToken;
+    const beginCrate = () => {
+      if (crateStarted || !scope.alive || revTok !== mpCrateToken) return;
+      crateStarted = true;
+      try { scene && scene.startCrate && scene.startCrate(); } catch (_) {}
+      try { audio.crateSlide && audio.crateSlide(1.25); } catch (_) {}
+      runCrateDealMp(st);
+    };
     scene.playShellReveal({
       live: st.hardcore ? 0 : live,
       blank: st.hardcore ? 0 : blank,
       onLoad: (i) => { audio.shellInsert(false); if (i === 0 || i === undefined) audio.tick({ minGap: 30 }); },
       onRack: () => { audio.shellRack(); audio.shellChamber(); },
       onLidClose: () => { try { audio.rackLid(); } catch (_) {} },
-      onDone: () => {},
+      onDone: () => { beginCrate(); },
     });
-    try { scene.startCrate && scene.startCrate(); } catch (_) {}
-    // v2.8 #34303: items fly out of the SUPPLY elevator into their ACTUAL assigned 8-slot world positions
+    // safety net in case the reveal callback is skipped (cancelled reveal / slow frame)
+    setTimeout(beginCrate, 4600);
+  }
+
+  // v3.1 #35797/#35808: after the shell reveal → crate glides in from the dark → park → tap ("상자를 눌러 열기") → lid up → items fly
+  async function runCrateDealMp(st) {
+    const token = ++mpCrateToken;
+    if (lastCrateTimer) { clearTimeout(lastCrateTimer); lastCrateTimer = null; }
+    await waitCrateArrivedMp(6000);
+    if (!scope.alive || token !== mpCrateToken) return;
+    mpCrateWaiting = true;
+    showCrateHintMp();
+    const opened = await waitCrateOpenedMp(9000);
+    mpCrateWaiting = false;
+    hideSubtitleNowMp();
+    if (!scope.alive || token !== mpCrateToken) return;
+    if (!opened && scene && scene.openCrate) { try { scene.openCrate(); } catch (_) {} }
+    try { audio.crateOpen && audio.crateOpen(); } catch (_) {}
+    await new Promise((resolve) => setTimeout(resolve, 390));
+    if (!scope.alive || token !== mpCrateToken) return;
+    // v2.8 #34303: items fly out of the SUPPLY crate into their ACTUAL assigned 8-slot world positions
     // (slot diff: new key in slot i vs the previous magazine → that exact slot; never "first same key").
     try {
       const vo = visualOrder(st);
@@ -1899,6 +1971,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     } catch (_) {}
     if (lastCrateTimer) clearTimeout(lastCrateTimer);
     lastCrateTimer = setTimeout(() => {
+      if (token !== mpCrateToken) return;
       try { scene && scene.endCrate && scene.endCrate(); } catch (_) {}
       try { audio.elevator('down'); } catch (_) {}
     }, 3200);
@@ -2165,6 +2238,9 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         const iWonBeat = !!bcWinner && bcWinner === pid;
         if (iWonBeat && scene && scene.startBriefcaseReveal) {
           audio.cashout();
+          // v3.1 #36028: winner's victory briefcase outro BGM — in-game BGM fades out, Transmission (SRG774, CC0) fades in
+          try { audio.startVictoryBgm && audio.startVictoryBgm(0.9); } catch (_) {}
+          victoryBgmOn = true;
           scene.startBriefcaseReveal({ onOpened: () => {}, autoOpenAt: 1.15, autoCloseAt: 1.45 });
           setTimeout(() => { if (scope.alive && scene && scene.caseReveal && !scene.caseReveal.opened) { try { showSubtitle('터치하여 가방 열기', 1400); } catch (_) {} } }, 350);
           // wall-clock backstop (fires even when rAF is throttled / background tab): auto-open 1.25 s → clear 2.95 s
@@ -2219,10 +2295,9 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         try { if (scene && scene.itemFx) scene.itemFx('pill', ownerA); } catch (_) {}
         showSubtitle(`${nm(ev.actor)} 유효기간 지난 약 — 회복 차단! HP +0`, 2100);
       } else {
-        // v2.9.1 #35138: expired-medicine side effect (−1 HP) reads exactly like taking a live shell:
-        // the actor's seat recoils back; I (the actor) black out → white shock flash, or blackout → eliminated at 0 HP
+        // v2.9.1 #35138: expired-medicine side effect (−1 HP) reads like taking a live shell (blackout / recoil)
+        // v3.1 #35786: but it is NOT a gunshot — electric/collision CC0 SFX only, zero gunfire SFX.
         audio.pillBad();
-        audio.boom(false);
         fx.flash('crimson-edge');
         fx.shake('lg');
         fx.hitstop(80);
@@ -2239,7 +2314,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
           }
         } else {
           const hurtV = seatVisualId(st, ev.actor);
-          try { if (scene && scene.seatHurt) scene.seatHurt(hurtV, 1); } catch (_) {}
+          try { if (scene && scene.seatHurt) scene.seatHurt(hurtV, 1, { isShot: false }); } catch (_) {}
           showSubtitle(`${nm(ev.actor)} 유효기간 지난 약 — 부작용! HP -1${ev.dead ? ' · 탈락!' : ''}`, 2300);
         }
       }
@@ -2412,6 +2487,14 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     if (!st) {
       // v2.7 #33323: no more empty green '게임을 준비하는 중…' box — the dark basement progress loader covers this
       return;
+    }
+    // v3.1 #36028: victory outro BGM stays through the briefcase → result/vote modal; a new round/match returns to in-game BGM
+    if (victoryBgmOn) {
+      if (st.finished || st.phase === 'vote') victoryHoldSeen = true;
+      else if (victoryHoldSeen && (st.phase === 'play' || st.phase === 'reloading')) {
+        victoryBgmOn = false; victoryHoldSeen = false;
+        try { audio.startIngameBgm(); } catch (_) {}
+      }
     }
     ensureShell();
     const hud = root.querySelector('#mpBsHud');
@@ -2864,6 +2947,11 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     const el = e.target.closest('[data-act]');
     if (!el || el.disabled) return;
     const act = el.getAttribute('data-act');
+    // v3.1 #36147: any post-win transition button fades the victory outro BGM out (~0.6 s) and fully stops it
+    if (victoryBgmOn && (act === 'mp-vote' || act === 'mp-again' || act === 'mp-to-lobby' || act === 'mp-leave')) {
+      try { audio.stopVictoryBgm(0.6); } catch (_) {}
+      if (act === 'mp-to-lobby' || act === 'mp-leave') { victoryBgmOn = false; victoryHoldSeen = false; }
+    }
     const room = Net.getRoom();
     const st = room && room.state;
 
@@ -3148,6 +3236,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       if (chatWidget) { try { chatWidget.destroy(); } catch (_) {} chatWidget = null; }
       bgmVoteHeld = false;
       try {
+        audio.stopVictoryBgm(0.6);
         audio.restoreBgm(0.15);
         audio.stopAmbience();
       } catch (_) {}

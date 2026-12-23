@@ -46,6 +46,7 @@ function fitIdleModel(raw, slot, skinned) {
   // show the same readable side as the held motion, standing on the studio floor
   const rot = { magnifier: [0, 0, 0], saw: [1.15, 0.1, 0.35], phone: [0, -0.2, 0], charge: [0, -0.3, 0], drink: [0, 0, 0], cuffs: [0, 0.15, 0], jammer: [0, -0.25, 0], steal: [0, 0, -0.3], pill: [0, 0.2, 0], invert: [0, Math.PI, 0], remote: [0.9, -0.3, 0.1] }[slot] || [0, 0, 0];
   holder.rotation.set(rot[0], rot[1], rot[2]);
+  holder.userData.idleBaseY = rot[1]; // v3.1 #35914: idle sway orbits this authored yaw (switchboard front = π, never flipped)
   holder.updateMatrixWorld(true);
   let b = new THREE.Box3().setFromObject(holder);
   let sz = b.getSize(new THREE.Vector3());
@@ -167,7 +168,12 @@ export function openItemPreview(ctx, item) {
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
         clock.t += dt;
-        if (idleGroup && idleGroup.visible) idleGroup.rotation.y = Math.sin(clock.t * 0.7) * 0.45 + 0.15;
+        if (idleGroup && idleGroup.visible) {
+          // v3.1 #35914 (IMG_1163): previously this overwrote Y to ~0.15 (±0.45) for EVERY slot — the switchboard's
+          // authored front yaw (π) was wiped out and its back plate faced the camera. Orbit around the base yaw.
+          const baseY = Number(idleGroup.userData.idleBaseY) || 0;
+          idleGroup.rotation.y = baseY + Math.sin(clock.t * 0.7) * 0.28;
+        }
         if (rig) rig.update(dt);
         renderer.render(scene, camera);
       };
@@ -180,6 +186,8 @@ export function openItemPreview(ctx, item) {
           skinModel.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
           idleGroup = fitIdleModel(skinModel, slot, true);
           scene.add(idleGroup);
+          // v3.1 #35933: prepare + GPU-warm the held holder before the first replay so the preview never hitches
+          try { rig.preload(slot, true, skinModel); rig.prewarm(renderer, scene, camera); } catch (_) {}
         }
         if (loadingEl) loadingEl.style.display = 'none';
         loop();
@@ -201,7 +209,9 @@ export function openItemPreview(ctx, item) {
         slot, item: item.id,
         replay: () => play(),
         play: () => play(),
-        info: () => (rig ? { ...rig.info(), idle: !!(idleGroup && idleGroup.visible && !rig.playing), skin: !!skinModel } : null),
+        info: () => (rig ? { ...rig.info(), idle: !!(idleGroup && idleGroup.visible && !rig.playing), skin: !!skinModel,
+          idleYaw: idleGroup ? +Number(idleGroup.rotation.y || 0).toFixed(3) : null,
+          idleBaseYaw: idleGroup ? +Number(idleGroup.userData.idleBaseY || 0).toFixed(3) : null } : null),
       };
     },
     onClose: () => {

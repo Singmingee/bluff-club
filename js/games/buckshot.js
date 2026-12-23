@@ -551,9 +551,25 @@ export function mountBuckshot(root, ctx, query = {}) {
         B.drawActive = true;
         B.lastDraw = null;
         renderArena();
-        if (B.sceneReady && B.scene) B.scene.startCrate();
-        audio.thump();
-        if (!(await scope.wait(320))) return false;
+        if (B.sceneReady && B.scene) {
+          B.scene.startCrate(); // v3.1 #35797: glides from the dark behind the dealer to the table centre under a pin light
+          try { audio.crateSlide && audio.crateSlide(1.25); } catch (_) {}
+        } else {
+          audio.thump();
+        }
+        await waitCrateArrived(2200);
+        if (!scope.alive) return false;
+        // parked → wait for the tap with the small monospace subtitle [#35808]
+        B.crateWaiting = true;
+        showCrateHint();
+        const opened = await waitCrateOpened(9000);
+        B.crateWaiting = false;
+        hideSubtitleNow();
+        if (!scope.alive) return false;
+        if (!opened && B.sceneReady && B.scene && B.scene.openCrate) { try { B.scene.openCrate(); } catch (_) {} }
+        try { audio.crateOpen && audio.crateOpen(); } catch (_) {}
+        // lid flip beat before the items fly out
+        if (!(await scope.wait(390))) return false;
         for (let i = 0; i < queue.length; i++) {
           const it = queue[i];
           if (it.offer) {
@@ -746,6 +762,8 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.lastEvent = Object.assign({}, B.lastEvent || {}, { defibAt: performance.now() });
     if (!(await scope.wait(640))) return false;
     if (bo) bo.classList.remove('show');
+    // v3.1 #36181 hygiene: drop the .show class after the defibrillator white flash finishes so it can never re-trigger
+    if (fl) { try { fl.classList.remove('show'); } catch (_) {} }
     if (!(await scope.wait(360))) return false;
     B.busy = false;
     return true;
@@ -964,9 +982,12 @@ export function mountBuckshot(root, ctx, query = {}) {
       renderArena();
       if (!(await scope.wait(700))) return { ejectedLast: false };
     } else if (key === 'charge') {
-      // v2.7 #33180: ① camera zooms fully onto the left CRT first → ② HP bolt charges + short soft SFX → ③ return
-      if (B.sceneReady && B.scene && B.scene.focusMonitor) { try { B.scene.focusMonitor(1.75); } catch (_) {} }
-      if (!(await scope.wait(470))) return { ejectedLast: false };
+      // v3.1 #35954: 요청한 순서 — ① 정면 플레이 카메라에서 회복 아이템 1인칭 모션 완료 → ② 왼쪽 MasterView CRT로 줌인
+      // → ③ 모니터 HP 충전 점등 + 회복 SFX → ④ 정면 카메라로 부드럽게 복귀.
+      if (isP) {
+        try { await (B.sceneReady && B.scene && B.scene.waitItemMotionDone ? B.scene.waitItemMotionDone('charge', 9000) : scope.wait(700)); } catch (_) {}
+      } else if (!(await scope.wait(900))) return { ejectedLast: false };
+      if (!scope.alive) return { ejectedLast: false };
       if (healBlocked(who)) {
         // v2.9 #34908: R3 HP ≤ 2 (defibrillator offline) → healing is COMPLETELY blocked (+0)
         if (B.round >= 3) B.blackout[who] = true;
@@ -978,6 +999,9 @@ export function mountBuckshot(root, ctx, query = {}) {
         clearFlash();
         return { ejectedLast: false, healBlocked: true };
       }
+      // ② zoom to the left CRT, then ③ show the HP bolt charge + heal SFX on the monitor
+      if (B.sceneReady && B.scene && B.scene.focusMonitor) { try { B.scene.focusMonitor(2.0); } catch (_) {} }
+      if (!(await scope.wait(520))) return { ejectedLast: false };
       B.hp[who] = Math.min(B.maxHp, B.hp[who] + 1);
       B.healPulse = { who, seq: ++B.evSeq };
       B.log.unshift(isP ? `충전팩: HP +1 회복 (${B.hp[who]}/${B.maxHp})` : `딜러가 충전팩으로 HP +1 회복 (${B.hp.dealer}/${B.maxHp})`);
@@ -985,10 +1009,11 @@ export function mountBuckshot(root, ctx, query = {}) {
       if (B.sceneReady && B.scene && B.scene.heal) B.scene.heal(who);
       renderArena();
       if (isP) showSubtitle(`충전팩 — HP 회복 (${B.hp[who]}/${B.maxHp})`, 1800);
-      if (!(await scope.wait(620))) return { ejectedLast: false };
+      if (!(await scope.wait(1000))) return { ejectedLast: false };
       B.healPulse = null;
       renderArena();
-      if (!(await scope.wait(160))) return { ejectedLast: false };
+      // ④ monitorFocus finishes away → camera glides back to the front table view
+      if (!(await scope.wait(460))) return { ejectedLast: false };
     } else if (key === 'invert') {
       B.inverted = true; // v2.7 #33607: counts masked as LIVE ?? / BLANK ?? until the next reload
       if (B.shells.length) {
@@ -1027,8 +1052,13 @@ export function mountBuckshot(root, ctx, query = {}) {
     } else if (key === 'pill') {
       // v2.8 유효기간 지난 약 — 50% +2 HP (cap maxHp) / 50% −1 HP (HP === 0 → immediate loss, NO revive)
       // v2.9 #34908: R3 HP ≤ 2 (defibrillator offline) → the +2 HEAL is blocked (+0); the −1 side effect still applies
+      // v3.1 #35954: the +2 heal follows the same order — 1st-person pill motion → CRT zoom → HP charge + SFX → return.
       const good = randBelow(2) === 0;
       if (good) {
+        if (isP) {
+          try { await (B.sceneReady && B.scene && B.scene.waitItemMotionDone ? B.scene.waitItemMotionDone('pill', 9000) : scope.wait(800)); } catch (_) {}
+        } else if (!(await scope.wait(800))) return { ejectedLast: false };
+        if (!scope.alive) return { ejectedLast: false };
         if (healBlocked(who)) {
           if (B.round >= 3) B.blackout[who] = true;
           B.log.unshift(isP ? `유효기간 지난 약: 효과 발동? 회복 차단 — HP +0 (${B.hp.player}/${B.maxHp})` : `딜러가 유효기간 지난 약을 삼켰지만 회복 불가 — HP +0 (${B.hp.dealer}/${B.maxHp})`);
@@ -1037,6 +1067,8 @@ export function mountBuckshot(root, ctx, query = {}) {
           renderArena();
           if (!(await scope.wait(640))) return { ejectedLast: false };
         } else {
+          if (B.sceneReady && B.scene && B.scene.focusMonitor) { try { B.scene.focusMonitor(2.0); } catch (_) {} }
+          if (!(await scope.wait(520))) return { ejectedLast: false };
           B.hp[who] = Math.min(B.maxHp, B.hp[who] + 2);
           B.healPulse = { who, seq: ++B.evSeq };
           B.log.unshift(isP ? `유효기간 지난 약: 효과 발동! HP +2 (${B.hp.player}/${B.maxHp})` : `딜러가 유효기간 지난 약을 삼켰다 — HP +2 (${B.hp.dealer}/${B.maxHp})`);
@@ -1045,10 +1077,10 @@ export function mountBuckshot(root, ctx, query = {}) {
           if (isP) recordMissionEvent(state, 'pill_heal', { mode: 'solo' });
           renderArena();
           showSubtitle(isP ? `유효기간 지난 약 — 효과 발동! HP +2 (${B.hp.player}/${B.maxHp})` : '딜러 유효기간 지난 약 — HP +2', 2100);
-          if (!(await scope.wait(700))) return { ejectedLast: false };
+          if (!(await scope.wait(1000))) return { ejectedLast: false };
           B.healPulse = null;
           renderArena();
-          if (!(await scope.wait(140))) return { ejectedLast: false };
+          if (!(await scope.wait(460))) return { ejectedLast: false };
         }
       } else {
         // v2.9.1 #35138: expired-medicine side effect (−1 HP) reads exactly like taking a live shell:
@@ -1057,11 +1089,11 @@ export function mountBuckshot(root, ctx, query = {}) {
         B.log.unshift(isP ? `유효기간 지난 약: 부작용! HP -1 (${B.hp.player}/${B.maxHp})` : `딜러가 유효기간 지난 약을 삼켰다 — 부작용! HP -1 (${B.hp.dealer}/${B.maxHp})`);
         B.hitPulse = { who, dmg: 1, saw: false, seq: ++B.evSeq };
         B.lastEvent = { kind: 'live', seq: ++B.evSeq, shooter: who, target: who, dmg: 1, pill: true };
+        // v3.1 #35786: expired-medicine −1 HP is NOT a gunshot — real electric/os-collision CC0 only, zero gunfire SFX.
         audio.pillBad();
-        audio.boom(false);
         fx.flash('crimson-edge'); fx.shake('lg'); fx.hitstop(80);
         if (who === 'dealer') {
-          if (B.sceneReady && B.scene && B.scene.dealerHit) { try { B.scene.dealerHit(); } catch (_) {} }
+          if (B.sceneReady && B.scene && B.scene.dealerHit) { try { B.scene.dealerHit({ isShot: false }); } catch (_) {} }
           if (B.hp.dealer <= 0 && B.sceneReady && B.scene && B.scene.dealerSink) { try { B.scene.dealerSink(true); } catch (_) {} }
           try { audio.crash(); } catch (_) {}
           try { audio.cutForHit(0.85, { fadeOut: 0.12, fadeIn: 0.95, heartbeat: false }); } catch (_) {}
@@ -1726,8 +1758,8 @@ export function mountBuckshot(root, ctx, query = {}) {
       renderArena();
       audio.thump();
       try { audio.caseUnlock(); } catch (_) {}
-      // v2.9 #34886: gently hold the in-game BGM at 0.65× through the briefcase → DOUBLE OR NOTHING screen (never a dead stop)
-      try { audio.duckHoldBgm(0.65, 0.35); } catch (_) {}
+      // v3.1 #36028: victory briefcase outro BGM — in-game BGM fades out, SRG774 “Transmission” (CC0) fades in
+      try { audio.startVictoryBgm(0.9); } catch (_) {}
       const reveal = () => {
         if (!scope.alive || !B.victoryHold) return;
         B.victoryHold = false;
@@ -1855,7 +1887,8 @@ export function mountBuckshot(root, ctx, query = {}) {
   function doubleDown() {
     if (B.phase !== 'double') return;
     audio.cashout();
-    try { audio.restoreBgm(0.22); } catch (_) {}
+    // v3.1 #36028: leaving the victory briefcase for the ×2 run → back to the in-game BGM (fades Transmission out)
+    try { audio.startIngameBgm(); } catch (_) {}
     B.pot = B.pot * 2;
     if (B.sceneReady && B.scene) {
       B.scene.focusMonitor(2.0);
@@ -1906,7 +1939,7 @@ export function mountBuckshot(root, ctx, query = {}) {
   function hintText() {
     if (B.phase === 'intro' && B.intro) return `ROUND ${B.intro.round} 시작 — ${B.intro.cfg.rule}`;
     if (B.phase === 'reload') return B.loading ? '탄창에 탄을 장전하는 중…' : '재장전 중… 탄창 구성을 확인하세요!';
-    if (B.phase === 'draw') return '아이템 상자를 여는 중… 새 도구가 하나씩 도착합니다!';
+    if (B.phase === 'draw') return B.crateWaiting ? '상자를 눌러 열기' : '어둠 속에서 보급 상자가 다가오는 중…';
     if (B.phase === 'player') return B.stealMode ? '훔칠 아이템을 선택하세요' : B.selectedItem ? `${ITEMS[B.selectedItem].name} — [사용]을 누르면 발동합니다` : '샷건을 눌러 대상을 선택하세요';
     if (B.phase === 'dealer') return B.dealerThink ? '딜러가 생각 중…' : '딜러가 도구를 사용합니다…';
     if (B.phase === 'anim') return B.aim === 'player' && B.tension ? '내 조준선… 장전된 탄을 발사!' : B.tension ? '딜러의 총구가 나를 향한다…' : '발사!';
@@ -2147,6 +2180,8 @@ export function mountBuckshot(root, ctx, query = {}) {
     const el = root.querySelector('#bs3dSubtitle');
     if (!el) return;
     el.textContent = text;
+    el.classList.remove('crate-hint');
+    el.onclick = null;
     el.classList.add('show');
     syncBottomBars();
     if (B.subTimer) clearTimeout(B.subTimer);
@@ -2155,6 +2190,44 @@ export function mountBuckshot(root, ctx, query = {}) {
       if (cur) cur.classList.remove('show');
       syncBottomBars();
     }, pace(ms));
+  }
+
+  // v3.1 #35797/#35808: supply crate slide-in from the darkness → park → wait for a tap ("상자를 눌러 열기" subtitle)
+  function hideSubtitleNow() {
+    if (B.subTimer) { clearTimeout(B.subTimer); B.subTimer = null; }
+    const el = root.querySelector('#bs3dSubtitle');
+    if (el) { el.classList.remove('show'); el.classList.remove('crate-hint'); el.onclick = null; }
+    syncBottomBars();
+  }
+  function showCrateHint() {
+    const el = root.querySelector('#bs3dSubtitle');
+    if (!el) return;
+    if (B.subTimer) { clearTimeout(B.subTimer); B.subTimer = null; }
+    el.textContent = '상자를 눌러 열기';
+    el.classList.add('show'); el.classList.add('crate-hint');
+    el.onclick = () => { try { if (B.scene && B.scene.cratePhase === 'waiting' && B.scene.openCrate) B.scene.openCrate(); } catch (_) {} };
+    syncBottomBars();
+  }
+  function waitCrateArrived(maxMs = 6000) {
+    if (!B.sceneReady || !B.scene || !B.scene.waitCrateArrive) {
+      return new Promise((resolve) => { setTimeout(() => resolve(true), pace(1250)); });
+    }
+    return new Promise((resolve) => {
+      let done = false;
+      const fin = () => { if (done) return; done = true; resolve(true); };
+      try { B.scene.waitCrateArrive().then((ok) => { if (ok) fin(); }); } catch (_) { fin(); }
+      // real-time safety net only — the scene promise resolves the moment the crate parks
+      setTimeout(fin, maxMs);
+    });
+  }
+  function waitCrateOpened(maxMs = 9000) {
+    if (!B.sceneReady || !B.scene || !B.scene.waitCrateOpen) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      let done = false;
+      const fin = (v) => { if (done) return; done = true; resolve(v); };
+      try { B.scene.waitCrateOpen().then((ok) => { if (ok) fin(true); }); } catch (_) { fin(true); }
+      setTimeout(() => fin(false), maxMs);
+    });
   }
 
   let aimRaf = 0;
@@ -2581,11 +2654,12 @@ export function mountBuckshot(root, ctx, query = {}) {
     } else if (act === 'rematch') {
       audio.click();
       if (state.chips >= B.ante) startGame();
-      else renderSetup();
+      else { try { audio.stopVictoryBgm(0.6); } catch (_) {} renderSetup(); }
     } else if (act === 'lobby') {
       audio.click();
       destroyScene();
       audio.stopAmbience();
+      try { audio.stopVictoryBgm(0.6); } catch (_) {}
       ctx.go('#/lobby');
     }
   });
@@ -2656,6 +2730,8 @@ export function mountBuckshot(root, ctx, query = {}) {
       renderArena();
       if (B.sceneReady && B.scene) B.scene.startCrate();
     },
+    qaCrateOpen() { if (B.scene && B.scene.openCrate) return B.scene.openCrate(); return false; },
+    qaShowCrateHint() { B.crateWaiting = true; showCrateHint(); return true; },
     // QA-only: force deterministic state (hp / next shell / items / blackout) for visual E2E checks
     qaState(patch) {
       patch = patch || {};
@@ -2722,7 +2798,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     },
     destroy() {
       destroyScene();
-      try { audio.restoreBgm(0.15); } catch (_) {}
+      try { audio.stopVictoryBgm(0.6); audio.restoreBgm(0.15); } catch (_) {}
       audio.stopAmbience();
       scope.destroy();
     },

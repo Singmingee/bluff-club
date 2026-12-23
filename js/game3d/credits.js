@@ -62,6 +62,9 @@ export const CREDITS = [
   { file: 'assets/sfx/snd_purchase.mp3', title: 'Purchasing Sound Effect — purchase / cash-register chime (loudnorm)', author: 'Spring Spring', handle: 'springspring', url: 'https://opengameart.org/content/purchasing-sound-effect', license: 'CC0' },
   { file: 'assets/sfx/coin_01~12.mp3', title: '12 Coin Sound Effects — real recorded coin drops / rolls (loudnorm)', author: 'StarNinjas', handle: 'starninjas', url: 'https://opengameart.org/content/12-coin-sound-effects', license: 'CC0' },
   { file: 'assets/sfx/chip_lay / chips_stack / chips_collide / chips_handle', title: '54 Casino Sound Effects — cards, dice, chips (chip-lay · chips-stack · chips-collide · chips-handle, loudnorm)', author: 'Kenney (www.kenney.nl)', handle: 'kenney', url: 'https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips', license: 'CC0' },
+  // v3.1 additions — victory briefcase outro BGM (2 CC0 tracks, 50/50 random · loudnorm 112 kbps)
+  { file: 'assets/sfx/bgm_victory_1.mp3', title: 'Corrupt Data Stream — victory briefcase outro BGM (Dark Sci-Fi Audio Pack)', author: 'Tsorthan Grove', handle: 'tsorthangrove', url: 'https://opengameart.org/content/dark-sci-fi-audio-pack', license: 'CC0' },
+  { file: 'assets/sfx/bgm_victory_2.mp3', title: 'Pyro — victory briefcase outro BGM (Dark Sci-Fi Audio Pack)', author: 'cinameng', handle: 'cinameng', url: 'https://opengameart.org/content/dark-sci-fi-audio-pack', license: 'CC0' },
 ];
 
 export function openCreditsModal() {

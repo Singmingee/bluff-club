@@ -5,7 +5,7 @@
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
 import { shopItem } from '../core/shop.js';
-import { ItemMotionRig, itemMotionSpec, bakeSkinnedModel } from './item-motion.js';
+import { ItemMotionRig, itemMotionSpec, bakeSkinnedModel, preloadItemMotionSprites } from './item-motion.js';
 
 const ASSET_BASE = new URL('../../assets/3d/', import.meta.url).href;
 const VFX_BASE = new URL('../../assets/vfx/', import.meta.url).href;
@@ -72,7 +72,9 @@ const ITEM_TEMPLATE_SPECS = {
   drink: { base: { maxDim: 0.165, rotateY: 0.4, ground: true, center: true }, skin: { maxDim: 0.17, rotateY: 0.4, ground: true, center: true } },
   charge: { base: { maxDim: 0.2, rotateY: -0.25, ground: true, center: true }, skin: { maxDim: 0.22, rotateY: -0.3, ground: true, center: true } },
   phone: { base: { maxDim: 0.21, rotateY: 0.3, ground: true, center: true }, skin: { maxDim: 0.22, rotateY: 0.28, ground: true, center: true } },
-  invert: { base: { maxDim: 0.24, rotateX: -Math.PI / 2, rotateZ: Math.PI, rotateY: 0.28, ground: true, center: true }, skin: { maxDim: 0.25, rotateX: -Math.PI / 2, rotateY: 0.25, ground: true, center: true } },
+  // v3.1 #35914 (IMG_1163): the switchboard skin faces −Z at its authored origin → rotateY 0.25 put the back plate
+  // toward the seated camera. +π turns the gauges / switches front to face the player on the table.
+  invert: { base: { maxDim: 0.24, rotateX: -Math.PI / 2, rotateZ: Math.PI, rotateY: 0.28, ground: true, center: true }, skin: { maxDim: 0.25, rotateX: -Math.PI / 2, rotateY: 0.25 + Math.PI, ground: true, center: true } },
   steal: { base: { maxDim: 0.23, rotateX: -Math.PI / 2, rotateY: 0.35, ground: true, center: true }, skin: { maxDim: 0.27, rotateY: 0.35, ground: true, center: true } },
 };
 const ITEM_TEMPLATE_KEYS = Object.keys(ITEM_TEMPLATE_SPECS);
@@ -174,29 +176,49 @@ export const PROP_TIPS = {
 };
 
 // v2.7 #33252: canvas-drawn skull glyph (replaces the Unicode ☠ emoji on CRT/scoreboard)
-function drawSkull(g, x, y, s, color, glow) {
+// v3.1 #35762 (IMG_1162): sharp angular CRT phosphor silhouette — straight faceted cranium, slanted eye sockets,
+// slit nose, cracked temple and jagged teeth. Reads as a hard phosphor glyph next to the I / II round numerals
+// in both states: lit (glow) and unlit (flat dim phosphor).
+function drawSkull(g, x, y, s, color, glow, hole) {
+  const ink = hole || '#050906';
   g.save();
   g.translate(x, y);
   g.scale(s / 100, s / 100);
   g.fillStyle = color;
   if (glow) { g.shadowColor = glow; g.shadowBlur = 18; }
+  else { g.shadowBlur = 0; g.shadowColor = 'rgba(0,0,0,0)'; }
   g.beginPath();
-  g.moveTo(0, -46);
-  g.bezierCurveTo(-30, -46, -44, -26, -44, -8);
-  g.bezierCurveTo(-44, 6, -36, 14, -28, 18);
-  g.lineTo(-28, 32); g.lineTo(-14, 32); g.lineTo(-12, 22);
-  g.lineTo(12, 22); g.lineTo(14, 32); g.lineTo(28, 32);
-  g.lineTo(28, 18);
-  g.bezierCurveTo(36, 14, 44, 6, 44, -8);
-  g.bezierCurveTo(44, -26, 30, -46, 0, -46);
-  g.closePath();
+  g.moveTo(-19, -47); g.lineTo(19, -47); g.lineTo(34, -40); g.lineTo(43, -24);
+  g.lineTo(45, -4); g.lineTo(40, 11); g.lineTo(31, 16); g.lineTo(28, 27);
+  g.lineTo(24, 39); g.lineTo(15, 46); g.lineTo(-15, 46); g.lineTo(-24, 39);
+  g.lineTo(-28, 27); g.lineTo(-31, 16); g.lineTo(-40, 11); g.lineTo(-45, -4);
+  g.lineTo(-43, -24); g.lineTo(-34, -40); g.closePath();
   g.fill();
   g.shadowBlur = 0;
-  g.fillStyle = '#050906';
-  g.beginPath(); g.arc(-17, -8, 10, 0, Math.PI * 2); g.fill();
-  g.beginPath(); g.arc(17, -8, 10, 0, Math.PI * 2); g.fill();
-  g.beginPath(); g.moveTo(0, 2); g.lineTo(-6, 14); g.lineTo(6, 14); g.closePath(); g.fill();
-  g.fillRect(-14, 24, 3, 9); g.fillRect(-4, 24, 3, 9); g.fillRect(6, 24, 3, 9); g.fillRect(-19, 24, 2, 7); g.fillRect(17, 24, 2, 7);
+  g.fillStyle = ink;
+  // slanted angular eye sockets (inner corners drop toward the nose — hard dead stare)
+  g.beginPath();
+  g.moveTo(-35, -17); g.lineTo(-10, -7); g.lineTo(-12, 9); g.lineTo(-25, 6); g.lineTo(-33, -3); g.closePath();
+  g.fill();
+  g.beginPath();
+  g.moveTo(35, -17); g.lineTo(10, -7); g.lineTo(12, 9); g.lineTo(25, 6); g.lineTo(33, -3); g.closePath();
+  g.fill();
+  // sharp nasal slit (inverted dagger)
+  g.beginPath();
+  g.moveTo(0, -8); g.lineTo(-6, 9); g.lineTo(-1.2, 6.5); g.lineTo(0, 10); g.lineTo(1.2, 6.5); g.lineTo(6, 9); g.closePath();
+  g.fill();
+  // cheek hollows
+  g.beginPath(); g.moveTo(-39, 8); g.lineTo(-30, 10); g.lineTo(-33, 13); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(39, 8); g.lineTo(30, 10); g.lineTo(33, 13); g.closePath(); g.fill();
+  // teeth: bite line + jagged vertical cuts straight through the jaw edge
+  g.fillRect(-19, 21, 38, 2.6);
+  for (const tx of [-15, -7.5, 0, 7.5, 15]) g.fillRect(tx - 1.4, 23.6, 2.8, 24);
+  // hairline cracks on the cranium
+  g.strokeStyle = ink;
+  g.lineWidth = 2.2;
+  g.lineJoin = 'miter';
+  g.beginPath(); g.moveTo(-7, -47); g.lineTo(-11, -37); g.lineTo(-7, -31); g.lineTo(-10, -23); g.stroke();
+  g.beginPath(); g.moveTo(21, -43); g.lineTo(17, -34); g.lineTo(21, -28); g.stroke();
   g.restore();
 }
 
@@ -833,6 +855,13 @@ export class BuckshotScene {
     this.hover = null;
     this.onHover = opts.onHover || (() => {});
     this.onDealLand = opts.onDealLand || (() => {}); // v2.9.1 #35149: item actually lands in its slot → landing SFX
+    this.onCrateClick = opts.onCrateClick || null; // v3.1 #35797/#35808: supply crate clicked while waiting to open
+    this.cratePhase = 'hidden'; // v3.1: hidden | incoming | waiting | opened | leaving
+    this.cratePhaseT0 = 0;
+    this.crateT = 0;
+    this._crateWaiters = [];
+    this._crateOpenFired = false;
+    this._imWaiters = []; // v3.1 #35954: wait for a 1st-person item motion to finish (heal sequence order)
     this.tweens = {};
     this.shells = [];
     this.aimTarget = null;
@@ -993,7 +1022,10 @@ export class BuckshotScene {
           container: this.container,
           getModel: (key, skinned) => this._rawItemModel(key, skinned),
           onSfx: (name) => { try { if (this.onItemSfx) this.onItemSfx(name); } catch (_) {} },
-          onDone: (key, skinned) => { this._lastItemMotionDone = { key, skinned, at: Date.now() }; },
+          onDone: (key, skinned) => {
+            this._lastItemMotionDone = { key, skinned, at: Date.now() };
+            this._resolveItemMotionWaiters(key);
+          },
         });
       } catch (e) {
         console.warn('[BLUFF CLUB] item motion rig failed:', e && e.message ? e.message : e);
@@ -1001,6 +1033,19 @@ export class BuckshotScene {
       }
     }
     this._applyCosmetics();
+    // v3.1 #35933: `_applyCosmetics()` no-ops until `ready` — apply the equipped item-skin map explicitly here so the
+    // skin GLBs start loading BEFORE the warm-up awaits them (otherwise the first skinned item use compiles at runtime).
+    try {
+      const ds0 = (typeof document !== 'undefined' && document.body && document.body.dataset) || {};
+      const smap0 = JSON.parse(ds0.itemskins || '{}');
+      this._applyItemSkins(smap0 || {});
+    } catch (_) {}
+    // v3.1 #35933: preload + GPU-warm every equipped item skin, default holder and Kenney motion sprite BEFORE the table
+    // becomes interactive — the first item use then hits an already-compiled shader/texture instead of freezing mid-animation.
+    if (this.mode !== 'home' && this.mode !== 'gliding' && this.mode !== 'home-done') {
+      try { await this._prewarmItemMotion(); } catch (_) {}
+      if (this.destroyed) return;
+    }
     if (this.mode === 'home') this._scatterHomeShells();
     // v2.2 #29052: player first-person arms are HIDDEN per user request — only the clean remington_870.glb is shown
     this.fpsRig = null;
@@ -1415,55 +1460,99 @@ export class BuckshotScene {
       const rim = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.016, 0.28), brass);
       rim.position.y = 0.002;
       lift.add(rim);
-      let boxM = null;
-      let lid = null;
-      if (this.models.supply_box) {
-        try {
-          boxM = normalizeModel(this.models.supply_box.clone(true), { maxDim: 0.235, rotateY: Math.PI / 2, ground: true, center: true });
-          boxM.scale.multiply(new THREE.Vector3(1.0, 0.86, 0.9));
-          boxM.updateMatrixWorld(true);
-          const bb = new THREE.Box3().setFromObject(boxM);
-          boxM.position.y -= bb.min.y;
-          prepareReadableMaterials(boxM, { env: 0.6, rough: 0.48, metal: 0.42 });
-          prepMeshMaterial(boxM, { cast: true, receive: true, env: 0.7 });
-          boxM.traverse((o) => {
-            if (!o.isMesh) return;
-            const mats = Array.isArray(o.material) ? o.material : [o.material];
-            for (const m of mats) {
-              if (!m) continue;
-              if (m.color) m.color.multiply(new THREE.Color(0.46, 0.5, 0.56));
-              if (m.roughness !== undefined) m.roughness = Math.max(0.42, Math.min(0.68, m.roughness));
-            }
-          });
-          boxM.position.y += 0.024;
-          lift.add(boxM);
-          const bbb = new THREE.Box3().setFromObject(boxM);
-          const bw = bbb.max.x - bbb.min.x, bd = bbb.max.z - bbb.min.z, topY = bbb.max.y + 0.004;
-          // hinged lid plate on the box (opens when the lift has fully risen)
-          const lh = new THREE.Group();
-          lh.position.set(0, topY, -bd / 2 + 0.01);
-          const lmesh = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.96, 0.012, bd * 0.96), new THREE.MeshStandardMaterial({ color: 0x343a41, metalness: 0.75, roughness: 0.42, emissive: 0x0c1014, emissiveIntensity: 0.5 }));
-          lmesh.position.set(0, 0.002, bd / 2 - 0.01);
-          lh.add(lmesh);
-          lift.add(lh);
-          lid = lh;
-        } catch (_) { boxM = null; lid = null; }
-      }
+      // v3.1 #35797: the old crates that popped out of these pits are retired — the SUPPLY crate now arrives
+      // from the darkness across the table (see _buildSupplyCrate / startCrate). The lift plates stay for the reveal beat.
       const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.19), new THREE.MeshBasicMaterial({ color: 0xffd68f, transparent: true, opacity: 0, toneMapped: false, side: THREE.DoubleSide, depthWrite: false }));
       glow.rotation.x = -Math.PI / 2;
       glow.position.y = 0.22;
       lift.add(glow);
       const light = null; // v2.4 perf: lift glow plane only (removes 2 always-compiled point lights)
-      const hit = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.3, 0.3), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
-      hit.position.y = 0.14;
-      hit.userData.tipKey = 'crate';
-      hit.userData.tipOwner = 'crate';
-      grp.add(hit);
       (this.tableRoot || this.scene).add(grp);
-      this.lifts[c.key] = { grp, lift, box: boxM, lid, glow, light, hit, t: 0, side: c.key, down: c.down, up: c.up, hiddenAtRest: c.hiddenAtRest };
-      if (c.key === 'R') this.crateHit = hit;
+      this.lifts[c.key] = { grp, lift, box: null, lid: null, glow, light, hit: null, t: 0, side: c.key, down: c.down, up: c.up, hiddenAtRest: c.hiddenAtRest };
     }
     this.crateObjs = null;
+  }
+
+  // v3.1 #35797/#35808: the SUPPLY crate now starts deep in the darkness behind the dealer (far −Z) and glides
+  // slowly forward to the front-centre of the table under a dedicated overhead pin spotlight. It then waits for
+  // a tap ("상자를 눌러 열기"), flips its lid open and only then do the items fly out to the trays.
+  _buildSupplyCrate() {
+    if (this.supplyCrate) return this.supplyCrate;
+    // v3.1 #36493 (배치 좌표 교정): solo 보급 상자는 탁자 하단 중앙의 흰 사각형 SUPPLY · YOU 박스 정중앙에 안착
+    // (탁자 정중앙 z=0.58 은 샷건 총신과 겹쳤음) · 3P/4P 원형 테이블은 중앙 유지 — 실제 좌석 수는 startCrate() 에서 재확정
+    const roundM = this.mode === 'multi' && Array.isArray(this.seats) && this.seats.length >= 3;
+    const targetZ = roundM ? 0.70 : TB.pocket.nearZ;
+    const targetY = roundM ? 0.048 : 0.026;
+    const startZ = -3.55;
+    const g = new THREE.Group();
+    g.visible = false;
+    let boxM = null;
+    let lid = null;
+    if (this.models.supply_box) {
+      try {
+        boxM = normalizeModel(this.models.supply_box.clone(true), { maxDim: 0.30, rotateY: Math.PI / 2, ground: true, center: true });
+        boxM.scale.multiply(new THREE.Vector3(1.0, 0.86, 0.9));
+        boxM.updateMatrixWorld(true);
+        const bb = new THREE.Box3().setFromObject(boxM);
+        boxM.position.y -= bb.min.y;
+        prepareReadableMaterials(boxM, { env: 0.6, rough: 0.48, metal: 0.42 });
+        prepMeshMaterial(boxM, { cast: true, receive: true, env: 0.7 });
+        boxM.traverse((o) => {
+          if (!o.isMesh) return;
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          for (const m of mats) {
+            if (!m) continue;
+            if (m.color) m.color.multiply(new THREE.Color(0.46, 0.5, 0.56));
+            if (m.roughness !== undefined) m.roughness = Math.max(0.42, Math.min(0.68, m.roughness));
+          }
+        });
+        boxM.position.y += 0.004;
+        g.add(boxM);
+        const bbb = new THREE.Box3().setFromObject(boxM);
+        const bw = bbb.max.x - bbb.min.x, bd = bbb.max.z - bbb.min.z, topY = bbb.max.y + 0.004;
+        // hinged steel lid (rear edge hinge — lifts up when the player taps the crate)
+        const lh = new THREE.Group();
+        lh.position.set(0, topY, -bd / 2 + 0.01);
+        const lmesh = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.96, 0.014, bd * 0.96), new THREE.MeshStandardMaterial({ color: 0x343a41, metalness: 0.75, roughness: 0.42, emissive: 0x0c1014, emissiveIntensity: 0.5 }));
+        lmesh.position.set(0, 0.006, bd / 2 - 0.01);
+        lh.add(lmesh);
+        // inner warm glow plate revealed when the lid opens
+        const innerGlow = new THREE.Mesh(new THREE.PlaneGeometry(bw * 0.82, bd * 0.82), new THREE.MeshBasicMaterial({ color: 0xffd68f, transparent: true, opacity: 0, toneMapped: false, side: THREE.DoubleSide, depthWrite: false }));
+        innerGlow.rotation.x = -Math.PI / 2;
+        innerGlow.position.set(0, topY - 0.004, 0.01);
+        g.add(innerGlow);
+        g.add(lh);
+        lid = lh;
+        g.userData.innerGlow = innerGlow;
+      } catch (_) { boxM = null; lid = null; }
+    }
+    if (!boxM) {
+      // procedural fallback crate (only if supply_box.glb is missing)
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.17, 0.24), new THREE.MeshStandardMaterial({ color: 0x2a2e33, metalness: 0.4, roughness: 0.6 }));
+      body.position.y = 0.085; body.castShadow = true; body.receiveShadow = true; g.add(body);
+      const lh = new THREE.Group(); lh.position.set(0, 0.17, -0.12);
+      const lm = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.014, 0.23), new THREE.MeshStandardMaterial({ color: 0x343a41, metalness: 0.75, roughness: 0.42 }));
+      lm.position.set(0, 0.006, 0.12); lh.add(lm); g.add(lh); lid = lh;
+    }
+    // generous tap target (crate + lid zone) — never blocks anything outside the crate itself
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.40, 0.44), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
+    hit.position.y = 0.18;
+    hit.userData.tipKey = 'crate';
+    hit.userData.tipOwner = 'crate';
+    g.add(hit);
+    // overhead pin spotlight — built once (constant light count: intensity-only toggles, never added/removed per use)
+    const spot = new THREE.SpotLight('#ffe6bf', 0, 10, 0.32, 0.6, 1.15);
+    spot.position.set(0, 3.0, -1.2);
+    spot.castShadow = false;
+    const spotTarget = new THREE.Object3D();
+    spotTarget.position.set(0, 0.14, startZ);
+    this.scene.add(spot, spotTarget);
+    spot.target = spotTarget;
+    this.scene.add(g);
+    this.crateHit = hit;
+    this.raycastTargets = [this.gunHit, this.dealerHitMesh, this.monitorHit, this.crateHit].filter(Boolean);
+    this.supplyCrate = { g, box: boxM, lid, hit, spot, spotTarget, innerGlow: g.userData.innerGlow || null, startZ, targetZ, targetY, arriveDur: 1.25, lidOpen: 1.55 };
+    return this.supplyCrate;
   }
 
   // v2.3: BR waiver clipboard + numpad on the front table edge during the 3D lobby (fades out on play)
@@ -2763,8 +2852,65 @@ export class BuckshotScene {
       const file = it && it.slot === slot ? it.file : '';
       if ((this._itemSkinApplied[tk] || '') === (file || '')) continue;
       this._itemSkinApplied[tk] = file || '';
-      this._rebuildItemTemplate(tk, file);
+      const pr = this._rebuildItemTemplate(tk, file);
+      this._itemSkinLoads = this._itemSkinLoads || [];
+      this._itemSkinLoads.push(Promise.resolve(pr).catch(() => {}));
     }
+  }
+
+  // v3.1 #35933: item-use stutter removal — wait for equipped item-skin GLBs, pre-mount every default + skinned holder,
+  // load the Kenney sprites and run ONE off-screen warm render so shaders & textures are uploaded up front.
+  async _prewarmItemMotion() {
+    if (!this.itemRig) return;
+    try {
+      if (this._itemSkinLoads && this._itemSkinLoads.length) {
+        // wait for every equipped item-skin GLB (slow SwiftShader decode can exceed 6 s — never start the warm-up half-loaded)
+        await Promise.race([
+          Promise.all(this._itemSkinLoads),
+          new Promise((resolve) => setTimeout(resolve, 45000)),
+        ]);
+      }
+    } catch (_) {}
+    if (this.destroyed || !this.itemRig) return;
+    let cacheCount = 0;
+    for (const tk of ITEM_TEMPLATE_KEYS) {
+      if (tk === 'jammer' && this.mode !== 'multi') continue;
+      if (tk === 'remote' && this.mode !== 'multi') continue;
+      if (tk === 'cuffs' && this.mode === 'multi') continue;
+      const slot = this._skinSlotForTemplate(tk);
+      const rawD = this._rawItemModel(slot, false);
+      if (rawD) this.itemRig.preload(slot, false, rawD);
+      const skinId = this._itemSkinMap && this._itemSkinMap[slot];
+      if (skinId) {
+        const rawS = this._rawItemModel(slot, true);
+        if (rawS) { this.itemRig.preload(slot, true, rawS); cacheCount++; }
+      }
+    }
+    try { await preloadItemMotionSprites(); } catch (_) {}
+    this._prewarmInfo = { holders: Object.keys(this.itemRig.holderCache || {}).length, skinned: cacheCount };
+    try { await this.itemRig.prewarm(this.renderer, this.scene, this.camera); } catch (_) {}
+    // v3.1 #35797: warm the supply-crate rig too (held in the dark until the reload) so its first visible frame
+    // doesn't stall on shader compile / texture upload mid-slide.
+    try {
+      const C = this.supplyCrate;
+      if (C && C.g && C.g.parent) {
+        const prevParent = C.g.parent;
+        const p0 = C.g.position.clone(), r0 = C.g.rotation.clone(), s0 = C.g.scale.clone();
+        const vis0 = C.g.visible;
+        C.g.visible = true;
+        this.camera.add(C.g);
+        C.g.position.set(0, 0, -1.0);
+        C.g.rotation.set(0, 0, 0);
+        C.g.scale.setScalar(0.12);
+        try { this.renderer.compile(this.scene, this.camera); } catch (_) {}
+        try { this.renderer.render(this.scene, this.camera); } catch (_) {}
+        this.camera.remove(C.g);
+        prevParent.add(C.g);
+        C.g.position.copy(p0); C.g.rotation.copy(r0); C.g.scale.copy(s0); C.g.visible = vis0;
+      }
+    } catch (_) {}
+    // the warm frame renders once — force the live frame to be a fresh one
+    this._shadowTick = 0;
   }
 
   async _rebuildItemTemplate(tk, file) {
@@ -2828,9 +2974,11 @@ export class BuckshotScene {
     g.visible = false;
   }
 
-  // Raw (un-normalised) model used by the 1st-person motion rig (cloned + held-normalised inside the rig)
+  // Raw (un-normalised) model used by the 1st-person motion rig (holders are prepared + cached inside the rig)
   _rawItemModel(key, skinned) {
     if (skinned && this._itemSkinModels && this._itemSkinModels[key]) return this._itemSkinModels[key];
+    this._rawItemDefaults = this._rawItemDefaults || {};
+    if (this._rawItemDefaults[key]) return this._rawItemDefaults[key];
     const m = this.models || {};
     if (key === 'drink') {
       const src = m.soda_can;
@@ -2843,17 +2991,46 @@ export class BuckshotScene {
         for (let i = 0; i < 5 && p; i++, p = p.parent) path.push(p.name || '');
         if (/SodaCan_0|Object_4|SodaCan/i.test(path.join(' '))) mesh = o;
       });
-      return mesh ? cloneDetachedMesh(mesh) : src;
+      const raw = mesh ? cloneDetachedMesh(mesh) : src;
+      this._rawItemDefaults[key] = raw;
+      return raw;
     }
     const rawKey = {
       magnifier: 'magnifier', saw: 'handsaw', phone: 'phone', charge: 'medkit',
       cuffs: this.mode === 'multi' ? 'jammer' : 'handcuffs', jammer: 'jammer', remote: 'remote',
       pill: 'pill', invert: 'inverter', steal: 'steal_chip',
     }[key];
-    return rawKey ? (m[rawKey] || null) : null;
+    const raw = rawKey ? (m[rawKey] || null) : null;
+    if (raw) this._rawItemDefaults[key] = raw;
+    return raw;
   }
 
   // v3.0: play the local player's 1st-person item-use motion. skinned defaults to the equipped skin for that slot.
+  // v3.1 #35954: wait for the current 1st-person item motion of `key` to finish (resolves true when done,
+  // or immediately if nothing of that key is playing; false only if the timeout guard trips)
+  waitItemMotionDone(key, timeoutMs = 2600) {
+    if (!this.itemRig || !this.itemRig.active || this.itemRig.active.key !== key) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      const w = { key, done: false, resolve: (ok) => resolve(ok) };
+      this._imWaiters = this._imWaiters || [];
+      this._imWaiters.push(w);
+      setTimeout(() => {
+        if (w.done) return;
+        w.done = true;
+        try { resolve(false); } catch (_) {}
+      }, Math.max(200, timeoutMs));
+    });
+  }
+  _resolveItemMotionWaiters(key) {
+    const list = this._imWaiters || [];
+    const rest = [];
+    for (const w of list) {
+      if (!w.done && w.key === key) { w.done = true; try { w.resolve(true); } catch (_) {} }
+      else if (!w.done) rest.push(w);
+    }
+    this._imWaiters = rest;
+  }
+
   playItemUse(key, opts = {}) {
     if (!this.ready || !this.itemRig) return null;
     const slot = (this.mode === 'multi' && key === 'cuffs') ? 'jammer' : key;
@@ -2871,13 +3048,15 @@ export class BuckshotScene {
       lastDone: this._lastItemMotionDone || null,
       skins: Object.assign({}, this._itemSkinMap || {}),
       skinModels: Object.keys(this._itemSkinModels || {}),
+      prewarm: this._prewarmInfo || null,
       templates: Object.keys(this.templates || {}).filter((k) => !!this.templates[k]),
     };
   }
 
   _buildCrate() {
-    // v2.3: supply crates now ride the br_table elevator lifts (_buildLifts). Nothing extra to build.
+    // v2.3: supply lift plates · v3.1 #35797: dedicated slide-in SUPPLY crate rig
     if (!this.lifts) this._buildLifts();
+    this._buildSupplyCrate();
   }
 
   _registerStaticHoverTargets() {
@@ -3206,6 +3385,14 @@ export class BuckshotScene {
       if (!key) return;
       if (key === 'shotgun') {
         try { this.onShotgun(); } catch (_) {}
+        return;
+      }
+    // v3.1 #35797/#35808: crate tap while parked → opens the lid (game view then deals the items)
+      if (key === 'crate') {
+        if (this.cratePhase === 'waiting') {
+          this.openCrate();
+          try { if (this.onCrateClick) this.onCrateClick(); } catch (_) {}
+        }
         return;
       }
       const stealOk = this.stealPick && key !== 'steal' && h.owner && h.owner !== 'player' && h.owner !== 'dealer' && h.owner !== 'crt' && h.owner !== 'gun' && h.owner !== 'crate';
@@ -4090,11 +4277,132 @@ export class BuckshotScene {
   }
 
   startCrate() {
-    this.crateTarget = 1;
+    // v3.1 #35797: crate glides in from the darkness behind the dealer (far −Z) under a pin spotlight.
+    if (!this.supplyCrate) this._buildSupplyCrate();
+    const C = this.supplyCrate;
+    if (!C) { this.crateTarget = 1; return; }
     this.elevatorBeat();
+    // v3.1 #36493: 좌석이 나중에 배정되는 멀티에서도 착지 좌표를 확정 — 3P/4P 원형 테이블은 중앙(0.70), 그 외는 SUPPLY · YOU 박스(1.31)
+    const roundSeats = this.mode === 'multi' && Array.isArray(this.seats) && this.seats.length >= 3;
+    C.targetZ = roundSeats ? 0.70 : TB.pocket.nearZ;
+    C.targetY = roundSeats ? 0.048 : 0.026;
+    this.crateTarget = 1;
+    this.cratePhase = 'incoming';
+    this.cratePhaseT0 = performance.now();
+    this.crateT = 0;
+    this._crateOpenFired = false;
+    this._crateWaiters = [];
+    C.g.visible = true;
+    C.g.position.set(0, C.targetY, C.startZ);
+    C.g.rotation.set(0, 0, 0);
+    if (C.lid) C.lid.rotation.x = 0;
+    if (C.innerGlow) C.innerGlow.material.opacity = 0;
+    C.spot.intensity = 0;
+    C.spotTarget.position.set(0, 0.14, C.startZ);
+    C.spot.position.set(0, 3.0, C.startZ - 0.6);
   }
+  // resolves true once the crate has stopped at the table centre (ready to be tapped), false if cancelled
+  waitCrateArrive() {
+    if (this.cratePhase === 'waiting' || this.cratePhase === 'opened') return Promise.resolve(true);
+    if (this.cratePhase !== 'incoming') return Promise.resolve(false);
+    return new Promise((resolve) => { this._crateWaiters.push({ kind: 'arrive', resolve }); });
+  }
+  // resolves true when the crate has been opened (tap or external openCrate)
+  waitCrateOpen() {
+    if (this.cratePhase === 'opened' || this.cratePhase === 'leaving' || this.cratePhase === 'hidden') return Promise.resolve(true);
+    return new Promise((resolve) => { this._crateWaiters.push({ kind: 'open', resolve }); });
+  }
+  _resolveCrateWaiters(kind) {
+    const list = this._crateWaiters || [];
+    const rest = [];
+    for (const w of list) {
+      if (w.kind === kind) { try { w.resolve(true); } catch (_) {} }
+      else rest.push(w);
+    }
+    this._crateWaiters = rest;
+  }
+  // tap / external open — only while the crate is parked and waiting at the table centre
+  openCrate() {
+    if (this.cratePhase !== 'waiting') return false;
+    this.cratePhase = 'opened';
+    this.cratePhaseT0 = performance.now();
+    this._crateOpenFired = true; // resolves waitCrateOpen immediately (subtitle fades out on the exact tap)
+    this._resolveCrateWaiters('arrive');
+    this._resolveCrateWaiters('open');
+    return true;
+  }
+  clickCrate() { return this.openCrate(); }
   endCrate() {
     this.crateTarget = 0;
+    if (this.cratePhase === 'hidden') return;
+    this.cratePhase = 'leaving';
+    this.cratePhaseT0 = performance.now();
+    this._resolveCrateWaiters('arrive');
+    this._resolveCrateWaiters('open');
+  }
+
+  // v3.1 #35797/#35808: frame update for the slide-in crate (ease-out glide · pin spotlight · lid flip · retreat)
+  _updateCrate() {
+    const C = this.supplyCrate;
+    if (!C) return;
+    const now = performance.now();
+    if (this.cratePhase === 'incoming') {
+      const qa = globalThis.__BLUFF_QA__;
+      const qs = qa && typeof qa.speed === 'number' ? Math.max(0.05, qa.speed) : 1;
+      const dur = Math.max(0.2, (Number(C.arriveDur) || 1.25) * qs) * 1000;
+      const t = Math.min(1, (now - this.cratePhaseT0) / dur);
+      this.crateT = t;
+      // heavy, slow ease-out: quick start off the darkness, long settling glide
+      const e = 1 - Math.pow(1 - t, 3.2);
+      const z = C.startZ + (C.targetZ - C.startZ) * e;
+      C.g.position.set(0, C.targetY + Math.sin(t * Math.PI) * 0.012, z);
+      C.g.rotation.x = Math.sin(t * Math.PI) * 0.018;
+      C.g.rotation.y = Math.sin(t * Math.PI * 2.2) * 0.02 * (1 - t);
+      // overhead pin light: strikes the silhouette first, then keeps tracking the crate
+      const pin = Math.min(1, t / 0.28);
+      C.spot.position.set(0, 3.0, Math.max(-2.6, z - 0.75));
+      C.spotTarget.position.set(0, 0.14, z);
+      C.spot.intensity = 26 * pin + 34 * pin * t;
+      if (C.lid) C.lid.rotation.x = 0;
+      if (C.innerGlow) C.innerGlow.material.opacity = 0;
+      if (t >= 1) {
+        this.cratePhase = 'waiting';
+        this.cratePhaseT0 = now;
+        C.g.position.set(0, C.targetY, C.targetZ);
+        C.g.rotation.set(0, 0, 0);
+        C.spot.position.set(0, 2.95, C.targetZ - 0.55);
+        C.spotTarget.position.set(0, 0.12, C.targetZ);
+        C.spot.intensity = 54;
+        this._resolveCrateWaiters('arrive');
+      }
+    } else if (this.cratePhase === 'waiting') {
+      C.g.position.set(0, C.targetY + Math.sin(this.time * 7) * 0.0025, C.targetZ);
+      C.spot.intensity = 54 + Math.sin(this.time * 3.4) * 4;
+      if (C.innerGlow) C.innerGlow.material.opacity = 0;
+    } else if (this.cratePhase === 'opened') {
+      const t = Math.min(1, (now - this.cratePhaseT0) / 380);
+      const e = 1 - Math.pow(1 - t, 3);
+      if (C.lid) C.lid.rotation.x = -C.lidOpen * e;
+      if (C.innerGlow) C.innerGlow.material.opacity = 0.55 * e;
+      C.spot.intensity = 60 + Math.sin(this.time * 6.5) * 5;
+      if (t >= 1 && !this._crateOpenFired) {
+        this._crateOpenFired = true;
+        this._resolveCrateWaiters('open');
+      }
+    } else if (this.cratePhase === 'leaving') {
+      const t = Math.min(1, (now - this.cratePhaseT0) / 420);
+      const e = t * t * (3 - 2 * t);
+      C.g.position.set(0, C.targetY, C.targetZ - e * 2.4);
+      C.spot.intensity = 54 * (1 - e);
+      if (C.innerGlow) C.innerGlow.material.opacity = 0.55 * (1 - e);
+      if (t >= 1) {
+        this.cratePhase = 'hidden';
+        C.g.visible = false;
+        C.spot.intensity = 0;
+      }
+    } else if (C.spot.intensity > 0) {
+      C.spot.intensity = 0;
+    }
   }
 
   // v2.8 #34303: slot-aware crate deal — every item flies straight from the supply crate to its ACTUAL assigned
@@ -4774,7 +5082,7 @@ export class BuckshotScene {
     if (!this._briefcasePromise) {
       this._briefcasePromise = (async () => {
         try {
-          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.0');
+          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.1');
           if (this.destroyed) return null;
           const src = gltf.scene;
           src.updateMatrixWorld(true);
@@ -4848,6 +5156,7 @@ export class BuckshotScene {
         this.clearSpentShells();
         if (this.reveal) { try { this.cancelShellReveal(); } catch (_) {} }
         if (this.lifts) for (const k of Object.keys(this.lifts)) this.lifts[k].grp.visible = false;
+        if (this.supplyCrate) { this.supplyCrate.g.visible = false; this.supplyCrate.spot.intensity = 0; this.cratePhase = 'hidden'; }
         if (this.rackRig && this.rackRig.g) this.rackRig.g.visible = false;
         if (this.monitorStand) this.monitorStand.visible = false;
         if (this.scoreWrap) this.scoreWrap.visible = false;
@@ -4932,14 +5241,17 @@ export class BuckshotScene {
 
   // Dealer takes a live shell: snap-swap to the damaged face right now
   // v2.9.1 #35138: multi seat recoils back like taking a live shell (expired-medicine side effect)
-  seatHurt(who, power = 1) {
+  // v3.1 #35786: isShot:false marks the non-gunshot recoil (expired-medicine −1 HP) — animation only, no gunfire.
+  seatHurt(who, power = 1, opts = {}) {
     if (!who) return;
+    this._lastSeatHurt = { who, power, isShot: opts.isShot !== false, at: Date.now() };
     this.flinch = Math.max(this.flinch || 0, power);
     this.flinchWho = who;
     this.shake = Math.max(this.shake || 0, 0.03);
   }
 
-  dealerHit() {
+  dealerHit(opts = {}) {
+    this._lastDealerHit = { isShot: opts.isShot !== false, at: Date.now() };
     this._setDealerMood('damaged');
     this.flinch = 1;
     this.flinchWho = 'dealer';
@@ -5046,10 +5358,10 @@ export class BuckshotScene {
         wantFov = narrow ? 60 : 54;
       }
     } else if (isPlay && st.crateActive) {
-      // v2.3 f_03/f_04 crate opening beat: tilt-down onto the SUPPLY elevator pit rising out of the table
-      this.camBase.set(0, narrow ? 2.2 : 2.05, narrow ? 3.2 : 2.35);
-      this.camLookTarget.set(0, 0.04, narrow ? 0.85 : 0.95);
-      wantFov = narrow ? 62 : 54;
+      // v3.1 #36493: solo 보급 상자는 플레이어 앞 SUPPLY · YOU 박스(z≈1.31)에 안착 → 그 상자를 내려다보도록 카메라를 맞춘다
+      this.camBase.set(0, narrow ? 2.0 : 1.95, narrow ? 3.45 : 3.15);
+      this.camLookTarget.set(0, 0.06, narrow ? 1.16 : 1.22);
+      wantFov = narrow ? 56 : 52;
     } else if (isPlay && st.aim && st.aim !== 'self') {
       // eye-level 1st-person aim toward the Dealer / opponent (v2.2 #28613: self-shot keeps seated camera)
       const target = this._aimTgt || (this._aimTgt = new THREE.Vector3());
@@ -5342,7 +5654,8 @@ export class BuckshotScene {
     // v2.1 SHELL REVEAL timeline
     if (this.reveal) this._updateReveal(now);
     // ---------- v2.3 moving table: SUPPLY elevator lifts · movable slabs · waiver · defib · briefcase ----------
-    const wantLift = this.mode === 'home' ? 0 : (this.crateActiveNow || revealActive) ? 1 : 0;
+    // v3.1 #35797: lifts only mark the magazine reveal; the crate itself is the slide-in rig (_updateCrate)
+    const wantLift = this.mode === 'home' ? 0 : revealActive ? 1 : 0;
     if (this.lifts) {
       for (const side of ['L', 'R']) {
         const L = this.lifts[side];
@@ -5369,6 +5682,8 @@ export class BuckshotScene {
         this.supplyHatch.visible = true;
       }
     }
+    // v3.1 #35797: slide-in SUPPLY crate (darkness → table centre front · pin spotlight · lid)
+    this._updateCrate();
     // v2.5 #31924: tabletop slabs NEVER sink/pulse — the slab stays fixed at homeY forever.
     // Only the small SUPPLY hatch + its lift box rise/fall.
     if (this._slabs && this._slabs.length) {

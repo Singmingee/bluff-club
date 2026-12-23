@@ -6,7 +6,7 @@ const SFX_BASE = new URL('../../assets/sfx/', import.meta.url).href;
 // loudnorm 때문에 과하게 크던 회복·아이템·UI·룰렛·걸쇠음을 일괄 낮춰 총소리가 묵직하게 돋보이게 한다.
 const SFX_BALANCE = 0.28; // v2.7 #33818: 비-총성 SFX -11 dB — 총소리만 강렬하게
 const FOLEY_FILES = [
-  'amb_freezer', 'bgm_home', 'bgm_ingame', 'shell_insert_1', 'shell_insert_more', 'shell_chamber', 'shell_rack', 'shell_reload',
+  'amb_freezer', 'bgm_home', 'bgm_ingame', 'bgm_victory_1', 'bgm_victory_2', 'shell_insert_1', 'shell_insert_more', 'shell_chamber', 'shell_rack', 'shell_reload',
   'shot_cock', 'gunfire', 'can_open', 'can_fizz', 'can_gulp', 'cuffs', 'cuffs_2', 'saw', 'lens',
   'medkit', 'phone', 'invert', 'steal', 'shell_drop', 'lock', 'tool_scrape', 'metal_hit', 'slam',
   'heartbeat_slow', 'heartbeat_fast', 'phone_beep', 'mag_click', 'cuffs_lock', 'saw_cut', 'charge_fizz',
@@ -55,11 +55,16 @@ class AudioEngine {
     this._bgmToken = 0;
     this._bgmPendingStart = false;
     // v2.0.1: real audible BGM gains (was 0.11 / 0.085 — ~10 dB quieter than the wind ambience on iPad speaker)
-    this._bgmLevels = { home: 0.55, ingame: 0.72 };
+    this._bgmLevels = { home: 0.55, ingame: 0.72, victory: 0.66 }; // v3.1 #36028: victory briefcase BGM (Transmission, CC0)
     this._bgmLevel = 0.55;
     this._bgmDuckTimer = null;
     this._cutTimer = null;
     this._bgmHold = 1; // v2.9: soft duck hold factor (DOUBLE OR NOTHING modal = 0.65 — never a hard stop)
+    this._bgmActiveFile = '';
+    // v3.1 #36134/#36147: victory briefcase outro BGM — 50/50 random pick between two CC0 tracks
+    this._victoryPool = ['bgm_victory_1', 'bgm_victory_2'];
+    this._victoryTrack = null;
+    this._victoryFadeTimer = null;
 
     // v2.0.1: arm unlock on the very first pointer/touch/click anywhere (iPadOS Safari needs resume() inside a gesture)
     if (typeof document !== 'undefined' && document.addEventListener) {
@@ -218,7 +223,7 @@ class AudioEngine {
     if (this._bgmWanted && this._bgmKind && !this._bgmNode && !this._bgmAudioEl) {
       const k = this._bgmKind;
       const b = this._foley.get(this._bgmFile(k));
-      if (b) this._startBgmBuffer(k, b, 0.6);
+      if (b) this._startBgmBuffer(k, b, k === 'victory' ? 1.2 : 0.6);
     }
   }
 
@@ -258,7 +263,7 @@ class AudioEngine {
     if (this._bgmWanted && this._bgmKind && !this._bgmNode && !this._bgmAudioEl) {
       const k = this._bgmKind;
       const b = this._foley.get(this._bgmFile(k));
-      if (b) this._startBgmBuffer(k, b, 0.35);
+      if (b) this._startBgmBuffer(k, b, k === 'victory' ? 1.2 : 0.35);
     } else {
       this._kickBgmPlayback();
     }
@@ -318,10 +323,12 @@ class AudioEngine {
       .then((audioBuf) => {
         this._foley.set(name, audioBuf);
         this._loading.delete(name);
-        if (name === 'bgm_home' || name === 'bgm_ingame') {
-          const k = name === 'bgm_ingame' ? 'ingame' : 'home';
-          if (this._bgmKind === k && this._bgmWanted && !this._bgmNode && !this._bgmAudioEl) {
-            this._startBgmBuffer(k, audioBuf, 0.6);
+        if (name === 'bgm_home' || name === 'bgm_ingame' || name === 'bgm_victory_1' || name === 'bgm_victory_2') {
+          const k = name === 'bgm_ingame' ? 'ingame' : (name === 'bgm_victory_1' || name === 'bgm_victory_2') ? 'victory' : 'home';
+          if (k !== 'victory' || this._bgmFile('victory') === name) {
+            if (this._bgmKind === k && this._bgmWanted && !this._bgmNode && !this._bgmAudioEl) {
+              this._startBgmBuffer(k, audioBuf, k === 'victory' ? 1.2 : 0.6);
+            }
           }
         }
         if (name === 'amb_freezer' && this._ambWanted && !this._ambNode) this._startAmbBuffer(audioBuf);
@@ -432,7 +439,7 @@ class AudioEngine {
   // Seamless BGM manager: home loop (#1 - Blank Shell) ↔ in-game loop (Before Every Load 1),
   // crossfaded between tracks. Web Audio buffer first; <audio> element fallback if decode fails.
   _bgmFile(kind) {
-    return kind === 'ingame' ? 'bgm_ingame' : 'bgm_home';
+    return kind === 'ingame' ? 'bgm_ingame' : kind === 'victory' ? (this._victoryTrack || 'bgm_victory_1') : 'bgm_home';
   }
 
   // v2.7.1 #34424: immediately stop every BGM source that is still fading out (no stacked/overlapping BGM).
@@ -447,15 +454,31 @@ class AudioEngine {
 
   _switchBgm(kind, fade = 0.85) {
     if (!kind) return this.fadeOutBgm(fade);
-    const k = kind === 'ingame' ? 'ingame' : 'home';
-    const alreadyActive = this._bgmActiveKind === k && (this._bgmNode || this._bgmAudioEl);
+    const k = (kind === 'ingame' || kind === 'victory') ? kind : 'home';
+    // v3.1 #36147: if a victory outro fade-out is still running, wait for it to finish before starting the next BGM
+    // so the two tracks never overlap (clean single-source hand-off).
+    if (this._victoryFadeTimer) {
+      this._bgmHold = 1;
+      this._bgmKind = k;
+      this._bgmWanted = true;
+      const deferTok = ++this._bgmToken;
+      const wait = Math.max(30, (this._victoryFadeEndAt || 0) - performance.now());
+      setTimeout(() => {
+        if (this._bgmToken !== deferTok || this._bgmKind !== k || !this._bgmWanted) return;
+        this._switchBgm(kind, fade);
+      }, wait);
+      return;
+    }
+    // v3.1 #36134: for victory a fresh random track is chosen before comparing, so a new victory always restarts
+    const alreadyActive = this._bgmActiveKind === k && (this._bgmNode || this._bgmAudioEl) && this._bgmActiveFile === this._bgmFile(k);
+    const wasContinuity = this._bgmActiveKind === k && (this._bgmNode || this._bgmAudioEl);
     this._bgmHold = 1;
     this._bgmKind = k;
     this._bgmWanted = true;
     if (this.muted) return;
     const ctx = this.ensure();
     if (!ctx) return;
-    if (alreadyActive) {
+    if (wasContinuity && alreadyActive) {
       // already running: keep its level healthy and nudge playback (iOS may pause elements on tab switches)
       this._bgmLevel = this._bgmLevels[k] || 0.55;
       try {
@@ -465,18 +488,23 @@ class AudioEngine {
       this._kickBgmPlayback();
       return;
     }
-    // v2.7.1 #34424: STRICT single-source BGM — kill any earlier fading source, fade the current track out in ≤0.25 s,
+    // v2.7.1 #34424: STRICT single-source BGM — kill any earlier fading source, fade the current track out,
     // stop it completely, and only THEN start the new track (no two BGMs overlapping when switching views quickly).
     this._hardStopBgmFading();
     const oldNode = this._bgmNode;
     const oldGain = this._bgmGain;
     const oldEl = this._bgmAudioEl;
+    const oldKind = this._bgmActiveKind;
     this._bgmNode = null;
     this._bgmGain = null;
     this._bgmAudioEl = null;
     this._bgmActiveKind = null;
+    this._bgmActiveFile = '';
     const token = ++this._bgmToken;
-    const cutMs = Math.min(0.25, Math.max(0.05, fade)) * 1000;
+    // v3.1 #36147: victory transitions fade out over ~0.65 s (both entering and leaving the victory track)
+    const cutMs = Math.min((k === 'victory' || oldKind === 'victory') ? 0.65 : 0.25, Math.max(0.05, fade)) * 1000;
+    // v3.1 #36147: victory track fades in slowly (1.0–1.4 s); other BGMs keep their quick fade
+    const fadeIn = k === 'victory' ? Math.min(1.4, Math.max(1.0, fade || 1.2)) : Math.min(fade, 0.45);
     let hadOld = false;
     if (oldNode && oldGain) {
       hadOld = true;
@@ -496,7 +524,7 @@ class AudioEngine {
     }
     if (oldEl) {
       hadOld = true;
-      try { oldEl.pause(); } catch (_) {}
+      try { oldEl.pause(); oldEl.currentTime = 0; } catch (_) {}
     }
     const begin = () => {
       if (this._bgmKind !== k || this._bgmToken !== token || this.muted) return;
@@ -504,7 +532,7 @@ class AudioEngine {
       // Cached buffer → start synchronously (inside the user gesture whenever possible — required on iPadOS Safari)
       const cached = this._foley.get(file);
       if (cached) {
-        this._startBgmBuffer(k, cached, Math.min(fade, 0.45));
+        this._startBgmBuffer(k, cached, fadeIn);
         return;
       }
       this._loadFoley(file).then((buf) => {
@@ -514,7 +542,7 @@ class AudioEngine {
           this._startBgmElement(k);
           return;
         }
-        this._startBgmBuffer(k, buf, Math.min(fade, 0.45));
+        this._startBgmBuffer(k, buf, fadeIn);
       });
     };
     if (hadOld) setTimeout(begin, cutMs + 70);
@@ -548,6 +576,7 @@ class AudioEngine {
       this._bgmNode = src;
       this._bgmGain = g;
       this._bgmActiveKind = k;
+      this._bgmActiveFile = this._bgmFile(k);
       this._bgmLevel = level;
       this._bgmAudioEl = null;
     } catch (_) {}
@@ -556,18 +585,19 @@ class AudioEngine {
   _startBgmElement(k) {
     if (this.muted || this._bgmKind !== k || this._bgmAudioEl) return;
     try {
+      const pkey = k === 'victory' ? `victory:${this._bgmFile(k)}` : k;
       // stop-before-start: never leave any other source running underneath
       for (const [ok, oel] of Object.entries(this._bgmAudioPool || {})) {
-        if (ok !== k && oel && !oel.paused) { try { oel.pause(); } catch (_) {} }
+        if (ok !== pkey && oel && !oel.paused) { try { oel.pause(); oel.currentTime = 0; } catch (_) {} }
       }
       if (this._bgmNode) { try { this._bgmNode.stop(); } catch (_) {} this._bgmNode = null; this._bgmGain = null; }
-      let el = this._bgmAudioPool[k];
+      let el = this._bgmAudioPool[pkey];
       if (!el) {
         el = new Audio(`${SFX_BASE}${this._bgmFile(k)}.mp3`);
         el.loop = true;
         el.preload = 'auto';
         el.setAttribute('playsinline', '');
-        this._bgmAudioPool[k] = el;
+        this._bgmAudioPool[pkey] = el;
       }
       el.muted = this.muted;
       try {
@@ -580,6 +610,7 @@ class AudioEngine {
       if (pr && typeof pr.catch === 'function') pr.catch(() => {});
       this._bgmAudioEl = el;
       this._bgmActiveKind = k;
+      this._bgmActiveFile = this._bgmFile(k);
       this._bgmLevel = this._bgmLevels[k] || 0.55;
       this._bgmNode = null;
       this._bgmGain = null;
@@ -592,6 +623,66 @@ class AudioEngine {
   startIngameBgm() {
     this._switchBgm('ingame');
   }
+  // v3.1 #36134/#36147: victory cash-briefcase outro BGM — 50/50 random pick of Corrupt Data Stream / Pyro (CC0).
+  // The in-game BGM fades out (~0.65 s), then the chosen track fades in slowly (1.0–1.4 s).
+  startVictoryBgm(fade = 1.2) {
+    const pool = this._victoryPool || ['bgm_victory_1', 'bgm_victory_2'];
+    this._victoryTrack = pool[Math.min(pool.length - 1, Math.floor(Math.random() * pool.length))];
+    this._switchBgm('victory', Math.max(1.0, Math.min(1.4, Number(fade) || 1.2)));
+  }
+  // v3.1 #36147: fade the victory track out (~0.5–0.7 s) then fully stop — buffer stopped + disconnected + refs cleared,
+  // <audio> element paused and currentTime reset. Safe to call from any button / route / destroy handler.
+  stopVictoryBgm(dur = 0.6) {
+    const active = this._bgmKind === 'victory' || this._bgmActiveKind === 'victory';
+    if (!active) return false;
+    this._bgmHold = 1;
+    this._bgmKind = null;
+    this._bgmWanted = false;
+    this._bgmPendingStart = false;
+    this._bgmToken += 1;
+    this._hardStopBgmFading();
+    if (this._bgmDuckTimer) { clearTimeout(this._bgmDuckTimer); this._bgmDuckTimer = null; }
+    const node = this._bgmNode, g = this._bgmGain, el = this._bgmAudioEl, ctx = this.ctx;
+    this._bgmNode = null; this._bgmGain = null; this._bgmAudioEl = null;
+    this._bgmActiveKind = null; this._bgmActiveFile = '';
+    const d = Math.max(0.2, Math.min(1.2, Number(dur) || 0.6));
+    if (this._victoryFadeTimer) { clearTimeout(this._victoryFadeTimer); this._victoryFadeTimer = null; }
+    if (node && g && ctx) {
+      try {
+        const t = ctx.currentTime;
+        g.gain.cancelScheduledValues(t);
+        g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t);
+        g.gain.linearRampToValueAtTime(0.0001, t + d);
+      } catch (_) {}
+      this._victoryFadeTimer = setTimeout(() => {
+        this._victoryFadeTimer = null;
+        this._victoryFadeEndAt = 0;
+        try { node.stop(); } catch (_) {}
+        try { g.disconnect(); } catch (_) {}
+      }, d * 1000 + 80);
+      this._victoryFadeEndAt = performance.now() + d * 1000 + 80;
+    }
+    if (el) {
+      try {
+        const v0 = Number(el.volume) || 0;
+        const t0 = performance.now();
+        const ms = d * 1000;
+        const step = () => {
+          const p = Math.min(1, (performance.now() - t0) / Math.max(40, ms));
+          try { el.volume = Math.max(0, v0 * (1 - p)); } catch (_) {}
+          if (p < 1) { try { requestAnimationFrame(step); } catch (_) {} }
+          else { try { el.pause(); el.currentTime = 0; el.volume = Math.min(1, (this._bgmLevels.victory || 0.66) * 1.15); } catch (_) {} }
+        };
+        try { requestAnimationFrame(step); } catch (_) { try { el.pause(); el.currentTime = 0; } catch (_) {} }
+      } catch (_) {}
+    }
+    return true;
+  }
+  // QA/debug snapshot — victory stop verification (playing=false after the fade completes)
+  bgmState() {
+    const kind = this._bgmKind || this._bgmActiveKind || null;
+    return { kind, activeKind: this._bgmActiveKind, file: this._bgmActiveFile || (kind ? this._bgmFile(kind) : ''), victoryTrack: this._victoryTrack, node: !!this._bgmNode, elPlaying: !!(this._bgmAudioEl && !this._bgmAudioEl.paused), fading: !!this._victoryFadeTimer, wanted: !!this._bgmWanted };
+  }
 
   stopBgm() {
     this._bgmHold = 1;
@@ -599,13 +690,15 @@ class AudioEngine {
     this._bgmWanted = false;
     this._bgmPendingStart = false;
     this._bgmToken += 1;
+    this._bgmActiveFile = '';
+    if (this._victoryFadeTimer) { clearTimeout(this._victoryFadeTimer); this._victoryFadeTimer = null; }
     this._hardStopBgmFading();
     if (this._bgmDuckTimer) clearTimeout(this._bgmDuckTimer);
     this._bgmDuckTimer = null;
     try {
       if (this._bgmNode) this._bgmNode.stop();
       if (this._bgmGain) this._bgmGain.disconnect();
-      if (this._bgmAudioEl) this._bgmAudioEl.pause();
+      if (this._bgmAudioEl) { this._bgmAudioEl.pause(); this._bgmAudioEl.currentTime = 0; }
     } catch (_) {}
     this._bgmNode = null;
     this._bgmGain = null;
@@ -619,6 +712,7 @@ class AudioEngine {
     this._bgmWanted = false;
     this._bgmPendingStart = false;
     this._bgmToken += 1;
+    this._bgmActiveFile = '';
     this._hardStopBgmFading();
     const node = this._bgmNode;
     const g = this._bgmGain;
@@ -1085,6 +1179,21 @@ class AudioEngine {
     this._playFoley('metal_tick', { vol: 0.46, delay: 0.05, rate: 0.86 });
     this._playFoley('shell_rack', { vol: 0.34, delay: 0.12, rate: dir === 'up' ? 0.8 : 0.7 });
     this._playFoley('slam', { vol: 0.36, delay: dir === 'up' ? 0.44 : 0.5, rate: 1.08 });
+  }
+
+  // v3.1 #35797: supply crate slow wooden slide from the darkness (scrape) + soft settle (thump) at arrival
+  crateSlide(dur = 1.25) {
+    if (this.muted) return;
+    const d = Math.max(0.3, Math.min(2.0, Number(dur) || 1.25));
+    this._playFoley('tool_scrape', { vol: 0.5, rate: 0.82, dur: Math.min(1.15, d) });
+    this._playFoley('metal_tick', { vol: 0.26, delay: 0.06, rate: 0.78 });
+    this._playFoley('slam', { vol: 0.5, delay: Math.max(0.2, d - 0.04), rate: 1.18 });
+    this._playFoley('metal_hit', { vol: 0.3, delay: Math.max(0.22, d - 0.01), rate: 1.35 });
+  }
+  crateOpen() {
+    if (this.muted) return;
+    this._playFoley('lock_open', { vol: 0.45, rate: 1.08 });
+    this._playFoley('case_latch', { vol: 0.5, delay: 0.05 });
   }
 
   crash() {

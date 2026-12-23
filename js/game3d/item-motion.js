@@ -24,7 +24,9 @@ export const HOLD_ROT = {
   jammer: { d: [0.04, -0.25, 0.03], s: [0.04, -0.22, 0.03] },
   steal: { d: [0.0, 0.0, -0.3], s: [0.1, -0.1, -0.75] },
   pill: { d: [0.04, 0.18, 0.0], s: [0.04, 0.2, 0.0] },
-  invert: { d: [0.04, Math.PI / 2, 0.0], s: [0.04, Math.PI, 0.0] },
+  // v3.1 #35914 (IMG_1163): switchboard skin faces −Z at yaw 0 → held yaw 0 + pose yaw π = front toward the lens
+  // (was π + π = 2π → its back plate faced the player)
+  invert: { d: [0.04, Math.PI / 2, 0.0], s: [0.04, 0.0, 0.0] },
   remote: { d: [0.22, -0.35, 0.05], s: [1.02, -0.32, 0.12] },
 };
 export const HOLD_SIZE = {
@@ -518,6 +520,14 @@ function spriteTexture(name) {
   return tex;
 }
 
+// v3.1 #35670/#35933: every Kenney sprite used by the motion specs — preloaded + GPU-warmed once at scene ready
+// so the first saw / inverter / magnifier use never uploads a texture mid-animation.
+export const ITEM_MOTION_SPRITES = ['spark_01', 'spark_03', 'spark_05', 'flare_01', 'trace_03', 'trace_05'];
+export function preloadItemMotionSprites() {
+  try { for (const n of ITEM_MOTION_SPRITES) spriteTexture(n); } catch (_) {}
+  return Promise.resolve(ITEM_MOTION_SPRITES);
+}
+
 // Clone + normalise a raw model for holding: apply held orientation, scale to holdSize, centre on origin.
 function mountHeldModel(raw, key, skinned) {
   const holder = new THREE.Group();
@@ -560,10 +570,17 @@ export class ItemMotionRig {
     this.sprites = [];
     this.shells = [];
     this.glow = null;
+    // v3.1 #35933: per-model prepared holders + reusable pose scratch + shared shell tokens — zero per-play cloning
+    this.holderCache = {};
+    this._poseOut = { x: 0, y: 0, z: -0.5, rx: 0, ry: 0, rz: 0, s: 1 };
+    this._spinShellTpl = null;
+    this._warmGroup = null;
     // key light that softly reveals the held prop — placed ~0.4 m out so it never blows the surface out to white
+    // v3.1 #35933: parented to the camera (not to root) so its light count stays constant even while root is hidden —
+    // otherwise toggling root.visible would change the scene light count and force a full shader recompile on every item use.
     this.light = new THREE.PointLight('#ffe2b0', 0, 2.4, 2);
     this.light.position.set(0.06, 0.2, 0.34);
-    this.root.add(this.light);
+    if (this.parent) this.parent.add(this.light); else this.root.add(this.light);
     this._glowColor = new THREE.Color('#ffe2b0');
     this._targetColor = new THREE.Color('#ffe2b0');
     this._baseColor = new THREE.Color('#ffe2b0');
@@ -592,15 +609,86 @@ export class ItemMotionRig {
 
   setParent(p) { if (this.root.parent) this.root.parent.remove(this.root); this.parent = p; if (p) p.add(this.root); }
 
+  // v3.1 #35933: build (once) and return the prepared holder for a raw model — reused on every play() call
+  _holderId(key, skinned, raw) { return `${key}:${skinned ? 's' : 'd'}:${(raw && raw.uuid) || 'u'}`; }
+  preload(key, skinned, raw) {
+    if (!raw) return null;
+    this.holderCache = this.holderCache || (this.holderCache = {});
+    const id = this._holderId(key, skinned, raw);
+    let h = this.holderCache[id];
+    if (!h) {
+      h = mountHeldModel(raw, key, skinned);
+      if (this.sizeScale !== 1) h.scale.multiplyScalar(this.sizeScale);
+      this.holderCache[id] = h;
+    }
+    return h;
+  }
+
+  // v3.1 #35933: GPU warm-up — put every cached holder + one sprite of each Kenney texture + the spin-shell token
+  // in front of the lens for ONE off-screen frame so shaders compile and textures upload at scene-ready time.
+  // (Both the scene and the [모션 미리보기] viewer call this; the rig light is ALWAYS in the graph — only intensity toggles.)
+  prewarm(renderer, scene, camera) {
+    if (!renderer || !scene || !camera) return Promise.resolve(false);
+    try {
+      if (this._warmGroup && this._warmGroup.parent) this._warmGroup.parent.remove(this._warmGroup);
+      const warm = new THREE.Group();
+      warm.name = '__itemMotionWarm';
+      warm.position.set(0, 0, -1.0);
+      warm.scale.setScalar(0.12); // tiny cluster in the centre of the lens — still fully shaded & uploaded
+      const holders = Object.values(this.holderCache || {});
+      for (const h of holders) {
+        if (!h) continue;
+        h.visible = true;
+        warm.add(h);
+      }
+      for (const name of ITEM_MOTION_SPRITES) {
+        const tex = spriteTexture(name);
+        if (!tex) continue;
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xffffff, transparent: true, opacity: 0.02, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+        sp.scale.set(0.2, 0.2, 1);
+        warm.add(sp);
+      }
+      const tpl = this._ensureSpinShellTpl();
+      if (tpl) { const c = tpl.clone(true); c.visible = true; warm.add(c); }
+      camera.add(warm);
+      this._warmGroup = warm;
+      // compile every material in the scene graph (including the warm-up props) for the current light rig
+      try { renderer.compile(scene, camera); } catch (_) {}
+      // one real frame renders the warm props → uploads their textures/buffers to the GPU now instead of mid-motion
+      try { this._prevRootVisible = this.root.visible; this.root.visible = true; renderer.render(scene, camera); this.root.visible = this._prevRootVisible; } catch (_) {}
+      // detach the props from the warm group — the prepared holders stay cached (unchanged transforms) for play()
+      for (const h of holders) { if (h) warm.remove(h); }
+      if (warm.parent) warm.parent.remove(warm);
+      this._warmGroup = null;
+      return Promise.resolve(true);
+    } catch (_) { return Promise.resolve(false); }
+  }
+
+  _ensureSpinShellTpl() {
+    if (this._spinShellTpl !== null) return this._spinShellTpl;
+    try {
+      const grp = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#ffd77a'), metalness: 0.85, roughness: 0.3, emissive: new THREE.Color('#ffd77a'), emissiveIntensity: 0.35 });
+      const red = new THREE.MeshStandardMaterial({ color: 0xb72028, metalness: 0.3, roughness: 0.5 });
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.064, 14), mat);
+      const brass = new THREE.Mesh(new THREE.CylinderGeometry(0.0185, 0.0185, 0.02, 14), red);
+      brass.position.y = -0.032;
+      grp.add(body); grp.add(brass);
+      this._spinShellTpl = grp;
+    } catch (_) { this._spinShellTpl = null; }
+    return this._spinShellTpl;
+  }
+
   play(key, { skinned = false } = {}) {
     const spec = itemMotionSpec(key);
     if (!spec) return null;
     const raw = this.getModel(key, skinned);
     if (!raw) return null;
-    // clear previous prop
+    // clear previous prop (the prepared holder stays cached for the next use)
     if (this.active && this.active.prop) this.root.remove(this.active.prop);
-    const prop = mountHeldModel(raw, key, skinned);
-    if (this.sizeScale !== 1) prop.scale.multiplyScalar(this.sizeScale);
+    const prop = this.preload(key, skinned, raw);
+    if (!prop) return null;
+    if (prop.parent) prop.parent.remove(prop);
     prop.visible = true;
     this.root.add(prop);
     this.root.visible = true;
@@ -623,7 +711,7 @@ export class ItemMotionRig {
   _applyPose(p) {
     const a = this.active;
     if (!a) return;
-    const o = { x: 0, y: 0, z: -0.5, rx: 0, ry: 0, rz: 0, s: 1 };
+    const o = this._poseOut || (this._poseOut = { x: 0, y: 0, z: -0.5, rx: 0, ry: 0, rz: 0, s: 1 });
     a.spec.pose(p, a.skinned, this.time, o);
     this.root.position.set(o.x, o.y, o.z);
     this.root.rotation.set(o.rx, o.ry, o.rz);
@@ -666,13 +754,9 @@ export class ItemMotionRig {
   }
 
   spawnSpinShell(color = '#ffd77a') {
-    const grp = new THREE.Group();
-    const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(color), metalness: 0.85, roughness: 0.3, emissive: new THREE.Color(color), emissiveIntensity: 0.35 });
-    const red = new THREE.MeshStandardMaterial({ color: 0xb72028, metalness: 0.3, roughness: 0.5 });
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.064, 14), mat);
-    const brass = new THREE.Mesh(new THREE.CylinderGeometry(0.0185, 0.0185, 0.02, 14), red);
-    brass.position.y = -0.032;
-    grp.add(body, brass);
+    const tpl = this._ensureSpinShellTpl();
+    if (!tpl) return;
+    const grp = tpl.clone(true);
     grp.position.set(0.06, 0.06, 0.06);
     grp.renderOrder = 29;
     this.root.add(grp);

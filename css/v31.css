@@ -1,0 +1,129 @@
+/* BUCKSHOT ROULETTE v3.1 — 러시안 룰렛 승/패 결과 배너 · 관리자 룰렛 [다시 돌려보기] · 보급 상자 열기 자막 */
+
+/* ---------- #35727: RUSSIAN ROULETTE — VICTORY · 승리 / DEFEAT · 패배 result banner ---------- */
+.rr-over.rr-result {
+  position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center;
+  padding: 14px; border-radius: inherit; overflow: hidden; animation: rrResFade 0.1s ease-out both;
+}
+.rr-over.rr-result.win {
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(255, 214, 92, 0.20), rgba(8, 14, 10, 0.9) 58%, rgba(2, 4, 3, 0.97) 100%);
+}
+.rr-over.rr-result.lose {
+  background:
+    radial-gradient(ellipse at 50% 44%, rgba(255, 45, 60, 0.26), rgba(16, 2, 4, 0.94) 55%, rgba(3, 0, 1, 0.99) 100%);
+}
+.rr-defeat-vignette {
+  position: absolute; inset: 0; pointer-events: none;
+  box-shadow: inset 0 0 140px 46px rgba(190, 10, 22, 0.85), inset 0 0 46px 10px rgba(0, 0, 0, 0.9);
+  animation: rrResVignette 0.12s ease-out both, rrResVignettePulse 1.6s ease-in-out 0.15s infinite alternate;
+}
+.rr-res-inner { position: relative; z-index: 2; text-align: center; width: min(760px, 100%); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.rr-res-kicker {
+  font-family: var(--font-en); font-size: 10px; letter-spacing: 0.24em; font-weight: 800;
+  color: rgba(255, 236, 200, 0.55);
+}
+.rr-over.rr-result.lose .rr-res-kicker { color: rgba(255, 170, 176, 0.6); }
+.rr-res-banner {
+  margin: 0; font-family: var(--font-en); font-weight: 900; line-height: 0.94; letter-spacing: 0.02em;
+  font-size: clamp(42px, 9.2vw, 108px); white-space: nowrap; text-transform: uppercase;
+  animation: rrResPop 0.12s cubic-bezier(0.16, 1.2, 0.3, 1) both;
+}
+.rr-res-banner em { font-style: normal; font-family: var(--font-kr); font-size: 0.46em; letter-spacing: 0.02em; vertical-align: 0.18em; }
+.rr-over.rr-result.win .rr-res-banner {
+  color: #ffe27a;
+  text-shadow: 0 0 26px rgba(255, 206, 74, 0.55), 0 0 70px rgba(46, 214, 137, 0.45), 0 4px 0 rgba(0, 0, 0, 0.55);
+}
+.rr-over.rr-result.win .rr-res-banner em { color: #7dffb0; text-shadow: 0 0 22px rgba(46, 214, 137, 0.6); }
+.rr-over.rr-result.lose .rr-res-banner {
+  color: #ff3d48;
+  text-shadow: 0 0 26px rgba(255, 40, 60, 0.7), 0 0 80px rgba(210, 14, 26, 0.6), 0 4px 0 rgba(0, 0, 0, 0.7);
+}
+.rr-over.rr-result.lose .rr-res-banner em { color: #ffe3e4; text-shadow: 0 0 18px rgba(255, 60, 70, 0.65); }
+.rr-res-delta {
+  font-family: var(--font-en); font-size: clamp(24px, 4.2vw, 46px); font-weight: 900; letter-spacing: 0.02em; line-height: 1;
+}
+.rr-res-delta.pos { color: #6ef2a6; text-shadow: 0 0 20px rgba(46, 214, 137, 0.5); }
+.rr-res-delta.neg { color: #ff6a72; text-shadow: 0 0 20px rgba(255, 50, 65, 0.55); }
+.rr-res-summary {
+  margin: 2px 0 4px; font-family: var(--font-kr); font-size: clamp(12.5px, 1.7vw, 16px); font-weight: 700;
+  color: #f1efe6; line-height: 1.45;
+}
+.rr-over.rr-result.lose .rr-res-summary { color: #ffdcdc; }
+.rr-res-btns { display: flex; gap: 9px; justify-content: center; flex-wrap: wrap; margin-top: 4px; }
+.rr-res-btns .btn { min-width: 150px; min-height: 52px; border-radius: 2px; }
+.rr-res-note { margin: 6px 0 0; font-size: 11.5px; color: var(--muted); }
+@keyframes rrResFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rrResPop { 0% { opacity: 0; transform: scale(0.86); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes rrResVignette { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rrResVignettePulse { from { opacity: 0.78; } to { opacity: 1; } }
+@media (max-width: 560px) {
+  .rr-res-banner { font-size: clamp(32px, 11.2vw, 56px); }
+  .rr-res-btns { width: 100%; }
+  .rr-res-btns .btn { flex: 1 1 130px; min-width: 0; }
+}
+@media (max-height: 440px) {
+  .rr-res-inner { gap: 4px; }
+  .rr-res-banner { font-size: clamp(30px, 7vw, 52px); }
+  .rr-res-delta { font-size: 22px; }
+  .rr-res-btns .btn { min-height: 42px; }
+}
+
+/* ---------- #35743: ADMIN-only daily roulette [다시 돌려보기] (left-bottom, compact) ---------- */
+.rl-admin-retry {
+  position: fixed; left: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); z-index: 45;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 7px 11px; border-radius: 999px;
+  font-family: var(--font-px); font-size: 11px; letter-spacing: 0.02em;
+  color: #ffe1a1; background: rgba(10, 12, 16, 0.86);
+  border: 1px solid rgba(242, 196, 109, 0.55);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+  cursor: pointer; white-space: nowrap; transition: background 0.12s, color 0.12s, transform 0.12s;
+}
+.rl-admin-retry:hover { background: rgba(242, 196, 109, 0.92); color: #1a1206; transform: translateY(-1px); }
+.rl-admin-retry:active { transform: translateY(0); }
+@media (max-width: 620px) {
+  .rl-admin-retry { left: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); font-size: 10px; padding: 6px 9px; }
+}
+
+/* ---------- #35808: "상자를 눌러 열기" subtitle while the supply crate waits for a tap ---------- */
+.bs3d-subtitle.crate-hint {
+  pointer-events: auto; cursor: pointer;
+  animation: crateHintPulse 1.15s ease-in-out infinite alternate;
+}
+@keyframes crateHintPulse { from { opacity: 0.72; } to { opacity: 1; } }
+
+/* ---------- #35727: Russian Roulette mini-game full-view result host (minigames.js) ---------- */
+.minigames.screen-minigames { position: relative; }
+.rr-result-host { position: absolute; inset: 0; z-index: 70; pointer-events: none; }
+.rr-result-host:empty { display: none; }
+.rr-result-host .rr-over.rr-result { pointer-events: auto; border-radius: 0; position: fixed; inset: 0; z-index: 80; }
+
+/* ---------- #36181 (IMG_1164): PWA standalone 상단 상태바 · 로고/음소거 버튼 겹침 제거 ---------- */
+:root {
+  --sa-top: env(safe-area-inset-top, 0px);
+  --sa-left: env(safe-area-inset-left, 0px);
+  --sa-right: env(safe-area-inset-right, 0px);
+}
+html.is-standalone { --sa-top: max(env(safe-area-inset-top, 0px), 24px); }
+@media (display-mode: standalone) {
+  html { --sa-top: max(env(safe-area-inset-top, 0px), 24px); }
+}
+/* 헤더는 상태바 높이만큼 위쪽 안전 여백을 확보하고, 그 아래에 로고·버튼이 놓인다 */
+.topbar {
+  height: auto !important;
+  min-height: calc(var(--topbar-h) + var(--sa-top));
+  padding-top: var(--sa-top) !important;
+  box-sizing: border-box;
+}
+html.is-standalone .topbar {
+  padding-left: max(10px, var(--sa-left)) !important;
+  padding-right: max(10px, var(--sa-right)) !important;
+}
+@media (display-mode: standalone) {
+  .topbar {
+    padding-left: max(10px, var(--sa-left)) !important;
+    padding-right: max(10px, var(--sa-right)) !important;
+  }
+}
+html.is-standalone body { padding-left: 0; padding-right: 0; }

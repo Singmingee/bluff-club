@@ -75,6 +75,7 @@ export function mountRoulette(root, ctx) {
           <div class="rl-result" id="rlResult" aria-live="polite"></div>
           <details class="rl-odds"><summary>${icon('help', 12)} 보상 확률표 · 연속 출석 시 고액·잭팟 확률 소폭 상승</summary><ul class="rl-odds-grid">${oddsHTML()}</ul></details>
         </div>
+        ${state.isAdmin ? `<button type="button" class="rl-admin-retry" id="rlAdminRetry" data-act="admin-retry" title="관리자 테스트 스핀 — 하루 1회 제한을 무시하고 바로 다시 돌립니다">${icon('refresh', 13)} <span>다시 돌려보기</span></button>` : ''}
       </div>
     </section>`;
     const stageHost = root.querySelector('#rltStage');
@@ -106,13 +107,17 @@ export function mountRoulette(root, ctx) {
     }
   }
 
-  async function doSpin() {
+  async function doSpin(bypass = false) {
     if (spinning) return null;
-    if (!state.rouletteAvailable()) { toast('오늘의 출석 룰렛은 이미 참여했어요 — 내일 00:00 KST에 다시!', 'warn'); audio.error(); return null; }
+    const adminBypass = !!bypass && state.isAdmin; // v3.1 #35743: manager-only test spin (never for normal users)
+    const availBefore = state.rouletteAvailable();
+    if (!adminBypass && !availBefore) { toast('오늘의 출석 룰렛은 이미 참여했어요 — 내일 00:00 KST에 다시!', 'warn'); audio.error(); return null; }
     if (!stage || !stage.ready) { toast('룰렛 휠을 불러오는 중… 잠시만요!', ''); return null; }
     spinning = true;
     const btn = root.querySelector('#rlSpinBtn');
     if (btn) { btn.disabled = true; btn.classList.add('spinning'); }
+    const rbtn = root.querySelector('#rlAdminRetry');
+    if (rbtn) { rbtn.disabled = true; }
     audio.unlock();
     const { segIndex, prize } = rollRoulette(state);
     // streak counted for the NEXT spin's weighting — commit streak after the result is applied
@@ -138,20 +143,23 @@ export function mountRoulette(root, ctx) {
       audio.win();
       toast(`${prize.name} 획득!`, 'gold', 3000);
     }
-    const streakNow = state.commitRouletteSpin(prevDay);
+    // admin retry after today's spin: keep the daily record untouched (test spin only); otherwise record the attendance
+    const streakNow = (adminBypass && !availBefore) ? state.rouletteStreak() : state.commitRouletteSpin(prevDay);
     lastPrize = prize;
     spinning = false;
     render();
-    return { segIndex, prize, streak: streakNow, chips: state.chips };
+    return { segIndex, prize, streak: streakNow, chips: state.chips, adminTest: adminBypass };
   }
 
   scope.on(root, 'click', (e) => {
     audio.unlock();
+    if (e.target.closest('#rlAdminRetry')) { if (!state.isAdmin) return; audio.click(); doSpin(true); return; }
     const act = e.target.closest('[data-act]');
     if (!act || act.disabled) return;
     const a = act.getAttribute('data-act');
     if (a === 'back') { audio.click(); ctx.go('#/lobby'); }
-    else if (a === 'spin') { audio.click(); doSpin(); }
+    else if (a === 'spin') { audio.click(); doSpin(false); }
+    else if (a === 'admin-retry') { if (!state.isAdmin) return; audio.click(); doSpin(true); }
   });
   scope.on(root, 'keydown', () => {});
   const timer = setInterval(() => {
@@ -177,7 +185,7 @@ export function mountRoulette(root, ctx) {
       scope.destroy();
     },
     debug() {
-      return { screen: 'roulette', available: state.rouletteAvailable(), streak: state.rouletteStreak(), spinning, stageReady: !!(stage && stage.ready), lastPrize };
+      return { screen: 'roulette', available: state.rouletteAvailable(), streak: state.rouletteStreak(), spinning, stageReady: !!(stage && stage.ready), lastPrize, adminRetry: state.isAdmin && !!root.querySelector('#rlAdminRetry') };
     },
   };
 }

@@ -26,7 +26,7 @@ export function mountMinigames(root, ctx, query = {}) {
   let revStage = null;
 
   const H = { phase: 'idle', deck: [], cur: null, streak: 0, pot: 0, busy: false, result: null, reveal: null };
-  const R = { phase: 'idle', chambers: [], live: 1, turn: 'player', busy: false, fired: [], result: null };
+  const R = { phase: 'idle', chambers: [], live: 1, turn: 'player', busy: false, fired: [], result: null, shotNo: 0, resultShown: false };
   // v2.7 #33908: administrator account (Singingee) plays the side mini-games WITHOUT the 30/day cap (never advertised publicly).
   const mgUnlimited = () => !!state.isAdmin;
   const mgRemaining = () => (mgUnlimited() ? Infinity : state.minigameRemaining());
@@ -53,8 +53,10 @@ export function mountMinigames(root, ctx, query = {}) {
         <button type="button" class="mg-tab ${tab === 'rr' ? 'active' : ''}" data-tab="rr">${icon('shotgun', 15)} 러시안 룰렛 <small class="en">RUSSIAN ROULETTE</small></button>
       </div>
       <div class="mg-body" id="mgBody"></div>
+      <div id="rrResultHost" class="rr-result-host"></div>
     </section>`;
     mountTabBody();
+    renderRrResultOverlay();
   }
 
   function mountTabBody() {
@@ -237,6 +239,46 @@ export function mountMinigames(root, ctx, query = {}) {
       <button type="button" class="btn btn-crimson btn-lg mgrr-pull" data-act="rr-pull" ${R.busy || R.turn !== 'player' ? 'disabled' : ''}>${icon('shotgun', 14)} 방아쇠 당기기 <small>${R.turn === 'player' ? (R.busy ? '당기는 중…' : `실탄 확률 ${pct}% · 도박!`) : '상대 차례 대기'}</small></button>`;
   }
 
+  // v3.1 #35727: full-view high-contrast VICTORY · 승리 / DEFEAT · 패배 result screen (0.35 s after the gunshot SFX)
+  function rrResultHTML() {
+    const o = R.result;
+    const canAgain = mgRemaining() > 0 && state.chips >= (Number(o.bet) || bet);
+    const summary = o.win
+      ? `상대가 방아쇠 ${o.shotNo}번째에 실탄 — 최후 생존 · 배팅금 ×2 획득`
+      : `방아쇠 ${o.shotNo}번째 칸에 실탄 — 배팅금 ${fmt(o.bet)} CHIPS 몰수`;
+    return `<div class="rr-over rr-result ${o.win ? 'win' : 'lose'}" id="rrResult" role="alertdialog" aria-live="assertive">
+      ${o.win ? '' : '<div class="rr-defeat-vignette" aria-hidden="true"></div>'}
+      <div class="rr-res-inner">
+        <div class="rr-res-kicker en">RUSSIAN ROULETTE · ${o.win ? 'LAST ONE STANDING' : 'ELIMINATED'}</div>
+        <h2 class="rr-res-banner en" id="rrResultBanner">${o.win ? 'VICTORY <em>· 승리</em>' : 'DEFEAT <em>· 패배</em>'}</h2>
+        <div class="rr-res-delta tabular ${o.win ? 'pos' : 'neg'}" id="rrResultDelta">${o.win ? `+${fmt(o.profit)} 칩` : `−${fmt(o.bet)} 칩`}</div>
+        <p class="rr-res-summary" id="rrResultSummary">${summary}</p>
+        <div class="rr-res-btns">
+          <button type="button" class="btn btn-gold btn-lg rr-res-again" data-act="rr-again" ${canAgain ? '' : 'disabled'}>${icon('refresh', 16)} 다시 하기</button>
+          <button type="button" class="btn btn-ghost btn-lg rr-res-home" data-act="rr-home">${icon('door', 16)} 홈으로</button>
+        </div>
+        ${canAgain ? '' : `<p class="rr-res-note">${mgRemaining() <= 0 ? '오늘 미니게임 횟수를 다 썼어요 — 내일 00:00 KST에 다시!' : '칩이 부족해요.'}</p>`}
+      </div>
+    </div>`;
+  }
+  function renderRrResultOverlay() {
+    const host = root.querySelector('#rrResultHost');
+    if (!host) return;
+    if (tab !== 'rr' || !R.resultShown || !R.result || R.result.draw || R.phase !== 'over') { host.innerHTML = ''; return; }
+    host.innerHTML = rrResultHTML();
+  }
+  function rrRevealResult() {
+    const res = R.result;
+    if (!res || res.draw) return;
+    const resShot = R.shotNo;
+    // v3.1 #35727: after the gunshot / trigger SFX → short 0.35 s breath → big VICTORY / DEFEAT banner
+    setTimeout(() => {
+      if (!scope.alive || R.phase !== 'over' || R.result !== res || R.shotNo !== resShot) return;
+      R.resultShown = true;
+      renderRrResultOverlay();
+    }, Math.max(12, Math.round(350 * ((globalThis.__BLUFF_QA__ && typeof globalThis.__BLUFF_QA__.speed === 'number') ? Math.max(0.01, globalThis.__BLUFF_QA__.speed) : 1))));
+  }
+
   function refreshQuota() {
     const q = root.querySelector('#mgQuota');
     if (q) q.innerHTML = `${icon('bolt', 12)} 남은 횟수 <b class="tabular">${mgUnlimited() ? '∞' : state.minigameRemaining() + '/30'}</b>`;
@@ -380,6 +422,8 @@ export function mountMinigames(root, ctx, query = {}) {
     R.busy = false;
     R.fired = [];
     R.result = null;
+    R.shotNo = 0;
+    R.resultShown = false;
     R.phase = 'play';
     pendingRrSpin = 3; // 3 chambers (180°) — applied once render() mounts the fresh stage
     audio.mechRattle();
@@ -418,6 +462,7 @@ export function mountMinigames(root, ctx, query = {}) {
     rrBanner(false);
     if (R.phase !== 'play' || R.turn !== 'player' || !R.busy) return;
     const shot = R.chambers.pop();
+    R.shotNo += 1;
     if (shot === 'L') {
       if (revStage) { revStage.fire(); revStage.blastPulse(); }
       audio.boom(false);
@@ -426,10 +471,11 @@ export function mountMinigames(root, ctx, query = {}) {
       rrShotFlash();
       R.fired.push({ who: 'player', kind: 'L' });
       R.phase = 'over'; R.busy = false;
-      R.result = { win: false, profit: -bet, bet, msg: '실탄에 당했다… 배팅금 몰수' };
+      R.result = { win: false, profit: -bet, bet, shotNo: R.shotNo, msg: `방아쇠 ${R.shotNo}번째 칸에 실탄 — 배팅금 ${fmt(bet)} 몰수` };
       audio.lose();
-      state.recordRound({ game: 'russian-roulette', net: -bet, note: `러시안 룰렛 실탄 피격 · 실탄 ${rrLive}발`, win: false });
+      state.recordRound({ game: 'russian-roulette', net: -bet, note: `러시안 룰렛 실탄 피격 · 방아쇠 ${R.shotNo}번째 · 실탄 ${rrLive}발`, win: false });
       render(); renderRrPanel(); refreshQuota();
+      rrRevealResult();
       return;
     }
     // BLANK: sharp '찰칵' + hammer snaps back + short relieved pulse
@@ -454,6 +500,7 @@ export function mountMinigames(root, ctx, query = {}) {
     rrBanner(false);
     if (R.phase !== 'play' || !R.busy) return;
     const aiShot = R.chambers.pop();
+    R.shotNo += 1;
     if (aiShot === 'L') {
       if (revStage) { revStage.fire(); revStage.blastPulse(); }
       audio.boom(false);
@@ -463,11 +510,12 @@ export function mountMinigames(root, ctx, query = {}) {
       R.phase = 'over'; R.busy = false;
       const payout = bet * 2;
       state.payout(payout);
-      R.result = { win: true, profit: bet, bet, msg: '상대가 먼저 실탄을 맞았다! 배팅금 ×2 지급' };
+      R.result = { win: true, profit: bet, bet, shotNo: R.shotNo, msg: `상대가 방아쇠 ${R.shotNo}번째에 실탄 — 배팅금 ×2 지급` };
       audio.win(); audio.cashout();
-      state.recordRound({ game: 'russian-roulette', net: bet, note: `러시안 룰렛 승리 ×2 · 실탄 ${rrLive}발`, win: true });
+      state.recordRound({ game: 'russian-roulette', net: bet, note: `러시안 룰렛 승리 ×2 · 방아쇠 ${R.shotNo}번째 · 실탄 ${rrLive}발`, win: true });
       fx.burst(fx.w / 2, fx.h * 0.4, { count: 26, colors: ['#ffe1a1', '#f2c46d', '#fff'], speed: [2, 7] });
       render(); renderRrPanel(); refreshQuota();
+      rrRevealResult();
       return;
     }
     audio.dryFire();
@@ -476,10 +524,10 @@ export function mountMinigames(root, ctx, query = {}) {
     R.fired.push({ who: 'ai', kind: 'B' });
     R.busy = false;
     if (R.chambers.length <= 0) {
-      // extremely rare: all chambers fired blank — treat as refund
+      // extremely rare: all chambers fired blank — treat as refund (draw, no VICTORY/DEFEAT banner)
       R.phase = 'over';
       state.payout(bet);
-      R.result = { win: false, profit: 0, bet, msg: '6발 모두 공탄?! 배팅금 반환' };
+      R.result = { win: false, draw: true, profit: 0, bet, shotNo: R.shotNo, msg: '6발 모두 공탄?! 배팅금 반환' };
       render(); renderRrPanel(); refreshQuota();
       return;
     }
@@ -510,6 +558,14 @@ export function mountMinigames(root, ctx, query = {}) {
     if (a === 'hilo-cash') { audio.click(); hiloCash(); return; }
     if (a === 'rr-start') { audio.click(); rrStart(); return; }
     if (a === 'rr-pull') { rrPull(); return; }
+    if (a === 'rr-again') {
+      audio.click();
+      R.resultShown = false;
+      renderRrResultOverlay();
+      rrStart();
+      return;
+    }
+    if (a === 'rr-home') { audio.click(); ctx.go('#/lobby'); return; }
   });
 
   render();
@@ -526,11 +582,25 @@ export function mountMinigames(root, ctx, query = {}) {
         screen: 'minigames', tab, bet, rrLive,
         remaining: mgRemaining(), unlimited: mgUnlimited(), chips: state.chips,
         hilo: { phase: H.phase, streak: H.streak, pot: H.pot, cur: H.cur, next: H.lastNext, result: H.result, reveal: H.reveal, pushMsg: H.pushMsg || null, lastNext: H.lastNext, deck: (H.deck || []).length, cards: cardStage && cardStage.slotInfo ? cardStage.slotInfo() : [] },
-        rr: { phase: R.phase, turn: R.turn, chambers: (R.chambers || []).slice(), result: R.result, fired: (R.fired || []).slice() },
+        rr: { phase: R.phase, turn: R.turn, chambers: (R.chambers || []).slice(), result: R.result, resultShown: !!R.resultShown, shotNo: R.shotNo, fired: (R.fired || []).slice() },
         stage: cardStage ? { kind: 'cards', ready: !!cardStage.ready, children: cardStage.holder.children.length, slots: cardStage.holder.children.map((c) => c.userData.slot), theme: cardStage.theme, meshCount: cardStage._cardMeshes ? cardStage._cardMeshes.size : -1, tex: cardStage.slotTexInfo ? cardStage.slotTexInfo() : null } : revStage ? { kind: 'revolver', ready: !!revStage.ready, cylAngle: revStage.cylAngleDeg ? +revStage.cylAngleDeg().toFixed(1) : 0, spinCount: revStage.spinCount || 0, cylPending: (revStage._cylQueue || []).length } : null,
       };
     },
     // QA-only: force the next drawn card (deterministic same-rank tie/PUSH regression)
     qaHiloForceNext(card) { H.forceNext = card || null; return true; },
+    // v3.1 QA-only: deterministic Russian Roulette state (chambers are drawn from the END via pop())
+    qaRrState(patch = {}) {
+      if (tab !== 'rr') { tab = 'rr'; render(); }
+      if (R.phase !== 'play') rrStart();
+      if (R.phase !== 'play') return false;
+      if (Array.isArray(patch.chambers)) R.chambers = patch.chambers.slice();
+      if (patch.shotNo !== undefined) R.shotNo = Number(patch.shotNo) || 0;
+      if (patch.turn) R.turn = patch.turn;
+      R.busy = false; R.result = null; R.resultShown = false; R.fired = [];
+      if (patch.bet) bet = Number(patch.bet) || bet;
+      renderRrPanel(); renderRrResultOverlay();
+      return true;
+    },
+    qaRrDismiss() { R.resultShown = false; renderRrResultOverlay(); return true; },
   };
 }
