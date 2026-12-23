@@ -11,7 +11,7 @@ const ASSET_BASE = new URL('../../assets/3d/', import.meta.url).href;
 const VFX_BASE = new URL('../../assets/vfx/', import.meta.url).href;
 const MODEL_FILES = {
   dealer_mask: 'dealer_mask.glb',
-  // v3.2.2 (#37210): supply crate → REAL Soviet weapons ammo crate (lil_bentley, CC BY 4.0, WebP 0.96 MB).
+  // v3.2.2 (#37210): supply crate → REAL Soviet weapons ammo crate (lil_bentley, CC BY 4.0, WebP 0.68 MB).
   // Authored nodes: body · lid (rear hinge) · locks (front latches) · carbines (inner rifles → hidden).
   ammo_crate: '../models/soviet_ammo_crate.glb',
   dealer_hands: 'dealer_hands.glb',

@@ -151,12 +151,23 @@ if cr_size:
     chan_names = sorted(set(names[n] for n, p in chans if n is not None and n < len(names)))
     imgs = [(im.get('mimeType'), cj['bufferViews'][im['bufferView']]['byteLength']) for im in cj.get('images', [])]
     has_webp = all(m == 'image/webp' for m, _ in imgs)
+    # decode the embedded images: the brief caps textures at 512–1024 px (iPad Safari OOM guard)
+    import io, json as _json
+    from PIL import Image as _Im
+    boff = 20 + jlen + 8
+    binc = cb[boff:]
+    dims = []
+    for im in cj.get('images', []):
+        bv = cj['bufferViews'][im['bufferView']]
+        d = binc[bv.get('byteOffset', 0):bv.get('byteOffset', 0) + bv['byteLength']]
+        dims.append(_Im.open(io.BytesIO(d)).size)
     cr_info = {'MB': round(cr_size / 1e6, 2), 'nodes': [n for n in names if n in ('lid', 'locks', 'carbines', 'body')], 'animChans': chan_names,
-               'anims': [a.get('name') for a in cj.get('animations', [])], 'imgs': [m for m, _ in imgs], 'imgKB': [round(b / 1024) for _, b in imgs],
+               'anims': [a.get('name') for a in cj.get('animations', [])], 'imgs': [m for m, _ in imgs], 'imgKB': [round(b / 1024) for _, b in imgs], 'texPx': dims,
                'tex': cj.get('asset', {}).get('extras', {}).get('license')}
-    cr_ok = (magic == b'glTF' and cver == 2 and 0.7e6 <= cr_size <= 2.6e6 and all(n in names for n in ('lid', 'locks', 'carbines', 'body'))
-             and set(['lid', 'locks']).issubset(set(chan_names)) and has_webp and len(imgs) == 3)
-check('#37210 asset: assets/models/soviet_ammo_crate.glb is a WebP-compressed GLB ~0.8–2.5 MB (original 33.82 MB NOT shipped) with nodes lid/locks/carbines/body + Scene animation on lid & locks',
+    cr_ok = (magic == b'glTF' and cver == 2 and 0.5e6 <= cr_size <= 2.6e6 and all(n in names for n in ('lid', 'locks', 'carbines', 'body'))
+             and set(['lid', 'locks']).issubset(set(chan_names)) and has_webp and len(imgs) == 3
+             and all(512 <= max(w, h) <= 1024 and min(w, h) <= 1024 for w, h in dims))
+check('#37210 asset: assets/models/soviet_ammo_crate.glb is a WebP-compressed GLB (0.7 MB · 3 textures ≤1024 px · original 33.82 MB PNG NOT shipped) with nodes lid/locks/carbines/body + Scene animation on lid & locks',
       cr_ok, cr_info)
 check('#37210 asset: source license metadata CC-BY-4.0 lil_bentley preserved in the GLB', 'CC-BY-4.0' in str(cr_info.get('tex')), cr_info.get('tex'))
 
