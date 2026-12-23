@@ -3,21 +3,21 @@
 // On your turn: shoot ANY living opponent OR yourself. Self + BLANK = extra turn.
 // 수갑 / 스틸칩 also pick which living opponent to target. Last survivor takes the ENTIRE pot.
 
-import { Net } from './net.js';
-import { createScope, esc, fmt, signed, clamp, randInt } from '../core/util.js';
-import { icon } from '../core/icons.js';
-import { RULES, toast } from '../core/ui.js';
-import { mpHeaderHTML, ensureAnte, settleOnce, leaveMp } from './common.js';
-import { createMpChat } from './chat.js';
-import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js';
-import { playItemMotionSfx } from '../game3d/item-motion.js';
-import { disposeHomeStage } from '../game3d/home.js';
-import { setPresenceStatus } from '../core/presence.js';
-import { logEvent } from '../core/social.js';
-import { recordMissionEvent } from '../core/missions.js';
-import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js';
-import { createEmotePicker, encodeEmote, parseEmote, emoteImgHTML, EMOTE_KR } from '../core/emotes.js';
-import { preloadSceneForMode } from '../game3d/scene.js';
+import { Net } from './net.js?v=3.2.1';
+import { createScope, esc, fmt, signed, clamp, randInt } from '../core/util.js?v=3.2.1';
+import { icon } from '../core/icons.js?v=3.2.1';
+import { RULES, toast } from '../core/ui.js?v=3.2.1';
+import { mpHeaderHTML, ensureAnte, settleOnce, leaveMp } from './common.js?v=3.2.1';
+import { createMpChat } from './chat.js?v=3.2.1';
+import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js?v=3.2.1';
+import { playItemMotionSfx } from '../game3d/item-motion.js?v=3.2.1';
+import { disposeHomeStage } from '../game3d/home.js?v=3.2.1';
+import { setPresenceStatus } from '../core/presence.js?v=3.2.1';
+import { logEvent } from '../core/social.js?v=3.2.1';
+import { recordMissionEvent } from '../core/missions.js?v=3.2.1';
+import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js?v=3.2.1';
+import { createEmotePicker, encodeEmote, parseEmote, emoteImgHTML, EMOTE_KR } from '../core/emotes.js?v=3.2.1';
+import { preloadSceneForMode } from '../game3d/scene.js?v=3.2.1';
 
 const ITEMS = {
   magnifier: { name: '돋보기', en: 'MAGNIFIER', icon: 'magnifier', short: '이번 탄 확인' },
@@ -130,7 +130,8 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
   // revealUntil is always clamped to ≤4.5 s from now, so it can never dead-lock the table.
   const REVEAL_LOCK_MS = 3200;
   const hostRevealLocked = () => host.phase === 'reloading' || serverNow() < (Number(host.revealUntil) || 0) - 30;
-  const stRevealLocked = (st) => !!st && (st.phase === 'reloading' || Number(st.revealUntil) > serverNow());
+  // v3.2.1 (#37099): crate parked ('상자를 눌러 열기') / opening / dealing also locks items & shooting
+  const stRevealLocked = (st) => !!st && (st.phase === 'reloading' || Number(st.revealUntil) > serverNow() || mpCrateLocked());
   async function forceExitToLobby(reason) {
     if (exitLeaving) return;
     exitLeaving = true;
@@ -1645,6 +1646,8 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
   let victoryHoldSeen = false;
   let mpCrateToken = 0;
   let mpCrateWaiting = false;
+  let mpCrateDealing = false; // v3.2.1 (#37099): crate opening / dealing items → item interaction locked
+  const mpCrateLocked = () => mpCrateWaiting || mpCrateDealing;
   function hideSubtitleNowMp() {
     if (subTimer) { clearTimeout(subTimer); subTimer = null; }
     const el = root.querySelector('#mpBsSubtitle');
@@ -1906,6 +1909,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     const rk = `${st.gameNo}:${key}`; // key already contains matchNo/round/magNo
     if (rk === lastRevealKey) return;
     lastRevealKey = rk;
+    mpCrateWaiting = false; mpCrateDealing = false; // v3.2.1 (#37099): fresh reload → clear the previous crate lock before the new cycle
     if (!(sceneReady && scene && typeof scene.playShellReveal === 'function')) return;
     const live = Number(st.comp && st.comp.live) || 0;
     const blank = Number(st.comp && st.comp.blank) || 0;
@@ -1940,14 +1944,15 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
   async function runCrateDealMp(st) {
     const token = ++mpCrateToken;
     if (lastCrateTimer) { clearTimeout(lastCrateTimer); lastCrateTimer = null; }
+    mpCrateDealing = true; // v3.2.1 (#37099): the crate is on its way up / about to open → lock items
     await waitCrateArrivedMp(6000);
-    if (!scope.alive || token !== mpCrateToken) return;
+    if (!scope.alive || token !== mpCrateToken) { mpCrateDealing = false; return; }
     mpCrateWaiting = true;
     showCrateHintMp();
     const opened = await waitCrateOpenedMp(9000);
     mpCrateWaiting = false;
     hideSubtitleNowMp();
-    if (!scope.alive || token !== mpCrateToken) return;
+    if (!scope.alive || token !== mpCrateToken) { mpCrateDealing = false; return; }
     if (!opened && scene && scene.openCrate) { try { scene.openCrate(); } catch (_) {} }
     try { audio.crateOpen && audio.crateOpen(); } catch (_) {}
     await new Promise((resolve) => setTimeout(resolve, 390));
@@ -1973,6 +1978,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     if (lastCrateTimer) clearTimeout(lastCrateTimer);
     lastCrateTimer = setTimeout(() => {
       if (token !== mpCrateToken) return;
+      mpCrateDealing = false; // v3.2.1 (#37099): crate is gone → items unlocked
       try { scene && scene.endCrate && scene.endCrate(); } catch (_) {}
       try { audio.elevator('down'); } catch (_) {}
     }, 3200);
@@ -2449,7 +2455,8 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       turn: st.finished ? null : st.turn === pid ? 'player' : 'other',
       turnText: st.finished ? 'GAME OVER' : st.turn === pid ? 'YOUR TURN' : 'WAITING...',
       aim,
-      interactive: !st.finished && st.phase === 'play' && st.turn === pid && !pending && aliveIds(st).includes(pid) && !stealMode,
+      interactive: !st.finished && st.phase === 'play' && st.turn === pid && !pending && aliveIds(st).includes(pid) && !stealMode && !mpCrateLocked(),
+      crateBlock: mpCrateLocked(), // v3.2.1 (#37099): crate waiting / opening / dealing → items locked
     };
   }
 
@@ -2525,7 +2532,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     const opps = aliveIds(st).filter((id) => id !== pid);
     // v2.7 #33607/#33618: inverter used this magazine OR hardcore room → LIVE/BLANK counts masked as ??
     const hideCounts = !!(st.hardcore || st.inverted || st.shellsUnknown); // v2.8 #34644: inverter masks ?? for EVERY player until reload
-    const revealLock = (st.phase === 'reloading') || (Number(st.revealUntil) > serverNow());
+    const revealLock = (st.phase === 'reloading') || (Number(st.revealUntil) > serverNow()) || mpCrateLocked(); // v3.2.1 (#37099): + crate waiting/opening
     const maskCnt = (t) => (hideCounts ? String(t).replace(/LIVE\s*\d+/g, 'LIVE ??').replace(/BLANK\s*\d+/g, 'BLANK ??').replace(/실탄\s*\d+발/g, '실탄 ??발').replace(/공탄\s*\d+발/g, '공탄 ??발').replace(/L\d+/g, 'L?').replace(/B\d+/g, 'B?') : String(t));
     const myTurnLocked = pending || !!optimistic;
 

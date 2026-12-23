@@ -3,10 +3,10 @@
 // · anti-spam cooldown · quick reaction chips (ㅋㅋ · 실탄이냐 · 살려줘 · GG).
 // Data lives at bluffClub/rooms/{code}/chat (Firebase RTDB) with BroadcastChannel fallback via Net.sendChat.
 
-import { esc } from '../core/util.js';
-import { icon } from '../core/icons.js';
-import { Net } from './net.js';
-import { createEmotePicker, encodeEmote, parseEmote, emoteImgHTML, EMOTE_KR } from '../core/emotes.js';
+import { esc } from '../core/util.js?v=3.2.1';
+import { icon } from '../core/icons.js?v=3.2.1';
+import { Net } from './net.js?v=3.2.1';
+import { createEmotePicker, encodeEmote, parseEmote, emoteImgHTML, EMOTE_KR } from '../core/emotes.js?v=3.2.1';
 
 const CHIPS = ['ㅋㅋ', '실탄이냐', '살려줘', 'GG'];
 const COOLDOWN_MS = 600;

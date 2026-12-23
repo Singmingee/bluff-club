@@ -1,12 +1,12 @@
 // BLUFF CLUB — VIP login / sign-up / guest modals + account modal
 // Sign-up / Login / Guest all accept a display nickname (2~12자 · 한글/영문/숫자 · trim/guard).
 
-import { icon } from '../core/icons.js';
-import { esc, fmt, signed } from '../core/util.js';
-import { openModal, toast } from '../core/ui.js';
-import { Storage, validateNickname, cleanNickname, NICKNAME_MAX } from '../core/storage.js';
-import { NICK_SUGGESTIONS, randomNickname, openNicknameModal } from './nickname.js';
-import { createRecoveryCode, restoreAccountByCode } from '../core/social.js';
+import { icon } from '../core/icons.js?v=3.2.1';
+import { esc, fmt, signed } from '../core/util.js?v=3.2.1';
+import { openModal, toast } from '../core/ui.js?v=3.2.1';
+import { Storage, validateNickname, cleanNickname, NICKNAME_MAX } from '../core/storage.js?v=3.2.1';
+import { NICK_SUGGESTIONS, randomNickname, openNicknameModal } from './nickname.js?v=3.2.1';
+import { createRecoveryCode, restoreAccountByCode } from '../core/social.js?v=3.2.1';
 
 function autoNickFromUser(username) {
   return String(username || '').replace(/[^가-힣a-zA-Z0-9]/g, '').slice(0, NICKNAME_MAX);

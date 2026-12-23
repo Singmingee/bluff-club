@@ -7,16 +7,16 @@
 //   Clear R3 → DOUBLE OR NOTHING: bank the pot or double it (endless sets).
 // 8-item kit: 돋보기 · 음료 캔 · 수갑 · 쇠톱 · 충전팩 · 반전기 · 예언폰 · 스틸칩 (max 8 slots each side).
 
-import { createScope, esc, fmt, signed, shuffle, randInt, pick, clamp, pace, kstDay } from '../core/util.js';
-import { icon } from '../core/icons.js';
-import { RULES, toast } from '../core/ui.js';
-import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js';
-import { playItemMotionSfx } from '../game3d/item-motion.js';
-import { disposeHomeStage } from '../game3d/home.js';
-import { logEvent } from '../core/social.js';
-import { recordMissionEvent } from '../core/missions.js';
-import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js';
-import { todayChallenge, challengeById, challengeHp, challengeDamage, challengeItemBonus, challengePool, challengeLoads, pickChallengeItem, challengeGuaranteed, challengeItemCopies, claimDailyChallengeClear } from '../core/daily-challenge.js';
+import { createScope, esc, fmt, signed, shuffle, randInt, pick, clamp, pace, kstDay } from '../core/util.js?v=3.2.1';
+import { icon } from '../core/icons.js?v=3.2.1';
+import { RULES, toast } from '../core/ui.js?v=3.2.1';
+import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js?v=3.2.1';
+import { playItemMotionSfx } from '../game3d/item-motion.js?v=3.2.1';
+import { disposeHomeStage } from '../game3d/home.js?v=3.2.1';
+import { logEvent } from '../core/social.js?v=3.2.1';
+import { recordMissionEvent } from '../core/missions.js?v=3.2.1';
+import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js?v=3.2.1';
+import { todayChallenge, challengeById, challengeHp, challengeDamage, challengeItemBonus, challengePool, challengeLoads, pickChallengeItem, challengeGuaranteed, challengeItemCopies, claimDailyChallengeClear } from '../core/daily-challenge.js?v=3.2.1';
 
 // v2.9 #34796: VIP High Roller tables — entry stake 50,000 / 200,000 (winner takes all ×2.0 × difficulty)
 const ANTE_ALLOWED = [100, 250, 500, 1000, 50000, 200000];
@@ -1249,6 +1249,7 @@ export function mountBuckshot(root, ctx, query = {}) {
 
   function canUseItem(key) {
     if (B.phase !== 'player' || B.busy || B.shells.length === 0) return false;
+    if (B.crateWaiting || B.drawActive) return false; // v3.2.1 (#37099): crate waiting / opening → items locked
     if (B.items[key] <= 0) return false;
     if (key === 'magnifier' && B.peeked) return false;
     if (key === 'cuffs' && B.cuffed) return false;
@@ -2625,7 +2626,9 @@ export function mountBuckshot(root, ctx, query = {}) {
       // v2.7 #33840: ONLY the player's own shot drives the first-person gun pose. A dealer shot NEVER touches it
       // (previously after a dealer shot the gun visible-swap snapped the player's shotgun into self-aim right in front of the lens).
       aim: B.aimBy === 'player' ? (B.aim === 'player' ? 'self' : 'dealer') : null,
-      interactive: B.phase === 'player' && !B.busy && !B.tension && B.shells.length > 0 && !B.stealMode,
+      interactive: B.phase === 'player' && !B.busy && !B.tension && B.shells.length > 0 && !B.stealMode && !B.crateWaiting && !B.drawActive,
+      // v3.2.1 (#37099): supply crate parked ('상자를 눌러 열기') or opening/dealing → table item interaction blocked
+      crateBlock: !!(B.crateWaiting || B.drawActive),
     });
   }
 

@@ -4,8 +4,8 @@
 
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
-import { shopItem } from '../core/shop.js';
-import { ItemMotionRig, itemMotionSpec, bakeSkinnedModel, preloadItemMotionSprites } from './item-motion.js';
+import { shopItem } from '../core/shop.js?v=3.2.1';
+import { ItemMotionRig, itemMotionSpec, bakeSkinnedModel, preloadItemMotionSprites } from './item-motion.js?v=3.2.1';
 
 const ASSET_BASE = new URL('../../assets/3d/', import.meta.url).href;
 const VFX_BASE = new URL('../../assets/vfx/', import.meta.url).href;
@@ -759,32 +759,9 @@ function makeGridTexture() {
   g.textBaseline = 'top';
   g.fillText('SUPPLY · YOU', X(pcx), Y(TB.pocket.nearZ + TB.pocket.d / 2 + 0.014));
 
-  // ---- v3.2 #36244: 8-slot SHELL RACK — NO dark floor plate any more. The rack is etched straight into the
-  // green felt: a thin dark engraved frame (with a faint light bevel on the lower edge) + engraved SHELL RACK text.
-  g.shadowBlur = 0;
-  const rx0 = TB.rack.x0 - TB.rack.dx / 2, rx1 = TB.rack.x0 + TB.rack.dx * (TB.rack.n - 0.5), rz0 = TB.rack.z - 0.041, rz1 = TB.rack.z + 0.041;
-  const etchRect = (x, y, w, h, lw) => {
-    // soft light lip (bottom-right) → reads as a shallow carved groove on felt
-    g.strokeStyle = 'rgba(232,246,224,0.26)'; g.lineWidth = lw + 0.6;
-    g.strokeRect(x + 0.9, y + 1.1, w, h);
-    g.strokeStyle = 'rgba(3,8,5,0.62)'; g.lineWidth = lw;
-    g.strokeRect(x, y, w, h);
-  };
-  etchRect(X(rx0), Y(rz0), X(rx1) - X(rx0), Y(rz1) - Y(rz0), 2.2);
-  // inner hairline echo of the frame
-  g.strokeStyle = 'rgba(3,8,5,0.30)'; g.lineWidth = 1;
-  g.strokeRect(X(rx0) + 3.5, Y(rz0) + 3.5, (X(rx1) - X(rx0)) - 7, (Y(rz1) - Y(rz0)) - 7);
-  for (let i = 0; i < TB.rack.n; i++) {
-    const xc = TB.rack.x0 + i * TB.rack.dx;
-    etchRect(X(xc - 0.022), Y(TB.rack.z - 0.03), X(0.044) - X(0), Y(0.06) - Y(0), 1.6);
-  }
-  g.font = '600 11px "IBM Plex Mono", monospace';
-  g.textAlign = 'center'; g.textBaseline = 'bottom';
-  g.fillStyle = 'rgba(232,246,224,0.28)';
-  g.fillText('SHELL RACK', X((rx0 + rx1) / 2) + 0.7, Y(rz0 - 0.014) + 1.1);
-  g.fillStyle = 'rgba(8,14,10,0.72)';
-  g.fillText('SHELL RACK', X((rx0 + rx1) / 2), Y(rz0 - 0.014));
-  // restore the shadow state used by the remaining overlay labels
+  // ---- v3.2.1 (#37067): the 8-slot SHELL RACK etch (frame + 'SHELL RACK' label) moved OUT of this big grid
+  // texture into its own decal plane (makeRackDecalTexture · renderOrder 5 · polygonOffset · y +4 mm above the grid)
+  // so the rack cover can never bury it on any GPU (iPad Safari). Nothing is drawn here for the rack any more.
   g.shadowBlur = 0;
 
   // table tag
@@ -794,6 +771,47 @@ function makeGridTexture() {
   g.textAlign = 'left'; g.textBaseline = 'bottom';
   g.fillText('TABLE 01 · BUCKSHOT', X(-0.845), Y(1.54));
 
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+// v3.2.1 (#37067): SHELL RACK etched decal — 8-slot engraved frame + 'SHELL RACK' label on its own small canvas plane
+// that floats 4 mm above the felt grid (polygonOffset · renderOrder 5 · depthWrite:false) → always drawn on top,
+// never buried under the rack felt cover / transparent pass order (iPad Safari WebGL included).
+const RACK_DECAL = { x0: 0.178, x1: 0.692, z0: -0.050, z1: 0.100, y: 0.0088 };
+function makeRackDecalTexture() {
+  const W = 771, H = 225;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const X = (wx) => ((wx - RACK_DECAL.x0) / (RACK_DECAL.x1 - RACK_DECAL.x0)) * W;
+  const Y = (wz) => ((wz - RACK_DECAL.z0) / (RACK_DECAL.z1 - RACK_DECAL.z0)) * H;
+  // the old grid texture was 620 px wide over 1.7408 m → this decal is ~4.2× denser (crisp on Retina / iPad)
+  const k = W / ((RACK_DECAL.x1 - RACK_DECAL.x0) * (620 / 1.7408));
+  const rx0 = TB.rack.x0 - TB.rack.dx / 2, rx1 = TB.rack.x0 + TB.rack.dx * (TB.rack.n - 0.5), rz0 = TB.rack.z - 0.041, rz1 = TB.rack.z + 0.041;
+  const etchRect = (x, y, w, h, lw) => {
+    // soft light lip (bottom-right) → reads as a shallow carved groove on felt
+    g.strokeStyle = 'rgba(232,246,224,0.30)'; g.lineWidth = lw + 0.6 * k;
+    g.strokeRect(x + 0.9 * k, y + 1.1 * k, w, h);
+    g.strokeStyle = 'rgba(3,8,5,0.72)'; g.lineWidth = lw;
+    g.strokeRect(x, y, w, h);
+  };
+  etchRect(X(rx0), Y(rz0), X(rx1) - X(rx0), Y(rz1) - Y(rz0), 2.2 * k);
+  // inner hairline echo of the frame
+  g.strokeStyle = 'rgba(3,8,5,0.34)'; g.lineWidth = 1 * k;
+  g.strokeRect(X(rx0) + 3.5 * k, Y(rz0) + 3.5 * k, (X(rx1) - X(rx0)) - 7 * k, (Y(rz1) - Y(rz0)) - 7 * k);
+  for (let i = 0; i < TB.rack.n; i++) {
+    const xc = TB.rack.x0 + i * TB.rack.dx;
+    etchRect(X(xc - 0.022), Y(TB.rack.z - 0.03), X(0.044) - X(0), Y(0.06) - Y(0), 1.6 * k);
+  }
+  g.font = `600 ${Math.round(11 * k)}px "IBM Plex Mono", monospace`;
+  g.textAlign = 'center'; g.textBaseline = 'bottom';
+  g.fillStyle = 'rgba(232,246,224,0.34)';
+  g.fillText('SHELL RACK', X((rx0 + rx1) / 2) + 0.7 * k, Y(rz0 - 0.014) + 1.1 * k);
+  g.fillStyle = 'rgba(8,14,10,0.82)';
+  g.fillText('SHELL RACK', X((rx0 + rx1) / 2), Y(rz0 - 0.014));
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
@@ -1332,6 +1350,20 @@ export class BuckshotScene {
     grid.renderOrder = 2;
     this.gridOverlay = grid;
     this.scene.add(grid);
+    // v3.2.1 (#37067): SHELL RACK etched decal on its own plane — sits 4 mm above the felt grid, polygonOffset +
+    // renderOrder 5 + depthWrite:false → drawn last, always crisp on top (iPad Safari included).
+    {
+      const rackDecal = new THREE.Mesh(
+        new THREE.PlaneGeometry(RACK_DECAL.x1 - RACK_DECAL.x0, RACK_DECAL.z1 - RACK_DECAL.z0),
+        new THREE.MeshBasicMaterial({ map: makeRackDecalTexture(), transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })
+      );
+      rackDecal.rotation.x = -Math.PI / 2;
+      rackDecal.position.set((RACK_DECAL.x0 + RACK_DECAL.x1) / 2, RACK_DECAL.y, (RACK_DECAL.z0 + RACK_DECAL.z1) / 2);
+      rackDecal.renderOrder = 5;
+      rackDecal.name = 'shellRackDecal';
+      this.rackDecal = rackDecal;
+      this.scene.add(rackDecal);
+    }
     // warm key light over the portrait tabletop so the slate slabs + recessed pits read clearly
     const rimR = new THREE.PointLight('#ffb27a', 10, 6.5, 2);
     rimR.position.set(2.35, 1.55, 0.25);
@@ -1383,47 +1415,33 @@ export class BuckshotScene {
     // SHELL RACK area now reads as continuous green felt, with the 8-slot frame + 'SHELL RACK' etched into it by the
     // transparent grid overlay above (top of cover 0.0042 → just under the grid overlay plane at 0.0048).
     {
-      // same material recipe as the slab itself (cleanMatTex · white × rough 0.96 · emissive 0b1511) so the patch is
-      // indistinguishable from the surrounding felt even under the warm key light
-      let rackCoverMat;
-      if (this._slabMap) {
-        const rt = this._slabMap.clone();
-        rt.wrapS = rt.wrapT = THREE.RepeatWrapping;
-        rt.repeat.set(0.425, 0.229); rt.offset.set(0.31, 0.08); rt.needsUpdate = true;
-        rackCoverMat = new THREE.MeshStandardMaterial({ map: rt, color: 0xffffff, roughness: 0.96, metalness: 0.04, envMapIntensity: 0.18, emissive: 0x0b1511, emissiveIntensity: 0.25, bumpMap: _cleanMatBumpTex || null, bumpScale: 0.012 });
-      } else {
-        rackCoverMat = mkCoverMat(0.74, 0.40);
+      // v3.2.1 (#37067): the old alpha-feathered, texture-cloned rack cover rendered as a gray rectangle on iPad and
+      // sorted ON TOP of the etched SHELL RACK decal (getray patch + invisible frame/text: IMG_1170). It is now a plain
+      // OPAQUE plane that shares the tabletop slab's OWN material and samples the EXACT same felt texels it replaces
+      // (same formula Cube.011 / Cube.002 use: u = 0.5734 + 0.29776·(x − 0.213) · v = 0.4951 − 0.29892·z), so the
+      // felt continues seamlessly on every GPU with no transparency, no sorting and no color mismatch.
+      const slabSrc = this.slabR || this.slabL;
+      let rackMat = null;
+      if (slabSrc && slabSrc.material) rackMat = Array.isArray(slabSrc.material) ? slabSrc.material[0] : slabSrc.material;
+      if (!rackMat) {
+        const rt = this._slabMap ? this._slabMap.clone() : null;
+        rackMat = mkCoverMat(0.74, 0.40);
+        if (rt) { rackMat.map = rt; rackMat.needsUpdate = true; }
       }
-      // v3.2 #36244b: feather ALL four edges with an alpha map so the plate melts into the surrounding felt (no rectangle seam)
+      const rackGeo = new THREE.PlaneGeometry(0.74, 0.40);
       try {
-        const ac = document.createElement('canvas'); ac.width = 128; ac.height = 72;
-        const ag = ac.getContext('2d');
-        const img = ag.createImageData(ac.width, ac.height);
-        const fx = 0.22, fy = 0.24;
-        for (let yy = 0; yy < ac.height; yy++) {
-          for (let xx = 0; xx < ac.width; xx++) {
-            const u = xx / (ac.width - 1), v = yy / (ac.height - 1);
-            const ex = Math.min(1, Math.min(u, 1 - u) / fx);
-            const ey = Math.min(1, Math.min(v, 1 - v) / fy);
-            const e = Math.min(ex, ey);
-            const a = e * e * (3 - 2 * e); // smoothstep feather 0 → 1
-            const idx = (yy * ac.width + xx) * 4;
-            img.data[idx] = 255; img.data[idx + 1] = 255; img.data[idx + 2] = 255; img.data[idx + 3] = Math.round(a * 255);
-          }
+        const pos = rackGeo.attributes.position, uv = rackGeo.attributes.uv;
+        const cx0 = 0.435, cz0 = -0.012;
+        for (let i = 0; i < pos.count; i++) {
+          const wx = cx0 + pos.getX(i), wz = cz0 - pos.getY(i); // plane local +y → world −z after rotation.x = −π/2
+          uv.setXY(i, 0.5734 + 0.29776 * (wx - 0.213), 0.4951 - 0.29892 * wz);
         }
-        ag.putImageData(img, 0, 0);
-        const at = new THREE.CanvasTexture(ac);
-        at.colorSpace = THREE.NoColorSpace; at.needsUpdate = true;
-        rackCoverMat.alphaMap = at;
-        rackCoverMat.transparent = true;
-        rackCoverMat.depthWrite = false;
-        rackCoverMat.alphaTest = 0.02;
+        uv.needsUpdate = true;
       } catch (_) {}
-      const rackCover = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 0.40), rackCoverMat);
+      const rackCover = new THREE.Mesh(rackGeo, rackMat);
       rackCover.rotation.x = -Math.PI / 2;
-      rackCover.position.set(0.435, 0.0042, -0.012); // world x 0.065…0.805 · z −0.212…0.188 (solid core covers the rack tray)
+      rackCover.position.set(0.435, 0.0042, -0.012); // world x 0.065…0.805 · z −0.212…0.188 (covers the recessed rack tray)
       rackCover.receiveShadow = true;
-      rackCover.renderOrder = 2;
       rackCover.name = 'shellRackFeltCover';
       this.tableRoot.add(rackCover);
       this.rackFeltCover = rackCover;
@@ -3469,6 +3487,11 @@ export class BuckshotScene {
         }
         return;
       }
+      // v3.2.1 (#37099): crate waiting / opening → no item interaction at all (defensive guard behind _pickAt)
+      if (this._crateBlocksItems()) {
+        if (this.onPickEmpty) { try { this.onPickEmpty(); } catch (_) {} }
+        return;
+      }
       const stealOk = this.stealPick && key !== 'steal' && h.owner && h.owner !== 'player' && h.owner !== 'dealer' && h.owner !== 'crt' && h.owner !== 'gun' && h.owner !== 'crate';
       if ((h.interactive && this.state && this.state.interactive) || stealOk) {
         this.onItem(key, h.owner);
@@ -3508,12 +3531,21 @@ export class BuckshotScene {
     };
   }
 
+  // v3.2.1 (#37099): while the supply crate is rising / parked ('상자를 눌러 열기') or being opened and dealing items,
+  // table item click · hover · raycast are blocked — ONLY the crate tap is allowed.
+  _crateBlocksItems() {
+    const ph = this.cratePhase;
+    if (ph === 'incoming' || ph === 'waiting' || ph === 'opened') return true;
+    return !!(this.state && this.state.crateBlock);
+  }
+
   _pickAt(nx, ny) {
     if (!this.camera) return;
     if (this.mode === 'home' || this.mode === 'gliding' || this.mode === 'home-done') {
       this._setHoverTip(null);
       return;
     }
+    const crateBlock = this._crateBlocksItems();
     this._ray = this._ray || new THREE.Raycaster();
     this._ray.setFromCamera({ x: nx, y: ny }, this.camera);
     const hits = this._ray.intersectObjects(this.raycastTargets, true);
@@ -3526,6 +3558,8 @@ export class BuckshotScene {
       while (o) {
         if (o.userData && o.userData.tipKey) {
           const key = o.userData.tipKey;
+          // v3.2.1 (#37099): crate waiting / opening → items can't be hovered, highlighted or tapped (crate tap only)
+          if (crateBlock && key !== 'crate') { rec = null; break; }
           rec = {
             key,
             tipKey: key,
@@ -3894,8 +3928,8 @@ export class BuckshotScene {
     const boNow = !!(st.blackout && (st.blackout.player || st.blackout.dealer));
     if (boNow && !this._boWas) this.blackoutAt = performance.now();
     this._boWas = boNow;
-    // selection is invalidated whenever the table is no longer interactive
-    if (this.selectedItemKey && !st.interactive) this.setSelectedItem(null);
+    // selection is invalidated whenever the table is no longer interactive (or the crate blocks items)
+    if (this.selectedItemKey && (!st.interactive || this._crateBlocksItems())) this.setSelectedItem(null);
     this._updateRoundDisplays(st);
     // CRT display — don't let a state update overwrite the round-transition banner takeover
     if (!this.roundBanner || performance.now() > this.roundBanner.until) this._drawMonitor(st);
@@ -4351,6 +4385,8 @@ export class BuckshotScene {
   }
 
   startCrate() {
+    // v3.2.1 (#37099): the moment the crate starts rising, table item interaction is off until it has gone
+    this._setHoverTip(null);
     // v3.2 #36579/#36590/#36601: v3.0 elevator crate — the supply box rises straight out of the SUPPLY · YOU pit
     // (lift R). The table itself stays dead still (no slabPulse). Lid stays sealed until the tap.
     if (!this.lifts) this._buildLifts();
@@ -4397,6 +4433,7 @@ export class BuckshotScene {
   // tap / external open — only while the crate is parked and waiting at the table centre
   openCrate() {
     if (this.cratePhase !== 'waiting') return false;
+    this._setHoverTip(null); // v3.2.1 (#37099): lid opening + dealing → items stay blocked
     this.cratePhase = 'opened';
     this.cratePhaseT0 = performance.now();
     this._crateOpenFired = true; // resolves waitCrateOpen immediately (subtitle fades out on the exact tap)
@@ -4501,6 +4538,48 @@ export class BuckshotScene {
   // v2.4 #30935/#30957: flat shell helper — lies 100% FLAT on the table, long axis straight along Z,
   // geometry RE-CENTRED on its own bbox (red & blue were offset differently before → red hung +Z, blue −Z),
   // bottom flush at y=0 in local space so every shell can share the exact same resting Y / Z in the rack.
+  // v3.2.1 (#37067): true long-axis of a shell clone (vertex PCA) — shell.glb bakes its blue copies diagonally, so the
+  // old bbox guess left blank shells skewed inside their slot. Returns a unit Vector3 (or null).
+  _shellLongAxis(obj) {
+    try {
+      const pts = [];
+      const v = new THREE.Vector3();
+      obj.updateMatrixWorld(true);
+      obj.traverse((o) => {
+        if (!o.isMesh || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
+        const pa = o.geometry.attributes.position;
+        const step = Math.max(1, Math.floor(pa.count / 260));
+        for (let i = 0; i < pa.count; i += step) {
+          v.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld);
+          pts.push([v.x, v.y, v.z]);
+        }
+      });
+      if (pts.length < 8) return null;
+      let mx = 0, my = 0, mz = 0;
+      for (const p of pts) { mx += p[0]; my += p[1]; mz += p[2]; }
+      mx /= pts.length; my /= pts.length; mz /= pts.length;
+      let xx = 0, xy = 0, xz = 0, yy = 0, yz = 0, zz = 0;
+      for (const p of pts) {
+        const x = p[0] - mx, y = p[1] - my, z = p[2] - mz;
+        xx += x * x; xy += x * y; xz += x * z; yy += y * y; yz += y * z; zz += z * z;
+      }
+      let ax = 0, ay = 1, az = 0;
+      for (let it = 0; it < 28; it++) {
+        const nx = xx * ax + xy * ay + xz * az;
+        const ny = xy * ax + yy * ay + yz * az;
+        const nz = xz * ax + yz * ay + zz * az;
+        const len = Math.hypot(nx, ny, nz) || 1;
+        ax = nx / len; ay = ny / len; az = nz / len;
+      }
+      const ax2 = Math.abs(ax), ay2 = Math.abs(ay), az2 = Math.abs(az);
+      // deterministic sign: keep the dominant component positive (same facing as the old bbox rotation for red shells)
+      if ((ax2 >= ay2 && ax2 >= az2 && ax < 0) || (ay2 > ax2 && ay2 >= az2 && ay < 0) || (az2 > ax2 && az2 > ay2 && az < 0)) { ax = -ax; ay = -ay; az = -az; }
+      return new THREE.Vector3(ax, ay, az);
+    } catch (_) {
+      return null;
+    }
+  }
+
   _makeFlatShell(type, target = 0.12) {
     const tpl = type === 'L' ? this.shellRed : this.shellBlue;
     if (!tpl) return null;
@@ -4508,8 +4587,15 @@ export class BuckshotScene {
     inner.updateMatrixWorld(true);
     const b = new THREE.Box3().setFromObject(inner);
     const sz = b.getSize(new THREE.Vector3());
-    if (sz.x >= sz.y && sz.x >= sz.z) inner.rotation.y = Math.PI / 2; // X-long → Z-long
-    else if (sz.y >= sz.x && sz.y >= sz.z) inner.rotation.x = Math.PI / 2; // Y-long → Z-long
+    // v3.2.1 (#37067): align the REAL long axis (vertex PCA) exactly with world +Z — blank shells no longer tilt/skew
+    const axis = this._shellLongAxis(inner);
+    if (axis) {
+      inner.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(axis, new THREE.Vector3(0, 0, 1)));
+      inner.updateMatrixWorld(true);
+    } else {
+      if (sz.x >= sz.y && sz.x >= sz.z) inner.rotation.y = Math.PI / 2; // X-long → Z-long
+      else if (sz.y >= sz.x && sz.y >= sz.z) inner.rotation.x = Math.PI / 2; // Y-long → Z-long
+    }
     inner.traverse((o) => { if (o.isMesh) o.castShadow = false; });
     inner.updateMatrixWorld(true);
     // v3.2 #36244 (IMG_1165): the old re-centering wrote offsets into the OUTER object's position, which the reveal
@@ -4538,10 +4624,17 @@ export class BuckshotScene {
     const tpl = type === 'L' ? this.shellRed : this.shellBlue;
     if (!tpl) return null;
     const s = normalizeShellClone(tpl.clone(true), target);
-    const b = new THREE.Box3().setFromObject(s);
-    const sz = b.getSize(new THREE.Vector3());
-    if (sz.x >= sz.y && sz.x >= sz.z) s.rotation.z = Math.PI / 2;
-    else if (sz.z >= sz.y && sz.z >= sz.x) s.rotation.x = Math.PI / 2;
+    s.updateMatrixWorld(true);
+    const axis = this._shellLongAxis(s);
+    if (axis) {
+      s.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(axis, new THREE.Vector3(0, 1, 0))); // long axis → straight up
+      s.updateMatrixWorld(true);
+    } else {
+      const b = new THREE.Box3().setFromObject(s);
+      const sz = b.getSize(new THREE.Vector3());
+      if (sz.x >= sz.y && sz.x >= sz.z) s.rotation.z = Math.PI / 2;
+      else if (sz.z >= sz.y && sz.z >= sz.x) s.rotation.x = Math.PI / 2;
+    }
     s.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     return s;
   }
@@ -5139,7 +5232,7 @@ export class BuckshotScene {
     if (!this._briefcasePromise) {
       this._briefcasePromise = (async () => {
         try {
-          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.2');
+          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.2.1');
           if (this.destroyed) return null;
           const src = gltf.scene;
           src.updateMatrixWorld(true);
