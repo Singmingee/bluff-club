@@ -51,8 +51,8 @@ export function mountRoulette(root, ctx) {
     const limitedOwned = (owned.title || []).filter((id) => ['fate_gambler', 'cellar_ghost', 'gold_hand', 'roulette_ruler'].includes(id)).length;
     root.innerHTML = `
     <section class="roulette screen-roulette" data-screen="roulette">
-      <div class="gbar rl-bar">
-        <button class="btn btn-ghost btn-sm gbar-back" type="button" data-act="back">${icon('arrowLeft', 14)} <span>LOBBY</span></button>
+      <div class="gbar rl-bar sticky-bar">
+        <button class="btn btn-ghost btn-sm gbar-back mg-home" type="button" data-act="back">${icon('arrowLeft', 14)} <span>홈으로</span></button>
         <div class="gbar-title"><span class="en">DAILY ROULETTE</span><small>3D 일일 출석 룰렛 · 매일 00:00 KST 초기화</small></div>
         <span class="gbar-chips">${icon('coin', 13)} <b class="tabular">${fmt(state.chips)}</b></span>
       </div>
@@ -83,6 +83,7 @@ export function mountRoulette(root, ctx) {
       el.className = 'rl-canvas-wrap';
       stageHost.insertBefore(el, stageHost.firstChild);
       stage = new RouletteStage(el);
+      stage.setSegments(ROULETTE_SEGMENTS); // v2.6 #32973: pocket capsules colored per segment type
       if (typeof window !== 'undefined') window.__BLUFF_ROULETTE_STAGE__ = stage; // QA capture hook
       stage.onReady = () => { if (lastPrize) showResult(lastPrize, true); };
     }
@@ -125,6 +126,8 @@ export function mountRoulette(root, ctx) {
       if (p - lastTickP >= minDp) { lastTickP = p; audio.mechTick(0.85 + p * 0.7); }
     });
     audio.mechClunk();
+    // v2.6 #32973: wheel settled → the winning pocket capsule pops up ("톡") before the result card is revealed
+    try { await stage.revealWinner(segIndex, 900); } catch (_) {}
     // apply reward — v2.5 #32502: no particles / confetti / flash effects on the wheel result (clean, restrained card only)
     if (prize.type === 'chips') {
       state.grant(prize.amount, 'bonus', '출석 룰렛 · ' + prize.name);

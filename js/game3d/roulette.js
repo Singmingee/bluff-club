@@ -53,7 +53,130 @@ export class RouletteStage {
     this._raf = null;
     this._last = 0;
     this._bob = 0;
+    // v2.6 #32973: reward markers riding inside the wheel pockets + winner pop-up reveal
+    this.markers = null;
+    this.revealAnim = null;
+    this.segCount = 24;
+    this._prizeTypes = null;
     this._init();
+  }
+
+  // Segment metadata (from ROULETTE_SEGMENTS) so each pocket capsule reads chips / skin / title
+  setSegments(segments) {
+    this._prizeTypes = (segments || []).map((s) => (s.type === 'chips' ? 'chips' : (s.title ? 'title' : 'skin')));
+    this.segCount = (segments && segments.length) || 24;
+    if (this.wheel) this._buildRewardMarkers();
+  }
+
+  // v2.6 #32973: 24 reward capsules (pearls) seated in the wheel's pocket ring — children of the wheel so they
+  // spin WITH it, stop under the pointer and the winning one pops up out of its pocket.
+  _buildRewardMarkers() {
+    if (!this.wheel) return;
+    try {
+      if (this.markers && this.markers.parent) this.markers.parent.remove(this.markers);
+      const V = THREE.Vector3;
+      const v = new V();
+      let rMin = Infinity, rMax = 0, yMin = Infinity, yMax = -Infinity;
+      this.wheel.updateMatrixWorld(true);
+      this.wheel.traverse((o) => {
+        if (!o.isMesh || !o.geometry) return;
+        const ms = Array.isArray(o.material) ? o.material : [o.material];
+        const nm = ms.map((m) => (m && m.name) || '').join(' ');
+        if (!/Felder/i.test(nm)) return; // red / black / green pocket meshes
+        const pos = o.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i += 3) {
+          v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+          const r = Math.hypot(v.x, v.z);
+          if (r > 0.02) { rMin = Math.min(rMin, r); rMax = Math.max(rMax, r); }
+          yMin = Math.min(yMin, v.y); yMax = Math.max(yMax, v.y);
+        }
+      });
+      if (!isFinite(rMin) || rMax <= 0) { rMin = 0.2; rMax = 0.62; yMin = 0.04; yMax = 0.1; }
+      // sit the capsules in the middle of the pocket band, a touch above the pocket floor
+      const ringR = rMin + (rMax - rMin) * 0.56;
+      const ringY = yMax + 0.028;
+      const n = this.segCount || 24;
+      const segAng = (Math.PI * 2) / n;
+      const geo = new THREE.SphereGeometry(0.034, 16, 12);
+      const matDef = {
+        chips: { color: 0xf2c46d, emissive: 0x6a4a12, metalness: 0.85, roughness: 0.22 },
+        skin: { color: 0xbfe2ff, emissive: 0x2c4d72, metalness: 0.8, roughness: 0.22 },
+        title: { color: 0xff6a7a, emissive: 0x6a1620, metalness: 0.8, roughness: 0.24 },
+      };
+      const mats = {};
+      for (const k of Object.keys(matDef)) mats[k] = new THREE.MeshStandardMaterial({ ...matDef[k], emissiveIntensity: 0.95 });
+      const grp = new THREE.Group();
+      grp.name = 'rewardCapsules';
+      const list = [];
+      for (let i = 0; i < n; i++) {
+        const kind = (this._prizeTypes && this._prizeTypes[i]) || 'chips';
+        const a = (i + 0.5) * segAng;
+        const m = new THREE.Mesh(geo, mats[kind]);
+        m.castShadow = true; m.receiveShadow = false;
+        const base = new V(Math.sin(a) * ringR, ringY, Math.cos(a) * ringR);
+        m.position.copy(base);
+        m.scale.setScalar(1);
+        m.userData = { base: base.clone(), kind, idx: i };
+        grp.add(m);
+        list.push(m);
+      }
+      // subtle gold collar ring to anchor the capsule band
+      const collar = new THREE.Mesh(
+        new THREE.TorusGeometry(ringR, 0.008, 8, 64),
+        new THREE.MeshStandardMaterial({ color: 0x7a5f2c, metalness: 0.9, roughness: 0.35, emissive: 0x2a1e08, emissiveIntensity: 0.4 })
+      );
+      collar.rotation.x = Math.PI / 2;
+      collar.position.y = yMax + 0.006;
+      grp.add(collar);
+      this.wheel.add(grp);
+      this.markers = grp;
+      this._markerList = list;
+      this._markerRing = { ringR, ringY, segAng };
+      this.revealAnim = null;
+    } catch (e) {
+      console.warn('[ROULETTE] reward markers failed', e && e.message ? e.message : e);
+    }
+  }
+
+  // Winning capsule rises ("톡") out of its pocket after the wheel settles — resolves when the pop completes.
+  revealWinner(segIndex, dur = 900) {
+    return new Promise((resolve) => {
+      const list = this._markerList || [];
+      const m = list[segIndex];
+      if (!m) { resolve(false); return; }
+      this.revealAnim = { t0: performance.now(), dur, idx: segIndex, settled: false, resolve };
+    });
+  }
+
+  _updateReveal(now) {
+    const ra = this.revealAnim;
+    if (!ra) return;
+    const list = this._markerList || [];
+    const m = list[ra.idx];
+    if (!m) { this.revealAnim = null; ra.resolve && ra.resolve(false); return; }
+    const p = Math.max(0, Math.min(1, (now - ra.t0) / ra.dur));
+    // ease-out-back: quick pop up, tiny overshoot, settle
+    const c1 = 1.4, c3 = c1 + 1;
+    const e = 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2);
+    const base = m.userData.base;
+    m.position.set(base.x, base.y + 0.32 * e, base.z); // clears the centre turret (and stays below the header) so the pop is clearly visible
+    m.scale.setScalar(1 + 1.0 * Math.max(0, e));
+    m.rotation.y = p * Math.PI * 0.9;
+    m.material.emissiveIntensity = 0.95 + 1.1 * p;
+    if (p >= 1 && !ra.settled) {
+      ra.settled = true;
+      if (ra.resolve) ra.resolve(true);
+    }
+  }
+
+  _resetMarkers() {
+    this.revealAnim = null;
+    for (const m of this._markerList || []) {
+      m.position.copy(m.userData.base);
+      m.scale.setScalar(1);
+      m.rotation.set(0, 0, 0);
+      m.material.emissiveIntensity = 0.95;
+    }
   }
 
   async _init() {
@@ -160,6 +283,7 @@ export class RouletteStage {
       this.scene.add(g);
       this.wheelH = 0.1;
     }
+    this._buildRewardMarkers();
     this.resize();
     window.addEventListener('resize', () => this.resize());
     this.ready = true;
@@ -186,6 +310,7 @@ export class RouletteStage {
     return new Promise((resolve) => {
       if (!this.ready || this.spinning) { resolve(false); return; }
       this.spinning = true;
+      this._resetMarkers();
       const start = this.rotation;
       // final rotation: align the chosen segment centre to the pointer (pointer sits at −Z → angle π)
       const segAng = (Math.PI * 2) / segCount;
@@ -242,6 +367,7 @@ export class RouletteStage {
     this._last = now;
     this._bob += dt * (2 * Math.PI / 0.7);
     if (this._spin) this._advanceSpin(now);
+    if (this.revealAnim) this._updateReveal(now);
     this._draw();
   }
 

@@ -258,3 +258,69 @@
 .hv2-roulette.ready { border-color:rgba(242,196,109,.6); color:#ffe1a1; }
 .hv2-dot-new { position:absolute; top:-3px; right:-3px; width:9px; height:9px; border-radius:50%; background:#ff5d6c; box-shadow:0 0 8px #ff5d6c; }
 .mini-quota { font-size:10px; margin-left:3px; padding:1px 5px; border-radius:6px; background:rgba(255,255,255,.08); color:#ffe1a1; }
+
+/* ================= v2.6 ================= */
+/* v2.6 #33118: mini-game & roulette top bar stays visible while scrolling + Korean "< 홈으로" button */
+.sticky-bar { position: sticky; top: var(--topbar-h); z-index: 45; }
+.mg-bar.sticky-bar, .rl-bar.sticky-bar { background: rgba(7, 9, 11, 0.95); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 8px 18px -14px #000; }
+.mg-home { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; font-weight: 800; color: #ffe1a1; border-color: rgba(242,196,109,.45); }
+
+/* v2.6 #33050: MASK SKIN / CARD SKIN thumbnails — whole mask + whole card visible (no cover-crop), matte black backdrop */
+.shop-section[data-cat="mask"] .shop-prev-wrap { height: auto; aspect-ratio: 4 / 3; }
+.shop-section[data-cat="mask"] .shop-thumb { object-fit: contain; object-position: 50% 50%; padding: 3px; box-sizing: border-box; background: #050607; }
+.shop-section[data-cat="cardskin"] .shop-prev-wrap { height: auto; aspect-ratio: 16 / 9; }
+.shop-section[data-cat="cardskin"] .shop-thumb { object-fit: contain; object-position: 50% 50%; padding: 3px; box-sizing: border-box; background: #050607; }
+@media (max-width: 760px) {
+  .shop-section[data-cat="mask"] .shop-prev-wrap { aspect-ratio: 1 / 1; }
+  .shop-section[data-cat="cardskin"] .shop-prev-wrap { aspect-ratio: 16 / 10; }
+}
+
+/* v2.6 #33107: Russian Roulette intuitive panel — 6-chamber visual, big turn badge, one-line banner, probability */
+.mg-status > * { flex: 0 0 auto; }
+.mgrr-top { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.mgrr-turn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 15px; border-radius: 999px; font-weight: 800; font-size: 17px; letter-spacing: .02em; border: 1.5px solid; }
+.mgrr-turn.mine { color: #07180d; background: linear-gradient(135deg, #a4ffc6, #3fd67f); border-color: #a4ffc6; box-shadow: 0 0 16px rgba(80,230,140,.35); }
+.mgrr-turn.ai { color: #fff1e8; background: linear-gradient(135deg, #ff7a5f, #b3261e); border-color: #ff9d8a; box-shadow: 0 0 16px rgba(255,100,80,.42); }
+.mgrr-banner { display: block; width: 100%; box-sizing: border-box; padding: 9px 12px; border-radius: 11px; font-size: 14.5px; font-weight: 800; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.04); color: #e8edf4; }
+.mgrr-banner.good { border-color: rgba(127,255,176,.5); background: rgba(36,120,70,.28); color: #a8ffc8; }
+.mgrr-banner.warn { border-color: rgba(255,190,90,.5); background: rgba(120,80,20,.28); color: #ffd890; }
+.mgrr-banner.bad { border-color: rgba(255,106,122,.6); background: rgba(120,24,32,.36); color: #ff9aa6; }
+.mgrr-chambers { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.mgrr-ch { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 100%; aspect-ratio: 1; border-radius: 50%; border: 1.5px solid; font-weight: 800; box-sizing: border-box; }
+.mgrr-ch i { font-style: normal; font-size: 18px; line-height: 1; }
+.mgrr-ch small { font-size: 8px; letter-spacing: .04em; opacity: .88; }
+.mgrr-ch.remain { color: #d7bf85; border-color: rgba(242,196,109,.55); background: radial-gradient(circle at 35% 30%, #3c3421, #12100b 72%); }
+.mgrr-ch.remain i { opacity: .75; }
+.mgrr-ch.fired.blank { color: #9ccbff; border-color: rgba(140,200,255,.55); background: radial-gradient(circle at 35% 30%, #1c2c3d, #0a1016 72%); }
+.mgrr-ch.fired.live { color: #ff8590; border-color: #ff6a7a; background: radial-gradient(circle at 35% 30%, #70151d, #2a0608 72%); box-shadow: 0 0 14px rgba(255,90,100,.55); }
+.mgrr-prob { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(242,196,109,.38); background: linear-gradient(135deg, rgba(242,196,109,.16), rgba(242,196,109,.03)); }
+.mgrr-prob-main { display: flex; flex-direction: column; line-height: 1.05; }
+.mgrr-prob-main small { font-size: 9.5px; letter-spacing: .06em; color: #c9b583; }
+.mgrr-prob-main b { font-size: 34px; color: #ffe1a1; }
+.mgrr-prob-main b i { font-style: normal; font-size: 16px; margin-left: 1px; }
+.mgrr-prob-sub { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 11.5px; color: #b9c2cf; white-space: nowrap; }
+.mgrr-prob-sub b { color: #ffe1a1; }
+.mgrr-history { display: flex; flex-wrap: wrap; gap: 5px; }
+.mgrr-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); color: #cfd6df; }
+.mgrr-chip b { font-size: 10px; opacity: .7; }
+.mgrr-chip.blank { border-color: rgba(140,200,255,.5); color: #a9d3ff; }
+.mgrr-chip.live { border-color: rgba(255,106,122,.65); color: #ff9aa6; background: rgba(120,24,32,.32); }
+.mgrr-chip.ai { border-style: dashed; }
+.mgrr-payout { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #b9c2cf; padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.06); flex-wrap: wrap; }
+.mgrr-payout b { font-size: 17px; color: #7fffb0; }
+.mgrr-payout small { color: #8b95a3; margin-left: auto; }
+@media (max-width: 860px) {
+  .mgrr-prob-main b { font-size: 28px; }
+  .mgrr-turn { font-size: 15px; padding: 6px 12px; }
+  .mgrr-ch i { font-size: 15px; }
+}
+
+/* v2.6 mobile: keep the Korean "홈으로" label visible on the sticky mini-game / roulette bar */
+@media (max-width: 760px) {
+  .mg-bar .gbar-back span, .rl-bar .gbar-back span { display: inline !important; }
+  .mg-bar .gbar-back, .rl-bar .gbar-back { padding: 0 9px; font-size: 11.5px; white-space: nowrap; }
+  .mg-bar .gbar-title small, .rl-bar .gbar-title small { display: none; }
+  .mg-bar .gbar-title .en { font-size: 13px; }
+  .mg-bar .mg-quota { font-size: 10.5px; padding: 3px 7px; }
+  .mg-bar { gap: 5px; }
+}

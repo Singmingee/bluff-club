@@ -832,12 +832,16 @@ export function mountBuckshot(root, ctx, query = {}) {
         B.peeked = B.shells[0];
         B.log.unshift(`돋보기: 다음 탄은 ${shellName(B.peeked)}!`);
         showSubtitle(`현재 탄은… ${B.peeked === 'L' ? '실탄이다.' : '공탄이다.'}`, 3000);
+        audio.peek();
+        try { if (B.sceneReady && B.scene && B.scene.peekShell) B.scene.peekShell(B.peeked); } catch (_) {}
       } else {
+        // v2.6 #32909: the dealer's magnifier read is PRIVATE to the dealer — the player ONLY sees the motion
+        // and a neutral line; the LIVE/BLANK result must never appear on the player's screen (no shell close-up).
         B.dpeek = B.shells[0];
         B.log.unshift('딜러가 돋보기를 사용했습니다.');
+        showSubtitle('딜러가 현재 탄을 확인했다.', 2200);
+        audio.peek();
       }
-      audio.peek();
-      try { if (B.sceneReady && B.scene && B.scene.peekShell) B.scene.peekShell(isP ? B.peeked : B.shells[0]); } catch (_) {}
       renderArena();
       if (!(await scope.wait(700))) return { ejectedLast: false };
     } else if (key === 'drink') {
@@ -1128,7 +1132,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     audio.click();
     // v2.5 #32041: every dealer item has its own visible 3D use motion at a deliberate 0.9~1.2 s tempo
     const ITEM_LINE = {
-      magnifier: ['흥미롭군.', '운이 없군.'],
+      magnifier: ['흥미롭군.'], // v2.6 #32909: neutral line only — never hints the dealer's private read
       drink: ['한 잔의 여유지.'],
       cuffs: ['손목을 내놓아라.'],
       charge: ['아직 끝이 아니다.'],
@@ -1212,36 +1216,37 @@ export function mountBuckshot(root, ctx, query = {}) {
     audio.thump();
     const stale = () => myShot !== B.shotSeq || !scope.alive;
 
-    // v2.1: Dealer raises the shotgun toward the player (c_01) or muzzle-up toward their own mask
-    if (B.sceneReady && B.scene && shooter === 'dealer') {
-      if (target === 'dealer') B.scene.dealerRaise('self');
-      else B.scene.dealerRaise('player');
-    }
     const selfShot = shooter === 'player' && target === 'player';
+    // v2.6 #33159: dealer shot ORDER — (1) gun is raised & aimed the instant the shot begins,
+    // (2) muzzle held dead-on for 2.1~2.25 s in tense silence (BGM ducked + heartbeat),
+    // (3) only THEN the blast (LIVE recoil / BLANK click). No more "gun on the table for 2.5 s, then grab & instant shot".
+    const dealerHoldMs = shooter === 'dealer' ? (target === 'player' ? 2250 : 2100) : 0;
+    if (B.sceneReady && B.scene && shooter === 'dealer') {
+      const durSec = dealerHoldMs / 1000 + 0.35; // keep the raised pose visible through the whole hold + blast
+      if (target === 'dealer') B.scene.dealerRaise('self', durSec);
+      else B.scene.dealerRaise('player', durSec);
+    }
     // tense pre-shot beat; faint heartbeat + BGM micro-duck while a muzzle aims at the player (v2.5 #31899)
     if (target === 'player') {
       try { audio.heartbeatSfx(selfShot ? 'slow' : 'fast'); } catch (_) {}
-      try { audio.duckBgm && audio.duckBgm(0.4, 1.5); } catch (_) {}
+      try { audio.duckBgm && audio.duckBgm(0.4, shooter === 'dealer' ? dealerHoldMs / 1000 + 0.25 : 1.5); } catch (_) {}
     }
     if (selfShot) {
       // v2.4 #31023: brief 0.55 s trembling hold with the muzzle bore staring into the camera, then click/blast
       if (!(await scope.wait(550))) return;
       audio.tick();
+    } else if (shooter === 'dealer') {
+      // (2) AIM HOLD — the dealer's shotgun is already up; hold the aim pose in dead silence, then fire
+      if (!(await scope.wait(620))) return; if (stale()) return;
+      audio.tick();
+      if (!(await scope.wait(Math.max(0, dealerHoldMs - 620 - 140)))) return; if (stale()) return;
+      audio.shellClick && audio.shellClick();
+      if (!(await scope.wait(140))) return; if (stale()) return;
     } else {
+      // player → dealer: brief raise beat
       if (!(await scope.wait(560))) return; if (stale()) return;
       audio.tick();
-      if (!(await scope.wait(660))) return; // dealer aim pose holds ≥ 0.7 s before firing (v2.4 #30968)
-      if (B.sceneReady && B.scene && shooter === 'dealer') {
-        B.scene.dealerPump(0.9);
-        audio.shellClick && audio.shellClick();
-        if (!(await scope.wait(320))) return; if (stale()) return;
-      }
-      // v2.4 #30968: dealer self-shot keeps the aimself silhouette at the blast (no sideways return pose)
-      if (shooter === 'dealer' && target === 'dealer' && B.sceneReady && B.scene && B.scene.dealerReturnGun) {
-        B.scene.dealerReturnGun(0.45);
-        audio.thump();
-        if (!(await scope.wait(420))) return; if (stale()) return;
-      }
+      if (!(await scope.wait(660))) return; if (stale()) return;
     }
     B.tension = false;
 

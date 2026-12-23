@@ -10,7 +10,8 @@
 
 import { kstDay } from './util.js';
 
-export const SHOP_CATS = ['title', 'crt', 'finish', 'mask', 'gunmodel', 'cardskin'];
+// v2.6 #33050: 3D skins first (SHOTGUN MODEL · MASK SKIN · CARD SKIN), TITLE & AVATAR FRAME moved to the very bottom
+export const SHOP_CATS = ['gunmodel', 'mask', 'cardskin', 'finish', 'crt', 'title'];
 
 export const RARITY = {
   common: { kr: '일반', en: 'COMMON', cls: 'r-common' },

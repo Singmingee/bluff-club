@@ -81,8 +81,25 @@ export class CardStage {
       // collect one mesh (with its transform baked) per theme + card
       const byName = new Map();
       src.updateMatrixWorld(true);
+      // v2.6 #33061: razor-sharp cards — trilinear mipmaps + max anisotropy on the 4096 atlas texture
+      const maxAniso = Math.min(8, (this.renderer.capabilities && this.renderer.capabilities.getMaxAnisotropy) ? this.renderer.capabilities.getMaxAnisotropy() : 4);
       src.traverse((o) => {
         if (!o.isMesh) return;
+        try {
+          const ms = Array.isArray(o.material) ? o.material : [o.material];
+          for (const m of ms) {
+            if (!m) continue;
+            if (m.map) {
+              m.map.anisotropy = maxAniso;
+              m.map.magFilter = THREE.LinearFilter;
+              m.map.minFilter = THREE.LinearMipmapLinearFilter;
+              m.map.generateMipmaps = true;
+              m.map.needsUpdate = true;
+            }
+            if ('roughness' in m) m.roughness = Math.min(m.roughness, 0.72);
+            m.needsUpdate = true;
+          }
+        } catch (_) {}
         const nm = `${o.parent ? o.parent.name : ''}`;
         const m = nm.match(/^(anime|cyberpunk|fantasy|simple)_(.+_of_.+)$/);
         if (!m) return;
@@ -184,7 +201,9 @@ export class CardStage {
     const sz = bb.getSize(new THREE.Vector3());
     const c = bb.getCenter(new THREE.Vector3());
     if (!this._backMat) {
-      const cv = document.createElement('canvas'); cv.width = 128; cv.height = 176; const g = cv.getContext('2d');
+      // v2.6 #33082: 4x resolution card back (512x704) so the face-down card stays crisp beside the HD faces
+      const cv = document.createElement('canvas'); cv.width = 512; cv.height = 704; const g = cv.getContext('2d');
+      g.scale(4, 4);
       g.fillStyle = '#0f1b33'; g.fillRect(0, 0, 128, 176);
       g.strokeStyle = '#c9a45a'; g.lineWidth = 7; g.strokeRect(7, 7, 114, 162);
       g.strokeStyle = 'rgba(201,164,90,.5)'; g.lineWidth = 3;

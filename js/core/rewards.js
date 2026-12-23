@@ -131,6 +131,9 @@ export const SUIT_SYMBOL = ['♣', '♦', '♥', '♠'];
 export function cardLabel(c) {
   return `${RANK_LABEL[c.r] || c.r}${SUIT_SYMBOL[c.s]}`;
 }
+// v2.6 #33061: GLB card meshes are named ace_of_* / jack_of_* / queen_of_* / king_of_* (not A_of_*) —
+// before, face cards (A/J/Q/K) matched no mesh and Hi-Low showed an empty table for them.
+const RANK_GLB = { 1: 'ace', 11: 'jack', 12: 'queen', 13: 'king' };
 export function cardName(c) {
-  return `${RANK_LABEL[c.r] || c.r}_of_${SUIT_LABEL[c.s]}`;
+  return `${RANK_GLB[c.r] || c.r}_of_${SUIT_LABEL[c.s]}`;
 }

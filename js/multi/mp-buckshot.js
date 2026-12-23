@@ -1600,9 +1600,11 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       if (sceneReady && scene) scene.ejectShell(ev.shell || 'L');
       showSubtitle(`${nm(ev.actor)} 음료 캔 — ${ev.shell === 'L' ? '실탄' : '공탄'} 1발 배출`, 1900);
     } else if (ev.kind === 'item') {
-      // magnifier: audio + 3D prop pulse for everyone; the ACTUAL shell peek is private (onRoom priv handler)
+      // v2.6 #32909: magnifier — audio + 3D prop pulse for everyone; the event carries NO shell value.
+      // Only the actor's private channel (onRoom priv handler) reveals LIVE/BLANK; others get a neutral line.
       audio.peek();
       fxSeat(ev.actor, 'magnifier');
+      if (ev.actor !== pid) showSubtitle(`${nm(ev.actor)} 돋보기 — 현재 탄을 확인했다.`, 1900);
     } else if (ev.kind === 'phone') {
       audio.phone();
       fxSeat(ev.actor, 'phone');
@@ -2166,6 +2168,19 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         const slots = host.slots[pid];
         const empty = slots.indexOf(null);
         if (empty >= 0 && it && ITEM_KEYS.includes(key)) { slots[empty] = key; it[key] += 1; }
+      }
+    }
+    // v2.6 QA: deterministic item grant for any seat (e.g. the guest uses a magnifier while the host watches)
+    if (patch.giveTo && typeof patch.giveTo === 'object') {
+      for (const id of Object.keys(patch.giveTo)) {
+        const list = Array.isArray(patch.giveTo[id]) ? patch.giveTo[id] : [];
+        for (const key of list) {
+          const it = host.items[id];
+          const slots = host.slots[id];
+          if (!it || !slots) continue;
+          const empty = slots.indexOf(null);
+          if (empty >= 0 && ITEM_KEYS.includes(key)) { slots[empty] = key; it[key] += 1; }
+        }
       }
     }
     host.phase = 'play';

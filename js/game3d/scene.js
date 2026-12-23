@@ -433,34 +433,92 @@ function makeCleanRoundFeltTexture() {
   return tex;
 }
 
-// v2.5 #31874: single CLEAN solo tabletop mat — no rust patches, no baked grid lines, no red stains, no ghosting.
-// The crisp white 2×2 grid + centre circle + SHELL RACK come ONLY from the transparent grid overlay on top,
-// so the old double-grid / reddish smudge under the overlay is gone for good. roughness 0.95 · matte.
+// v2.6 #32896: CLEAN solo tabletop mat — still NO double grid, NO red stains, NO ghosting (v2.5 #31874),
+// but the slab now gets the tactile WEATHERED GRIT of the original br_table: multi-octave worn mottling,
+// per-pixel grain, micro fibres + fine scuffs, plus a matching bump map (material roughness 0.96 · matte).
+let _cleanMatBumpTex = null;
 function makeCleanSoloMatTexture() {
+  const W = 930, H = 1695;
   const c = document.createElement('canvas');
-  c.width = 620; c.height = 1130;
+  c.width = W; c.height = H;
   const g = c.getContext('2d');
-  const W = c.width, H = c.height;
-  // deep slate-emerald matte felt, gently lit from the centre
-  const rad = g.createRadialGradient(W / 2, H * 0.48, 30, W / 2, H * 0.5, H * 0.62);
+  // deep slate-emerald matte felt, gently lit from the centre (same clean palette as v2.5)
+  const rad = g.createRadialGradient(W / 2, H * 0.48, 40, W / 2, H * 0.5, H * 0.62);
   rad.addColorStop(0, '#22352d');
   rad.addColorStop(0.55, '#182821');
   rad.addColorStop(1, '#0e1814');
   g.fillStyle = rad; g.fillRect(0, 0, W, H);
-  // extremely subtle uniform felt weave (never blotches)
   let seed = 20251225;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  for (let i = 0; i < 26000; i++) {
-    const x = rnd() * W, y = rnd() * H, a = rnd();
-    g.fillStyle = a < 0.5 ? 'rgba(0,0,0,0.07)' : 'rgba(190,220,200,0.035)';
-    g.fillRect(x, y, 1, 1 + (a > 0.88 ? 1 : 0));
+  // 1) worn weathering patches (large soft mottling — neutral dark / dusty light, never red)
+  for (let i = 0; i < 150; i++) {
+    const x = rnd() * W, y = rnd() * H, r = 60 + rnd() * 190;
+    const light = rnd() < 0.5;
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    const a = 0.028 + rnd() * 0.045;
+    gr.addColorStop(0, light ? `rgba(168,186,172,${a})` : `rgba(0,0,0,${a * 1.25})`);
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr;
+    g.fillRect(x - r, y - r, r * 2, r * 2);
   }
-  // faint hairline border seam inside the slab edge (clean, neutral — NOT a second grid)
-  g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 6;
+  // 2) per-pixel grit (fine weathered grain — strongest on the whole slab, like sanded slate / worn felt)
+  const img = g.getImageData(0, 0, W, H);
+  const d = img.data;
+  for (let y = 0; y < H; y++) {
+    // slow row drift so the grain reads as brushed/weathered nap instead of TV static
+    const rowWob = Math.sin(y * 0.21) * 0.6 + Math.sin(y * 0.047) * 0.4;
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      const n = (rnd() + rnd() + rnd() - 1.5) * 21 + rowWob * 3.2;
+      d[i] = Math.max(0, Math.min(255, d[i] + n * 1.0));
+      d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n * 1.04));
+      d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n * 0.95));
+    }
+  }
+  g.putImageData(img, 0, 0);
+  // 3) micro fibres — thousands of short hairline threads (grab the key light)
+  for (let i = 0; i < 9000; i++) {
+    const x = rnd() * W, y = rnd() * H, len = 3 + rnd() * 12, ang = (rnd() - 0.5) * 1.3;
+    g.strokeStyle = rnd() < 0.55 ? `rgba(0,0,0,${0.05 + rnd() * 0.09})` : `rgba(214,232,216,${0.03 + rnd() * 0.055})`;
+    g.lineWidth = 0.6 + rnd() * 0.7;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+    g.stroke();
+  }
+  // 4) dry scuff scratches (sparse, long, faint)
+  for (let i = 0; i < 260; i++) {
+    const x = rnd() * W, y = rnd() * H, len = 18 + rnd() * 90, ang = (rnd() - 0.5) * 2.2;
+    g.strokeStyle = rnd() < 0.5 ? `rgba(0,0,0,${0.10 + rnd() * 0.10})` : `rgba(205,224,208,${0.05 + rnd() * 0.08})`;
+    g.lineWidth = 0.7 + rnd() * 1.1;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.quadraticCurveTo(x + Math.cos(ang) * len * 0.5 + (rnd() - 0.5) * 6, y + Math.sin(ang) * len * 0.5 + (rnd() - 0.5) * 6, x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+    g.stroke();
+  }
+  // 5) faint hairline border seam inside the slab edge (clean, neutral — NOT a second grid)
+  g.strokeStyle = 'rgba(0,0,0,0.20)'; g.lineWidth = 6;
   g.strokeRect(3, 3, W - 6, H - 6);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
+  // matching roughness / bump grit (grayscale noise, tiles cleanly)
+  const bc = document.createElement('canvas'); bc.width = 256; bc.height = 464;
+  const bg = bc.getContext('2d');
+  const bim = bg.createImageData(256, 464);
+  let bs = 9911;
+  const brnd = () => { bs = (bs * 1664525 + 1013904223) >>> 0; return bs / 4294967296; };
+  for (let i = 0; i < bim.data.length; i += 4) {
+    const v = 104 + (brnd() + brnd() + brnd() - 1.5) * 92;
+    bim.data[i] = bim.data[i + 1] = bim.data[i + 2] = Math.max(0, Math.min(255, v));
+    bim.data[i + 3] = 255;
+  }
+  bg.putImageData(bim, 0, 0);
+  const bump = new THREE.CanvasTexture(bc);
+  bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+  bump.repeat.set(4, 7);
+  bump.anisotropy = 4;
+  _cleanMatBumpTex = bump;
   return tex;
 }
 
@@ -1008,11 +1066,14 @@ export class BuckshotScene {
         m.map = cleanMatTex;
         if (m.isMeshStandardMaterial) {
           m.color.set('#ffffff');
-          m.roughness = 0.95;
-          m.metalness = 0.05;
-          m.envMapIntensity = 0.22;
+          // v2.6 #32896: rough matte weathered slab (roughness 0.96) + grit bump so the grain catches the key light
+          m.roughness = 0.96;
+          m.metalness = 0.04;
+          m.envMapIntensity = 0.18;
           m.emissive.setHex(0x0b1511);
           m.emissiveIntensity = 0.25;
+          m.bumpMap = _cleanMatBumpTex || null;
+          m.bumpScale = 0.012;
         }
         m.needsUpdate = true;
       }
@@ -1110,6 +1171,8 @@ export class BuckshotScene {
     this.tableKey = tableKey;
     this._buildShellRack();
     this._buildTableCovers();
+    // v2.6 #32891: the old brown cover strip behind SHELL RACK now shares the dark opaque floor plate material
+    if (this.rackLineStrip && this.rackFloor) this.rackLineStrip.material = this.rackFloor.material;
   }
 
   // v2.3 #29727: keep the tabletop SOLID & FLUSH at rest — Cube.011's recessed tray troughs get flat opaque covers
@@ -1181,10 +1244,20 @@ export class BuckshotScene {
     const wellMat = new THREE.MeshStandardMaterial({ color: 0x050607, roughness: 0.92, metalness: 0.1 });
     const brass = new THREE.MeshStandardMaterial({ color: 0x9d8248, metalness: 0.85, roughness: 0.34, emissive: 0x241a08, emissiveIntensity: 0.5 });
     const steelDark = new THREE.MeshStandardMaterial({ color: 0x23272a, metalness: 0.8, roughness: 0.42, emissive: 0x0a0d0e, emissiveIntensity: 0.4 });
+    // v2.6 #32891: ONE opaque matte-black floor plate closing the whole SHELL RACK trough — the 8 slots AND the
+    // recessed strip behind them (br_table's rusty brown trench used to show through under the white slot outlines).
+    // It sits 1.1 mm above the slab top (top y = 0.0015, under the white grid overlay at 0.0048) and is ALWAYS visible.
+    // v2.6: unlit matte-black plate — stays neutral dark (no warm-light brown cast) in every lighting state
+    const floorMat = new THREE.MeshBasicMaterial({ color: 0x0c0e10, toneMapped: false });
+    const plateW = 0.512, plateD = 0.206;
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(plateW, 0.004, plateD), floorMat);
+    plate.position.set(cx + 0.001, -0.0005, cz - 0.0523); // world x 0.179…0.691 · z −0.115…0.091 (covers the whole trench + rear rim)
+    plate.receiveShadow = true;
+    plate.name = 'shellRackFloor';
+    this.tableRoot.add(plate);
+    this.rackFloor = plate;
+    if (this.rackLineStrip) this.rackLineStrip.material = floorMat; // old brown cover strip → same dark matte
     // v2.3 #29882: everything FLUSH (≤4 mm) at rest — only a crisp painted 8-slot outline, no raised bar
-    const well = new THREE.Mesh(new THREE.BoxGeometry(w - 0.004, 0.004, d - 0.004), wellMat);
-    well.position.y = -0.0005;
-    g.add(well);
     for (let i = 0; i <= TB.rack.n; i++) {
       const x = -w / 2 + 0.006 + i * TB.rack.dx;
       const dv = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.003, d - 0.006), brass);

@@ -25,7 +25,7 @@ export function mountMinigames(root, ctx, query = {}) {
   let revStage = null;
 
   const H = { phase: 'idle', deck: [], cur: null, streak: 0, pot: 0, busy: false, result: null };
-  const R = { phase: 'idle', chambers: [], live: 1, turn: 'player', busy: false, log: [], result: null };
+  const R = { phase: 'idle', chambers: [], live: 1, turn: 'player', busy: false, fired: [], result: null };
 
   function quotaHTML() {
     const rem = state.minigameRemaining();
@@ -37,8 +37,8 @@ export function mountMinigames(root, ctx, query = {}) {
     const rem = state.minigameRemaining();
     root.innerHTML = `
     <section class="minigames screen-minigames" data-screen="minigames">
-      <div class="gbar mg-bar">
-        <button class="btn btn-ghost btn-sm gbar-back" type="button" data-act="back">${icon('arrowLeft', 14)} <span>LOBBY</span></button>
+      <div class="gbar mg-bar sticky-bar">
+        <button class="btn btn-ghost btn-sm gbar-back mg-home" type="button" data-act="back">${icon('arrowLeft', 14)} <span>홈으로</span></button>
         <div class="gbar-title"><span class="en">SIDE MINI-GAMES</span><small>하이로우 · 러시안 룰렛 — 합산 하루 30회 (00:00 KST 초기화)</small></div>
         <span class="gbar-chips">${icon('coin', 13)} <b class="tabular" id="mgChips">${fmt(state.chips)}</b></span>
         ${quotaHTML()}
@@ -141,25 +141,68 @@ export function mountMinigames(root, ctx, query = {}) {
     const acEl = root.querySelector('#rrActions');
     if (!stEl || !acEl) return;
     const rem = state.minigameRemaining();
+    const left = R.chambers.length;
+    const liveLeft = R.chambers.filter((x) => x === 'L').length;
+    const fired = R.fired || [];
+    const pct = left > 0 ? Math.round((liveLeft / left) * 100) : 0;
+
+    // 6-chamber visual: already-fired blanks / remaining unknown chambers / LIVE blast
+    const chambersHTML = `<div class="mgrr-chambers" aria-label="6발 회전탄창">${Array.from({ length: 6 }, (_, i) => {
+      if (i < fired.length) {
+        const f = fired[i];
+        const who = f.who === 'ai' ? 'AI' : '나';
+        return f.kind === 'L'
+          ? `<span class="mgrr-ch fired live" title="${i + 1}번째 · ${who} 실탄 격발"><i>✕</i><small>실탄</small></span>`
+          : `<span class="mgrr-ch fired blank" title="${i + 1}번째 · ${who} 공탄"><i>✓</i><small>공탄</small></span>`;
+      }
+      return `<span class="mgrr-ch remain" title="아직 남은 약실"><i>?</i><small>남음</small></span>`;
+    }).join('')}</div>`;
+
+    const historyHTML = fired.length
+      ? `<div class="mgrr-history" aria-label="턴 히스토리">${fired.map((f, i) => `<span class="mgrr-chip ${f.who} ${f.kind === 'L' ? 'live' : 'blank'}"><b>${i + 1}</b> ${f.who === 'ai' ? 'AI' : '나'} ${f.kind === 'L' ? '✕ 실탄' : '✓ 공탄'}</span>`).join('')}</div>`
+      : '';
+
+    const payout = fmt(bet * 2);
+    const profit = fmt(bet);
+
     if (R.phase === 'idle' || R.phase === 'over') {
-      stEl.innerHTML = R.result
-        ? `<div class="mg-res ${R.result.win ? 'win' : 'lose'}"><b>${R.result.win ? `+${fmt(R.result.profit)} CHIPS` : `-${fmt(R.result.bet)} CHIPS`}</b><span>${esc(R.result.msg || '')}</span></div>`
+      const resultHTML = R.result
+        ? `<div class="mg-res mgrr-res ${R.result.win ? 'win' : 'lose'}"><b>${R.result.win ? `+${profit} CHIPS` : `-${fmt(R.result.bet)} CHIPS`}</b><span>${esc(R.result.msg || '')}</span></div>`
         : `<div class="mg-hint">1판 시작 시 남은 횟수 1회 차감 · 현재 <b>${rem}/30</b></div>`;
+      stEl.innerHTML = `${resultHTML}${R.result ? chambersHTML : ''}${historyHTML}
+        <div class="mgrr-payout"><span>승리 시</span><b class="tabular">+${profit} CHIPS</b><small>배팅금 ${fmt(bet)} ×2 지급 · 실탄 ${rrLive}발 장전</small></div>`;
       acEl.innerHTML = `<button type="button" class="btn btn-gold btn-lg" data-act="rr-start" ${rem <= 0 || state.chips < bet ? 'disabled' : ''}>${rem <= 0 ? '오늘 횟수 소진' : state.chips < bet ? '칩 부족' : `${fmt(bet)} 배팅하고 시작 ▶`}</button>`;
       return;
     }
-    const left = R.chambers.length;
-    const liveLeft = R.chambers.filter((x) => x === 'L').length;
+
+    // --- live round: big turn badge + one-line status banner + probability + history ---
+    const isMine = R.turn === 'player';
+    const last = fired.length ? fired[fired.length - 1] : null;
+    let bannerText = `실탄 ${R.live}발 장전 — ${isMine ? '방아쇠를 당겨라!' : 'AI가 방아쇠를 당긴다…'}`;
+    let bannerKind = 'idle';
+    if (last) {
+      if (last.kind === 'L') {
+        bannerText = last.who === 'player' ? '방금: 나 — 실탄 격발! (패배)' : '방금: AI — 실탄 격발! (승리)';
+        bannerKind = last.who === 'player' ? 'bad' : 'good';
+      } else {
+        bannerText = last.who === 'player' ? '방금: 나 — 공탄 찰칵! (생존)' : '방금: AI — 공탄 찰칵! (AI 생존)';
+        bannerKind = last.who === 'player' ? 'good' : 'warn';
+      }
+    }
     stEl.innerHTML = `
-      <div class="mg-stat-row">
-        <span class="mg-stat"><small>남은 약실</small><b class="tabular">${left}/6</b></span>
-        <span class="mg-stat"><small>남은 실탄</small><b class="tabular danger">${R.phase === 'play' && R.turn === 'ai' ? '?' : liveLeft}</b></span>
-        <span class="mg-stat"><small>차례</small><b>${R.turn === 'player' ? '나' : 'AI'}</b></span>
-        <span class="mg-stat"><small>배팅</small><b class="tabular">${fmt(bet)}</b></span>
+      <div class="mgrr-top">
+        <span class="mgrr-turn ${isMine ? 'mine' : 'ai'}">${isMine ? icon('user', 14) : icon('revolver', 14)} ${isMine ? '내 차례' : 'AI 차례'}</span>
+        <span class="mgrr-banner ${bannerKind}">${bannerText}</span>
       </div>
-      <div class="mg-rr-log">${(R.log || []).slice(-4).map((l) => `<span class="mg-rr-line ${l.kind || ''}">${esc(l.text)}</span>`).join('')}</div>`;
+      ${chambersHTML}
+      <div class="mgrr-prob">
+        <div class="mgrr-prob-main"><small>다음 발 실탄 확률</small><b class="tabular">${pct}<i>%</i></b></div>
+        <div class="mgrr-prob-sub"><span>${left}/6 남음</span><span>실탄 <b>${liveLeft}발</b></span><span>공탄 <b>${left - liveLeft}발</b></span></div>
+      </div>
+      ${historyHTML}
+      <div class="mgrr-payout"><span>승리 시</span><b class="tabular">+${profit} CHIPS</b><small>배팅금 ${fmt(bet)} ×2</small></div>`;
     acEl.innerHTML = `
-      <button type="button" class="btn btn-crimson btn-lg" data-act="rr-pull" ${R.busy || R.turn !== 'player' ? 'disabled' : ''}>${icon('shotgun', 14)} 방아쇠 당기기 <small>${R.turn === 'player' ? '찰칵…' : 'AI 차례 대기'}</small></button>`;
+      <button type="button" class="btn btn-crimson btn-lg mgrr-pull" data-act="rr-pull" ${R.busy || R.turn !== 'player' ? 'disabled' : ''}>${icon('shotgun', 14)} 방아쇠 당기기 <small>${R.turn === 'player' ? (R.busy ? '당기는 중…' : `실탄 확률 ${pct}% · 도박!`) : 'AI 차례 대기'}</small></button>`;
   }
 
   function refreshQuota() {
@@ -258,7 +301,7 @@ export function mountMinigames(root, ctx, query = {}) {
     R.live = rrLive;
     R.turn = 'player';
     R.busy = false;
-    R.log = [{ text: `실탄 ${rrLive}발 장전 · 6발 회전탄창`, kind: '' }];
+    R.fired = [];
     R.result = null;
     R.phase = 'play';
     if (revStage) revStage.spinCylinder();
@@ -281,7 +324,7 @@ export function mountMinigames(root, ctx, query = {}) {
       audio.boom(false);
       try { audio.cutForHit(0.8, { heartbeat: false }); } catch (_) {}
       fx.flash('crimson-edge'); fx.shake('lg');
-      R.log.push({ text: '나: 실탄… 💥', kind: 'live' });
+      R.fired.push({ who: 'player', kind: 'L' });
       R.phase = 'over'; R.busy = false;
       R.result = { win: false, profit: -bet, bet, msg: '실탄에 당했다… 배팅금 몰수' };
       audio.lose();
@@ -290,7 +333,7 @@ export function mountMinigames(root, ctx, query = {}) {
       return;
     }
     audio.mechClick();
-    R.log.push({ text: '나: 공탄 — 휴… 살았다!', kind: 'blank' });
+    R.fired.push({ who: 'player', kind: 'B' });
     R.busy = false;
     R.turn = 'ai';
     renderRrPanel();
@@ -306,7 +349,7 @@ export function mountMinigames(root, ctx, query = {}) {
       if (revStage) revStage.fire();
       audio.boom(false);
       fx.flash('gold'); fx.shake('sm');
-      R.log.push({ text: 'AI: 실탄… 💥 AI 쓰러짐!', kind: 'live' });
+      R.fired.push({ who: 'ai', kind: 'L' });
       R.phase = 'over'; R.busy = false;
       const payout = bet * 2;
       state.payout(payout);
@@ -318,7 +361,7 @@ export function mountMinigames(root, ctx, query = {}) {
       return;
     }
     audio.mechClick();
-    R.log.push({ text: 'AI: 공탄 — AI 생존', kind: 'blank' });
+    R.fired.push({ who: 'ai', kind: 'B' });
     R.busy = false;
     if (R.chambers.length <= 0) {
       // extremely rare: all chambers fired blank — treat as refund
@@ -371,7 +414,7 @@ export function mountMinigames(root, ctx, query = {}) {
         screen: 'minigames', tab, bet, rrLive,
         remaining: state.minigameRemaining(), chips: state.chips,
         hilo: { phase: H.phase, streak: H.streak, pot: H.pot, cur: H.cur, result: H.result, deck: (H.deck || []).length },
-        rr: { phase: R.phase, turn: R.turn, chambers: (R.chambers || []).slice(), result: R.result, log: R.log.slice(-3) },
+        rr: { phase: R.phase, turn: R.turn, chambers: (R.chambers || []).slice(), result: R.result, fired: (R.fired || []).slice() },
         stage: cardStage ? { kind: 'cards', ready: !!cardStage.ready, children: cardStage.holder.children.length, slots: cardStage.holder.children.map((c) => c.userData.slot), theme: cardStage.theme, meshCount: cardStage._cardMeshes ? cardStage._cardMeshes.size : -1 } : revStage ? { kind: 'revolver', ready: !!revStage.ready } : null,
       };
     },

@@ -26,6 +26,8 @@ export const CREDITS = [
   { file: 'br_dealer_3d.glb', title: 'The Dealer (Low Poly) - Buckshot Roulette (calm & damaged 3D heads + VibaPop hands)', author: 'VibaPop', handle: 'vibapop', url: 'https://sketchfab.com/3d-models/the-dealer-low-poly-buckshot-roulette-b85a059a87264991907ebfc7cdbe98d0' },
   { file: 'br_table.glb', title: 'Buckshot Roulette Table (moving tabletop · recessed pits · built-in TV)', author: 'mihirdoesvfx', handle: 'mihirdoesvfx', url: 'https://sketchfab.com/3d-models/buckshot-roulette-table-3d-model-b278e1f4bc334616bd9cf27073e9283c', license: 'CC BY-NC 4.0 (비영리 개인 프로젝트)' },
   { file: 'br_defibrillator.glb', title: 'Buckshot Roulette Defibrillator', author: 'Infrared', handle: 'infrared', url: 'https://sketchfab.com/', license: 'Free Standard' },
+  // v2.6 additions — HD classic playing-card faces re-rendered from the CC0 public-domain SVG deck (Wikimedia Commons)
+  { file: 'assets/3d/playing_cards_52.glb', title: 'Public domain playing cards (52 SVG cards + card back)', author: 'AustinGabriel64 (Wikimedia Commons)', handle: 'wikimedia', url: 'https://commons.wikimedia.org/wiki/Category:Public_domain_playing_cards', license: 'CC0' },
   // v2.5 additions — real $100 bill print for the victory cash briefcase (public domain, U.S. Bureau of Engraving & Printing)
   { file: 'assets/3d/textures/cash_100.webp', title: 'Obverse of the series 2013 $100 Federal Reserve Note', author: 'U.S. Bureau of Engraving and Printing (Wikimedia Commons)', handle: 'wikimedia', url: 'https://commons.wikimedia.org/wiki/File:Obverse_of_the_series_2013_$100_Federal_Reserve_Note.jpg', license: 'Public Domain' },
 ];
