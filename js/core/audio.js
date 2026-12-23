@@ -2,6 +2,9 @@
 
 // CC0 foley pack (assets/sfx/*.mp3) layered on top of the Web Audio synth engine.
 const SFX_BASE = new URL('../../assets/sfx/', import.meta.url).href;
+// v2.7 #33191 전역 비-총성 SFX 밸런스: 실탄 총소리(gunfire/boom)만 현재 음량 유지, 나머지는 약 -7 dB(≈0.45×).
+// loudnorm 때문에 과하게 크던 회복·아이템·UI·룰렛·걸쇠음을 일괄 낮춰 총소리가 묵직하게 돋보이게 한다.
+const SFX_BALANCE = 0.28; // v2.7 #33818: 비-총성 SFX -11 dB — 총소리만 강렬하게
 const FOLEY_FILES = [
   'amb_freezer', 'bgm_home', 'bgm_ingame', 'shell_insert_1', 'shell_insert_more', 'shell_chamber', 'shell_rack', 'shell_reload',
   'shot_cock', 'gunfire', 'can_open', 'can_fizz', 'can_gulp', 'cuffs', 'cuffs_2', 'saw', 'lens',
@@ -346,7 +349,8 @@ class AudioEngine {
         src.playbackRate.value = o.rate || 1;
         src.loop = !!o.loop;
         const g = ctx.createGain();
-        g.gain.value = Math.max(0, o.vol === undefined ? 0.5 : o.vol);
+        const bal = o.raw ? 1 : SFX_BALANCE;
+        g.gain.value = Math.max(0, (o.vol === undefined ? 0.5 : o.vol) * bal);
         src.connect(g);
         g.connect(this.master);
         const t = ctx.currentTime + (o.delay || 0);
@@ -624,7 +628,8 @@ class AudioEngine {
         src.playbackRate.value = o.rate || 1;
         src.loop = !!o.loop;
         const g = ctx.createGain();
-        g.gain.value = Math.max(0, o.vol === undefined ? 0.5 : o.vol);
+        const bal = o.raw ? 1 : SFX_BALANCE;
+        g.gain.value = Math.max(0, (o.vol === undefined ? 0.5 : o.vol) * bal);
         src.connect(g);
         g.connect(this.master);
         const t = ctx.currentTime + (o.delay || 0);
@@ -899,18 +904,20 @@ class AudioEngine {
     this._playFoley('lens', { vol: 0.58, delay: 0.05 });
   }
 
-  // v2.5 #32052: heal = heal_charge real recording + medkit foley (#32063 CC0)
+  // v2.7 #33180: heal charge trimmed (~0.7 s) + softened — short crisp pulse, no ear-piercing tail
   medkit() {
-    this._playFoley('heal_charge', { vol: 0.82 });
-    this._playFoley('medkit', { vol: 0.5, delay: 0.08 });
-    this._playFoley('heal_powerup', { vol: 0.6, delay: 0.42 });
+    this._playFoley('heal_charge', { vol: 0.62 });
+    this._playFoley('medkit', { vol: 0.4, delay: 0.06 });
   }
   healCharge() {
-    this._playFoley('heal_charge', { vol: 0.86 });
-    this._playFoley('heal_powerup', { vol: 0.66, delay: 0.5 });
+    this._playFoley('heal_charge', { vol: 0.62 });
   }
-  healPowerup() { this._playFoley('heal_powerup', { vol: 0.8 }); }
-  healRecharge() { this._playFoley('heal_recharge', { vol: 0.7 }); }
+  healPowerup() { this._playFoley('heal_powerup', { vol: 0.6 }); }
+  healRecharge() { this._playFoley('heal_recharge', { vol: 0.55 }); }
+  // v2.7 #33800 BANK ATM — reuse existing CC0 mechanical recordings
+  bankKey() { this._playFoley('mech_click1', { vol: 0.55, rate: 1.08 }); }
+  bankClunk() { this._playFoley(Math.random() < 0.5 ? 'mech_clunk1' : 'mech_clunk2', { vol: 0.62 }); }
+  bankBeep() { this._playFoley('phone_beep', { vol: 0.44, rate: 1.1, dur: 0.1 }); }
   defibPowerdown() { this._playFoley('defib_powerdown', { vol: 0.85 }); }
 
   phone() {

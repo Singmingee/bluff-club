@@ -6,6 +6,7 @@
 import { esc } from '../core/util.js';
 import { icon } from '../core/icons.js';
 import { Net } from './net.js';
+import { createEmotePicker, encodeEmote, parseEmote, emoteImgHTML, EMOTE_KR } from '../core/emotes.js';
 
 const CHIPS = ['ㅋㅋ', '실탄이냐', '살려줘', 'GG'];
 const COOLDOWN_MS = 600;
@@ -48,11 +49,12 @@ export function createMpChat({ host, audio, variant = 'lobby', onOpenChange = nu
     <div class="mpchat-panel" role="dialog" aria-label="실시간 채팅">
       <div class="mpchat-head">
         <b class="en">ROOM CHAT</b><span class="mpchat-sub">실시간 · 방 채팅</span>
-        <button type="button" class="mpchat-x" data-mpchat="close" aria-label="채팅 접기">✕</button>
+        <button type="button" class="mpchat-x" data-mpchat="close" aria-label="채팅 접기">${icon('close', 14)}</button>
       </div>
       <div class="mpchat-log" id="mpchatLog" aria-live="polite"></div>
       <div class="mpchat-chips">
         ${CHIPS.map((t) => `<button type="button" class="mpchat-chip" data-mpchat="quick" data-text="${esc(t)}">${esc(t)}</button>`).join('')}
+        <span class="mpchat-emote-host" id="mpchatEmoteHost"></span>
       </div>
       <form class="mpchat-form" autocomplete="off">
         <input class="mpchat-input" maxlength="80" placeholder="메시지 입력…" aria-label="채팅 메시지" enterkeyhint="send">
@@ -65,6 +67,16 @@ export function createMpChat({ host, audio, variant = 'lobby', onOpenChange = nu
   const logEl = q('.mpchat-log');
   const badgeEl = q('.mpchat-badge');
   const inputEl = q('.mpchat-input');
+  // v2.7 #33263 — reaction emote picker inside the room chat (waiting room + in-game)
+  let emotePicker = null;
+  try {
+    const hostEl = q('#mpchatEmoteHost');
+    const st = (typeof window !== 'undefined' && window.BLUFF_CLUB && window.BLUFF_CLUB.state) || null;
+    if (hostEl && st) {
+      emotePicker = createEmotePicker({ state: st, audio, label: '이모지', onPick: (pack, emo) => sendRaw(encodeEmote(pack, emo)) });
+      hostEl.appendChild(emotePicker.el);
+    }
+  } catch (_) {}
 
   function setOpen(next, focus = true) {
     if (open === next) return;
@@ -109,10 +121,14 @@ export function createMpChat({ host, audio, variant = 'lobby', onOpenChange = nu
     logEl.innerHTML = msgs.length
       ? msgs.slice(-40).map((m) => {
           const mine = m.pid === pid;
-          return `<div class="mpchat-msg ${mine ? 'me' : ''}">
+          const em = parseEmote(m.text);
+          const body = em
+            ? `<span class="mpchat-emote">${emoteImgHTML(em.pack, em.emo, 24)}<span>${esc(EMOTE_KR[em.emo] || em.emo)}</span></span>`
+            : `<span class="mpchat-txt">${esc(String(m.text || ''))}</span>`;
+          return `<div class="mpchat-msg ${mine ? 'me' : ''} ${em ? 'emote' : ''}">
             <b class="mpchat-name">${esc(String(m.name || '?').slice(0, 12))}</b>
             <time class="mpchat-time tabular">${hhmm(m.ts)}</time>
-            <span class="mpchat-txt">${esc(String(m.text || ''))}</span>
+            ${body}
           </div>`;
         }).join('')
       : `<div class="mpchat-empty">${icon('chat', 14)} 아직 메시지가 없어요 — 먼저 인사해 보세요!</div>`;
@@ -129,6 +145,20 @@ export function createMpChat({ host, audio, variant = 'lobby', onOpenChange = nu
     }
     renderLog(room);
     renderBadge();
+  }
+
+  function sendRaw(text) {
+    const now = Date.now();
+    if (now - lastSentAt < COOLDOWN_MS) return;
+    lastSentAt = now;
+    try { audio && audio.click && audio.click(); } catch (_) {}
+    Promise.resolve(Net.sendChat(text)).then((msg) => {
+      if (msg && roomRef) {
+        roomRef.chat = roomRef.chat || {};
+        roomRef.chat[msg.id] = msg;
+        update(roomRef);
+      }
+    }).catch(() => {});
   }
 
   function send(raw) {
@@ -185,6 +215,7 @@ export function createMpChat({ host, audio, variant = 'lobby', onOpenChange = nu
     send,
     destroy() {
       destroyed = true;
+      if (emotePicker) { try { emotePicker.destroy(); } catch (_) {} emotePicker = null; }
       el.removeEventListener('click', onClick);
       if (form) form.removeEventListener('submit', onSubmit);
       try { el.remove(); } catch (_) {}

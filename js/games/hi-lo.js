@@ -276,7 +276,7 @@ export function mountHiLo(root, ctx, query = {}) {
         ? cardHTML(cardToShow, { flip: true, cls: 'hl-current flip-anim' })
         : cardHTML(cardToShow, { cls: 'hl-current' })
       : '';
-    const streakTxt = H.winStreak > 0 ? `🔥 ${H.winStreak}연승` : H.loseStreak > 0 ? `${H.loseStreak}연패` : '—';
+    const streakTxt = H.winStreak > 0 ? `${H.winStreak}연승` : H.loseStreak > 0 ? `${H.loseStreak}연패` : '—';
     let noticeHTML = `<span class="hl2-idle">${icon('bolt', 12)} HIGH / LOW / SAME — 버튼을 누르면 즉시 승부!</span>`;
     let noticeCls = 'idle';
     if (flipping) {

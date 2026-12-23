@@ -69,7 +69,7 @@ export function mountRoulette(root, ctx) {
           </div>
           <div class="rl-action">
             ${avail
-              ? `<button type="button" class="btn btn-gold btn-xl rl-spin" id="rlSpinBtn" data-act="spin"><span class="en">SPIN THE WHEEL</span><small>오늘의 행운 돌리기 ▶</small></button>`
+              ? `<button type="button" class="btn btn-gold btn-xl rl-spin" id="rlSpinBtn" data-act="spin"><span class="en">SPIN THE WHEEL</span><small>오늘의 행운 돌리기 ${icon('arrowRight', 12)}</small></button>`
               : `<div class="rl-done"><b class="en">${icon('check', 14)} TODAY'S SPIN COMPLETE</b><small>오늘의 출석 보상을 받았어요 — 내일 00:00 KST에 다시 도전!</small></div>`}
           </div>
           <div class="rl-result" id="rlResult" aria-live="polite"></div>

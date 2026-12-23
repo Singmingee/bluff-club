@@ -11,7 +11,7 @@
 import { kstDay } from './util.js';
 
 // v2.6 #33050: 3D skins first (SHOTGUN MODEL · MASK SKIN · CARD SKIN), TITLE & AVATAR FRAME moved to the very bottom
-export const SHOP_CATS = ['gunmodel', 'mask', 'cardskin', 'finish', 'crt', 'title'];
+export const SHOP_CATS = ['gunmodel', 'mask', 'cardskin', 'emote', 'finish', 'crt', 'title'];
 
 export const RARITY = {
   common: { kr: '일반', en: 'COMMON', cls: 'r-common' },
@@ -48,7 +48,7 @@ export const SHOP = {
     cat: 'crt',
     en: 'CRT MONITOR COLOR',
     kr: 'CRT 모니터 컬러',
-    desc: 'CRT 모니터의 형광 인광 색을 바꿔요 — 체력 ⚡ · LIVE/BLANK · 라운드 배너까지.',
+    desc: 'CRT 모니터의 형광 인광 색을 바꿔요 — 체력 게이지 · LIVE/BLANK · 라운드 배너까지.',
     items: [
       { id: 'emerald', name: '형광 에메랄드', en: 'PHOSPHOR EMERALD', price: 0 },
       { id: 'amber', name: '앰버 올드터미널', en: 'AMBER OLD TERMINAL', price: 25000 },
@@ -96,6 +96,18 @@ export const SHOP = {
       { id: 'winchester1887', name: '윈체스터 1887 각인 클래식', en: 'WINCHESTER 1887', price: 750000, rarity: 'mythic', file: 'skins/gun_winchester1887.glb' },
     ],
   },
+  // v2.7 #33678 — Simply Expressive (CC0) reaction emote packs (멀티 반응 이모지)
+  emote: {
+    cat: 'emote',
+    en: 'EMOTE PACK',
+    kr: '반응 이모지 팩',
+    desc: '멀티 대기방·인게임에서 좌석 위로 톡 띄우는 픽셀 반응 이모지. 기본 팩은 무료, 악마·해골 팩은 상점 해금.',
+    items: [
+      { id: 'basic', name: '기본 표정 팩', en: 'BASIC EMOTES · FREE', price: 0, rarity: 'common', pack: 'basic' },
+      { id: 'devil', name: '붉은 악마 팩', en: 'RED DEVIL · MONSTER_01', price: 45000, rarity: 'rare', pack: 'monster_01' },
+      { id: 'skull', name: '창백한 해골 팩', en: 'PALE SKULL · MONSTER_02', price: 75000, rarity: 'epic', pack: 'monster_02' },
+    ],
+  },
   cardskin: {
     cat: 'cardskin',
     en: 'CARD SKIN',
@@ -119,6 +131,7 @@ export function defaultShop() {
       mask: [],
       gunmodel: ['base'],
       cardskin: ['classic'],
+      emote: ['basic'],
     },
     equipped: {
       title: 'rookie',
@@ -127,6 +140,7 @@ export function defaultShop() {
       mask: null,
       gunmodel: 'base',
       cardskin: 'classic',
+      emote: 'basic',
     },
   };
 }

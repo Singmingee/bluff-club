@@ -443,7 +443,7 @@ export function mountLuckyWheel(root, ctx, query = {}) {
     W.lastResult = { mult, win, bet, payout, net, nearMiss, index: idx, preset: W.preset };
     W.history.unshift({ mult, win, preset: W.preset });
     if (W.history.length > 8) W.history.length = 8;
-    W.notice = mult === 0 ? (nearMiss ? '아깝다! 한 칸 차이 — 다시 도전!' : '꽝… 다음 스핀에 복수하자!') : mult >= 50 ? '★ ×50 GOLD JACKPOT! ★' : `×${mult} 적중! +${fmt(net)} CHIPS`;
+    W.notice = mult === 0 ? (nearMiss ? '아깝다! 한 칸 차이 — 다시 도전!' : '꽝… 다음 스핀에 복수하자!') : mult >= 50 ? '×50 GOLD JACKPOT!' : `×${mult} 적중! +${fmt(net)} CHIPS`;
     if (W.bet > state.chips) W.bet = Math.max(MIN_BET, Math.floor(state.chips / 100) * 100 || MIN_BET);
     render();
   }
@@ -502,7 +502,7 @@ export function mountLuckyWheel(root, ctx, query = {}) {
             <canvas id="lwCanvas" aria-label="골드 휠"></canvas>
             <div class="lw-pointer" id="lwPointer" aria-hidden="true"></div>
           </div>
-          <div class="lw-resultbar ${bannerCls}" id="lwResult">${W.spinning ? `<span>${icon('wheel', 13)} 휠이 도는 중… 틱… 틱… … 딱!</span>` : r ? `<b>${r.mult >= 50 ? '★ ' : ''}×${r.mult}${r.mult >= 50 ? ' JACKPOT' : ''}</b> <span class="tabular">${r.net >= 0 ? '+' : ''}${fmt(r.net)} CHIPS</span>${r.nearMiss ? ' <small>· 아깝다!</small>' : ''}` : `<span>${icon('bolt', 12)} 베팅하고 SPIN! 멈춘 칸 배당이 즉시 지급!</span>`}</div>
+          <div class="lw-resultbar ${bannerCls}" id="lwResult">${W.spinning ? `<span>${icon('wheel', 13)} 휠이 도는 중… 틱… 틱… … 딱!</span>` : r ? `<b>${r.mult >= 50 ? '' : ''}×${r.mult}${r.mult >= 50 ? ' JACKPOT' : ''}</b> <span class="tabular">${r.net >= 0 ? '+' : ''}${fmt(r.net)} CHIPS</span>${r.nearMiss ? ' <small>· 아깝다!</small>' : ''}` : `<span>${icon('bolt', 12)} 베팅하고 SPIN! 멈춘 칸 배당이 즉시 지급!</span>`}</div>
         </div>
 
         <div class="hl2-betbar lw-betbar">

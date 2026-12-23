@@ -34,7 +34,7 @@ export function mountPlay(root, ctx) {
 
   function hardcoreProgressHTML() {
     const c = state.profile.diffCleared || {};
-    const mk = (k, kr) => `<span class="wv-hc-step ${c[k] ? 'ok' : ''}">${esc(kr)} ${c[k] ? '✓' : '□'}</span>`;
+    const mk = (k, kr) => `<span class="wv-hc-step ${c[k] ? 'ok' : ''}">${esc(kr)} ${c[k] ? icon('check', 9) : '—'}</span>`;
     return `<span class="wv-hc-prog">${mk('easy', '쉬움')} ${mk('normal', '보통')} ${mk('hard', '어려움')}</span>`;
   }
   function diffBtn(d) {
@@ -43,7 +43,7 @@ export function mountPlay(root, ctx) {
       <b>${locked ? icon('lock', 11) : ''}${d.kr} <small class="en">${d.en}</small></b>
       <small>${esc(d.desc)}</small>
       <em class="wv-mult tabular">×${d.mult}</em>
-      ${d.lock ? `<span class="wv-hc-lock">${locked ? icon('lock', 10) + ' 3단계 올클리어 해금' : '✓ 해금됨'} ${hardcoreProgressHTML()}</span>` : ''}
+      ${d.lock ? `<span class="wv-hc-lock">${locked ? icon('lock', 10) + ' 3단계 올클리어 해금' : icon('check', 10) + ' 해금됨'} ${hardcoreProgressHTML()}</span>` : ''}
     </button>`;
   }
 
@@ -117,7 +117,7 @@ export function mountPlay(root, ctx) {
 
             <div class="wv-actions">
               <button type="button" class="btn btn-gold btn-xl wv-start" data-act="start" ${state.chips < ante && state.chips < 100 ? 'disabled' : ''}>
-                <span class="en">GAME START</span><small>게임 시작 ▶</small>
+                <span class="en">GAME START</span><small>게임 시작 ${icon('arrowRight', 12)}</small>
               </button>
               <button type="button" class="btn btn-ghost" data-act="back">${icon('arrowLeft', 14)} 돌아가기</button>
             </div>
@@ -146,7 +146,7 @@ export function mountPlay(root, ctx) {
       if (d === 'hardcore') {
         b.classList.toggle('locked', locked);
         const lockSpan = b.querySelector('.wv-hc-lock');
-        if (lockSpan) lockSpan.innerHTML = `${locked ? icon('lock', 10) + ' 3단계 올클리어 해금' : '✓ 해금됨'} ${hardcoreProgressHTML()}`;
+        if (lockSpan) lockSpan.innerHTML = `${locked ? icon('lock', 10) + ' 3단계 올클리어 해금' : icon('check', 10) + ' 해금됨'} ${hardcoreProgressHTML()}`;
       }
     });
     root.querySelectorAll('[data-pace]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-pace') === pace));

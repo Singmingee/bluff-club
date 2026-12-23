@@ -7,6 +7,7 @@ import { toast } from '../core/ui.js';
 import { SHOP, SHOP_CATS, shopItem, getDailyDeals, effectivePrice, msUntilKstMidnight, fmtCountdown, RARITY } from '../core/shop.js';
 import { disposeHomeStage } from '../game3d/home.js';
 import { openCodeModal } from './codes.js';
+import { emotePack, EMOTIONS, emoteSrc } from '../core/emotes.js';
 
 export function mountShop(root, ctx) {
   const { state, audio, fx } = ctx;
@@ -27,6 +28,11 @@ export function mountShop(root, ctx) {
     }
     if (cat === 'crt') {
       return `<div class="shop-prev thumb-prev"><img class="shop-thumb" src="assets/shop/crt-${esc(item.id)}.png" alt="${esc(item.name)} CRT 3D 스튜디오 렌더" loading="lazy" draggable="false"></div>`;
+    }
+    if (cat === 'emote') {
+      const pk = emotePack(item.pack || item.id);
+      const picks = ['laugh', 'angry', 'crying', 'cool', 'wink'];
+      return `<div class="shop-prev thumb-prev"><div class="emote-pack-prev">${picks.map((e) => `<img src="${esc(emoteSrc(pk.id, e))}" alt="${esc(item.name)} 이모지" loading="lazy" draggable="false">`).join('')}</div></div>`;
     }
     if (cat === 'mask' || cat === 'gunmodel' || cat === 'cardskin') {
       return `<div class="shop-prev thumb-prev"><img class="shop-thumb" src="assets/shop/${cat}-${esc(item.id)}.png" alt="${esc(item.name)} 3D 스튜디오 렌더" loading="lazy" draggable="false"></div>`;

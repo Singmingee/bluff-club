@@ -429,10 +429,10 @@ export function openAdminConsole(ctx) {
             <b>${esc(gameKr(r.game))} <small class="en">${esc(r.game || '')}</small></b>
             <span class="adm-room-players">${names.length ? esc(names.join(' · ')) : '—'} <small>(${names.length}/${esc(String(r.maxPlayers || '?'))}명)</small></span>
           </div>
-          <span class="adm-room-state ${stateCls}">${r.status === 'playing' ? '게임 중' : '대기 중'}${r.paused ? ' · ⏸ 일시정지' : ''}</span>
+          <span class="adm-room-state ${stateCls}">${r.status === 'playing' ? '게임 중' : '대기 중'}${r.paused ? ' · 일시정지' : ''}</span>
           <span class="adm-room-time">${esc(relTime(r.updatedAt))}</span>
-          <button type="button" class="btn btn-ghost btn-sm" data-adm-spectate="${esc(r.code)}">👀 관전</button>
-          <button type="button" class="btn btn-ghost btn-sm" data-adm-room-pause="${esc(r.code)}" data-paused="${r.paused ? '1' : '0'}">${r.paused ? '▶ 재개' : '⏸ 일시정지'}</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-adm-spectate="${esc(r.code)}">${icon('eye', 13)} 관전</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-adm-room-pause="${esc(r.code)}" data-paused="${r.paused ? '1' : '0'}">${r.paused ? icon('arrowRight', 12) + ' 재개' : icon('timer', 12) + ' 일시정지'}</button>
           <button type="button" class="btn btn-crimson btn-sm" data-adm-close-room="${esc(r.code)}" ${r.closing ? 'disabled' : ''}>${icon('close', 12)} 강제 종료</button>
         </li>`;
       })
@@ -452,7 +452,7 @@ export function openAdminConsole(ctx) {
     if (!el || !specCode) return;
     const r = specRoom;
     if (!r || !r.players) {
-      el.innerHTML = `<div class="adm-spec-card"><div class="adm-spec-head"><b class="en">👀 SPECTATE · 관전</b><span class="adm-room-code en tabular">${esc(specCode)}</span><button type="button" class="btn btn-ghost btn-sm" data-adm-spec-close="1">닫기</button></div><p class="adm-rooms-status">방 정보를 불러올 수 없어요 (방이 닫혔을 수 있어요).</p></div>`;
+      el.innerHTML = `<div class="adm-spec-card"><div class="adm-spec-head"><b class="en">SPECTATE · 관전</b><span class="adm-room-code en tabular">${esc(specCode)}</span><button type="button" class="btn btn-ghost btn-sm" data-adm-spec-close="1">닫기</button></div><p class="adm-rooms-status">방 정보를 불러올 수 없어요 (방이 닫혔을 수 있어요).</p></div>`;
       return;
     }
     const st = r.state || {};
@@ -460,18 +460,18 @@ export function openAdminConsole(ctx) {
       const id = p.pid;
       const hp = st.hp && st.hp[id] !== undefined ? st.hp[id] : null;
       const isTurn = st.turn === id && !st.finished;
-      return `<li class="adm-spec-player ${isTurn ? 'turn' : ''}"><b>${esc(p.name || '?')}${p.isHost ? ' <em class="lb-tag host">HOST</em>' : ''}</b><span>${p.ready ? 'READY' : '대기'}${hp !== null ? ` · ⚡ ${hp} HP` : ''}${isTurn ? ' · ▶ TURN' : ''}</span></li>`;
+      return `<li class="adm-spec-player ${isTurn ? 'turn' : ''}"><b>${esc(p.name || '?')}${p.isHost ? ' <em class="lb-tag host">HOST</em>' : ''}</b><span>${p.ready ? 'READY' : '대기'}${hp !== null ? ` · ${hp} HP` : ''}${isTurn ? ' · TURN' : ''}</span></li>`;
     }).join('');
     const logs = (st.log || []).slice(0, 6).map((l) => `<li>${esc(l)}</li>`).join('');
     const chat = (st.chat || []).slice(-6).map((c) => `<li><b>${esc(c.name || '?')}</b> ${esc(c.text || '')}</li>`).join('');
     el.innerHTML = `<div class="adm-spec-card">
       <div class="adm-spec-head">
-        <b class="en">👀 SPECTATE · 관전 (읽기 전용)</b>
+        <b class="en">SPECTATE · 관전 (읽기 전용)</b>
         <span class="adm-room-code en tabular">${esc(specCode)}</span>
-        <span class="adm-room-state ${r.status === 'playing' ? 'playing' : 'lobby'}">${r.status === 'playing' ? '게임 중' : '대기 중'}${r.paused ? ' · ⏸' : ''}</span>
+        <span class="adm-room-state ${r.status === 'playing' ? 'playing' : 'lobby'}">${r.status === 'playing' ? '게임 중' : '대기 중'}${r.paused ? ' · 일시정지' : ''}</span>
         <button type="button" class="btn btn-ghost btn-sm" data-adm-spec-close="1">닫기</button>
       </div>
-      <div class="adm-spec-meta">${esc(r.roomName || (r.hostName || '?') + '의 방')} · ${esc(gameKr(r.game))} · ${Object.keys(r.players).length}/${esc(String(r.maxPlayers || '?'))}명${r.roomPass ? ' · 🔒 비밀번호 방' : ''}${st.phase ? ` · phase ${esc(st.phase)}` : ''}${st.pot ? ` · POT ${fmt(st.pot)}` : ''}${st.remaining ? ` · LIVE ${st.remaining.live} / BLANK ${st.remaining.blank}` : ''}</div>
+      <div class="adm-spec-meta">${esc(r.roomName || (r.hostName || '?') + '의 방')} · ${esc(gameKr(r.game))} · ${Object.keys(r.players).length}/${esc(String(r.maxPlayers || '?'))}명${r.roomPass ? ' · 비밀번호 방' : ''}${st.phase ? ` · phase ${esc(st.phase)}` : ''}${st.pot ? ` · POT ${fmt(st.pot)}` : ''}${st.remaining ? ` · LIVE ${st.remaining.live} / BLANK ${st.remaining.blank}` : ''}</div>
       <ul class="adm-spec-players">${plist}</ul>
       ${logs ? `<div class="adm-spec-sub en">GAME LOG</div><ul class="adm-spec-log">${logs}</ul>` : ''}
       ${chat ? `<div class="adm-spec-sub en">CHAT</div><ul class="adm-spec-log">${chat}</ul>` : ''}
@@ -1215,7 +1215,7 @@ export function openAdminConsole(ctx) {
       if (r && r.ok) {
         const row = roomsList.find((x) => x.code === code);
         if (row) row.paused = next;
-        setStatus(`방 ${code} ${next ? '일시정지 ⏸' : '재개 ▶'}`, 'ok');
+        setStatus(`방 ${code} ${next ? '일시정지' : '재개'}`, 'ok');
       } else setStatus(`방 ${code} 상태 변경 실패`, 'err');
       renderRooms();
       return;

@@ -75,6 +75,9 @@ export function defaultProfile(name) {
     bestStage: 0, // ENDLESS 최고 연속 스테이지
     roulette: { last: null, streak: 0 }, // 일일 출석 룰렛
     minigame: { day: null, used: 0 }, // 하이로우 + 러시안 룰렛 합산 하루 30회
+    // v2.7 #33800 은행 ATM — 지갑 CHIPS 와 분리된 안전 금고(BANK) + 최근 입출금 내역 20건
+    bank: 0,
+    bankLog: [],
     updatedAt: Date.now(),
   };
 }
@@ -100,6 +103,8 @@ function mergeProfile(base, saved) {
   out.bestStage = Math.max(0, Math.round(Number(out.bestStage) || 0));
   out.roulette = Object.assign({ last: null, streak: 0 }, out.roulette || {});
   out.minigame = Object.assign({ day: null, used: 0 }, out.minigame || {});
+  out.bank = Number.isFinite(Number(out.bank)) ? Math.max(0, Math.round(Number(out.bank))) : 0;
+  out.bankLog = Array.isArray(out.bankLog) ? out.bankLog.filter((x) => x && typeof x === 'object').slice(0, 20) : [];
   out.endless = !!out.endless;
   return out;
 }

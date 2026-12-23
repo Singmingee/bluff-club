@@ -5,7 +5,7 @@ import { audio } from './core/audio.js';
 import { fx } from './core/fx.js';
 import { icon } from './core/icons.js';
 import { $, esc, fmt, parseHash, animateNumber } from './core/util.js';
-import { openRules, confirmDialog, toast } from './core/ui.js';
+import { openRules, confirmDialog, toast, closeModal } from './core/ui.js';
 import { setLeaderboardAdapter, getLeaderboardAdapter } from './core/leaderboard.js';
 import { CLOUD_SYNC } from './core/storage.js';
 import { mountLobby } from './views/lobby.js';
@@ -14,6 +14,7 @@ import { mountRank } from './views/rank.js';
 import { mountShop } from './views/shop.js';
 import { mountRoulette } from './views/roulette.js';
 import { mountMinigames } from './views/minigames.js';
+import { mountBank } from './views/bank.js';
 import { openAuthModal, openAccountModal } from './views/auth.js';
 import { openNicknameModal } from './views/nickname.js';
 import { openProfileModal } from './views/profile.js';
@@ -27,7 +28,7 @@ import { Net } from './multi/net.js';
 import { mountMultiLobby } from './multi/lobby.js';
 import { mountMpBuckshot } from './multi/mp-buckshot.js';
 import { openCreditsModal } from './game3d/credits.js';
-import { startUpdateWatch, showWhatsNew } from './core/update.js?v=2.6';
+import { startUpdateWatch, showWhatsNew } from './core/update.js?v=2.7';
 import { setSocialMe, guestUserId, syncDirectory, socialMe } from './core/social.js';
 import { initPresence, refreshPresenceNow, updatePresenceBadges, presenceBadgeHTML, subscribePresence, setPresenceStatus } from './core/presence.js';
 import { startSocialWatcher, bindDuelBanner } from './views/friends.js';
@@ -65,7 +66,33 @@ function go(hash) {
   }
 }
 
+// v2.7 #33474/#33485: 비로그인 상태에서는 로비/게임 화면 자체를 숨기고 닫기(×) 없는 전체화면 인증 게이트만 표시.
+function authGateOpen() {
+  return !!document.querySelector('.modal-back .auth-gate');
+}
+function applyAuthGate() {
+  const gated = !state.isLoggedIn;
+  document.body.classList.toggle('auth-gated', gated);
+  if (!gated) {
+    if (authGateOpen()) { try { closeModal(true); } catch (_) {} }
+    return;
+  }
+  if (!authGateOpen()) {
+    let hasAcc = true;
+    try { hasAcc = Object.keys(JSON.parse(localStorage.getItem('bluffclub.accounts.v1') || '{}')).length > 0; } catch (_) {}
+    openAuthModal(makeCtx(), { mode: hasAcc ? 'login' : 'signup', gate: true });
+  }
+}
+
 function renderRoute() {
+  if (!state.isLoggedIn) {
+    if (currentView) { try { currentView.destroy(); } catch (e) {} currentView = null; }
+    const sc = $('#screen');
+    if (sc) sc.innerHTML = '';
+    window.__bluff.currentView = null;
+    applyAuthGate();
+    return;
+  }
   const { path, query } = parseHash();
   if (currentView) {
     try {
@@ -98,6 +125,8 @@ function renderRoute() {
     currentView = mountRoulette(screen, ctx);
   } else if (path === 'minigames') {
     currentView = mountMinigames(screen, ctx, query);
+  } else if (path === 'bank') {
+    currentView = mountBank(screen, ctx);
   } else if (path === 'hilo' || path === 'rr') {
     currentView = mountMinigames(screen, ctx, Object.assign({}, query, { game: path }));
   } else if (path === 'profile') {
@@ -379,6 +408,10 @@ function boot() {
   state.subscribe(() => {
     refreshTopbar(true);
     syncSocialIdentity();
+    const wasGated = document.body.classList.contains('auth-gated');
+    applyAuthGate();
+    if (wasGated && state.isLoggedIn) renderRoute();
+    if (!state.isLoggedIn) renderRoute();
   });
   subscribePresence(() => {
     try { updatePresenceBadges(document); } catch (_) {}
@@ -397,13 +430,8 @@ function boot() {
   // version instead, and the patch notes live behind the banner link / ? rules modal.
   // v2.3 (#29327/#29346): first visit (no logged-in session) → auto-open the obsidian + gold 로그인 / 회원가입
   // modal (NO guest login any more). A persisted session never sees it again.
-  if (!state.isLoggedIn) {
-    setTimeout(() => {
-      let hasAcc = true;
-      try { hasAcc = Object.keys(JSON.parse(localStorage.getItem('bluffclub.accounts.v1') || '{}')).length > 0; } catch (_) {}
-      openAuthModal(makeCtx(), { mode: hasAcc ? 'login' : 'signup' });
-    }, 450);
-  }
+  // v2.7 #33474/#33485: full-screen unclosable 로그인 / 회원가입 gate — no guest mode, no close button.
+  applyAuthGate();
 }
 
 function syncSocialIdentity() {

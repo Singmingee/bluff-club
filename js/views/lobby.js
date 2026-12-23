@@ -50,7 +50,7 @@ export function mountLobby(root, ctx) {
     else if (cat === 'title') prev = `<span class="avatar-demo ring-${esc(topDeal.id)}">${icon('crown', 18)}</span>`;
     else prev = `<span class="felt-dot felt-${esc(topDeal.id)}"></span>`;
     return `<aside class="home-deal-card" id="homeDealCard" aria-label="오늘의 특가">
-      <div class="hd-top"><span class="hd-k">오늘의 특가</span><button type="button" class="hd-x" id="homeDealX" aria-label="오늘의 특가 숨기기">✕</button></div>
+      <div class="hd-top"><span class="hd-k">오늘의 특가</span><button type="button" class="hd-x" id="homeDealX" aria-label="오늘의 특가 숨기기">${icon('close', 12)}</button></div>
       <div class="hd-prev">${prev}</div>
       <div class="hd-name">${esc(dealItem.name)}</div>
       <div class="hd-row"><span class="hd-disc">-${Number(topDeal.percent) || 0}%</span><span class="hd-old tabular">${fmt(topDeal.original)}</span><span class="hd-now tabular">${fmt(topDeal.price)}</span></div>
@@ -81,6 +81,7 @@ export function mountLobby(root, ctx) {
             <button class="btn btn-ghost hv2-mini" id="hubRank" data-hub="rank" type="button">${icon('trophy', 15)} 랭킹</button>
             <button class="btn btn-ghost hv2-mini hv2-roulette" id="hubRoulette" type="button">${icon('sparkles', 15)} 출석 룰렛${state.rouletteAvailable() ? '<i class="hv2-dot-new"></i>' : ''}</button>
             <button class="btn btn-ghost hv2-mini" id="hubMinigames" type="button">${icon('dice', 15)} 미니게임 <b class="mini-quota tabular">${state.minigameRemaining()}/30</b></button>
+            <button class="btn btn-ghost hv2-mini hv2-bank" id="hubBank" type="button">${icon('bank', 15)} 은행 ATM <b class="mini-quota tabular" id="hubBankBal">${fmt(state.bank)}</b></button>
           </div>
         </header>
 
@@ -225,6 +226,7 @@ export function mountLobby(root, ctx) {
     const hsl = $('#homeStatusLabel', root); if (hsl) hsl.textContent = state.status || '';
     const rb = $('#hubRoulette', root); if (rb) rb.classList.toggle('ready', state.rouletteAvailable());
     const mq = root.querySelector('.mini-quota'); if (mq) mq.textContent = `${state.minigameRemaining()}/30`;
+    const hb = $('#hubBankBal', root); if (hb) hb.textContent = fmt(state.bank);
     if (elPlayStat) elPlayStat.textContent = `${state.lbMe.played}판 · ${state.lbMe.wins}승`;
     const o = shopOwnedCount();
     if (elShopStat) elShopStat.textContent = `보유 ${o.owned}/${o.total}`;
@@ -306,6 +308,11 @@ export function mountLobby(root, ctx) {
     if (e.target.closest('#hubMinigames')) {
       audio.click();
       goWithGlide('#/minigames');
+      return;
+    }
+    if (e.target.closest('#hubBank')) {
+      audio.click();
+      goWithGlide('#/bank');
       return;
     }
     if (e.target.closest('#dailyBtn')) {

@@ -50,6 +50,14 @@ const ICONS = {
   phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3M9.8 7h4.4M9.8 10.5h4.4"/>',
   chat: '<path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 20 17h-8l-4.5 4v-4H4a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 4 5.5z"/><path d="M8 10h8M8 13h5"/>',
   chip: '<rect x="6" y="6" width="12" height="12" rx="2.6"/><path d="M12.4 8.4 10 12.2h3l-1.4 3.8 3.4-4.4h-2.5z" fill="currentColor" stroke="none"/>',
+  skip: '<path d="M4 6.5 10.5 12 4 17.5z" fill="currentColor" stroke="none"/><path d="M12 6.5 18.5 12 12 17.5z" fill="currentColor" stroke="none"/><path d="M20.5 6v12"/>',
+  bank: '<path d="M3 9.5 12 4l9 5.5"/><path d="M5 10.5v7M9.5 10.5v7M14.5 10.5v7M19 10.5v7"/><path d="M3 19.5h18"/><rect x="10" y="12.2" width="4" height="3.2" rx="0.6"/>',
+  emote: '<circle cx="12" cy="12" r="9"/><circle cx="8.7" cy="10" r="1.15" fill="currentColor" stroke="none"/><circle cx="15.3" cy="10" r="1.15" fill="currentColor" stroke="none"/><path d="M7.8 14.4a4.6 4.6 0 0 0 8.4 0"/>',
+  alert: '<path d="M12 3.2 21.4 19.5H2.6z"/><path d="M12 9.2v4.8"/><circle cx="12" cy="16.7" r="1.05" fill="currentColor" stroke="none"/>',
+  target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.4"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>',
+  skull: '<path d="M12 3.2c-4.4 0-7.8 3.2-7.8 7.4 0 2.4 1.1 4.3 2.9 5.5v3.1h9.8v-3.1c1.8-1.2 2.9-3.1 2.9-5.5 0-4.2-3.4-7.4-7.8-7.4z"/><circle cx="8.9" cy="11.2" r="1.7" fill="currentColor" stroke="none"/><circle cx="15.1" cy="11.2" r="1.7" fill="currentColor" stroke="none"/><path d="M10.4 16.4v2.4M13.6 16.4v2.4"/>',
+  boltSpark: '<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2z" fill="currentColor" stroke="none"/>',
+  timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.6 1.8M9.2 2.6h5.6M18.6 5.4l1.6-1.6"/>',
   wheel: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M12 3v6.5M12 14.5V21M3 12h6.5M14.5 12H21M5.6 5.6l4.6 4.6M13.8 13.8l4.6 4.6M18.4 5.6l-4.6 4.6M9.2 13.8l-4.6 4.6"/>',
 };
 

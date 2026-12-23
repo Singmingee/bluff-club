@@ -12,7 +12,7 @@ function loadCardsScene() {
 
 function baseStage(container) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); // v2.7 #34175: iPad DPR cap 1.5 (lag-free Hi-Lo)
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.22;
@@ -31,7 +31,7 @@ function baseStage(container) {
   const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 50);
   scene.add(new THREE.HemisphereLight('#8894ad', '#141210', 0.6));
   const key = new THREE.SpotLight('#ffe4c0', 80, 16, 0.8, 0.75, 2);
-  key.position.set(-1.2, 2.5, 2.0); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0005;
+  key.position.set(-1.2, 2.5, 2.0); key.castShadow = true; key.shadow.mapSize.set(512, 512); // v2.7 #34175: lighter shadow map key.shadow.bias = -0.0005;
   scene.add(key, key.target);
   const rim = new THREE.SpotLight('#8fb6ff', 42, 14, 0.75, 0.8, 2);
   rim.position.set(1.8, 1.6, -1.6);
@@ -55,6 +55,101 @@ function baseStage(container) {
   return { renderer, scene, camera, key, rim, fill, felt };
 }
 
+// v2.7 #33782 — theme-specific card back artwork (logical 128×176, drawn at 4× scale)
+export function drawCardBack(g, theme = 'simple') {
+  const W = 128, H = 176;
+  const gold = '#e0bd6e';
+  if (theme === 'fantasy') {
+    // VINTAGE PARCHMENT — aged sepia leather + burgundy medallion + antique gold corner frame
+    const bg = g.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#d8c39a'); bg.addColorStop(0.5, '#c2a878'); bg.addColorStop(1, '#a98d5f');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    let sd = 11; const rnd = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+    for (let i = 0; i < 500; i++) { g.fillStyle = rnd() < 0.5 ? 'rgba(70,45,20,0.06)' : 'rgba(255,240,210,0.08)'; g.fillRect(rnd() * W, rnd() * H, 1.4, 1.4); }
+    g.strokeStyle = '#7a5a2a'; g.lineWidth = 5; g.strokeRect(4, 4, W - 8, H - 8);
+    g.strokeStyle = 'rgba(122,90,42,0.85)'; g.lineWidth = 1.5; g.strokeRect(10, 10, W - 20, H - 20);
+    // diamond lattice
+    g.strokeStyle = 'rgba(110,70,40,0.28)'; g.lineWidth = 1;
+    for (let i = -H; i < W + H; i += 14) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + H, H); g.stroke(); g.beginPath(); g.moveTo(i + H, 0); g.lineTo(i, H); g.stroke(); }
+    // medieval medallion
+    g.fillStyle = '#5a1a1e'; g.beginPath(); g.arc(64, 88, 30, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#c9a24e'; g.lineWidth = 3; g.beginPath(); g.arc(64, 88, 27, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = 'rgba(201,162,78,0.7)'; g.lineWidth = 1.2; g.beginPath(); g.arc(64, 88, 21, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = '#e8c977'; g.beginPath();
+    g.moveTo(64, 72); g.lineTo(76, 88); g.lineTo(64, 104); g.lineTo(52, 88); g.closePath(); g.fill();
+    g.fillStyle = '#5a1a1e'; g.beginPath(); g.arc(64, 88, 5, 0, Math.PI * 2); g.fill();
+    // corner flourishes
+    for (const [cx, cy] of [[10, 10], [118, 10], [10, 166], [118, 166]]) {
+      g.strokeStyle = '#7a5a2a'; g.lineWidth = 2;
+      g.beginPath(); g.arc(cx + (cx < 64 ? 6 : -6), cy + (cy < 88 ? 6 : -6), 5, 0, Math.PI * 2); g.stroke();
+    }
+    return;
+  }
+  if (theme === 'anime') {
+    // ROSE NOIR — ivory silk + deep rose damask + gold foil medallion
+    const bg = g.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#f4ece4'); bg.addColorStop(0.5, '#ead8d6'); bg.addColorStop(1, '#d8bfc4');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.strokeStyle = '#b98a4a'; g.lineWidth = 4; g.strokeRect(4, 4, W - 8, H - 8);
+    g.strokeStyle = 'rgba(150,90,100,0.6)'; g.lineWidth = 1.2; g.strokeRect(9.5, 9.5, W - 19, H - 19);
+    // damask rose pattern
+    g.fillStyle = 'rgba(160,32,78,0.16)';
+    for (let y = 18; y < H - 8; y += 24) for (let x = 16 + ((Math.floor(y / 24) % 2) ? 12 : 0); x < W - 8; x += 24) {
+      g.beginPath(); g.arc(x, y, 4.2, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(x + 5, y - 4, 2.6, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(x - 5, y - 4, 2.6, 0, Math.PI * 2); g.fill();
+    }
+    // rose medallion
+    g.fillStyle = '#5c1228'; g.beginPath(); g.arc(64, 88, 31, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#d8ae62'; g.lineWidth = 3; g.beginPath(); g.arc(64, 88, 28, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = '#e8c783';
+    for (let k = 0; k < 6; k++) { const ang = (k / 6) * Math.PI * 2; g.beginPath(); g.ellipse(64 + Math.cos(ang) * 10, 88 + Math.sin(ang) * 10, 8.5, 4.6, ang, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = '#a81e4e'; g.beginPath(); g.arc(64, 88, 6, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#d8ae62'; g.lineWidth = 1.4; g.beginPath(); g.arc(64, 88, 33, 0, Math.PI * 2); g.stroke();
+    // corner petals
+    g.fillStyle = '#a81e4e';
+    for (const [cx, cy, a] of [[11, 11, 0], [117, 11, Math.PI / 2], [117, 165, Math.PI], [11, 165, -Math.PI / 2]]) {
+      g.save(); g.translate(cx, cy); g.rotate(a); g.beginPath(); g.ellipse(5, 5, 6, 2.6, Math.PI / 4, 0, Math.PI * 2); g.fill(); g.restore();
+    }
+    return;
+  }
+  if (theme === 'cyberpunk') {
+    // DARK CYBER — obsidian black + neon cyan/magenta circuit frame
+    const bg = g.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#0a0d15'); bg.addColorStop(0.55, '#06080e'); bg.addColorStop(1, '#0d0a16');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    // fine grid
+    g.strokeStyle = 'rgba(60,240,255,0.08)'; g.lineWidth = 0.6;
+    for (let x = 0; x <= W; x += 8) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+    for (let y = 0; y <= H; y += 8) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    // neon frame
+    g.strokeStyle = '#2ee6ff'; g.lineWidth = 2.4; g.shadowColor = '#2ee6ff'; g.shadowBlur = 8; g.strokeRect(5, 5, W - 10, H - 10);
+    g.shadowBlur = 0;
+    g.strokeStyle = 'rgba(255,63,127,0.85)'; g.lineWidth = 1.2; g.strokeRect(10, 10, W - 20, H - 20);
+    // circuit traces
+    g.strokeStyle = '#2ee6ff'; g.lineWidth = 1.4; g.shadowColor = '#2ee6ff'; g.shadowBlur = 5;
+    const traces = [[16, 26, 46, 26, 54, 34], [112, 30, 86, 30, 76, 40], [14, 148, 40, 148, 50, 138], [114, 146, 90, 146, 78, 136], [64, 20, 64, 40], [64, 156, 64, 136]];
+    for (const t of traces) { g.beginPath(); g.moveTo(t[0], t[1]); g.lineTo(t[2], t[3]); g.lineTo(t[4], t[5]); g.stroke(); g.beginPath(); g.arc(t[4], t[5], 2.2, 0, Math.PI * 2); g.fillStyle = '#ff3f7f'; g.fill(); }
+    g.shadowBlur = 0;
+    // hex emblem
+    g.save(); g.translate(64, 88);
+    g.strokeStyle = '#ff3f7f'; g.lineWidth = 2.6; g.shadowColor = '#ff3f7f'; g.shadowBlur = 10;
+    g.beginPath(); for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2 - Math.PI / 2; const x = Math.cos(a) * 27, y = Math.sin(a) * 27; if (k === 0) g.moveTo(x, y); else g.lineTo(x, y); } g.closePath(); g.stroke();
+    g.strokeStyle = '#2ee6ff'; g.shadowColor = '#2ee6ff'; g.lineWidth = 2; g.beginPath(); for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2 - Math.PI / 2; const x = Math.cos(a) * 18, y = Math.sin(a) * 18; if (k === 0) g.moveTo(x, y); else g.lineTo(x, y); } g.closePath(); g.stroke();
+    g.fillStyle = '#e8faff'; g.shadowBlur = 0; g.beginPath(); g.arc(0, 0, 4.5, 0, Math.PI * 2); g.fill();
+    g.restore();
+    return;
+  }
+  // CLASSIC (simple) — navy leather + gold lattice + spade medallion
+  g.fillStyle = '#0f1b33'; g.fillRect(0, 0, W, H);
+  g.strokeStyle = '#c9a45a'; g.lineWidth = 7; g.strokeRect(7, 7, W - 14, H - 14);
+  g.strokeStyle = 'rgba(201,164,90,.5)'; g.lineWidth = 3;
+  for (let i = -H; i < W; i += 18) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + H, H); g.stroke(); g.beginPath(); g.moveTo(i + H, 0); g.lineTo(i, H); g.stroke(); }
+  g.fillStyle = '#0f1b33'; g.beginPath(); g.arc(64, 88, 30, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = gold; g.lineWidth = 3; g.beginPath(); g.arc(64, 88, 26, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = gold; g.beginPath(); g.moveTo(64, 72); g.bezierCurveTo(74, 82, 79, 88, 79, 94); g.bezierCurveTo(79, 100, 73, 102, 69, 99); g.lineTo(66, 106); g.lineTo(62, 106); g.lineTo(59, 99); g.bezierCurveTo(55, 102, 49, 100, 49, 94); g.bezierCurveTo(49, 88, 54, 82, 64, 72); g.closePath(); g.fill();
+}
+
 export class CardStage {
   constructor(container, { theme = 'simple' } = {}) {
     this.container = container;
@@ -71,6 +166,7 @@ export class CardStage {
     this.resize();
     window.addEventListener('resize', () => this.resize());
     this._last = performance.now();
+    this._dirty = true;
     this._init();
   }
 
@@ -118,6 +214,7 @@ export class CardStage {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / Math.max(1, h);
     this.camera.updateProjectionMatrix();
+    this._dirty = true;
   }
 
   _instantiate(cardName, theme) {
@@ -160,18 +257,37 @@ export class CardStage {
     while (this.holder.children.length) this.holder.remove(this.holder.children[0]);
   }
 
+  // v2.7 #33452: remove ONLY one slot's card — the other slot stays intact across consecutive hands
+  slotInfo() {
+    const out = [];
+    for (const c of this.holder.children) {
+      let meshes = 0; c.traverse((o) => { if (o.isMesh) meshes++; });
+      out.push({ slot: c.userData ? c.userData.slot : null, meshes, rotY: +(c.rotation.y || 0).toFixed(2), x: +(c.position.x || 0).toFixed(2) });
+    }
+    return out;
+  }
+
+  _clearSlot(slot) {
+    for (const c of this.holder.children.slice()) {
+      if (!c.userData || c.userData.slot === slot || c.userData.slot === undefined) this.holder.remove(c);
+    }
+  }
+
   // Show a card face (theme from equipped CARD SKIN) — returns a flip-in Promise.
   showCard(cardName, { flip = true, slot = 0 } = {}) {
     return new Promise((resolve) => {
+      this._busy = true;
       const go = () => {
-        this._clear();
+        this._dirty = true;
+        this._clearSlot(slot);
         const wrap = this._instantiate(cardName, this.theme);
-        if (!wrap) { resolve(false); return; }
+        if (!wrap) { this._busy = false; resolve(false); return; }
+        wrap.userData.slot = slot;
         wrap.position.set(slot === 0 ? -0.3 : 0.3, 0.9, 0.02 - slot * 0.04);
         wrap.rotation.y = flip ? Math.PI : 0;
         wrap.rotation.z = slot ? (slot * -0.06) : 0.02;
         this.holder.add(wrap);
-        if (!flip) { resolve(true); return; }
+        if (!flip) { this._busy = false; this._dirty = true; resolve(true); return; }
         const t0 = performance.now();
         const dur = 360;
         const step = () => {
@@ -180,8 +296,8 @@ export class CardStage {
           const e = 1 - Math.pow(1 - p, 3);
           wrap.rotation.y = Math.PI * (1 - e);
           wrap.position.y = 0.9 + Math.sin(p * Math.PI) * 0.08;
-          if (p < 1) requestAnimationFrame(step);
-          else { wrap.rotation.y = 0; resolve(true); }
+          if (p < 1) { this._dirty = true; requestAnimationFrame(step); }
+          else { wrap.rotation.y = 0; this._busy = false; this._dirty = true; resolve(true); }
         };
         requestAnimationFrame(step);
       };
@@ -193,44 +309,47 @@ export class CardStage {
     // wait for the GLB card map before instancing (CardStage._init is async)
     if (!this.ready || !this._cardMeshes || !this._cardMeshes.size) { setTimeout(() => { if (!this.destroyed) this.showBack(slot); }, 90); return; }
     // face-down card: card mesh covered by an opaque dark card-back plane (single-sided GLB cards)
-    this._clear2 = (this.holder.children || []).filter((c) => c.userData && c.userData.slot === slot);
-    for (const c of this._clear2) this.holder.remove(c);
+    this._clearSlot(slot);
     const wrap = this._instantiate('ace_of_spades', this.theme);
     if (!wrap) return;
+    wrap.rotation.set(0, 0, slot ? (slot * -0.06) : 0.02);
     const bb = new THREE.Box3().setFromObject(wrap);
     const sz = bb.getSize(new THREE.Vector3());
     const c = bb.getCenter(new THREE.Vector3());
-    if (!this._backMat) {
-      // v2.6 #33082: 4x resolution card back (512x704) so the face-down card stays crisp beside the HD faces
+    if (!this._backMats) this._backMats = {};
+    if (!this._backMats[this.theme]) {
+      // v2.7 #33782: 4x resolution card back (512x704) — UNIQUE back artwork per deck theme
       const cv = document.createElement('canvas'); cv.width = 512; cv.height = 704; const g = cv.getContext('2d');
       g.scale(4, 4);
-      g.fillStyle = '#0f1b33'; g.fillRect(0, 0, 128, 176);
-      g.strokeStyle = '#c9a45a'; g.lineWidth = 7; g.strokeRect(7, 7, 114, 162);
-      g.strokeStyle = 'rgba(201,164,90,.5)'; g.lineWidth = 3;
-      for (let i = -176; i < 128; i += 18) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 176, 176); g.stroke(); g.beginPath(); g.moveTo(i + 176, 0); g.lineTo(i, 176); g.stroke(); }
-      g.fillStyle = '#0f1b33'; g.beginPath(); g.arc(64, 88, 30, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = '#e0bd6e'; g.lineWidth = 3; g.beginPath(); g.arc(64, 88, 26, 0, Math.PI * 2); g.stroke();
-      g.fillStyle = '#e0bd6e'; g.font = 'bold 28px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('♠', 64, 90);
-      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-      this._backMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.62, metalness: 0.05, emissive: 0x0a1222, emissiveIntensity: 0.35 });
+      drawCardBack(g, this.theme);
+      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+      const em = this.theme === 'cyberpunk' ? 0x0a1a22 : this.theme === 'fantasy' ? 0x1a140a : this.theme === 'anime' ? 0x1a0a12 : 0x0a1222;
+      this._backMats[this.theme] = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.62, metalness: 0.08, emissive: em, emissiveIntensity: 0.35 });
     }
+    this._backMat = this._backMats[this.theme];
     const back = new THREE.Mesh(new THREE.PlaneGeometry(sz.x * 0.985, sz.y * 0.985), this._backMat);
     back.position.set(c.x, c.y, bb.max.z + 0.004);
     wrap.add(back);
     wrap.position.set(slot === 0 ? -0.3 : 0.3, 0.9, 0.02 - slot * 0.04);
     wrap.userData.slot = slot;
     this.holder.add(wrap);
+    this._dirty = true;
   }
 
   _loop() {
     if (this.destroyed) return;
     this._raf = requestAnimationFrame(() => this._loop());
+    // v2.7 #34175: render ON DEMAND — idle hands cost 0 GPU frames (was a continuous 60 fps redraw on iPad)
+    if (!this._dirty && !this._busy) return;
+    this._dirty = false;
     this.renderer.render(this.scene, this.camera);
   }
+  markDirty() { this._dirty = true; }
 
   destroy() {
     this.destroyed = true;
     cancelAnimationFrame(this._raf);
+    if (this.vigEl) { try { this.vigEl.remove(); } catch (_) {} }
     try { this.renderer.dispose(); } catch (_) {}
     if (this.renderer.domElement.parentNode) this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);
   }
@@ -257,9 +376,18 @@ export class RevolverStage {
     this.flash.position.set(0, 0.34, -0.5);
     this.pivot.add(this.flash);
     this.flashT = 0;
+    // v2.7 #33886 — cinematic tension: camera zoom, danger vignette, hammer cock / release, blast pulse
+    this.zoomT = 0; this.zoomTarget = 0;
+    this.danger = 0; this.dangerTarget = 0;
+    this.hammerT = 0; this.hammerDir = 1;
+    this.recT = 0;
+    this.vigEl = document.createElement('div');
+    this.vigEl.className = 'rr-vignette';
+    container.appendChild(this.vigEl);
     this.resize();
     window.addEventListener('resize', () => this.resize());
     this._last = performance.now();
+    this._dirty = true;
     this._init();
   }
 
@@ -301,12 +429,21 @@ export class RevolverStage {
     this._raf = requestAnimationFrame(() => this._loop());
   }
 
+  // v2.7 #33886: tension controls for the Russian Roulette mini-game
+  zoomIn() { this.zoomTarget = 1; }
+  zoomOut() { this.zoomTarget = 0; }
+  setDanger(p) { this.dangerTarget = Math.max(0, Math.min(1, Number(p) || 0)); }
+  cockHammer() { this.hammerT = 1; this.hammerDir = 1; }
+  releaseHammer() { this.hammerT = 1; this.hammerDir = -1; }
+  blastPulse() { this.recT = 1; }
+
   resize() {
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / Math.max(1, h);
     this.camera.updateProjectionMatrix();
+    this._dirty = true;
   }
 
   _play(name, loop = false) {
@@ -368,6 +505,28 @@ export class RevolverStage {
       this._cylT = Math.max(0, this._cylT - dt);
       this.pivot.rotation.z = Math.sin(this._cylT * 30) * 0.05 * this._cylT;
     }
+    // v2.7 #33886: camera pushes in toward the cylinder when pulling the trigger; danger vignette follows odds
+    this.zoomT += (this.zoomTarget - this.zoomT) * Math.min(1, dt * 6.5);
+    const zt = this.zoomT * this.zoomT * (3 - 2 * this.zoomT);
+    this.camera.position.set(0.42 - 0.14 * zt, 0.58 - 0.16 * zt, 1.62 - 0.56 * zt);
+    this.camera.lookAt(0.0, 0.34 - 0.03 * zt, 0.02 + 0.06 * zt);
+    this.danger += (this.dangerTarget - this.danger) * Math.min(1, dt * 3.2);
+    if (this.vigEl) {
+      const pulse = 0.82 + 0.18 * Math.sin(now / 420);
+      const op = Math.max(0, (this.danger - 0.22) / 0.78);
+      this.vigEl.style.opacity = String(Math.min(1, op * pulse));
+      this.vigEl.classList.toggle('high', this.danger >= 0.5);
+      this.vigEl.classList.toggle('max', this.danger >= 0.96);
+    }
+    if (this.hammerT > 0) {
+      this.hammerT = Math.max(0, this.hammerT - dt * 4.2);
+      const hm = Math.sin((1 - this.hammerT) * Math.PI) * 0.07 * this.hammerDir;
+      this.pivot.rotation.x = (this._recoil ? -this._recoil * 0.16 : 0) + hm;
+    }
+    if (this.recT > 0) {
+      this.recT = Math.max(0, this.recT - dt * 3.4);
+      this.pivot.position.x = Math.sin(this.recT * 42) * 0.035 * this.recT;
+    } else this.pivot.position.x = 0;
     if (this.pivot) this.pivot.rotation.y = -0.35 + Math.sin(now / 2600) * 0.06;
     this.renderer.render(this.scene, this.camera);
   }
@@ -375,6 +534,7 @@ export class RevolverStage {
   destroy() {
     this.destroyed = true;
     cancelAnimationFrame(this._raf);
+    if (this.vigEl) { try { this.vigEl.remove(); } catch (_) {} }
     try { this.renderer.dispose(); } catch (_) {}
     if (this.renderer.domElement.parentNode) this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);
   }

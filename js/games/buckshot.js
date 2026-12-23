@@ -193,7 +193,9 @@ export function mountBuckshot(root, ctx, query = {}) {
     itemSlots: new Array(8).fill(null),
     dealerSlots: new Array(8).fill(null),
     blackout: { player: false, dealer: false }, // R3 ≤2 HP → defib OFFLINE, healing permanently blocked
-    defibUsed: false, // R3 one-shot defibrillator revive
+    defibUsed: false,
+    inverted: false, // v2.7 #33607: inverter used in this magazine → LIVE/BLANK counts masked as ?? until next reload
+    display: null, // v2.7 #33800: locked display snapshot (counts / hp) during aim hold — released exactly at the blast
     selectedItem: null, // two-step item activation (tap 1 preview → [사용])
     stealMode: false, // 스틸칩 target-pick state
     turn: 'player',
@@ -205,6 +207,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     shotSeq: 0, // v2.4 #31953/#31983: stale-async guard — every resolveShot/beginTurn bumps this
     aimOpenedAt: 0, // ghost-click guard: aim labels ignore clicks within 280 ms of opening
     aim: null,
+    aimBy: null, // v2.7 #33840: who is aiming — only a PLAYER shot may pose the first-person gun
     tension: false,
     settled: false,
     over: null,
@@ -241,6 +244,18 @@ export function mountBuckshot(root, ctx, query = {}) {
     const total = live + blank;
     return { live, blank, total, p: total ? live / total : 0 };
   };
+  // v2.7 #33800: whatever is on screen uses the locked snapshot until the blast, then the real state
+  const dispRemaining = () => (B.display ? B.display.remaining : B.remaining);
+  const dispHp = (who) => (B.display ? B.display.hp[who] : B.hp[who]);
+  const dispShellsLeft = () => (B.display ? B.display.shellsLeft : B.shells.length);
+  const dispOdds = () => {
+    const r = dispRemaining();
+    const total = r.live + r.blank;
+    return { live: r.live, blank: r.blank, total, p: total ? r.live / total : 0 };
+  };
+  // v2.7 #33607/#33618: inverter used this magazine OR hardcore difficulty → LIVE/BLANK counts masked (??)
+  const countsMasked = () => !!B.inverted || B.diff === 'hardcore';
+  const maskCountsText = (t) => (countsMasked() ? String(t).replace(/LIVE\s*\d+/g, 'LIVE ??').replace(/BLANK\s*\d+/g, 'BLANK ??') : t);
 
   function say(text) {
     if (text) B.taunt = text;
@@ -311,6 +326,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.lastEvent = null;
     B.evSeq = 0;
     B.aim = null;
+    B.aimBy = null;
     B.tension = false;
     B.busy = false;
     B.dealerThink = false;
@@ -356,12 +372,16 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.dpeek = null;
     B.prediction = null;
     B.dpredict = null;
+    B.inverted = false;
+    B.display = null;
     B.roundReloadIdx = 0;
     B.lastLoadKey = '';
     B.shotSeq += 1;
     B.aimSelect = false;
     B.busy = true;
     B.aim = null;
+    B.aimBy = null;
+    B.display = null;
     B.tension = false;
     B.dealerThink = false;
     B.taunt = null;
@@ -444,6 +464,8 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.dpredict = null;
     B.sawed = false;
     B.dsawed = false;
+    B.inverted = false; // v2.7 #33607: next magazine → normal LIVE/BLANK counts again
+    B.display = null;
     // v2.5 #32723: do NOT clear cuffed / playerCuffed on reload — a shot that empties the magazine triggers the
     // reload inside afterShot() BEFORE the cuffs-skip check, so resetting the flags here silently erased handcuffs
     // (and let the cuffed side act again). Cuffs are consumed by the skip itself (afterShot / beginTurn) or at
@@ -458,7 +480,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.shells = secureShuffle([...Array(live).fill('L'), ...Array(blank).fill('B')]);
     B.remaining = { live, blank };
     B.reloadNo += 1;
-    B.log.unshift(`탄창 장전: LIVE ${live} · BLANK ${blank} (ROUND ${B.round})`);
+    B.log.unshift(B.diff === 'hardcore' ? `탄창 장전 (ROUND ${B.round})` : `탄창 장전: LIVE ${live} · BLANK ${blank} (ROUND ${B.round})`);
 
     // 1) v2.1 SHELL REVEAL: red LIVE / blue BLANK shells line up on the mat ("실탄 N발 · 공탄 M발"),
     //    slide one-by-one into the breech with metallic load SFX, finish with the horizontal pump rack
@@ -505,7 +527,6 @@ export function mountBuckshot(root, ctx, query = {}) {
         B.lastDraw = null;
         renderArena();
         if (B.sceneReady && B.scene) B.scene.startCrate();
-        showSubtitle(`각자 도구 ${cfg.items}개씩.`, 1700);
         audio.thump();
         if (!(await scope.wait(320))) return false;
         for (let i = 0; i < queue.length; i++) {
@@ -516,16 +537,15 @@ export function mountBuckshot(root, ctx, query = {}) {
           B.lastDraw = { who: it.who, key: it.key, seq: ++B.evSeq };
           renderArena();
           if (B.sceneReady && B.scene) B.scene.dealFromCrate(it.who, it.key);
+          // v2.7 #33648: no item-list text during supply crate dealing — clean 3D drop + SFX only
           audio.chip();
           audio.cardFlip();
-          fx.float(`${it.who === 'player' ? 'YOU' : 'DEALER'} +${ITEMS[it.key].name}`, fx.w / 2, fx.h * 0.42, { color: it.who === 'player' ? '#ffe1a1' : '#ffb38a', size: 20 });
           if (!(await scope.wait(280))) return false;
         }
         B.drawActive = false;
         B.lastDraw = null;
         if (B.sceneReady && B.scene) B.scene.endCrate();
         try { audio.elevator('down'); } catch (_) {}
-        B.log.unshift(`아이템 상자 지급: ${queue.map((q) => `${q.who === 'player' ? '나' : '딜러'} ${ITEMS[q.key].name}`).join(' · ')}`);
         renderArena();
         if (!(await scope.wait(360))) return false;
       }
@@ -618,12 +638,24 @@ export function mountBuckshot(root, ctx, query = {}) {
   // v2.4 #30979/#30990: player hit (survives) — instant pitch-black cut → BGM smooth 0.35s fade out + low thud
   // → 0.9s tense silence + slow heartbeat (heartbeat_slow) → crisp electric white defibrillator shock flash + buzz
   // → smooth dim fade back to the table while the lost HP bolt snaps dark on the CRT.
+  // v2.7 #33202/#33403: HP > 0 surviving hit → EVERY time: blackout → 3D defibrillator charges in at the player's
+  // centered chest-front close-up → heartbeat slow→fast → electric shock → smooth fade back to the table.
+  // (HP === 0 death NEVER plays this — clean blackout straight to defeat.)
   async function playerHitDrama() {
+    B.phase = 'anim';
+    B.busy = true;
     const bo = root.querySelector('#bs3dBlackout');
     if (bo) bo.classList.add('show');
-    try { audio.cutForHit(1.85, { fadeOut: 0.35, fadeIn: 1.15 }); } catch (_) {}
+    try { audio.cutForHit(3.1, { fadeOut: 0.3, fadeIn: 1.15 }); } catch (_) {}
     audio.thump();
-    if (!(await scope.wait(900))) return false;
+    // defibrillator model glides to the exact chest-front close-up while the screen is dark
+    if (B.sceneReady && B.scene && B.scene.defibReviveFx) { try { B.scene.defibReviveFx(); } catch (_) {} }
+    if (!(await scope.wait(420))) return false;
+    if (bo) bo.classList.remove('show'); // 0.55s CSS fade → the close-up defibrillator is revealed in center frame
+    audio.heartbeatSfx('slow');
+    if (!(await scope.wait(520))) return false;
+    audio.heartbeatSfx('fast');
+    if (!(await scope.wait(520))) return false;
     const fl = root.querySelector('#bs3dDefibFlash');
     if (fl) {
       fl.classList.remove('show');
@@ -632,10 +664,12 @@ export function mountBuckshot(root, ctx, query = {}) {
     }
     try { audio.defibShock(); } catch (_) {}
     fx.flash('white');
-    fx.shake('sm');
-    if (!(await scope.wait(520))) return false;
-    if (bo) bo.classList.remove('show'); // 0.55s CSS ease → smooth dim fade back to the table
-    if (!(await scope.wait(260))) return false;
+    fx.shake('md');
+    B.lastEvent = Object.assign({}, B.lastEvent || {}, { defibAt: performance.now() });
+    if (!(await scope.wait(760))) return false;
+    if (bo) bo.classList.remove('show');
+    if (!(await scope.wait(420))) return false;
+    B.busy = false;
     return true;
   }
 
@@ -807,11 +841,11 @@ export function mountBuckshot(root, ctx, query = {}) {
 
   // v2.4 #31045: burner-phone phrase — always relative to RIGHT NOW (remaining unfired shells only)
   function phonePhrase(idx, type, len) {
-    const what = type === 'L' ? '실탄이다.' : '공탄이다.';
+    const what = type === 'L' ? '실탄' : '공탄';
     if (len <= 0) return '유감스럽게도... 더 볼 탄이 없다.';
-    if (len === 1) return `남은 마지막 탄... ${what}`;
-    if (idx === 0) return `바로 다음 탄... ${what}`;
-    return `지금부터 ${idx + 1}번째 탄... ${what}`;
+    // v2.7 #34071: never reveal how many shells remain — only the predicted shell's ordinal
+    if (idx === 0) return `바로 다음 탄… ${what}이다.`;
+    return `앞으로 ${idx + 1}번째 탄… ${what}이다.`;
   }
 
   async function applyItemEffect(who, key, opts = {}) {
@@ -887,19 +921,22 @@ export function mountBuckshot(root, ctx, query = {}) {
       renderArena();
       if (!(await scope.wait(700))) return { ejectedLast: false };
     } else if (key === 'charge') {
-      const before = B.hp[who];
+      // v2.7 #33180: ① camera zooms fully onto the left CRT first → ② HP bolt charges + short soft SFX → ③ return
+      if (B.sceneReady && B.scene && B.scene.focusMonitor) { try { B.scene.focusMonitor(1.75); } catch (_) {} }
+      if (!(await scope.wait(470))) return { ejectedLast: false };
       B.hp[who] = Math.min(B.maxHp, B.hp[who] + 1);
       B.healPulse = { who, seq: ++B.evSeq };
       B.log.unshift(isP ? `충전팩: HP +1 회복 (${B.hp[who]}/${B.maxHp})` : `딜러가 충전팩으로 HP +1 회복 (${B.hp.dealer}/${B.maxHp})`);
-      audio.medkit();
+      audio.healCharge();
       if (B.sceneReady && B.scene && B.scene.heal) B.scene.heal(who);
       renderArena();
-      if (isP) showSubtitle(`충전팩 — HP 회복 (${B.hp[who]}/${B.maxHp})`, 2200);
-      if (!(await scope.wait(820))) return { ejectedLast: false };
+      if (isP) showSubtitle(`충전팩 — HP 회복 (${B.hp[who]}/${B.maxHp})`, 1800);
+      if (!(await scope.wait(620))) return { ejectedLast: false };
       B.healPulse = null;
       renderArena();
       if (!(await scope.wait(160))) return { ejectedLast: false };
     } else if (key === 'invert') {
+      B.inverted = true; // v2.7 #33607: counts masked as LIVE ?? / BLANK ?? until the next reload
       if (B.shells.length) {
         const old = B.shells[0];
         const neu = old === 'L' ? 'B' : 'L';
@@ -928,7 +965,7 @@ export function mountBuckshot(root, ctx, query = {}) {
         showSubtitle(phrase, 4200);
       } else {
         B.dpredict = { idx, type };
-        B.log.unshift(`딜러가 예언폰을 사용했습니다 — ${idx === 0 ? '바로 다음 탄' : `지금부터 ${idx + 1}번째 탄`}을 안다.`);
+        B.log.unshift(`딜러가 예언폰을 사용했습니다 — ${idx === 0 ? '바로 다음 탄' : `앞으로 ${idx + 1}번째 탄`}을 안다.`);
       }
       audio.phone();
       renderArena();
@@ -1069,7 +1106,13 @@ export function mountBuckshot(root, ctx, query = {}) {
     //   normal ×1.0 — sharp on certain shells, only an occasional 50:50 hesitation in the middle band
     //   hard  ×1.5 — near-optimal odds maths, active cuffs / saw combos
     //   hardcore ×2.5 — ruthless optimal combo (unlocked by clearing all 3)
-    const skipItems = easy ? Math.random() < 0.4 : normal ? Math.random() < 0.05 : false;
+    // v2.7 #33700: difficulty mistake curve — easy ~32% · normal ~20% · hard ~9% · hardcore ~3.5%
+    // Natural mistakes: a missed item timing (skips items) and a hasty 50:50 target pick on an unknown shell.
+    // NEVER self-shoot a confirmed LIVE shell (known 'L' or no blanks left).
+    const MISTAKE_P = { easy: 0.32, normal: 0.20, hard: 0.09, hardcore: 0.035 };
+    const madeMistake = Math.random() < (MISTAKE_P[B.diff] === undefined ? 0.2 : MISTAKE_P[B.diff]);
+    B.lastDealerMistake = !!madeMistake;
+    const skipItems = madeMistake;
     // #32647: easy no longer "forgets" the magnifier/phone read — the known shell is always honoured
     const k2 = B.dpeek;
     if (!skipItems) {
@@ -1103,7 +1146,10 @@ export function mountBuckshot(root, ctx, query = {}) {
     else if (knownNow === 'B') target = 'dealer';        // certain BLANK → free extra turn
     else if (o.live === 0) target = 'dealer';
     else if (o.blank === 0) target = 'player';
-    else if (hardcore) {
+    else if (madeMistake) {
+      // hasty 50:50 gamble while the shell is unknown — never against a confirmed LIVE read
+      target = Math.random() < 0.5 ? 'player' : 'dealer';
+    } else if (hardcore) {
       target = p >= 0.4 ? 'player' : 'dealer';
       if (B.hp.player <= 2 && p >= 0.26) target = 'player';
       if (B.hp.dealer === 1 && p < 0.68) target = 'dealer';
@@ -1192,6 +1238,10 @@ export function mountBuckshot(root, ctx, query = {}) {
     // so the magazine count can never stay stale if the shot is interrupted, and an in-flight shot token
     // (shotSeq) makes sure a stale continuation can never fire a second time or act on someone else's turn.
     const myShot = ++B.shotSeq;
+    // v2.7 #33800: freeze EVERYTHING shown on the CRT / HUD at the exact counters of the aim-start moment.
+    // The real state below is consumed synchronously (regression-safe), but the display snapshot is released
+    // only at the blast (gunfire / blank click) so the monitor can never spoil the shell before the shot.
+    B.display = { remaining: Object.assign({}, B.remaining), comp: Object.assign({}, B.comp), hp: Object.assign({}, B.hp), maxHp: B.maxHp, shellsLeft: B.shells.length };
     const shell = B.shells.shift();
     const sawedShot = shooter === 'player' ? !!B.sawed : !!B.dsawed;
     const dmg = sawedShot ? 2 : 1;
@@ -1209,6 +1259,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.stealMode = false;
     if (B.sceneReady && B.scene && B.scene.setStealPick) B.scene.setStealPick(false);
     B.aim = target;
+    B.aimBy = shooter; // v2.7 #33840
     B.phase = 'anim';
     B.tension = true;
     renderArena();
@@ -1249,6 +1300,10 @@ export function mountBuckshot(root, ctx, query = {}) {
       if (!(await scope.wait(660))) return; if (stale()) return;
     }
     B.tension = false;
+    // v2.7 #33800: EXACT blast moment — release the display snapshot so CRT / HUD numbers drop now.
+    B.display = null;
+    B.fireLockAt = performance.now();
+    renderArena();
 
     const lethalToDealer = shell === 'L' && target === 'dealer' && (B.hp.dealer - dmg) <= 0;
     if (B.scene) B.scene.fire({ shell, target: target === 'player' ? 'self' : 'dealer', sawed: sawedShot, pump: shooter === 'player', lethal: lethalToDealer });
@@ -1271,13 +1326,14 @@ export function mountBuckshot(root, ctx, query = {}) {
       fx.hitstop(dmg >= 2 ? 110 : 80);
       const playerSurvives = target === 'player' && B.hp.player > 0;
       if (playerSurvives) {
-        // v2.4 #30979: player hit (survives) — blackout → heartbeat → electric shock → dim return → HP bolt dark on CRT
+        // v2.7 #33202: EVERY surviving hit → blackout → centered chest-front defibrillator close-up → shock → return
         renderArena();
         if (!(await playerHitDrama())) return; if (stale()) return;
         B.hitPulse = null;
+        B.phase = 'anim';
         checkBlackout('player'); // R3 ≤ 2 HP → permanent defib OFFLINE warning
         renderArena();
-        if (!(await scope.wait(260))) return;
+        if (!(await scope.wait(200))) return;
         await afterShot(shooter, target, shell);
         return;
       }
@@ -1294,15 +1350,7 @@ export function mountBuckshot(root, ctx, query = {}) {
       B.hitPulse = null;
       if (B.hp[target] <= 0) {
         if (target === 'dealer') { onDealerDown(); return; }
-        // v2.3 temporary death (R1 · R2 · or R3 while the defib is still online) → defibrillator revive.
-        // Once the R3 wire-cut has marked this side OFFLINE (blackout), death is permanent.
-        if (!B.blackout.player && !B.defibUsed) {
-          await runDefibRevive();
-          if (!scope.alive) return;
-          renderArena();
-          await afterShot(shooter, target, shell);
-          return;
-        }
+        // v2.7 #33202/#33403: HP === 0 death — the defibrillator NEVER fires. Clean blackout → straight to defeat.
         B.stats.deaths += 1;
         endGameLose();
         return;
@@ -1332,8 +1380,27 @@ export function mountBuckshot(root, ctx, query = {}) {
   async function afterShot(shooter, target, shell) {
     if (!scope.alive || ['gameOver', 'intermission', 'double', 'intro'].includes(B.phase)) return;
     const myShot = B.shotSeq;
+    // v2.7 #33840: dealer's shot is over — clear aim so the player's first-person gun never snaps to an aim pose
+    B.aim = null;
+    B.aimBy = null;
     // v2.4 #31983: dealer self + BLANK keeps the dealer's turn; otherwise turn passes to the opponent.
     let nextTurn = target === shooter && shell === 'B' ? shooter : otherOf(shooter);
+
+    // v2.7 #33856: cuffs grant EXACTLY ONE extra skip (max 2 consecutive turns). If the cuffed side's owner keeps the
+    // turn via a self-BLANK extra turn, the cuffs are consumed right now — a single cuff can never yield a 3rd turn.
+    if (nextTurn === shooter && shell === 'B') {
+      if (shooter === 'player' && B.cuffed) {
+        B.cuffed = false;
+        B.log.unshift('수갑 해제 — 추가 턴과 함께 풀린다.');
+        B.lastEvent = { kind: 'cuff-release', seq: ++B.evSeq, who: 'dealer' };
+        renderArena();
+      } else if (shooter === 'dealer' && B.playerCuffed) {
+        B.playerCuffed = false;
+        B.log.unshift('수갑 해제 — 추가 턴과 함께 풀린다.');
+        B.lastEvent = { kind: 'cuff-release', seq: ++B.evSeq, who: 'player' };
+        renderArena();
+      }
+    }
 
     if (B.shells.length === 0) {
       const ok = await runReload(false);
@@ -1416,7 +1483,7 @@ export function mountBuckshot(root, ctx, query = {}) {
       const newly = state.markDifficultyCleared(B.diff);
       if (newly) {
         const hc = state.hardcoreUnlocked();
-        toast(hc ? '🔥 하드코어 난이도 해금! (PRE-GAME WAIVER에서 선택)' : `${DIFF_KR[B.diff] || B.diff} 난이도 클리어 기록 저장`, 'gold', 2600);
+        toast(hc ? '하드코어 난이도 해금! (PRE-GAME WAIVER에서 선택)' : `${DIFF_KR[B.diff] || B.diff} 난이도 클리어 기록 저장`, 'gold', 2600);
       }
       B.phase = 'anim';
       B.busy = true;
@@ -1585,10 +1652,11 @@ export function mountBuckshot(root, ctx, query = {}) {
 
   function hpCells(who) {
     let out = '';
+    const dispHpNow = dispHp(who);
     const lostCount = B.hitPulse && B.hitPulse.who === who ? B.hitPulse.dmg : 0;
-    const startLost = B.hp[who];
-    for (let i = 0; i < B.maxHp; i++) {
-      const on = i < B.hp[who];
+    const startLost = dispHpNow;
+    for (let i = 0; i < (B.display ? B.display.maxHp : B.maxHp); i++) {
+      const on = i < dispHpNow;
       const justLost = !on && i >= startLost && i < startLost + lostCount;
       out += `<span class="hp-cell ${on ? 'on' : 'off'}${justLost ? ' lost' : ''}${B.healPulse && B.healPulse.who === who && on ? ' healed' : ''}">${icon('heart', 13)}</span>`;
     }
@@ -1661,11 +1729,16 @@ export function mountBuckshot(root, ctx, query = {}) {
         </div>
         <div class="bs-comp">이번 탄창 <b class="live">LIVE ${loading.live}</b> · <b class="blank">BLANK ${loading.blank}</b> — 셔플해서 숨깁니다!</div>`;
     }
-    const liveCaps = Array.from({ length: B.remaining.live }, () => capsuleHTML('L')).join('');
-    const blankCaps = Array.from({ length: B.remaining.blank }, () => capsuleHTML('B')).join('');
+    const masked = countsMasked();
+    const dr = dispRemaining();
+    const dShells = dispShellsLeft();
+    const dComp = B.display ? B.display.comp : B.comp;
+    const liveCaps = Array.from({ length: dr.live }, () => capsuleHTML(masked ? null : 'L')).join('');
+    const blankCaps = Array.from({ length: dr.blank }, () => capsuleHTML(masked ? null : 'B')).join('');
     const peekType = B.peeked;
+    const predLen = dShells;
     const predHTML = B.prediction
-      ? `<span class="bs-pred">${icon('phone', 11)} ${B.prediction.idx === 0 ? '바로 다음 탄' : `지금부터 ${B.prediction.idx + 1}번째`} = <b>${B.prediction.type === 'L' ? 'LIVE' : 'BLANK'}</b></span>`
+      ? `<span class="bs-pred">${icon('phone', 11)} ${B.prediction.idx === 0 ? '바로 다음 탄' : `앞으로 ${B.prediction.idx + 1}번째 탄`}… <b>${B.prediction.type === 'L' ? '실탄' : '공탄'}</b></span>`
       : '';
     return `<div class="bs-nextwrap">
         <span class="bs-next-label en">NEXT CHAMBER · 다음 탄</span>
@@ -1676,10 +1749,10 @@ export function mountBuckshot(root, ctx, query = {}) {
         ${predHTML}
       </div>
       <div class="bs-tube">
-        <span class="bs-tube-label en">SHELLS LEFT · 남은 탄 ${B.shells.length}</span>
+        <span class="bs-tube-label en">SHELLS LEFT · 남은 탄 ${dShells}</span>
         <div class="bs-caps">${liveCaps}${blankCaps}</div>
       </div>
-      <div class="bs-comp">이번 탄창 <b class="live">LIVE ${B.comp.live}</b> · <b class="blank">BLANK ${B.comp.blank}</b> · 남은 <b class="live">LIVE ${B.remaining.live}</b> / <b class="blank">BLANK ${B.remaining.blank}</b></div>`;
+      <div class="bs-comp">이번 탄창 <b class="live">LIVE ${masked ? '??' : dComp.live}</b> · <b class="blank">BLANK ${masked ? '??' : dComp.blank}</b> · 남은 <b class="live">LIVE ${masked ? '??' : dr.live}</b> / <b class="blank">BLANK ${masked ? '??' : dr.blank}</b>${masked ? ` <small class="bs-mask-note">(${B.diff === 'hardcore' ? '하드코어 — 탄약 비표시' : '반전기 — 다음 장전까지 비표시'})</small>` : ''}</div>`;
   }
 
   function renderOverlay() {
@@ -2036,12 +2109,16 @@ export function mountBuckshot(root, ctx, query = {}) {
     const cancelEl = root.querySelector('#bs3dCancel');
     if (cancelEl) cancelEl.classList.toggle('show', !!(B.stealMode && B.phase === 'player' && !B.busy));
     if (!B.scene || !B.sceneReady) return;
+    const dHp = B.display ? B.display.hp : B.hp;
+    const dRem = B.display ? B.display.remaining : B.remaining;
+    const dCmp = B.display ? B.display.comp : B.comp;
     B.scene.update({
       mode: 'solo',
-      hp: { player: B.hp.player, dealer: B.hp.dealer },
-      maxHp: B.maxHp,
-      remaining: B.remaining,
-      comp: B.comp,
+      hp: { player: dHp.player, dealer: dHp.dealer },
+      maxHp: B.display ? B.display.maxHp : B.maxHp,
+      remaining: dRem,
+      comp: dCmp,
+      hideCounts: countsMasked(),
       items: B.items,
       oppItems: B.ditems,
       // v2.4 #31034: fixed 8-slot trays (own & dealer)
@@ -2057,7 +2134,9 @@ export function mountBuckshot(root, ctx, query = {}) {
       peeked: B.peeked,
       turn: B.phase === 'player' ? 'player' : B.phase === 'dealer' ? 'dealer' : null,
       turnText: B.phase === 'player' ? 'YOUR TURN' : B.phase === 'dealer' ? 'DEALER THINKING...' : 'STAND BY',
-      aim: B.aim === 'player' ? 'self' : B.aim === 'dealer' ? 'dealer' : null,
+      // v2.7 #33840: ONLY the player's own shot drives the first-person gun pose. A dealer shot NEVER touches it
+      // (previously after a dealer shot the gun visible-swap snapped the player's shotgun into self-aim right in front of the lens).
+      aim: B.aimBy === 'player' ? (B.aim === 'player' ? 'self' : 'dealer') : null,
       interactive: B.phase === 'player' && !B.busy && !B.tension && B.shells.length > 0 && !B.stealMode,
     });
   }
@@ -2070,21 +2149,25 @@ export function mountBuckshot(root, ctx, query = {}) {
       return;
     }
     if (B.aimSelect && (B.phase !== 'player' || B.busy || B.tension)) exitAimSelect();
+    if (B.phase === 'gameOver' || B.phase === 'intermission' || B.phase === 'double') { B.aim = null; B.aimBy = null; }
     if ((B.selectedItem || B.stealMode) && (B.phase !== 'player' || B.busy || B.tension)) { B.selectedItem = null; B.stealMode = false; }
     ensureShell();
     const hud = root.querySelector('#bsHud');
     if (!hud) return;
+    // v2.7 #33875: settlement stage — hide HUD + leftover props so the spotlighted briefcase is the only focus
+    const secEl = root.querySelector('.bs3d');
+    if (secEl) secEl.classList.toggle('bs-case-stage', !!B.victoryHold);
     hud.classList.toggle('clean-mode', !!(B.sceneReady && !B.sceneFallback));
     const canShoot = B.phase === 'player' && !B.busy && !B.tension && B.shells.length > 0;
-    const logs = B.log.slice(0, 2).map((l, i) => `<span class="bs-logline ${i === 0 ? 'fresh' : ''}">${esc(l)}</span>`).join('');
+    const logs = B.log.slice(0, 2).map((l, i) => `<span class="bs-logline ${i === 0 ? 'fresh' : ''}">${esc(maskCountsText(l))}</span>`).join('');
     const aimCls = B.aim === 'dealer' ? 'aim-dealer' : B.aim === 'player' ? 'aim-self' : '';
     const hitClass = (who) => (B.hitPulse && B.hitPulse.who === who ? (B.hitPulse.saw ? ' hit-flash saw-hit' : ' hit-flash') : '');
     const healClass = (who) => (B.healPulse && B.healPulse.who === who ? ' heal-flash' : '');
+    // v2.7 #33648: clean crate label only — NO item names / duage text list while dealing
     const crateHTML = B.drawActive
       ? `<div class="bs-crate bs3d-crate" id="bsCrate">
           <span class="bs-crate-ic">${icon('gift', 16)}</span>
-          <span class="bs-crate-txt"><b class="en">SUPPLY CRATE</b><small>아이템 개봉 중… ${B.drawShown} / ${B.drawQueue.length}</small></span>
-          <span class="bs-crate-last">${B.lastDraw ? `${icon(ITEMS[B.lastDraw.key].icon, 14)} <b>${esc(ITEMS[B.lastDraw.key].name)}</b> → ${B.lastDraw.who === 'player' ? '내 도구함' : '딜러 도구함'}` : '…'}</span>
+          <span class="bs-crate-txt"><b class="en">SUPPLY CRATE</b><small>아이템을 나눠 주는 중…</small></span>
         </div>`
       : '';
 
@@ -2126,7 +2209,7 @@ export function mountBuckshot(root, ctx, query = {}) {
         <div class="bs-items bs3d-items">${ITEM_KEYS.map(itemBtn).join('')}</div>
         <div class="bs-actions bs3d-actions">
           <button type="button" class="btn btn-crimson btn-lg bs-shoot bs-shoot-dealer" data-act="shoot" data-target="dealer" ${canShoot ? '' : 'disabled'}>
-            <span class="en">SHOOT DEALER</span><small>딜러 쏘기 · LIVE ${Math.round(odds().p * 100)}%</small>
+            <span class="en">SHOOT DEALER</span><small>딜러 쏘기 · LIVE ${countsMasked() ? '??' : Math.round(dispOdds().p * 100) + '%'}</small>
           </button>
           <button type="button" class="btn btn-dark btn-lg bs-shoot bs-shoot-self" data-act="shoot" data-target="self" ${canShoot ? '' : 'disabled'}>
             <span class="en">SHOOT SELF</span><small>나 쏘기 · 공탄이면 추가 턴!</small>
@@ -2167,6 +2250,16 @@ export function mountBuckshot(root, ctx, query = {}) {
 
   scope.on(root, 'click', (e) => {
     audio.unlock();
+    // v2.7 #33875: clicking anywhere over the spotlit briefcase opens it (not only the slim bottom prompt)
+    const caseOv = e.target.closest('.bs-over.case-prompt');
+    if (caseOv && B.casePrompt && B.victoryHold) {
+      audio.click();
+      B.casePrompt = false;
+      try { audio.caseOpen(); } catch (_) {}
+      if (B.sceneReady && B.scene && B.scene.openBriefcase) B.scene.openBriefcase();
+      renderArena();
+      return;
+    }
     const el = e.target.closest('[data-act]');
     if (!el || el.disabled) return;
     const act = el.getAttribute('data-act');
@@ -2296,6 +2389,7 @@ export function mountBuckshot(root, ctx, query = {}) {
       if (patch.maxHp) B.maxHp = Number(patch.maxHp) || B.maxHp;
       if (Array.isArray(patch.shells)) B.shells = patch.shells.slice();
       if (patch.remaining) Object.assign(B.remaining, patch.remaining);
+      if (patch.comp) B.comp = Object.assign({}, patch.comp);
       if (patch.items) Object.assign(B.items, patch.items);
       if (patch.ditems) Object.assign(B.ditems, patch.ditems);
       if (patch.blackout) Object.assign(B.blackout, patch.blackout);
@@ -2315,6 +2409,25 @@ export function mountBuckshot(root, ctx, query = {}) {
       if (patch.log) B.log = patch.log.slice();
       if (patch.stats) B.stats = Object.assign(B.stats, patch.stats);
       renderArena();
+    },
+    // QA-only: exercise the VFX fire path (noise/smoke/sparks/ejected shells) n times and clear spent shells
+    qaVfx(n) {
+      if (!B.sceneReady || !B.scene) return 0;
+      const k = Number(n) || 1;
+      for (let i = 0; i < k; i++) {
+        try { B.scene.fire({ shell: i % 2 ? 'B' : 'L', target: i % 2 ? 'dealer' : 'self', sawed: false, pump: true }); } catch (_) {}
+      }
+      return k;
+    },
+    qaClearShells() { if (B.scene && B.scene.clearSpentShells) B.scene.clearSpentShells(); return true; },
+    // QA-only: jump straight to the R3 settlement cash-briefcase reveal (closed → click → opened)
+    qaBriefcase() {
+      if (B.phase === 'setup') startGame();
+      B.round = 3;
+      B.phase = 'player';
+      B.busy = false;
+      onDealerDown();
+      return true;
     },
     // QA-only: hand the turn to the Dealer right now (deterministic dealer self-BLANK / cuffs regressions)
     qaDealerTurn() {
@@ -2342,7 +2455,7 @@ export function mountBuckshot(root, ctx, query = {}) {
         chips: state.chips,
         ante: B.ante,
         diff: B.diff,
-        scene3d: B.scene ? { ready: B.scene.ready, fallback: B.sceneFallback, loaded: B.scene.loaded || [], errors: B.scene.errors || [] } : { fallback: B.sceneFallback, ready: false },
+        scene3d: B.scene ? { ready: B.scene.ready, fallback: B.sceneFallback, loaded: B.scene.loaded || [], errors: B.scene.errors || [], info: B.scene.qaInfo ? B.scene.qaInfo() : null } : { fallback: B.sceneFallback, ready: false },
         round: B.round,
         setIndex: B.setIndex,
         pot: B.pot,
@@ -2369,6 +2482,8 @@ export function mountBuckshot(root, ctx, query = {}) {
         stats: Object.assign({}, B.stats),
         shotSeq: B.shotSeq,
         aimSelect: !!B.aimSelect,
+        aim: B.aim || null,
+        aimBy: B.aimBy || null,
         dpeek: B.dpeek || null,
         log: (B.log || []).slice(0, 8),
         loading: !!B.loading,
@@ -2381,6 +2496,12 @@ export function mountBuckshot(root, ctx, query = {}) {
         endless: B.endless,
         mult: B.mult,
         casePrompt: !!B.casePrompt,
+        inverted: !!B.inverted,
+        masked: countsMasked(),
+        display: B.display ? JSON.parse(JSON.stringify(B.display)) : null,
+        hardcore: B.diff === 'hardcore',
+        fireLockAt: B.fireLockAt || 0,
+        lastDealerMistake: !!B.lastDealerMistake,
       };
     },
   };

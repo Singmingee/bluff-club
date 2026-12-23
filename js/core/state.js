@@ -82,6 +82,8 @@ class State {
   get username() { return this.identity.username || null; }
   get norm() { return this.identity.norm || null; }
   get shop() { return this.profile.shop; }
+  get bank() { return Math.max(0, Math.round(Number(this.profile.bank) || 0)); }
+  get bankLog() { return Array.isArray(this.profile.bankLog) ? this.profile.bankLog : []; }
   titleInfo() { return { id: titleIdOf(this.profile), text: titleTextOf(this.profile) }; }
 
   leaderboardMe() {
@@ -185,6 +187,37 @@ class State {
     this.save();
     this.emit();
     try { logEvent('game_end', `${game || '?'} · ${win ? '승리' : '패배'} · ${n >= 0 ? '+' : ''}${n} CHIPS`); } catch (_) {}
+  }
+
+  // ---- v2.7 #33800 BANK ATM (지갑 CHIPS ↔ 안전 금고 BANK) ----
+  // 금고 칩은 판돈·베팅과 분리되어 패배/연패에도 그대로 보관된다. 입출금은 모두 정수 CHIPS 단위.
+  bankPushLog(kind, amount, ts) {
+    const log = Array.isArray(this.profile.bankLog) ? this.profile.bankLog : (this.profile.bankLog = []);
+    log.unshift({ ts: ts || Date.now(), kind: kind === 'deposit' ? 'deposit' : 'withdraw', amount, bankAfter: this.bank, chipsAfter: this.profile.chips });
+    if (log.length > 20) log.length = 20;
+  }
+  bankDeposit(amount) {
+    const raw = Math.floor(Number(amount) || 0);
+    const a = Math.min(Math.max(0, raw), this.profile.chips);
+    if (a <= 0) return 0;
+    this.profile.chips -= a;
+    this.profile.bank = this.bank + a;
+    this.bankPushLog('deposit', a);
+    this.save();
+    this.emit();
+    return a;
+  }
+  bankWithdraw(amount) {
+    const raw = Math.floor(Number(amount) || 0);
+    const a = Math.min(Math.max(0, raw), this.bank);
+    if (a <= 0) return 0;
+    this.profile.bank = this.bank - a;
+    this.profile.chips += a;
+    this.profile.bestChips = Math.max(this.profile.bestChips || 0, this.profile.chips);
+    this.bankPushLog('withdraw', a);
+    this.save();
+    this.emit();
+    return a;
   }
 
   // ---- daily / bailout ----

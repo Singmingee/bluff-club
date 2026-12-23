@@ -294,7 +294,7 @@ export function mountMpHiLoLive(root, ctx, opts = {}) {
       ${mpHeaderHTML('HI-LO LIVE', '하이로우 라이브', code)}
       <div class="mp-wrap felt hl-live-wrap">
         <div class="mp-hint">${icon('help', 13)} <span>${esc(hint)}</span><span class="mp-seat-chips">${icon('coin', 11)} POT ${fmt(st.pot)}</span></div>
-        <div class="mp-players">${badges(st, pid, (id) => `🔥 ${st.streak[id] || 0}`)}</div>
+        <div class="mp-players">${badges(st, pid, (id) => 'WIN ' + (st.streak[id] || 0))}</div>
         <div class="hl-history">${histHTML}</div>
         <div class="hl-center">
           <div class="hl-card-slot">${cur ? cardHTML(cur, { cls: 'hl-current' }) : ''}</div>
@@ -605,7 +605,7 @@ export function mountMpRussianLive(root, ctx, opts = {}) {
       ${mpHeaderHTML('RUSSIAN ROULETTE LIVE', '러시안 룰렛 라이브', code)}
       <div class="mp-wrap felt rr-live-wrap">
         <div class="mp-hint">${icon('help', 13)} <span>${esc(hint)}</span><span class="mp-seat-chips">${icon('coin', 11)} POT ${fmt(st.pot)}</span></div>
-        <div class="mp-players">${badges(st, pid, (id) => `🔥 ${st.streak[id] || 0}`)}</div>
+        <div class="mp-players">${badges(st, pid, (id) => 'WIN ' + (st.streak[id] || 0))}</div>
         <div class="rr-live-center">
           <div class="rr-mini-cyl ${ev && ev.kind === 'spin' ? 'spin' : ''} ${myTurn ? 'hot' : ''}">
             <div class="rmc-core en">LIVE ${lives}</div>

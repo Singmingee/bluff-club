@@ -5,7 +5,7 @@ import { icon } from '../core/icons.js';
 import { esc } from '../core/util.js';
 import { openModal, toast } from '../core/ui.js';
 import { submitBugReport, socialMe } from '../core/social.js';
-import { APP_LABEL } from '../core/update.js?v=2.6';
+import { APP_LABEL } from '../core/update.js?v=2.7';
 
 const CATS = [
   { id: 'bug', kr: '버그 · 오류', en: 'BUG' },

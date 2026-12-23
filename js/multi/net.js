@@ -39,6 +39,7 @@ const N = {
   fastUntil: 0,
   pollInFlight: false,
   pollKick: null,
+  clockOffset: 0, // v2.7 #33368: server clock offset for synchronized fireAt
 };
 
 function rndHex(n) {
@@ -446,8 +447,10 @@ function startPolling() {
     if (N.pollInFlight) return; // tick will reschedule with the fast delay
     schedule(0);
   };
+  let clockSynced = false;
   const tick = async () => {
     if (!N.code || N.transport !== 'firebase') return;
+    if (!clockSynced) { clockSynced = true; try { await N.syncClock(); } catch (_) {} }
     const code = N.code;
     N.pollInFlight = true;
     let kickAfter = false;
@@ -872,6 +875,23 @@ export const Net = {
       }
     } catch (_) {}
     return msg;
+  },
+  // v2.7 #33368: wall-clock synchronized shots — serverNow = local clock + server offset (Firebase Date header)
+  serverNow() {
+    return Date.now() + (N.clockOffset || 0);
+  },
+  async syncClock() {
+    if (N.transport !== 'firebase') { N.clockOffset = 0; return; }
+    try {
+      const t0 = Date.now();
+      const res = await fetch(`${fbBase()}/rooms.json?shallow=true`, { method: 'HEAD', cache: 'no-store' });
+      const t1 = Date.now();
+      const d = res.headers.get('date');
+      if (d) {
+        const srv = Date.parse(d);
+        if (isFinite(srv)) N.clockOffset = Math.round(srv + 500 + (t1 - t0) / 2 - t1);
+      }
+    } catch (_) {}
   },
   poke(ms = 1200) {
     N.fastUntil = Math.max(N.fastUntil || 0, Date.now() + ms);

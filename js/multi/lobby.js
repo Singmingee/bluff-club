@@ -9,6 +9,7 @@ import { toast } from '../core/ui.js';
 import { Net } from './net.js';
 import { resetMpKeys } from './common.js';
 import { createMpChat } from './chat.js';
+import { preloadSceneForMode } from '../game3d/scene.js';
 import { disposeHomeStage } from '../game3d/home.js';
 import { presenceBadgeHTML, updatePresenceBadges, subscribePresence, setPresenceStatus } from '../core/presence.js';
 import { openFriendsModal, addFriendById, updateFriendBadges, refreshFriendsCache } from '../views/friends.js';
@@ -39,9 +40,9 @@ function gameOf(id) {
 }
 
 function modeBadgeText(mode) {
-  if (mode === 'quick') return '\u26a1 \ube60\ub978 \ub300\uc804 \u00b7 1R';
-  if (mode === 'survival') return '\u267e \uc5f0\uc18d \ube60\ub978 \ub300\uc804';
-  return '\ud83d\udd25 \ud480 \uac8c\uc784 \u00b7 3R';
+  if (mode === 'quick') return '빠른 대전 · 1R';
+  if (mode === 'survival') return '연속 빠른 대전';
+  return '풀 게임 · 3R';
 }
 function modeCls(mode) {
   return mode === 'quick' ? 'quick' : mode === 'survival' ? 'survival' : 'full';
@@ -62,6 +63,7 @@ export function mountMultiLobby(root, ctx, query = {}) {
     gameId: 'buckshot',
     maxByGame: {},
     modeByGame: { buckshot: 'full' },
+    hardcore: false, // v2.7 #33618: hardcore (ammo hidden) room option
     fillBots: true,
     lives: 1,
     codeInput: codeParam,
@@ -101,7 +103,7 @@ export function mountMultiLobby(root, ctx, query = {}) {
           <span class="me-room-code en tabular">${esc(r.code)}</span>
           <span class="me-room-info">
             <b>${esc(r.roomName || `${r.hostName || '?'}의 방`)}${r.hasPass ? ` <span class="me-room-lock" title="비밀번호 방">${icon('lock', 11)}</span>` : ''}${r.playing ? ' <em class="me-room-live">● 진행 중</em>' : ''}</b>
-            <small>${esc(g.kr)} · ${Number(r.count) || 1}/${Number(r.maxPlayers) || 2}인${r.spectators ? ` · 👀 ${r.spectators}명 관전 중` : ''} · 판돈 ${fmt(Number(r.ante) || 0)} CHIPS <em class="me-room-mode ${modeCls(r.mode)}">${modeBadgeText(r.mode)}</em></small>
+            <small>${esc(g.kr)} · ${Number(r.count) || 1}/${Number(r.maxPlayers) || 2}인${r.spectators ? ` · ${icon('eye', 11)} ${r.spectators}명 관전 중` : ''} · 판돈 ${fmt(Number(r.ante) || 0)} CHIPS <em class="me-room-mode ${modeCls(r.mode)}">${modeBadgeText(r.mode)}</em></small>
           </span>
           <span class="me-room-side">
             <em class="en">${spectate ? '\ud83d\udc40 \uad00\uc804' : 'JOIN'}</em>
@@ -283,6 +285,17 @@ export function mountMultiLobby(root, ctx, query = {}) {
                 : ''
             }
             ${
+              g.modes
+                ? `<div class="me-row me-hcrow">
+                    <span class="setup-label">하드코어 <small>(탄약 비표시)</small></span>
+                    <div class="seg">
+                      <button type="button" class="seg-btn ${UI.hardcore ? 'active' : ''}" data-act="pick-hardcore" data-v="1"><b>ON</b><small>LIVE/BLANK 개수 숨김 — 첫 공개만 보고 암산</small></button>
+                      <button type="button" class="seg-btn ${!UI.hardcore ? 'active' : ''}" data-act="pick-hardcore" data-v="0"><b>OFF</b><small>일반 표시</small></button>
+                    </div>
+                  </div>`
+                : ''
+            }
+            ${
               g.bots
                 ? `<div class="me-row">
                     <span class="setup-label">빈 자리 AI 봇 채우기</span>
@@ -349,6 +362,8 @@ export function mountMultiLobby(root, ctx, query = {}) {
   function lobbyHTML() {
     const room = UI.room;
     if (!room) return '';
+    // v2.7 #33323: warm the multiplayer GLB cache while everyone waits in the room
+    if (room.game === 'buckshot' && room.status === 'lobby') { try { preloadSceneForMode('multi'); } catch (_) {} }
     const g = gameOf(room.game);
     const myPid = Net.getPid();
     const iAmHost = Net.isHost();
@@ -378,7 +393,7 @@ export function mountMultiLobby(root, ctx, query = {}) {
             <span class="seat-title title-chip title-${p.titleId || 'rookie'}">${esc(p.titleText || '신입 도박사')}</span>
           </div>
           ${showAdd ? `<button type="button" class="seat-addfr" data-act="add-friend" data-id="${esc(p.uid)}" data-name="${esc(p.name)}" title="친구 추가">+ 친구</button>` : ''}
-          <span class="seat-state ${p.ready || isHostP ? 'on' : ''}">${isHostP ? '방장' : p.ready ? 'READY ✓' : '대기 중'}</span>
+          <span class="seat-state ${p.ready || isHostP ? 'on' : ''}">${isHostP ? '방장' : p.ready ? 'READY' : '대기 중'}</span>
         </div>`;
       })
       .join('');
@@ -396,7 +411,7 @@ export function mountMultiLobby(root, ctx, query = {}) {
           <div class="room-gamebox" style="--accent:${g.accent}">
             <span class="rg-ic">${icon(g.icon, 22)}</span>
             <div><b class="en">${esc(g.en)}</b><small>${esc(g.kr)} · 최대 ${room.maxPlayers}인 · 판돈 ${fmt(room.ante)} CHIPS</small></div>
-            <span class="room-mode-badge ${modeCls(room.config && room.config.mode)}" title="게임 모드">${modeBadgeText(room.config && room.config.mode)}</span>
+            <span class="room-mode-badge ${modeCls(room.config && room.config.mode)}" title="게임 모드">${modeBadgeText(room.config && room.config.mode)}${room.config && room.config.hardcore ? ' · 하드코어(탄약 비표시)' : ''}</span>
           </div>
           <span class="room-count-badge" id="roomCountBadge" title="현재 이 방에 참가 중인 인원 (실시간)"><i class="pb-dot"></i><b class="tabular">${humans.length}</b>명 참가 중</span>
           <span class="conn-badge ${tp === 'firebase' ? 'online' : 'local'}">${icon(tp === 'firebase' ? 'shield' : 'bolt', 12)} ${tp === 'firebase' ? 'ONLINE' : 'LOCAL'}</span>
@@ -422,10 +437,10 @@ export function mountMultiLobby(root, ctx, query = {}) {
             <button type="button" class="btn btn-ghost" data-act="leave">${icon('logout', 14)} ${iAmHost ? '방 닫고 나가기' : '방 나가기'}</button>
             ${
               Net.getSpectator()
-                ? `<span class="room-spectator-tag en">${icon('eye', 14)} SPECTATOR · 👀 관전자로 대기 중 — 게임이 시작되면 자동으로 관전 화면으로 이동합니다</span>`
+                ? `<span class="room-spectator-tag en">${icon('eye', 14)} SPECTATOR · 관전자로 대기 중 — 게임이 시작되면 자동으로 관전 화면으로 이동합니다</span>`
                 : iAmHost
                 ? `<button type="button" class="btn btn-gold btn-lg room-start" data-act="start" ${canStart ? '' : 'disabled'}>게임 시작 ${icon('arrowRight', 15)}</button>`
-                : `<button type="button" class="btn ${me.ready ? 'btn-gold' : 'btn-gold'} btn-lg room-ready" data-act="ready">${icon(me.ready ? 'check' : 'bolt', 15)} ${me.ready ? 'READY ✓ — 준비 완료' : 'READY — 준비하기'}</button>`
+                : `<button type="button" class="btn ${me.ready ? 'btn-gold' : 'btn-gold'} btn-lg room-ready" data-act="ready">${icon(me.ready ? 'check' : 'bolt', 15)} ${me.ready ? 'READY — 준비 완료' : 'READY — 준비하기'}</button>`
             }
           </div>
         </div>
@@ -491,7 +506,7 @@ export function mountMultiLobby(root, ctx, query = {}) {
       ante: g.ante,
       roomName: UI.roomName || '',
       roomPass: UI.roomPass || '',
-      config: Object.assign({}, g.livesOptions ? { lives: UI.lives } : {}, g.modes ? { mode: UI.modeByGame[g.id] || 'full' } : {}),
+      config: Object.assign({}, g.livesOptions ? { lives: UI.lives } : {}, g.modes ? { mode: UI.modeByGame[g.id] || 'full', hardcore: !!UI.hardcore } : {}),
     });
     UI.busy = false;
     if (!res || !res.ok) {
@@ -542,7 +557,7 @@ export function mountMultiLobby(root, ctx, query = {}) {
     }
     try { logEvent('room_join', `방 ${res.code} 입장${res.spectator ? ' (관전)' : ''}`); } catch (_) {}
     audio.chip();
-    toast(res.spectator ? `👀 방 ${res.code} 관전 모드로 입장 — 실시간 테이블을 지켜봅니다!` : `방 ${res.code}에 입장했어요!`, 'gold');
+    toast(res.spectator ? `방 ${res.code} 관전 모드로 입장 — 실시간 테이블을 지켜봅니다!` : `방 ${res.code}에 입장했어요!`, 'gold');
     try {
       history.replaceState(null, '', Net.buildInviteUrl(res.code) + '#/multi');
     } catch (_) {}
@@ -637,6 +652,10 @@ export function mountMultiLobby(root, ctx, query = {}) {
     } else if (act === 'pick-mode') {
       audio.click();
       const mv = el.getAttribute('data-v'); UI.modeByGame[UI.gameId] = ['full', 'quick', 'survival'].includes(mv) ? mv : 'full';
+      render();
+    } else if (act === 'pick-hardcore') {
+      audio.click();
+      UI.hardcore = el.getAttribute('data-v') === '1';
       render();
     } else if (act === 'pick-bots') {
       audio.click();

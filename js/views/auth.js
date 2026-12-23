@@ -14,6 +14,7 @@ function autoNickFromUser(username) {
 
 export function openAuthModal(ctx, opts = {}) {
   const { state, audio, fx } = ctx;
+  const gate = !!opts.gate; // v2.7 #33474/#33485: 전체화면 닫기 불가 로그인/회원가입 게이트
   let mode = opts.mode === 'signup' ? 'signup' : 'login';
   let busy = false;
   let nickTouched = false;
@@ -79,8 +80,8 @@ export function openAuthModal(ctx, opts = {}) {
     title: 'VIP ACCESS <span class="modal-kr">로그인 / 회원가입</span>',
     sub: '계정별로 칩·전적·연승이 저장되고, 다시 열어도 자동 로그인!',
     html,
-    panelCls: 'modal-auth',
-    dismissible: true,
+    panelCls: 'modal-auth' + (gate ? ' auth-gate' : ''),
+    dismissible: !gate,
   });
   if (!modal) return;
   const back = modal.back;
@@ -235,6 +236,7 @@ export function openAuthModal(ctx, opts = {}) {
       }
       modal.close(true);
       audio.win();
+      if (gate && typeof opts.onAuthed === 'function') { try { opts.onAuthed(); } catch (_) {} }
       fx.coinsFrom(fx.w / 2, fx.h * 0.55, '#chipPill', 12);
       if (state.isAdmin) toast(`관리자 계정 ${r.username} 로그인 — ADMIN 권한 활성화`, 'gold', 2600);
       else toast(`${mode === 'signup' ? '가입 완료! ' : ''}환영합니다, ${state.nickname}님!`, 'gold');
@@ -275,6 +277,7 @@ export function openAuthModal(ctx, opts = {}) {
       try { state.save(); state._switch(r.identity); } catch (_) {}
       modal.close(true);
       audio.win();
+      if (gate && typeof opts.onAuthed === 'function') { try { opts.onAuthed(); } catch (_) {} }
       toast(`계정 복구 완료 — ${r.nickname}님, 환영합니다!`, 'gold', 2600);
       ctx.go('#/lobby');
     });
