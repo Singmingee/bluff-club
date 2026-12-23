@@ -353,7 +353,7 @@ export const LOG_TYPES = {
   nickname_change: '닉네임 변경',
 };
 
-export function logEvent(type, detail = '') {
+export function logEvent(type, detail = '', meta = null) {
   if (!type) return;
   const body = {
     ts: Date.now(),
@@ -362,6 +362,18 @@ export function logEvent(type, detail = '') {
     uid: ME.id || '',
     name: ME.name || 'PLAYER',
   };
+  // v3.0 #35521 (ADMIN ONLY — never exposed in public version.json / What's New):
+  // detailed session metadata for the operator's user-log feed
+  //   tier(일반/VIP 50K/HIGH ROLLER 200K) · diff(쉬움/보통/어려움/하드코어) · mode(3R/무한/멀티 1R/멀티 3R/멀티 연속/미니게임)
+  //   round(도달 라운드/스테이지) · result(승리/패배/정산) · delta(칩 변동 ±) · reason(종료 사유) · duration(소요 초)
+  if (meta && typeof meta === 'object') {
+    for (const k of ['tier', 'diff', 'mode', 'round', 'result', 'reason']) {
+      if (meta[k] !== undefined && meta[k] !== null && meta[k] !== '') body[k] = String(meta[k]).slice(0, 80);
+    }
+    for (const k of ['delta', 'duration', 'players', 'rounds']) {
+      if (meta[k] !== undefined && meta[k] !== null && Number.isFinite(Number(meta[k]))) body[k] = Math.round(Number(meta[k]));
+    }
+  }
   try {
     const url = `${fbBase()}/adminLogs.json`;
     fetch(url, {

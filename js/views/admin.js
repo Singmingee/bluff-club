@@ -81,6 +81,9 @@ export function openAdminConsole(ctx) {
   let logsBusy = false;
   let logFilterType = 'all';
   let logFilterQuery = '';
+  let logFilterTier = 'all';   // v3.0 #35521: 상세 메타 필터 — 테이블 티어
+  let logFilterDiff = 'all';   // v3.0 #35521: 상세 메타 필터 — 난이도
+  let logFilterResult = 'all'; // v3.0 #35521: 상세 메타 필터 — 결과
   // #29455: hide operator (Singmingee / role=admin) + tester/QA accounts from the user-log feed by default
   let logHideStaff = true;
   const STAFF_RE = /(^|[^a-z0-9])(qa|test|tester|testing|bot|house|guest)([^a-z0-9]|$)|^(qa|test|tester|testing|bot|house|guest)\d*$/i;
@@ -264,6 +267,28 @@ export function openAdminConsole(ctx) {
               </select>
               <input class="field-input" id="admLogQuery" placeholder="유저 닉네임 / 아이디 필터" autocomplete="off" spellcheck="false" aria-label="유저 필터">
               <button type="button" class="btn btn-crimson btn-sm" data-adm="logs-clear" id="admLogsClear">${icon('trash', 13)} 로그 전체 삭제</button>
+            </div>
+            <div class="adm-input-row adm-log-meta-filters">
+              <select class="field-input adm-select" id="admLogTier" aria-label="테이블 티어 필터">
+                <option value="all">전체 티어</option>
+                <option value="일반">일반</option>
+                <option value="VIP 50K">VIP 50K</option>
+                <option value="HIGH ROLLER 200K">HIGH ROLLER 200K</option>
+              </select>
+              <select class="field-input adm-select" id="admLogDiff" aria-label="난이도 필터">
+                <option value="all">전체 난이도</option>
+                <option value="쉬움">쉬움</option>
+                <option value="보통">보통</option>
+                <option value="어려움">어려움</option>
+                <option value="하드코어">하드코어</option>
+                <option value="표준">표준(멀티)</option>
+              </select>
+              <select class="field-input adm-select" id="admLogResult" aria-label="결과 필터">
+                <option value="all">전체 결과</option>
+                <option value="승리">승리</option>
+                <option value="패배">패배</option>
+                <option value="정산">정산</option>
+              </select>
             </div>
             <label class="adm-staff-toggle" title="운영자(Singmingee · role=admin)와 테스터/QA 계정(qa · test · tester · bot · house)의 로그를 기본으로 숨깁니다"><input type="checkbox" id="admLogHideStaff" ${logHideStaff ? 'checked' : ''}> <span>${icon('shield', 12)} 운영자 · 테스터/QA 계정 로그 숨기기 <small>(기본 ON — 실제 플레이어 로그만 표시)</small></span></label>
             <div class="adm-rooms-status" id="admLogsStatus">불러오는 중…</div>
@@ -647,6 +672,9 @@ export function openAdminConsole(ctx) {
     const feed = logHideStaff ? logsList.filter((r) => !isStaffLog(r)) : logsList;
     const rows = feed.filter((r) => {
       if (logFilterType !== 'all' && r.type !== logFilterType) return false;
+      if (logFilterTier !== 'all' && String(r.tier || '') !== logFilterTier) return false;
+      if (logFilterDiff !== 'all' && String(r.diff || '') !== logFilterDiff) return false;
+      if (logFilterResult !== 'all' && String(r.result || '') !== logFilterResult) return false;
       if (qq && !(String(r.name || '').toLowerCase().includes(qq) || String(r.uid || '').toLowerCase().includes(qq))) return false;
       return true;
     });
@@ -656,13 +684,33 @@ export function openAdminConsole(ctx) {
       list.innerHTML = `<li class="adm-room-empty">${icon('clock', 15)} 표시할 로그가 없어요.</li>`;
       return;
     }
+    const fmtDur = (sec) => {
+      const s = Math.max(0, Math.round(Number(sec) || 0));
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    };
+    const metaChips = (r) => {
+      const out = [];
+      if (r.tier) out.push(`<span class="adm-meta mi-tier">${r.tier === '일반' ? '' : icon('crown', 10) + ' '}${esc(r.tier)}</span>`);
+      if (r.diff) out.push(`<span class="adm-meta mi-diff">${esc(r.diff)}</span>`);
+      if (r.mode) out.push(`<span class="adm-meta mi-mode en">${esc(r.mode)}</span>`);
+      if (r.round) out.push(`<span class="adm-meta mi-round">도달 ${esc(r.round)}</span>`);
+      if (r.result) out.push(`<span class="adm-meta mi-result ${r.result === '승리' ? 'win' : r.result === '패배' ? 'lose' : 'settle'}">${esc(r.result)}</span>`);
+      if (r.delta !== undefined && r.delta !== null && Number.isFinite(Number(r.delta))) {
+        const d = Number(r.delta);
+        out.push(`<span class="adm-meta mi-delta tabular ${d >= 0 ? 'pos' : 'neg'}">${d >= 0 ? '+' : ''}${fmt(d)}</span>`);
+      }
+      if (r.reason) out.push(`<span class="adm-meta mi-reason">${esc(r.reason)}</span>`);
+      if (r.duration !== undefined && r.duration !== null && Number.isFinite(Number(r.duration))) out.push(`<span class="adm-meta mi-dur tabular">${icon('timer', 10)} ${fmtDur(r.duration)}</span>`);
+      return out.length ? `<div class="adm-log-meta">${out.join('')}</div>` : '';
+    };
     list.innerHTML = rows
       .slice(0, 160)
-      .map((r) => `<li class="adm-log">
+      .map((r) => `<li class="adm-log ${r.result ? 'has-meta' : ''}">
           <span class="adm-log-time tabular" title="${esc(fullTime(r.ts))}">${esc(fullTime(r.ts))}</span>
           <span class="adm-log-type t-${esc(r.type || 'etc')}">${esc(LOG_TYPES[r.type] || r.type || '?')}</span>
           <span class="adm-log-name">${esc(r.name || '?')} <small class="tabular">${esc(r.uid || '')}</small></span>
           <span class="adm-log-detail">${esc(r.detail || '')}</span>
+          ${metaChips(r)}
         </li>`)
       .join('');
   }
@@ -854,6 +902,18 @@ export function openAdminConsole(ctx) {
   back.addEventListener('change', (e) => {
     if (e.target && e.target.id === 'admLogType') {
       logFilterType = e.target.value || 'all';
+      renderLogs();
+    }
+    if (e.target && e.target.id === 'admLogTier') {
+      logFilterTier = e.target.value || 'all';
+      renderLogs();
+    }
+    if (e.target && e.target.id === 'admLogDiff') {
+      logFilterDiff = e.target.value || 'all';
+      renderLogs();
+    }
+    if (e.target && e.target.id === 'admLogResult') {
+      logFilterResult = e.target.value || 'all';
       renderLogs();
     }
     if (e.target && e.target.id === 'admLogHideStaff') {

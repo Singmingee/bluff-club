@@ -11,7 +11,8 @@
 import { kstDay } from './util.js';
 
 // v2.6 #33050: 3D skins first (SHOTGUN MODEL · MASK SKIN · CARD SKIN), TITLE & AVATAR FRAME moved to the very bottom
-export const SHOP_CATS = ['gunmodel', 'mask', 'cardskin', 'emote', 'finish', 'crt', 'title'];
+// v3.0: ITEM SKIN — 11 real 3D item skins (돋보기 · 쇠톱 · 예언폰 · 구급함 · 재머 · 음료 캔 · 수갑 · 스틸칩 · 약 · 반전기 · 리모트)
+export const SHOP_CATS = ['itemskin', 'gunmodel', 'mask', 'cardskin', 'emote', 'finish', 'crt', 'title'];
 
 export const RARITY = {
   common: { kr: '일반', en: 'COMMON', cls: 'r-common' },
@@ -21,6 +22,27 @@ export const RARITY = {
 };
 
 export const SHOP = {
+  // v3.0 ITEM SKIN (#35204/#35286): each base item stays free — one real CC BY 3D skin per item slot.
+  // `slot` = in-game item slot key (multi cuffs slot = 재머 · solo cuffs slot = 수갑).
+  itemskin: {
+    cat: 'itemskin',
+    en: 'ITEM SKIN',
+    kr: '아이템 3D 스킨',
+    desc: '테이블과 1인칭 사용 모션에 실제로 적용되는 11종 아이템 3D 스킨. 기본 아이템은 무료이며, 장착한 스킨은 전용 사용 모션과 함께 동작합니다. 카드의 [모션 미리보기]로 스킨 전용 사용 모션을 3D 뷰어에서 바로 재생해 보세요.',
+    items: [
+      { id: 'pill_rx', slot: 'pill', forItem: '유효기간 지난 약', name: '주황 처방 약병', en: 'PRESCRIPTION BOTTLE', price: 45000, rarity: 'common', file: 'items/skin_pill_prescription.glb' },
+      { id: 'drink_metal', slot: 'drink', forItem: '음료 캔', name: '브러시드 알루미늄 캔', en: 'BRUSHED ALUMINUM CAN', price: 55000, rarity: 'common', file: 'items/skin_drink_metal_can.glb' },
+      { id: 'magnifier_vintage', slot: 'magnifier', forItem: '돋보기', name: '빈티지 골드 돋보기', en: 'VINTAGE MAGNIFIER', price: 65000, rarity: 'rare', file: 'items/skin_magnifier_vintage.glb' },
+      { id: 'cuffs_police', slot: 'cuffs', forItem: '수갑', name: '영국 경찰 수갑', en: 'POLICE HANDCUFFS', price: 75000, rarity: 'rare', file: 'items/skin_cuffs_police.glb' },
+      { id: 'phone_nokia', slot: 'phone', forItem: '예언폰', name: '노키아 2720 플립폰', en: 'NOKIA 2720 FLIP', price: 85000, rarity: 'rare', file: 'items/skin_phone_nokia.glb' },
+      { id: 'medkit_tactical', slot: 'charge', forItem: '구급함', name: '택티컬 군용 구급함', en: 'TACTICAL MEDKIT', price: 95000, rarity: 'rare', file: 'items/skin_medkit_tactical.glb' },
+      { id: 'jammer_radio', slot: 'jammer', forItem: '재머', name: '사막색 전술 무전기', en: 'TACTICAL RADIO', price: 110000, rarity: 'rare', file: 'items/skin_jammer_tactical_radio.glb' },
+      { id: 'invert_switchboard', slot: 'invert', forItem: '반전기', name: '공업용 스위치보드', en: 'INDUSTRIAL SWITCHBOARD', price: 130000, rarity: 'epic', file: 'items/skin_inverter_switchboard.glb' },
+      { id: 'steal_syringe', slot: 'steal', forItem: '스틸칩', name: '유리·스틸 주사기', en: 'GLASS SYRINGE', price: 150000, rarity: 'epic', file: 'items/skin_adrenaline_syringe.glb' },
+      { id: 'remote_m57', slot: 'remote', forItem: '리모트', name: 'M57 기폭 장치', en: 'M57 DETONATOR', price: 190000, rarity: 'epic', file: 'items/skin_remote_m57.glb' },
+      { id: 'saw_rusted', slot: 'saw', forItem: '쇠톱', name: '녹슨 다크 쇠톱', en: 'RUSTED HACKSAW', price: 280000, rarity: 'mythic', file: 'items/skin_saw_rusted.glb' },
+    ],
+  },
   title: {
     cat: 'title',
     en: 'TITLE & AVATAR FRAME',
@@ -132,6 +154,7 @@ export function defaultShop() {
       gunmodel: ['base'],
       cardskin: ['classic'],
       emote: ['basic'],
+      itemskin: [],
     },
     equipped: {
       title: 'rookie',
@@ -141,6 +164,7 @@ export function defaultShop() {
       gunmodel: 'base',
       cardskin: 'classic',
       emote: 'basic',
+      itemskin: {}, // v3.0: { [slot]: skinId } — one equipped 3D skin per item slot
     },
   };
 }
@@ -166,6 +190,16 @@ export function normalizeShop(saved) {
       }
     }
     base.owned[cat] = Array.from(owned);
+    if (cat === 'itemskin') {
+      const eq = {};
+      const srcEq = saved.equipped && saved.equipped[cat] && typeof saved.equipped[cat] === 'object' ? saved.equipped[cat] : {};
+      for (const id of base.owned.itemskin) {
+        const it = shopItem('itemskin', id);
+        if (it && srcEq[it.slot] === id) eq[it.slot] = id;
+      }
+      base.equipped.itemskin = eq;
+      continue;
+    }
     const eq = saved.equipped && saved.equipped[cat];
     if (cat === 'mask') {
       base.equipped[cat] = eq && shopItem(cat, eq) && base.owned[cat].includes(eq) ? eq : null;
@@ -174,6 +208,21 @@ export function normalizeShop(saved) {
     }
   }
   return base;
+}
+
+// v3.0 ITEM SKIN helpers — equipped 3D skin per item slot (local player's shop)
+export function itemskinSlotOf(id) {
+  const it = typeof id === 'string' ? shopItem('itemskin', id) : null;
+  return it ? it.slot : null;
+}
+export function itemskinEquipped(shop, slot) {
+  const map = shop && shop.equipped && shop.equipped.itemskin;
+  const id = map && slot ? map[slot] : null;
+  return id && shopItem('itemskin', id) ? id : null;
+}
+export function itemskinEquippedId(shop, id) {
+  const it = shopItem('itemskin', id);
+  return !!(it && itemskinEquipped(shop, it.slot) === id);
 }
 
 export function titleIdOf(profile) {

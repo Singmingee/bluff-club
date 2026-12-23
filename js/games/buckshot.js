@@ -11,6 +11,7 @@ import { createScope, esc, fmt, signed, shuffle, randInt, pick, clamp, pace } fr
 import { icon } from '../core/icons.js';
 import { RULES, toast } from '../core/ui.js';
 import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js';
+import { playItemMotionSfx } from '../game3d/item-motion.js';
 import { disposeHomeStage } from '../game3d/home.js';
 import { logEvent } from '../core/social.js';
 import { recordMissionEvent } from '../core/missions.js';
@@ -330,6 +331,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     audio.startAmbience();
     audio.startIngameBgm();
     state.take(B.ante);
+    B.startedAt = Date.now(); // v3.0 #35521: admin-log session duration
     try { logEvent('game_start', `솔로 벅샷 룰렛 · 판돈 ${B.ante} CHIPS`); } catch (_) {}
     B.setIndex = 0;
     B.pot = B.ante * 2;
@@ -894,7 +896,8 @@ export function mountBuckshot(root, ctx, query = {}) {
     }
     const isP = who === 'player';
     B.flash = { who, key, seq: ++B.evSeq };
-    if (B.sceneReady && B.scene && B.scene.pulseItem) B.scene.pulseItem(key);
+    // v3.0: pulse only the user's own tray prop, and trigger the 1st-person item motion rig for the player
+    if (B.sceneReady && B.scene && B.scene.pulseItem) B.scene.pulseItem(key, isP ? 'player' : 'opp');
 
     if (key === 'magnifier') {
       if (isP) {
@@ -931,10 +934,12 @@ export function mountBuckshot(root, ctx, query = {}) {
       return { ejectedLast: B.shells.length === 0 };
     } else if (key === 'cuffs') {
       if (isP) {
+        if (B.cuffed) { clearFlash(); return { ejectedLast: false }; } // #35540: 이미 SKIP 대기 중인 딜러에게 중복 사용 불가
         B.cuffed = true;
         B.log.unshift('수갑: 딜러의 다음 턴을 건너뜁니다!');
         showSubtitle('수갑 — 딜러의 다음 턴을 건너뛴다.', 2200);
       } else {
+        if (B.playerCuffed) { clearFlash(); return { ejectedLast: false }; } // #35540: 이미 SKIP 대기 중인 플레이어에게 중복 사용 불가
         B.playerCuffed = true;
         B.log.unshift('딜러가 수갑을 사용했습니다 — 내 다음 턴을 건너뜁니다!');
         showSubtitle('수갑 — 내 다음 턴을 건너뛴다.', 2200);
@@ -1126,7 +1131,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     // (stealing applies the item immediately — a stolen saw on a known BLANK made the dealer saw & self-shoot a blank).
     let pool = keys;
     if (who === 'dealer') {
-      pool = keys.filter((k) => k !== 'saw' || dealerSawSafe());
+      pool = keys.filter((k) => (k !== 'saw' || dealerSawSafe()) && !(k === 'cuffs' && B.playerCuffed));
       if (!pool.length) return false;
     }
     // v2.1: the player picks the exact opponent item to steal (dealer AI still picks its own best target)
@@ -1171,7 +1176,7 @@ export function mountBuckshot(root, ctx, query = {}) {
   function itemDisableReason(key) {
     if (B.items[key] <= 0) return '보유 도구 없음';
     if (key === 'magnifier' && B.peeked) return '이미 이번 탄을 확인함';
-    if (key === 'cuffs' && B.cuffed) return '딜러가 이미 수갑에 묶임';
+    if (key === 'cuffs' && B.cuffed) return 'SKIP 대기 — 이미 다음 턴이 저지된 대상입니다';
     if (key === 'saw' && B.sawed) return '이미 쇠톱 장착됨';
     if (key === 'charge') {
       if (healBlocked('player')) return '제세동기 오프라인 · 회복 불가';
@@ -1188,7 +1193,7 @@ export function mountBuckshot(root, ctx, query = {}) {
       if (chosenKey === null) { enterStealMode(); return; }
     }
     audio.click();
-    B.scene && B.scene.pulseItem(key);
+    if (key === 'steal') B.scene && B.scene.pulseItem('steal', 'player');
     if (key === 'steal') {
       B.busy = true;
       const res = await useSteal('player', chosenKey);
@@ -1271,6 +1276,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     for (const k of pref) {
       if (!keys.includes(k)) continue;
       if (k === 'saw' && !dealerSawSafe()) continue;
+      if (k === 'cuffs' && B.playerCuffed) continue; // #35540: already SKIP-pending target is never re-cuffed
       return k;
     }
     return null;
@@ -1389,6 +1395,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (B.ditems[key] <= 0) return;
     // v2.9 #34864: a dealer that knows the shell is BLANK never equips the saw
     if (key === 'saw' && B.dpeek === 'B') return;
+    if (key === 'cuffs' && B.playerCuffed) return; // #35540: never double-cuff an already SKIP-pending player
     audio.click();
     // v2.5 #32041: every dealer item has its own visible 3D use motion at a deliberate 0.9~1.2 s tempo
     const ITEM_LINE = {
@@ -1750,6 +1757,22 @@ export function mountBuckshot(root, ctx, query = {}) {
     }
   }
 
+  // v3.0 #35521 (ADMIN ONLY user log metadata — never shown in public patch notes)
+  function adminMeta(result, reason, extra = {}) {
+    const tier = B.tier === 'vip' ? 'VIP 50K' : B.tier === 'high' ? 'HIGH ROLLER 200K' : '일반';
+    const mode = B.endless ? '무한' : '3R';
+    const round = B.endless ? `STAGE ${Math.max(1, B.round)}` : `${Math.max(1, Math.min(3, B.round))}/3`;
+    return Object.assign({
+      tier,
+      diff: DIFF_KR[B.diff] || B.diff || '보통',
+      mode,
+      round: B.setIndex > 0 ? `${round} · SET ${B.setIndex + 1}` : round,
+      result,
+      reason,
+      duration: Math.max(0, Math.round((Date.now() - (B.startedAt || Date.now())) / 1000)),
+    }, extra);
+  }
+
   // v2.5 #31735 ENDLESS: every cleared stage extends the run — pot grows ×1.5, dealer HP/items escalate,
   // player chooses [정산하고 종료] or [다음 스테이지]. Dying forfeits the whole accumulated pot.
   function onStageClearEndless() {
@@ -1785,6 +1808,7 @@ export function mountBuckshot(root, ctx, query = {}) {
       note: `무한 모드 ${B.round}스테이지 정산! ${fmt(payout)} CHIPS (${DIFF_KR[B.diff]} ×${B.mult})`,
       win: true,
       extra: { best: B.round },
+      meta: adminMeta('정산', `무한 모드 STAGE ${B.round} 정산`, { rounds: B.round }),
     });
     recordMissionEvent(state, 'win', { mode: 'solo', diff: B.diff, ante: B.ante, sets: 0, payout, streak: state.streak, endless: true });
     try { audio.restoreBgm(0.25); } catch (_) {}
@@ -1817,6 +1841,7 @@ export function mountBuckshot(root, ctx, query = {}) {
       net,
       note: `ROUND 3 클리어! 상금 ${fmt(pot)} CHIPS 정산 (SET ${B.setIndex + 1} · ${DIFF_KR[B.diff]} ×${B.mult})`,
       win: true,
+      meta: adminMeta('정산', 'ROUND 3 클리어 정산', { rounds: 3 }),
     });
     recordMissionEvent(state, 'win', { mode: 'solo', diff: B.diff, ante: B.ante, sets: B.setIndex + 1, payout: pot, streak: state.streak });
     try { audio.restoreBgm(0.22); } catch (_) {}
@@ -1867,6 +1892,7 @@ export function mountBuckshot(root, ctx, query = {}) {
       net,
       note: B.setIndex > 0 ? `더블 오어 낫싱 실패 — 상금 ${fmt(B.pot)} 소멸` : '딜러에게 격파당함',
       win: false,
+      meta: adminMeta('패배', B.setIndex > 0 ? '더블 오어 낫싱 실패' : 'HP 소진 — 딜러에게 격파', { rounds: Math.max(0, B.round - 1) }),
     });
     audio.lose();
     fx.flash('crimson-edge');
@@ -1917,6 +1943,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     return `<button type="button" class="bs-item ${active ? 'active' : ''}${pop}${fl}" data-act="item" data-item="${k}" ${enabled ? '' : 'disabled'} aria-label="${it.name}" title="${it.name} · ${it.short}${reason ? ' — ' + reason : ''}">
       <span class="bi-ic">${icon(it.icon, 17)}</span>
       <span class="bi-name">${it.name}</span>
+      ${k === 'cuffs' && B.cuffed ? '<span class="bi-wait en">SKIP 대기</span>' : ''}
       <span class="bi-count tabular">×${count}</span>
     </button>`;
   }
@@ -2318,6 +2345,7 @@ export function mountBuckshot(root, ctx, query = {}) {
         onShotgun: () => enterAimSelect(),
         onShellDrop: () => audio.shellDrop(),
         onDealLand: (key, owner, slot) => { try { audio.itemLand(Number(slot) || 0); } catch (_) {} },
+        onItemSfx: (name) => playItemMotionSfx(audio, name),
       });
       B.scene = obj;
       obj.initPromise
@@ -2483,7 +2511,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (!ok || !scope.alive) return;
     if (!B.settled) {
       B.settled = true;
-      state.recordRound({ game: 'buckshot', net: -B.ante, note: '중도 포기 — 판돈 소멸', win: false });
+      state.recordRound({ game: 'buckshot', net: -B.ante, note: '중도 포기 — 판돈 소멸', win: false, meta: adminMeta('패배', '중도 포기 (로비 복귀)', { rounds: Math.max(0, B.round - 1) }) });
     }
     ctx.go('#/lobby');
   }
@@ -2713,6 +2741,9 @@ export function mountBuckshot(root, ctx, query = {}) {
     // v2.9 QA-only helpers (#34864 / #34908 / #34930 regressions)
     qaPool() { return getRoundCfg(B.round).pool.slice(); },
     qaHealBlocked(who) { return healBlocked(who === 'dealer' ? 'dealer' : 'player'); },
+    // v3.0 QA-only: 1st-person item motion rig inspection
+    qaItemMotion() { return B.scene && B.scene.qaItemMotion ? B.scene.qaItemMotion() : null; },
+    qaPlayItem(key, opts) { if (!B.sceneReady || !B.scene) return null; return B.scene.playItemUse(key, opts || {}); },
     async qaApplyItem(who, key, opts) {
       const w = who === 'dealer' ? 'dealer' : 'player';
       B.busy = true;

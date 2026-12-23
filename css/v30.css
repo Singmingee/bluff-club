@@ -1,0 +1,84 @@
+/* BUCKSHOT ROULETTE v3.0 — ITEM SKIN · 1인칭 모션 미리보기 · 재머 SKIP 대기 · (관리자 전용) 유저 로그 메타 */
+
+/* ---------- shop ITEM SKIN section ---------- */
+.shop-grid.g11 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.shop-grid.g11 .shop-card { padding: 8px 9px 9px; }
+.shop-grid.g11 .shop-name { font-size: 12px; }
+.shop-section[data-cat="itemskin"] .shop-prev-wrap { height: auto; aspect-ratio: 1 / 1; }
+@media (max-width: 720px) { .shop-grid.g11 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } }
+.shop-section[data-cat="itemskin"] .shop-thumb { object-fit: contain; object-position: 50% 50%; padding: 4px; box-sizing: border-box; background: radial-gradient(circle at 50% 42%, #1b2029, #050607 72%); }
+.itemskin-motion-btn {
+  position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%);
+  z-index: 3; border: 1px solid rgba(242, 196, 109, 0.65); border-radius: 999px;
+  background: rgba(10, 12, 16, 0.86); color: #ffe1a1; font-family: var(--font-px);
+  font-size: 9.5px; padding: 3px 8px; cursor: pointer; white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55); transition: background 0.12s, transform 0.12s, color 0.12s;
+}
+.itemskin-motion-btn:hover { background: rgba(242, 196, 109, 0.92); color: #1a1206; transform: translateX(-50%) scale(1.04); }
+.shop-section[data-cat="itemskin"] .shop-en { letter-spacing: 0.06em; }
+.shop-card.equipped .itemskin-motion-btn { bottom: 5px; }
+@media (max-width: 620px) {
+  .itemskin-motion-btn { font-size: 8.5px; padding: 2px 6px; bottom: 4px; }
+}
+
+/* ---------- ITEM MOTION PREVIEW modal (3D viewer) ---------- */
+.modal-item-viewer { width: min(720px, 100%); }
+.item-viewer { display: flex; flex-direction: column; gap: 10px; }
+.item-viewer-stage {
+  position: relative; width: 100%; aspect-ratio: 16 / 10; min-height: 240px;
+  border-radius: 12px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.1);
+  background: radial-gradient(circle at 50% 38%, #1a1f29, #07090c 74%);
+}
+.item-viewer-canvas { display: block; width: 100%; height: 100%; }
+.item-viewer-loading { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-px); font-size: 13px; color: var(--gold-bright); letter-spacing: 0.05em; }
+.item-viewer-badge { position: absolute; top: 9px; left: 10px; font-size: 9.5px; letter-spacing: 0.14em; color: #ffe1a1; background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(242, 196, 109, 0.35); border-radius: 999px; padding: 3px 9px; pointer-events: none; }
+.item-viewer-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.item-viewer-bar.single { grid-template-columns: 1fr; }
+.item-viewer-replay { width: 100%; min-height: 58px; }
+.item-viewer-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 10px; border-radius: 11px; min-height: 68px; }
+.item-viewer-btn .iv-b { font-size: 9px; letter-spacing: 0.16em; opacity: 0.85; }
+.item-viewer-btn > span:not(.iv-b) { font-family: var(--font-px); font-size: 14px; font-weight: 400; }
+.item-viewer-btn small { font-size: 10px; opacity: 0.82; line-height: 1.25; }
+.item-viewer-btn.active { box-shadow: 0 0 0 1px rgba(255, 225, 161, 0.4) inset, 0 0 18px -6px rgba(242, 196, 109, 0.8); }
+.item-viewer-note { margin: 0; font-size: 11px; color: var(--dim); line-height: 1.45; text-align: center; }
+.item-viewer-note b { color: var(--text); }
+@media (max-width: 560px) {
+  .item-viewer-stage { aspect-ratio: 4 / 3; min-height: 200px; }
+  .item-viewer-btn { min-height: 62px; padding: 7px 6px; }
+  .item-viewer-btn > span:not(.iv-b) { font-size: 12.5px; }
+  .item-viewer-btn small { font-size: 9.5px; }
+}
+
+/* screen flash overlay inside the 3D scene container (item motion glow — red stab / emerald heal / gold flare) */
+.item-motion-flash { position: absolute; inset: 0; pointer-events: none; z-index: 6; opacity: 0; mix-blend-mode: screen; }
+
+/* ---------- SKIP 대기 badge (재머·수갑 중복 사용 차단 #35540) ---------- */
+.bi-wait {
+  position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%);
+  font-size: 7.5px; letter-spacing: 0.02em; color: #ffdf9b; background: rgba(120, 34, 20, 0.92);
+  border: 1px solid rgba(255, 160, 120, 0.55); border-radius: 4px; padding: 0 3px; white-space: nowrap; pointer-events: none;
+}
+.bs-item.skipwait { border-color: rgba(255, 140, 110, 0.35); }
+.bs3d-target.is-skipped { opacity: 0.55; border-color: rgba(255, 140, 110, 0.5); background: rgba(40, 18, 14, 0.75); cursor: not-allowed; }
+.bs3d-skipbadge { font-style: normal; font-size: 8.5px; letter-spacing: 0.04em; color: #ffdf9b; background: rgba(120, 34, 20, 0.92); border: 1px solid rgba(255, 160, 120, 0.5); border-radius: 4px; padding: 1px 4px; margin-left: 3px; }
+
+/* ---------- ADMIN console: user-log detail metadata (#35521 — admin only) ---------- */
+.adm-log-meta-filters { margin-top: 6px; }
+.adm-log.has-meta { flex-wrap: wrap; }
+.adm-log-meta { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.adm-meta {
+  display: inline-flex; align-items: center; gap: 3px; font-size: 10px; line-height: 1.2;
+  padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05); color: var(--text); white-space: nowrap;
+}
+.adm-meta.mi-tier { color: #ffe1a1; border-color: rgba(242, 196, 109, 0.4); background: rgba(242, 196, 109, 0.1); }
+.adm-meta.mi-diff { color: #cfe0ff; border-color: rgba(140, 170, 230, 0.35); background: rgba(140, 170, 230, 0.08); }
+.adm-meta.mi-mode { color: #d7f5e2; border-color: rgba(130, 220, 170, 0.32); background: rgba(130, 220, 170, 0.08); letter-spacing: 0.04em; }
+.adm-meta.mi-round { color: #e8e8ee; }
+.adm-meta.mi-result.win { color: #9effc4; border-color: rgba(100, 230, 160, 0.5); background: rgba(60, 190, 120, 0.16); font-weight: 800; }
+.adm-meta.mi-result.lose { color: #ff9c9c; border-color: rgba(255, 110, 110, 0.5); background: rgba(200, 60, 60, 0.16); font-weight: 800; }
+.adm-meta.mi-result.settle { color: #ffe1a1; border-color: rgba(242, 196, 109, 0.5); background: rgba(242, 196, 109, 0.14); font-weight: 800; }
+.adm-meta.mi-delta.pos { color: #8effbf; }
+.adm-meta.mi-delta.neg { color: #ff8f8f; }
+.adm-meta.mi-reason { color: var(--dim); }
+.adm-meta.mi-dur { color: var(--dim); }

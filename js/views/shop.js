@@ -4,10 +4,11 @@
 import { icon } from '../core/icons.js';
 import { esc, fmt, createScope, animateNumber, kstDay } from '../core/util.js';
 import { toast } from '../core/ui.js';
-import { SHOP, SHOP_CATS, shopItem, getDailyDeals, effectivePrice, msUntilKstMidnight, fmtCountdown, RARITY } from '../core/shop.js';
+import { SHOP, SHOP_CATS, shopItem, getDailyDeals, effectivePrice, msUntilKstMidnight, fmtCountdown, RARITY, itemskinEquippedId } from '../core/shop.js';
 import { disposeHomeStage } from '../game3d/home.js';
 import { openCodeModal } from './codes.js';
 import { emotePack, EMOTIONS, emoteSrc } from '../core/emotes.js';
+import { openItemPreview, SLOT_KR } from '../game3d/item-viewer.js';
 
 export function mountShop(root, ctx) {
   const { state, audio, fx } = ctx;
@@ -34,8 +35,9 @@ export function mountShop(root, ctx) {
       const picks = ['laugh', 'angry', 'crying', 'cool', 'wink'];
       return `<div class="shop-prev thumb-prev"><div class="emote-pack-prev">${picks.map((e) => `<img src="${esc(emoteSrc(pk.id, e))}" alt="${esc(item.name)} 이모지" loading="lazy" draggable="false">`).join('')}</div></div>`;
     }
-    if (cat === 'mask' || cat === 'gunmodel' || cat === 'cardskin') {
-      return `<div class="shop-prev thumb-prev"><img class="shop-thumb" src="assets/shop/${cat}-${esc(item.id)}.png" alt="${esc(item.name)} 3D 스튜디오 렌더" loading="lazy" draggable="false"></div>`;
+    if (cat === 'mask' || cat === 'gunmodel' || cat === 'cardskin' || cat === 'itemskin') {
+      return `<div class="shop-prev thumb-prev"><img class="shop-thumb" src="assets/shop/${cat}-${esc(item.id)}.png" alt="${esc(item.name)} 3D 스튜디오 렌더" loading="lazy" draggable="false"></div>
+      ${cat === 'itemskin' ? `<button type="button" class="itemskin-motion-btn" data-act="motion-preview" data-cat="itemskin" data-id="${esc(item.id)}">▶ 모션 미리보기</button>` : ''}`;
     }
     return `<div class="shop-prev title-prev"><span class="avatar-demo ring-${item.id}">${icon('crown', 16)}</span><span class="title-chip title-${item.id}">${esc(item.name)}</span></div>`;
   }
@@ -43,10 +45,12 @@ export function mountShop(root, ctx) {
   function actionBtnHTML(cat, item, price) {
     const shop = state.profile.shop;
     const owned = shop.owned[cat].includes(item.id);
-    const equipped = shop.equipped[cat] === item.id;
+    const equipped = cat === 'itemskin' ? itemskinEquippedId(shop, item.id) : shop.equipped[cat] === item.id;
     const poor = state.chips < price;
     if (equipped) {
-      const off = cat === 'mask' ? `<button type="button" class="btn btn-ghost btn-sm shop-btn" data-act="unequip" data-cat="${cat}">해제</button>` : '';
+      const off = (cat === 'mask' || cat === 'itemskin')
+        ? `<button type="button" class="btn btn-ghost btn-sm shop-btn" data-act="unequip" data-cat="${cat}" data-id="${esc(item.id)}" ${cat === 'itemskin' ? `data-slot="${esc(item.slot)}"` : ''}>해제</button>`
+        : '';
       return `<span class="shop-btn-row"><button type="button" class="btn btn-ghost btn-sm shop-btn" disabled>${icon('check', 13)} 장착중</button>${off}</span>`;
     }
     if (owned) return `<button type="button" class="btn btn-gold btn-sm shop-btn" data-act="equip" data-cat="${cat}" data-id="${item.id}">장착하기</button>`;
@@ -57,7 +61,7 @@ export function mountShop(root, ctx) {
   function cardHTML(cat, item, deals) {
     const shop = state.profile.shop;
     const owned = shop.owned[cat].includes(item.id);
-    const equipped = shop.equipped[cat] === item.id;
+    const equipped = cat === 'itemskin' ? itemskinEquippedId(shop, item.id) : shop.equipped[cat] === item.id;
     const deal = item.price > 0 ? deals.find((d) => d.cat === cat && d.id === item.id) : null;
     const price = deal ? deal.price : item.price;
     const poor = state.chips < price;
@@ -66,7 +70,7 @@ export function mountShop(root, ctx) {
       <div class="shop-prev-wrap">${previewHTML(cat, item)}${deal ? `<span class="shop-deal-tag en">-${deal.percent}%</span>` : ''}${rar ? `<span class="shop-rar ${rar.cls} en">${rar.kr}</span>` : ''}${item.limited ? '<span class="shop-limit-tag en">ROULETTE ONLY</span>' : ''}${equipped ? '<span class="shop-eq-tag en">EQUIPPED</span>' : owned ? '<span class="shop-own-tag en">OWNED</span>' : ''}</div>
       <div class="shop-card-txt">
         <b class="shop-name">${esc(item.name)}</b>
-        <small class="shop-en en">${esc(item.en)}</small>
+        <small class="shop-en en">${cat === 'itemskin' ? `${esc(item.forItem || SLOT_KR[item.slot] || '')} · ` : ''}${esc(item.en)}</small>
       </div>
       <div class="shop-card-foot">
         ${owned
@@ -152,7 +156,7 @@ export function mountShop(root, ctx) {
         <div class="shop-hero-txt">
           <div class="hero-kicker">${icon('crown', 12)} VIP COSMETICS · 100% VIRTUAL CHIPS</div>
           <h1 class="shop-h1 en">SHOP <em>상점</em></h1>
-          <p class="shop-hsub">게임에서 번 가상 칩으로 칭호 · CRT 컬러 · 샷건 마감 · 3D 가면 · 3D 샷건 모델 · 트럼프 카드 스킨을 사서 즉시 장착하세요. 구매한 아이템은 계정에 영구 저장됩니다.</p>
+          <p class="shop-hsub">게임에서 번 가상 칩으로 칭호 · CRT 컬러 · 샷건 마감 · 3D 가면 · 3D 샷건 모델 · 트럼프 카드 스킨 · 아이템 3D 스킨을 사서 즉시 장착하세요. 구매한 아이템은 계정에 영구 저장됩니다.</p>
         </div>
         <div class="shop-hero-chips">
           <span class="wc-label">MY CHIPS · 내 칩</span>
@@ -197,6 +201,11 @@ export function mountShop(root, ctx) {
     const cat = el.getAttribute('data-cat');
     const id = el.getAttribute('data-id');
     const item = shopItem(cat, id);
+    if (act === 'motion-preview') {
+      audio.click();
+      if (item) openItemPreview(ctx, item);
+      return;
+    }
     if (!item) return;
     if (act === 'buy') {
       const before = state.chips;
@@ -225,12 +234,13 @@ export function mountShop(root, ctx) {
       audio.matchPing();
       const r = el.getBoundingClientRect();
       fx.burst(r.left + r.width / 2, r.top + r.height / 2, { count: 14, colors: ['#ffe1a1', '#f2c46d', '#ffffff'], speed: [1.5, 5] });
-      toast(`${item.name} 장착 완료!`, 'gold');
+      toast(`${item.name} 장착 완료!${cat === 'itemskin' ? ' 테이블과 사용 모션에 바로 적용됩니다.' : ''}`, 'gold');
     } else if (act === 'unequip') {
-      const ok = state.equipItem('mask', null);
+      const slot = el.getAttribute('data-slot');
+      const ok = state.equipItem(cat, null, slot);
       if (!ok) return;
       audio.chip();
-      toast('가면 해제 완료!', 'gold');
+      toast(`${cat === 'itemskin' ? `${item ? item.name + ' ' : ''}아이템 스킨` : '가면'} 해제 완료!`, 'gold');
     }
   });
 

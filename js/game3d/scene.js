@@ -5,6 +5,7 @@
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
 import { shopItem } from '../core/shop.js';
+import { ItemMotionRig, itemMotionSpec, bakeSkinnedModel } from './item-motion.js';
 
 const ASSET_BASE = new URL('../../assets/3d/', import.meta.url).href;
 const VFX_BASE = new URL('../../assets/vfx/', import.meta.url).href;
@@ -47,6 +48,34 @@ const VFX_FILES = {
 };
 let VFX_PROMISE = null;
 let VFX_CACHE = null;
+
+// ---------- v3.0 ITEM SKIN (11 real CC BY 3D skins) — lazy GLB cache + per-template table placement opts ----------
+const ITEM_SKIN_CACHE = {};
+function loadItemSkinModel(file) {
+  if (!file) return Promise.resolve(null);
+  if (!ITEM_SKIN_CACHE[file]) {
+    const loader = new GLTFLoader();
+    ITEM_SKIN_CACHE[file] = loader.loadAsync(ASSET_BASE + file)
+      .then((g) => bakeSkinnedModel(g.scene))
+      .catch((e) => { console.warn('[BLUFF CLUB] item skin load failed:', file, e && e.message ? e.message : e); ITEM_SKIN_CACHE[file] = null; return null; });
+  }
+  return ITEM_SKIN_CACHE[file];
+}
+// template key -> { base: normalizeModel opts, skin: normalizeModel opts } (table placement — Box3 ground + facing)
+const ITEM_TEMPLATE_SPECS = {
+  magnifier: { base: { maxDim: 0.21, rotateX: 0.22, rotateY: 0.25, ground: true, center: true }, skin: { maxDim: 0.23, rotateY: 0.3, ground: true, center: true } },
+  jammer: { base: { maxDim: 0.2, rotateY: 0.35, ground: true, center: true }, skin: { maxDim: 0.23, rotateY: -0.3, ground: true, center: true } },
+  cuffs: { base: { maxDim: 0.2, rotateY: 0.3, ground: true, center: true }, skin: { maxDim: 0.23, rotateX: -1.22, rotateY: 0.25, ground: true, center: true } },
+  remote: { base: { maxDim: 0.24, rotateX: -0.18, rotateY: 0.3, ground: true, center: true }, skin: { maxDim: 0.27, rotateY: 0.35, rotateZ: 0.06, ground: true, center: true } },
+  pill: { base: { maxDim: 0.21, rotateY: 0.3, ground: true, center: true }, skin: { maxDim: 0.19, rotateY: 0.3, ground: true, center: true } },
+  saw: { base: { maxDim: 0.27, rotateY: 0.25, rotateZ: 0.12, ground: true, center: true }, skin: { maxDim: 0.3, rotateY: 0.4, rotateZ: 0.1, ground: true, center: true } },
+  drink: { base: { maxDim: 0.165, rotateY: 0.4, ground: true, center: true }, skin: { maxDim: 0.17, rotateY: 0.4, ground: true, center: true } },
+  charge: { base: { maxDim: 0.2, rotateY: -0.25, ground: true, center: true }, skin: { maxDim: 0.22, rotateY: -0.3, ground: true, center: true } },
+  phone: { base: { maxDim: 0.21, rotateY: 0.3, ground: true, center: true }, skin: { maxDim: 0.22, rotateY: 0.28, ground: true, center: true } },
+  invert: { base: { maxDim: 0.24, rotateX: -Math.PI / 2, rotateZ: Math.PI, rotateY: 0.28, ground: true, center: true }, skin: { maxDim: 0.25, rotateX: -Math.PI / 2, rotateY: 0.25, ground: true, center: true } },
+  steal: { base: { maxDim: 0.23, rotateX: -Math.PI / 2, rotateY: 0.35, ground: true, center: true }, skin: { maxDim: 0.27, rotateY: 0.35, ground: true, center: true } },
+};
+const ITEM_TEMPLATE_KEYS = Object.keys(ITEM_TEMPLATE_SPECS);
 function loadVfxTextures() {
   if (VFX_CACHE) return Promise.resolve(VFX_CACHE);
   if (VFX_PROMISE) return VFX_PROMISE;
@@ -779,6 +808,13 @@ export class BuckshotScene {
     this.onItem = opts.onItem || (() => {});
     this.onShotgun = opts.onShotgun || (() => {});
     this.onShake = opts.onShake || (() => {});
+    this.onItemSfx = opts.onItemSfx || null; // v3.0 1st-person item motion SFX (real CC0 recordings)
+    this.itemRig = null;
+    this._itemSkinSig = null;
+    this._itemSkinApplied = {};
+    this._itemSkinModels = {};
+    this._itemSkinMap = {};
+    this._lastItemMotion = null;
     this.monitorFocus = 0;
     this.aimSelect = false;
     this.aimSelectLift = 0;
@@ -890,6 +926,7 @@ export class BuckshotScene {
     this.scene.fog = new THREE.FogExp2('#05070a', 0.08);
 
     this.camera = new THREE.PerspectiveCamera(48, 1, 0.05, 60);
+    this.scene.add(this.camera); // camera must be in the graph so camera-space FP item props render
 
     // ---- lights: twin dramatic overhead spots + low fill (v2.4 perf #30946: pruned 5 redundant washes —
     // 21 lights → 11 so every PBR material evaluates half as many lights per pixel on iPad) ----
@@ -948,6 +985,21 @@ export class BuckshotScene {
     // v2.7.1 #34371: the overhead multi scoreboard is built ONLY for a real multiplayer table — a solo/home scene
     // never even creates it, so a stale "WAITING FOR PLAYERS…" board can never leak into solo play.
     if (this.mode === 'multi') this._buildScoreboard();
+    // v3.0: 1st-person item use motion rig (camera-space Bézier prop + sparks + real SFX)
+    if (this.mode !== 'home' && this.mode !== 'gliding' && this.mode !== 'home-done') {
+      try {
+        this.itemRig = new ItemMotionRig({
+          parent: this.camera,
+          container: this.container,
+          getModel: (key, skinned) => this._rawItemModel(key, skinned),
+          onSfx: (name) => { try { if (this.onItemSfx) this.onItemSfx(name); } catch (_) {} },
+          onDone: (key, skinned) => { this._lastItemMotionDone = { key, skinned, at: Date.now() }; },
+        });
+      } catch (e) {
+        console.warn('[BLUFF CLUB] item motion rig failed:', e && e.message ? e.message : e);
+        this.itemRig = null;
+      }
+    }
     this._applyCosmetics();
     if (this.mode === 'home') this._scatterHomeShells();
     // v2.2 #29052: player first-person arms are HIDDEN per user request — only the clean remington_870.glb is shown
@@ -2584,39 +2636,82 @@ export class BuckshotScene {
     }
   }
 
+  _makeItemTemplateFrom(src, opts, find) {
+    if (!src) return null;
+    const s = src.clone(true);
+    s.updateMatrixWorld(true);
+    let base = s;
+    if (find) {
+      let mesh = null;
+      s.traverse((o) => {
+        if (mesh || !o.isMesh) return;
+        const path = [];
+        let p = o;
+        for (let i = 0; i < 5 && p; i++, p = p.parent) path.push(p.name || '');
+        if (find.test(path.join(' '))) mesh = o;
+      });
+      if (mesh) base = cloneDetachedMesh(mesh);
+    }
+    const out = normalizeModel(base, opts);
+    prepareReadableMaterials(out, { env: 0.75, rough: 0.5 });
+    prepMeshMaterial(out, { cast: true, receive: true, env: 0.78 });
+    return out;
+  }
+
+  // v3.0: build one default template by key (raw base GLB → Box3-normalised, grounded table prop)
+  _makeBaseItemTemplate(tk) {
+    const spec = ITEM_TEMPLATE_SPECS[tk];
+    if (!spec) return null;
+    const m = this.models || {};
+    if (tk === 'magnifier') return this._makeItemTemplateFrom(m.magnifier, spec.base);
+    if (tk === 'jammer') return this._makeItemTemplateFrom(m.jammer, spec.base);
+    if (tk === 'cuffs') return (this.mode === 'multi' && m.jammer) ? null : this._makeItemTemplateFrom(m.handcuffs, spec.base);
+    if (tk === 'remote') return this._makeItemTemplateFrom(m.remote, spec.base);
+    if (tk === 'pill') return this._makeItemTemplateFrom(m.pill, spec.base);
+    if (tk === 'saw') return this._makeItemTemplateFrom(m.handsaw, spec.base);
+    if (tk === 'drink') {
+      let tpl = this._makeItemTemplateFrom(m.soda_can, spec.base, /SodaCan_0|Object_4|SodaCan/i);
+      if (!tpl) tpl = this._makeItemTemplateFrom(m.soda_can, spec.base);
+      return tpl;
+    }
+    if (tk === 'charge') return this._makeItemTemplateFrom(m.medkit, spec.base);
+    if (tk === 'phone') return this._makeItemTemplateFrom(m.phone, spec.base);
+    if (tk === 'invert') {
+      const tpl = this._makeItemTemplateFrom(m.inverter, spec.base);
+      if (tpl) return tpl;
+      const inv = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0x20252d, metalness: 0.86, roughness: 0.28 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4a74e, metalness: 0.92, roughness: 0.25, emissive: 0x3d2a08, emissiveIntensity: 0.5 });
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.075, 0.12), bodyMat);
+      b.position.y = 0.045; b.castShadow = true; inv.add(b);
+      const coil = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.012, 8, 20), goldMat);
+      coil.rotation.x = Math.PI / 2; coil.position.set(0, 0.085, 0); inv.add(coil);
+      return inv;
+    }
+    if (tk === 'steal') {
+      const tpl = this._makeItemTemplateFrom(m.steal_chip, spec.base);
+      if (tpl) return tpl;
+      const chip = new THREE.Group();
+      const chipMat = new THREE.MeshStandardMaterial({ color: 0xc9a24e, metalness: 0.88, roughness: 0.28, emissive: 0x2a1c07, emissiveIntensity: 0.5 });
+      const cBase = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.094, 0.028, 20), chipMat);
+      cBase.position.y = 0.03; cBase.castShadow = true; chip.add(cBase);
+      return chip;
+    }
+    return null;
+  }
+
   _buildItemTemplates() {
     const t = {};
-    const mkFrom = (src, opts, find) => {
-      if (!src) return null;
-      const s = src.clone(true);
-      s.updateMatrixWorld(true);
-      let base = s;
-      if (find) {
-        let mesh = null;
-        s.traverse((o) => {
-          if (mesh || !o.isMesh) return;
-          const path = [];
-          let p = o;
-          for (let i = 0; i < 5 && p; i++, p = p.parent) path.push(p.name || '');
-          if (find.test(path.join(' '))) mesh = o;
-        });
-        if (mesh) base = cloneDetachedMesh(mesh);
-      }
-      const out = normalizeModel(base, opts);
-      prepareReadableMaterials(out, { env: 0.75, rough: 0.5 });
-      prepMeshMaterial(out, { cast: true, receive: true, env: 0.78 });
-      return out;
-    };
+    const mkFrom = (src, opts, find) => this._makeItemTemplateFrom(src, opts, find);
 
-    t.magnifier = mkFrom(this.models.magnifier, { maxDim: 0.21, rotateX: 0.22, rotateY: 0.25, ground: true, center: true });
+    t.magnifier = this._makeBaseItemTemplate('magnifier');
     // v2.8: in MULTI the cuffs slot is the 3D JAMMER (jammer.glb); solo keeps the handcuffs model.
-    t.jammer = mkFrom(this.models.jammer, { maxDim: 0.2, rotateY: 0.35, ground: true, center: true });
-    t.cuffs = (this.mode === 'multi' && t.jammer) ? t.jammer : mkFrom(this.models.handcuffs, { maxDim: 0.2, rotateY: 0.3, ground: true, center: true });
-    t.remote = mkFrom(this.models.remote, { maxDim: 0.24, rotateX: -0.18, rotateY: 0.3, ground: true, center: true });
-    t.pill = mkFrom(this.models.pill, { maxDim: 0.21, rotateY: 0.3, ground: true, center: true });
-    t.saw = mkFrom(this.models.handsaw, { maxDim: 0.27, rotateY: 0.25, rotateZ: 0.12, ground: true, center: true });
-    t.drink = mkFrom(this.models.soda_can, { maxDim: 0.165, rotateY: 0.4, ground: true, center: true }, /SodaCan_0|Object_4|SodaCan/i);
-    if (!t.drink) t.drink = mkFrom(this.models.soda_can, { maxDim: 0.165, ground: true, center: true });
+    t.jammer = this._makeBaseItemTemplate('jammer');
+    t.cuffs = (this.mode === 'multi' && t.jammer) ? t.jammer : this._makeBaseItemTemplate('cuffs');
+    t.remote = this._makeBaseItemTemplate('remote');
+    t.pill = this._makeBaseItemTemplate('pill');
+    t.saw = this._makeBaseItemTemplate('saw');
+    t.drink = this._makeBaseItemTemplate('drink');
     // crushed can template from the same file
     let crushed = null;
     if (this.models.soda_can) {
@@ -2635,35 +2730,149 @@ export class BuckshotScene {
       }
     }
     t.drinkCrushed = crushed || t.drink;
-    t.charge = mkFrom(this.models.medkit, { maxDim: 0.2, rotateY: -0.25, ground: true, center: true });
-    t.phone = mkFrom(this.models.phone, { maxDim: 0.21, rotateY: 0.3, ground: true, center: true });
-
-    // REAL 반전기 (single black vintage industrial switch) + REAL 스틸칩 (VIP chip)
-    t.invert = mkFrom(this.models.inverter, { maxDim: 0.24, rotateX: -Math.PI / 2, rotateZ: Math.PI, rotateY: 0.28, ground: true, center: true });
-    if (!t.invert) {
-      const inv = new THREE.Group();
-      const bodyMat = new THREE.MeshStandardMaterial({ color: 0x20252d, metalness: 0.86, roughness: 0.28 });
-      const goldMat = new THREE.MeshStandardMaterial({ color: 0xd4a74e, metalness: 0.92, roughness: 0.25, emissive: 0x3d2a08, emissiveIntensity: 0.5 });
-      const cyanMat = new THREE.MeshBasicMaterial({ color: 0x67e8ff, toneMapped: false });
-      const b = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.075, 0.12), bodyMat);
-      b.position.y = 0.045; b.castShadow = true; inv.add(b);
-      const coil = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.012, 8, 20), goldMat);
-      coil.rotation.x = Math.PI / 2; coil.position.set(0, 0.085, 0); inv.add(coil);
-      t.invert = inv;
-    }
-    t.steal = mkFrom(this.models.steal_chip, { maxDim: 0.23, rotateX: -Math.PI / 2, rotateY: 0.35, ground: true, center: true });
-    if (!t.steal) {
-      const chip = new THREE.Group();
-      const chipMat = new THREE.MeshStandardMaterial({ color: 0xc9a24e, metalness: 0.88, roughness: 0.28, emissive: 0x2a1c07, emissiveIntensity: 0.5 });
-      const cBase = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.094, 0.028, 20), chipMat);
-      cBase.position.y = 0.03; cBase.castShadow = true; chip.add(cBase);
-      t.steal = chip;
-    }
+    t.charge = this._makeBaseItemTemplate('charge');
+    t.phone = this._makeBaseItemTemplate('phone');
+    t.invert = this._makeBaseItemTemplate('invert');
+    t.steal = this._makeBaseItemTemplate('steal');
 
     // standard item ring (ground indicator)
     this.templates = t;
     this.itemRingGeo = new THREE.RingGeometry(0.082, 0.103, 32);
     this.itemRingMat = new THREE.MeshBasicMaterial({ color: 0xf2c46d, transparent: true, opacity: 0.34, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+  }
+
+  // ---------- v3.0 ITEM SKIN: live template swap + 1st-person motion hooks ----------
+  _skinSlotForTemplate(tk) {
+    // multi cuffs slot is the JAMMER (재머) → its skin is the jammer slot; solo cuffs slot is 수갑
+    return (tk === 'cuffs' && this.mode === 'multi') ? 'jammer' : tk;
+  }
+
+  _applyItemSkins(map) {
+    const m = (map && typeof map === 'object') ? map : {};
+    this._itemSkinMap = m;
+    const sig = ITEM_TEMPLATE_KEYS.map((tk) => m[this._skinSlotForTemplate(tk)] || '').join('|');
+    if (sig === this._itemSkinSig) return;
+    this._itemSkinSig = sig;
+    for (const tk of ITEM_TEMPLATE_KEYS) {
+      if (tk === 'jammer' && this.mode !== 'multi') continue; // multi-only 상대역할
+      if (tk === 'remote' && this.mode !== 'multi') continue;
+      if (tk === 'cuffs' && this.mode === 'multi') continue; // handled by jammer
+      const slot = this._skinSlotForTemplate(tk);
+      const id = m[slot];
+      const it = id ? shopItem('itemskin', id) : null;
+      const file = it && it.slot === slot ? it.file : '';
+      if ((this._itemSkinApplied[tk] || '') === (file || '')) continue;
+      this._itemSkinApplied[tk] = file || '';
+      this._rebuildItemTemplate(tk, file);
+    }
+  }
+
+  async _rebuildItemTemplate(tk, file) {
+    const token = this._itemTplToken || (this._itemTplToken = {});
+    token[tk] = file || '';
+    let model = null;
+    if (file) {
+      model = await loadItemSkinModel(file);
+      if (!model) return; // keep default template on load failure
+    }
+    if (this.destroyed || token[tk] !== (file || '')) return;
+    const spec = ITEM_TEMPLATE_SPECS[tk];
+    if (!spec) return;
+    let tpl = null;
+    if (model) {
+      this._itemSkinModels[tk] = model;
+      tpl = this._makeItemTemplateFrom(model, spec.skin);
+    } else {
+      delete this._itemSkinModels[tk];
+      tpl = this._makeBaseItemTemplate(tk);
+    }
+    if (!tpl) return;
+    this.templates[tk] = tpl;
+    if (tk === 'jammer' && this.mode === 'multi') { this.templates.jammer = tpl; this.templates.cuffs = tpl; }
+    if (tk === 'cuffs' && this.mode !== 'multi') this.templates.cuffs = tpl;
+    // dealer acting props + wrist cuffs clone follow the new template
+    if (this.dealerProps && this.dealerProps[tk]) {
+      this._rebuildDealerProp(tk);
+      if (tk === 'magnifier') this.dealerMagnifier = this.dealerProps.magnifier;
+      if (tk === 'saw') this.dealerSaw = this.dealerProps.saw;
+    }
+    if (tk === 'cuffs' && this.dealer && this.mode !== 'multi') {
+      try {
+        if (this.dealerCuff && this.dealerCuff.parent) this.dealerCuff.parent.remove(this.dealerCuff);
+        const cu = normalizeObjectToSize(tpl.clone(true), 0.30);
+        cu.position.set(0, 0.115, 1.36);
+        cu.rotation.x = 0.12;
+        cu.visible = false;
+        this.dealer.add(cu);
+        this.dealerCuff = cu;
+      } catch (_) {}
+    }
+    // rebuild table trays with the new template (keep fixed 8-slot layout)
+    this.itemSig = '';
+    try { if (this.state) this._applyState(); } catch (_) {}
+  }
+
+  _rebuildDealerProp(tk) {
+    const g = this.dealerProps && this.dealerProps[tk];
+    const sp = this._dealerPropSpecs && this._dealerPropSpecs[tk];
+    const tpl = this.templates[tk];
+    if (!g || !sp || !tpl) return;
+    while (g.children.length) g.remove(g.children[0]);
+    const c = tpl.clone(true);
+    c.scale.multiplyScalar(sp.scale);
+    c.position.set(sp.x, sp.y, sp.z);
+    c.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    g.add(c);
+    g.scale.set(1, 1, 1);
+    g.position.set(0, 0, 0);
+    g.visible = false;
+  }
+
+  // Raw (un-normalised) model used by the 1st-person motion rig (cloned + held-normalised inside the rig)
+  _rawItemModel(key, skinned) {
+    if (skinned && this._itemSkinModels && this._itemSkinModels[key]) return this._itemSkinModels[key];
+    const m = this.models || {};
+    if (key === 'drink') {
+      const src = m.soda_can;
+      if (!src) return null;
+      let mesh = null;
+      src.traverse((o) => {
+        if (mesh || !o.isMesh) return;
+        const path = [];
+        let p = o;
+        for (let i = 0; i < 5 && p; i++, p = p.parent) path.push(p.name || '');
+        if (/SodaCan_0|Object_4|SodaCan/i.test(path.join(' '))) mesh = o;
+      });
+      return mesh ? cloneDetachedMesh(mesh) : src;
+    }
+    const rawKey = {
+      magnifier: 'magnifier', saw: 'handsaw', phone: 'phone', charge: 'medkit',
+      cuffs: this.mode === 'multi' ? 'jammer' : 'handcuffs', jammer: 'jammer', remote: 'remote',
+      pill: 'pill', invert: 'inverter', steal: 'steal_chip',
+    }[key];
+    return rawKey ? (m[rawKey] || null) : null;
+  }
+
+  // v3.0: play the local player's 1st-person item-use motion. skinned defaults to the equipped skin for that slot.
+  playItemUse(key, opts = {}) {
+    if (!this.ready || !this.itemRig) return null;
+    const slot = (this.mode === 'multi' && key === 'cuffs') ? 'jammer' : key;
+    if (!itemMotionSpec(slot)) return null;
+    const sk = opts.skinned !== undefined ? !!opts.skinned : !!(this._itemSkinMap && this._itemSkinMap[slot]);
+    const info = this.itemRig.play(slot, { skinned: sk });
+    if (info) this._lastItemMotion = info;
+    return info;
+  }
+
+  qaItemMotion() {
+    return {
+      active: this.itemRig ? this.itemRig.info() : null,
+      last: this._lastItemMotion || null,
+      lastDone: this._lastItemMotionDone || null,
+      skins: Object.assign({}, this._itemSkinMap || {}),
+      skinModels: Object.keys(this._itemSkinModels || {}),
+      templates: Object.keys(this.templates || {}).filter((k) => !!this.templates[k]),
+    };
   }
 
   _buildCrate() {
@@ -2928,26 +3137,30 @@ export class BuckshotScene {
         this._dgMats.push(m);
       }
     });
-    const mkProp = (tpl, scale, x, y, z) => {
+    const mkProp = (tpl, scale, x, y, z, key) => {
       const g = tpl ? tpl.clone(true) : new THREE.Group();
       g.scale.multiplyScalar(scale);
       g.position.set(x, y, z);
       g.visible = false;
       dealer.add(g);
+      if (key) {
+        this._dealerPropSpecs = this._dealerPropSpecs || {};
+        this._dealerPropSpecs[key] = { scale, x, y, z };
+      }
       return g;
     };
-    this.dealerMagnifier = mkProp(this.templates.magnifier, 2.4, 0.14, 0.56, 1.22);
-    this.dealerSaw = mkProp(this.templates.saw, 2.0, 0.1, 0.55, 1.26);
+    this.dealerMagnifier = mkProp(this.templates.magnifier, 2.4, 0.14, 0.56, 1.22, 'magnifier');
+    this.dealerSaw = mkProp(this.templates.saw, 2.0, 0.1, 0.55, 1.26, 'saw');
     // v2.5 #32041: every dealer item has its own visible 3D use motion (0.9~1.2 s tempo)
     this.dealerProps = {
       magnifier: this.dealerMagnifier,
       saw: this.dealerSaw,
-      drink: mkProp(this.templates.drink, 2.6, 0.02, 0.52, 1.18),
-      cuffs: mkProp(this.templates.cuffs, 2.2, 0.06, 0.46, 1.24),
-      charge: mkProp(this.templates.charge, 2.6, -0.02, 0.5, 1.18),
-      invert: mkProp(this.templates.invert, 2.0, 0.02, 0.46, 1.22),
-      phone: mkProp(this.templates.phone, 2.2, 0.1, 0.56, 1.12),
-      steal: mkProp(this.templates.steal, 2.2, 0.1, 0.5, 1.2),
+      drink: mkProp(this.templates.drink, 2.6, 0.02, 0.52, 1.18, 'drink'),
+      cuffs: mkProp(this.templates.cuffs, 2.2, 0.06, 0.46, 1.24, 'cuffs'),
+      charge: mkProp(this.templates.charge, 2.6, -0.02, 0.5, 1.18, 'charge'),
+      invert: mkProp(this.templates.invert, 2.0, 0.02, 0.46, 1.22, 'invert'),
+      phone: mkProp(this.templates.phone, 2.2, 0.1, 0.56, 1.12, 'phone'),
+      steal: mkProp(this.templates.steal, 2.2, 0.1, 0.5, 1.2, 'steal'),
     };
     // v2.5 #31709/#32016: dedicated warm key light on the raised dealer gun so muzzle & barrel read clearly
     // against the black void whenever aimplayer / aimself is shown.
@@ -3356,6 +3569,12 @@ export class BuckshotScene {
     if (this._maskApplied !== maskFile) {
       this._maskApplied = maskFile;
       this.setMaskModel(maskFile);
+    }
+    // ---- v3.0: equipped 3D ITEM SKIN map { slot: skinId } (solo & multi tables swap templates live) ----
+    if (this.mode !== 'home' && this.mode !== 'gliding' && this.mode !== 'home-done') {
+      let smap = null;
+      try { smap = JSON.parse(ds.itemskins || '{}'); } catch (_) { smap = {}; }
+      try { this._applyItemSkins(smap || {}); } catch (_) {}
     }
     // ---- CRT monitor phosphor palette ----
     const crtId = this._crtId();
@@ -3847,6 +4066,13 @@ export class BuckshotScene {
       if (owner && ud.tipOwner && ud.tipOwner !== owner) continue;
       ud.pulse = 1;
       if (ud.led) ud.ledT = 1; // v2.8: jammer / remote LED glow
+    }
+    // v3.0: local player's own use → full 1st-person Bézier motion (default ↔ equipped skin)
+    if ((!owner || owner === 'player') && this.itemRig && this.mode !== 'home') {
+      try {
+        const k = (this.mode === 'multi' && key === 'cuffs') ? 'cuffs' : key;
+        if (itemMotionSpec(k === 'cuffs' && this.mode === 'multi' ? 'jammer' : k)) this.playItemUse(k);
+      } catch (_) {}
     }
   }
 
@@ -4548,7 +4774,7 @@ export class BuckshotScene {
     if (!this._briefcasePromise) {
       this._briefcasePromise = (async () => {
         try {
-          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=2.9.1');
+          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.0');
           if (this.destroyed) return null;
           const src = gltf.scene;
           src.updateMatrixWorld(true);
@@ -4908,6 +5134,8 @@ export class BuckshotScene {
     this.camera.lookAt(this.camLook);
     this.camera.rotation.z += Math.sin(this.time * 0.6) * 0.0025;
 
+    // ---------- v3.0 1st-person item motion rig (camera-space Bézier + sparks + glow) ----------
+    if (this.itemRig) this.itemRig.update(dt);
     // ---------- first-person shotgun pose ----------
     const k = 1 - Math.pow(0.0003, dt);
     this.gunYaw += (this.gunTargetYaw - this.gunYaw) * k;

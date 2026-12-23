@@ -157,7 +157,8 @@ class State {
   }
 
   // Settle a finished game/hand: chips must already be reflected via take()/payout().
-  recordRound({ game, net, note, win, extra }) {
+  // v3.0 #35521: optional `meta` = detailed session metadata stored on the (admin-only) user log entry.
+  recordRound({ game, net, note, win, extra, meta }) {
     const n = Math.round(Number(net) || 0);
     const stats = this.profile.stats;
     const s = stats[game] || (stats[game] = { played: 0, wins: 0, losses: 0, best: 0 });
@@ -189,7 +190,10 @@ class State {
 
     this.save();
     this.emit();
-    try { logEvent('game_end', `${game || '?'} · ${win ? '승리' : '패배'} · ${n >= 0 ? '+' : ''}${n} CHIPS`); } catch (_) {}
+    const logMeta = meta && typeof meta === 'object'
+      ? Object.assign({ delta: n, result: win ? '승리' : '패배' }, meta)
+      : { mode: game === 'buckshot' ? '3R' : '미니게임', result: win ? '승리' : '패배', delta: n, reason: String(note || '').slice(0, 60) };
+    try { logEvent('game_end', `${game || '?'} · ${win ? '승리' : '패배'} · ${n >= 0 ? '+' : ''}${n} CHIPS`, logMeta); } catch (_) {}
   }
 
   // ---- v2.7 #33800 BANK ATM (지갑 CHIPS ↔ 안전 금고 BANK) ----
@@ -534,9 +538,27 @@ class State {
     try { logEvent('shop_buy', `${item.name} · -${price} CHIPS`); } catch (_) {}
     return true;
   }
-  equipItem(cat, id) {
+  equipItem(cat, id, slot = null) {
     const shop = this.profile.shop;
     if (!shop || !shop.owned || !shop.owned[cat]) return false;
+    if (cat === 'itemskin') {
+      // v3.0 ITEM SKIN: equipped.itemskin is a { [itemSlot]: skinId } map — one skin per item slot.
+      if (!shop.equipped.itemskin || typeof shop.equipped.itemskin !== 'object') shop.equipped.itemskin = {};
+      if (id === null) {
+        const key = slot || null;
+        if (!key || !shop.equipped.itemskin[key]) return false;
+        delete shop.equipped.itemskin[key];
+        this.save();
+        this.emit();
+        return true;
+      }
+      const it = shopItem('itemskin', id);
+      if (!it || !shop.owned.itemskin.includes(id)) return false;
+      shop.equipped.itemskin[it.slot] = id;
+      this.save();
+      this.emit();
+      return true;
+    }
     if (id === null && cat === 'mask') {
       shop.equipped.mask = null;
       this.save();

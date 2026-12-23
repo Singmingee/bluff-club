@@ -11,3 +11,6 @@ tests/v21_probe*.py
 tests/v21_diag.py
 tests/v201_*.py
 tools/__pycache__/
+
+# v3.0 motion preview clips — delivered to the user, not deployed
+videos/

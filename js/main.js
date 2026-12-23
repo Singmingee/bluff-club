@@ -28,7 +28,7 @@ import { Net } from './multi/net.js';
 import { mountMultiLobby } from './multi/lobby.js';
 import { mountMpBuckshot } from './multi/mp-buckshot.js';
 import { openCreditsModal } from './game3d/credits.js';
-import { startUpdateWatch, showWhatsNew } from './core/update.js?v=2.9.1';
+import { startUpdateWatch, showWhatsNew } from './core/update.js?v=3.0';
 import { setSocialMe, guestUserId, syncDirectory, socialMe } from './core/social.js';
 import { initPresence, refreshPresenceNow, updatePresenceBadges, presenceBadgeHTML, subscribePresence, setPresenceStatus } from './core/presence.js';
 import { startSocialWatcher, bindDuelBanner } from './views/friends.js';
@@ -167,6 +167,8 @@ function applyCosmetics() {
   document.body.dataset.gunmodel = shop.equipped.gunmodel || 'base';
   const maskIt = shop.equipped.mask ? shopItem('mask', shop.equipped.mask) : null;
   document.body.dataset.mask = maskIt ? maskIt.file : '';
+  // v3.0 ITEM SKIN — equipped 3D item skins map { slot: skinId } as JSON (scene swaps item templates live)
+  document.body.dataset.itemskins = JSON.stringify(shop.equipped.itemskin || {});
   const tc = $('#titleChip');
   if (tc) {
     const t = state.titleInfo();

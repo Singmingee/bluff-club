@@ -10,6 +10,7 @@ import { RULES, toast } from '../core/ui.js';
 import { mpHeaderHTML, ensureAnte, settleOnce, leaveMp } from './common.js';
 import { createMpChat } from './chat.js';
 import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js';
+import { playItemMotionSfx } from '../game3d/item-motion.js';
 import { disposeHomeStage } from '../game3d/home.js';
 import { setPresenceStatus } from '../core/presence.js';
 import { logEvent } from '../core/social.js';
@@ -118,6 +119,9 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
   let lastSeenMatchNo = -1;
   function modeKr(m) { return m === 'quick' ? '빠른 1라운드' : m === 'survival' ? '연속 빠른 대전' : '풀 3라운드'; }
   // v2.7 #33941: 1v1 (2 players) keeps 수갑(handcuffs); 3–4 players use 턴 스킵 (TURN SKIP) targeting any living opponent
+  // v3.0 #35540: a target already waiting on a SKIP (cuffSkip) can NEVER be jammed a second time —
+  // target chooser shows the seat with a disabled `SKIP 대기` badge + message, AI never targets it.
+  const SKIP_BLOCK_MSG = '이미 다음 턴이 저지된 대상입니다';
   const isManyPlayers = (st) => !!((st && st.order && st.order.length >= 3) || (host.order && host.order.length >= 3));
   const cuffName = (st) => (isManyPlayers(st) ? '턴 스킵' : '수갑');
   const serverNow = () => (Net.serverNow ? Net.serverNow() : Date.now());
@@ -655,10 +659,12 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     if (!front) pref.push('magnifier', 'phone');
     if (host.hardcoreMode) pref.push('saw', 'cuffs', 'invert');
     pref.push('cuffs', 'invert', 'drink', 'magnifier', 'phone', 'pill');
-    for (const k of pref) {
-      if (!keys.includes(k)) continue;
-      if (k === 'saw' && !botSawSafe(botId)) continue;
-      return k;
+    for (let k = 0; k < pref.length; k++) {
+      const kk = pref[k];
+      if (!keys.includes(kk)) continue;
+      if (kk === 'saw' && !botSawSafe(botId)) continue;
+      if (kk === 'cuffs' && host.cuffSkip && host.cuffSkip[tid]) continue; // #35540: already SKIP-pending target
+      return kk;
     }
     void tid;
     return null;
@@ -1565,6 +1571,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         onHover: showTip,
         onShotgun: () => enterAimSelect(),
         onShellDrop: () => audio.shellDrop(),
+        onItemSfx: (name) => playItemMotionSfx(audio, name),
         onDealLand: (key, owner, slot) => { try { audio.itemLand(Number(slot) || 0); } catch (_) {} },
       });
       scene = obj;
@@ -1834,9 +1841,13 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       const opps = targeting.targets || aliveIds(st).filter((id) => id !== pid);
       html = `<div class="bs3d-tlabel en">${esc(ITEMS[targeting.item].name)} TARGET · 대상 선택</div>
         <div class="bs3d-tbtns">
-          ${opps.map((id) => `<button type="button" class="btn btn-crimson btn-sm bs3d-target" data-act="mp-item-target" data-item="${esc(targeting.item)}" data-target="${esc(id)}">
-            ${esc(playerName(st, id))} <small>${st.hp[id] || 0} HP</small>
-          </button>`).join('')}
+          ${opps.map((id) => {
+            const skipped = !!(st.cuffSkip && st.cuffSkip[id]);
+            const lock = targeting.item === 'cuffs' && skipped;
+            return `<button type="button" class="btn btn-crimson btn-sm bs3d-target ${lock ? 'is-skipped' : ''}" data-act="mp-item-target" data-item="${esc(targeting.item)}" data-target="${esc(id)}" ${lock ? 'aria-disabled="true"' : ''}>
+            ${esc(playerName(st, id))} <small>${st.hp[id] || 0} HP</small>${lock ? ' <em class="bs3d-skipbadge en">SKIP 대기</em>' : ''}
+          </button>`;
+          }).join('')}
           <button type="button" class="btn btn-ghost btn-sm" data-act="mp-target-cancel">취소</button>
         </div>`;
     }
@@ -2201,11 +2212,11 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       if (ev.actor === pid && ev.outcome === 'heal') recordMissionEvent(state, 'pill_heal', { mode: 'multi' });
       if (ev.outcome === 'heal') {
         audio.pillGood();
-        try { if (scene && scene.itemFx) scene.itemFx('charge', ownerA); } catch (_) {}
+        try { if (scene && scene.itemFx) scene.itemFx('pill', ownerA); } catch (_) {}
         showSubtitle(`${nm(ev.actor)} 유효기간 지난 약 — 효과 발동! HP +2`, 2000);
       } else if (ev.outcome === 'blocked') {
         audio.error();
-        try { if (scene && scene.itemFx) scene.itemFx('charge', ownerA); } catch (_) {}
+        try { if (scene && scene.itemFx) scene.itemFx('pill', ownerA); } catch (_) {}
         showSubtitle(`${nm(ev.actor)} 유효기간 지난 약 — 회복 차단! HP +0`, 2100);
       } else {
         // v2.9.1 #35138: expired-medicine side effect (−1 HP) reads exactly like taking a live shell:
@@ -2449,8 +2460,11 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       if (k === 'remote' && !manyP) return '';
       const active = (k === 'magnifier' && !!myPeek) || (k === 'saw' && st.sawed && st.sawed[pid]) || (targeting && targeting.item === k) || selectedItem === k;
       const sentNow = optimistic && optimistic.action && optimistic.action.type === 'item' && optimistic.action.item === k;
-      return `<button type="button" class="bs-item ${active ? 'active' : ''}${sentNow ? ' sent' : ''}" data-act="mp-item" data-item="${k}" ${itemDisabledFor(st, k) || optimistic || revealLock ? 'disabled' : ''} aria-label="${nmK}" title="${nmK} · ${subK}">
-        <span class="bi-ic">${icon(icK, 17)}</span><span class="bi-name">${nmK}</span><span class="bi-count tabular">×${myItems[k]}</span>
+      // #35540: all living opponents already SKIP-pending → disabled + visible `SKIP 대기` badge + reason title
+      const skipBlocked = k === 'cuffs' && opps.length > 0 && !opps.some((id) => !(st.cuffSkip && st.cuffSkip[id]));
+      const titleK = skipBlocked ? `${nmK} — SKIP 대기 · ${SKIP_BLOCK_MSG}` : `${nmK} · ${subK}`;
+      return `<button type="button" class="bs-item ${active ? 'active' : ''}${sentNow ? ' sent' : ''}${skipBlocked ? ' skipwait' : ''}" data-act="mp-item" data-item="${k}" ${itemDisabledFor(st, k) || optimistic || revealLock ? 'disabled' : ''} aria-label="${nmK}" title="${titleK}">
+        <span class="bi-ic">${icon(icK, 17)}</span><span class="bi-name">${nmK}</span>${skipBlocked ? '<span class="bi-wait en">SKIP 대기</span>' : ''}<span class="bi-count tabular">×${myItems[k]}</span>
       </button>`;
     }).join('');
 
@@ -2639,17 +2653,26 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     if (!st || itemDisabledFor(st, key)) return;
     if (key === 'steal') { enterStealPick(); return; }
     const opps = aliveIds(st).filter((id) => id !== pid);
-    if (key === 'cuffs' && opps.length > 1) {
+    if (key === 'cuffs') {
+      // #35540: only opponents NOT already waiting on a SKIP can be jammed
       const valid = opps.filter((id) => !(st.cuffSkip && st.cuffSkip[id]));
-      if (!valid.length) return;
-      targeting = { item: key, targets: valid };
-      render();
+      if (!valid.length) {
+        audio.error();
+        toast(`${SKIP_BLOCK_MSG}.`, 'warn', 1900);
+        return;
+      }
+      if (opps.length > 1) {
+        // show every living opponent — the already-skipped seat is rendered disabled with a `SKIP 대기` badge
+        targeting = { item: key, targets: opps };
+        render();
+        return;
+      }
+      targeting = null;
+      send({ type: 'item', item: key, targetId: valid[0] });
       return;
     }
-    let targetId;
-    if (key === 'cuffs') targetId = opps.find((id) => !(st.cuffSkip && st.cuffSkip[id])) || opps[0];
     targeting = null;
-    send({ type: 'item', item: key, targetId });
+    send({ type: 'item', item: key });
   }
 
   // 3D table tap: two-step select (preview + [사용]) or, during 스틸칩 pick mode, steal the tapped opponent item
@@ -2677,17 +2700,40 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     render();
   }
 
+  // v3.0 #35521 (ADMIN ONLY user log metadata — never exposed in public notes)
+  const mpMatchStart = {};
+  function mpAdminMeta(st, result, reason, extra = {}) {
+    const a = Number(st.ante) || ante;
+    const tier = a >= 200000 ? 'HIGH ROLLER 200K' : a >= 50000 ? 'VIP 50K' : '일반';
+    const mode = st.roundMode === 'quick' ? '멀티 1R' : st.roundMode === 'survival' ? '멀티 연속' : '멀티 3R';
+    const totalR = st.roundMode === 'quick' ? 1 : 3;
+    const mn = Number(st.matchNo) || 0;
+    const round = `${Math.max(1, Math.min(totalR, Number(st.round) || 1))}/${totalR}${mn > 0 ? ` · SET ${mn + 1}` : ''}`;
+    const key = `${code}:${st.gameNo}:${mn}`;
+    const started = mpMatchStart[key] || Date.now();
+    return Object.assign({
+      tier,
+      diff: st.hardcore ? '하드코어' : '표준',
+      mode,
+      round,
+      result,
+      reason,
+      duration: Math.max(0, Math.round((Date.now() - started) / 1000)),
+      players: (st.order || []).length,
+    }, extra);
+  }
+
   function settleFinished(st) {
     settleOnce(`${code}.buckshot.${st.gameNo}`, () => {
       const won = st.winnerId === pid;
       if (won) {
         state.payout(st.pot);
-        state.recordRound({ game: 'buckshot', net: st.pot - ante, note: `멀티 ${st.order.length}인 서바이벌 최후의 생존자! +${fmt(st.pot - ante)}`, win: true });
+        state.recordRound({ game: 'buckshot', net: st.pot - ante, note: `멀티 ${st.order.length}인 서바이벌 최후의 생존자! +${fmt(st.pot - ante)}`, win: true, meta: mpAdminMeta(st, '승리', `멀티 ${st.order.length}인 최후의 생존자`) });
         recordMissionEvent(state, 'win', { mode: 'multi', ante: st.ante || ante, payout: st.pot, players: st.order.length, streak: state.streak });
         // v2.4 #31001: cold / grounded victory — no falling confetti or coin sparkles
         audio.cashout();
       } else {
-        state.recordRound({ game: 'buckshot', net: -ante, note: `멀티 ${st.order.length}인 서바이벌 탈락`, win: false });
+        state.recordRound({ game: 'buckshot', net: -ante, note: `멀티 ${st.order.length}인 서바이벌 탈락`, win: false, meta: mpAdminMeta(st, '패배', `멀티 ${st.order.length}인 중도 탙락`) });
         audio.lose();
       }
     });
@@ -2748,7 +2794,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         settleOnce(`${code}.surv.${st.matchNo}.${st.winnerId}`, () => {
           if (st.winnerId === pid) {
             state.payout(st.pot);
-            state.recordRound({ game: 'buckshot', net: st.pot - ante, note: `연속 빠른 대전 ${st.matchNo + 1}판 우승! +${fmt(st.pot - ante)}`, win: true });
+            state.recordRound({ game: 'buckshot', net: st.pot - ante, note: `연속 빠른 대전 ${st.matchNo + 1}판 우승! +${fmt(st.pot - ante)}`, win: true, meta: mpAdminMeta(st, '승리', `연속 빠른 대전 ${st.matchNo + 1}판 우승`) });
             recordMissionEvent(state, 'win', { mode: 'multi', ante: st.ante || ante, payout: st.pot, players: st.order.length, streak: state.streak });
             audio.cashout();
           }
@@ -2767,6 +2813,10 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
             logEvent('game_start', `멀티 ${(st.order || []).length}인 벅샷 룰렛 · 판돈 ${st.ante || ante} CHIPS`);
           }
         } catch (_) {}
+      }
+      if (st && !st.finished && st.phase === 'play') {
+        const mk = `${code}:${st.gameNo}:${Number(st.matchNo) || 0}`;
+        if (!mpMatchStart[mk]) mpMatchStart[mk] = Date.now();
       }
       const dk = `${st.gameNo}:${st.matchNo}:${st.round}`;
       if (dk !== lastDrawnKey) { lastDrawnKey = dk; drawnItemsRef = {}; drawnSlotsRef = {}; }
@@ -2880,6 +2930,12 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     if (act === 'mp-item-target') {
       const item = el.getAttribute('data-item');
       const targetId = el.getAttribute('data-target');
+      // #35540: tapping an already SKIP-pending seat explains the block instead of sending the action
+      if (item === 'cuffs' && st && st.cuffSkip && st.cuffSkip[targetId]) {
+        audio.error();
+        toast(`${SKIP_BLOCK_MSG}.`, 'warn', 1900);
+        return;
+      }
       audio.click();
       targeting = null;
       send({ type: 'item', item, targetId });
@@ -3136,6 +3192,8 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         seatFx: Object.keys(seatFx || {}),
         scoreSeatFx: (scene && scene._seatFxMap) ? Object.keys(scene._seatFxMap) : [],
         optimistic: optimistic ? optimistic.action : null,
+        targeting: targeting ? { item: targeting.item, targets: (targeting.targets || []).slice() } : null,
+        itemMotion: scene && scene.qaItemMotion ? scene.qaItemMotion() : null,
         scene3d: scene ? { ready: sceneReady, fallback: sceneFallback, loaded: scene.loaded || [], errors: scene.errors || [] } : { fallback: sceneFallback, ready: false },
       };
     },
@@ -3149,5 +3207,10 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     // v2.7 QA-only action drivers (same optimistic/send pipeline as UI taps)
     qaSend(action) { try { send(action); return true; } catch (_) { return false; } },
     qaAim() { try { enterAimSelect(); return true; } catch (_) { return false; } },
+    // v3.0 QA-only: 1st-person item motion rig + jammer target chooser probes
+    qaItemMotion() { return scene && scene.qaItemMotion ? scene.qaItemMotion() : null; },
+    qaPlayItem(key, opts) { if (!sceneReady || !scene) return null; return scene.playItemUse(key, opts || {}); },
+    qaTryItem(key) { try { tryUseItem(key); return true; } catch (_) { return false; } },
+    qaChooserHTML() { const el = root.querySelector('#mpBsChooser'); return el ? el.innerHTML : ''; },
   };
 }
