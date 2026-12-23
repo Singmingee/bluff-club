@@ -16,7 +16,18 @@ const FOLEY_FILES = [
   'card_cut', 'card_flip1', 'card_flip2', 'card_shuffle', 'card_shuffle_bridge',
   'defib_spark', 'defib_powerdown', 'heal_charge', 'heal_powerup', 'heal_recharge',
   'case_latch', 'lock_unlock', 'lock_open', 'lock_locked', 'lock_jiggle',
+  // v2.9 CC0 real money / chip recordings (#34796 / #34842): Spring Spring purchase + StarNinjas coins + Kenney casino chips
+  'snd_purchase',
+  'coin_01', 'coin_02', 'coin_03', 'coin_04', 'coin_05', 'coin_06', 'coin_07', 'coin_08', 'coin_09', 'coin_10', 'coin_11', 'coin_12',
+  'chip_lay_1', 'chip_lay_2', 'chip_lay_3',
+  'chips_collide_1', 'chips_collide_2', 'chips_collide_3', 'chips_collide_4',
+  'chips_handle_1', 'chips_handle_2', 'chips_handle_3', 'chips_handle_4', 'chips_handle_5', 'chips_handle_6',
+  'chips_stack_1', 'chips_stack_2', 'chips_stack_3', 'chips_stack_4',
 ];
+
+function randIntN(n) {
+  return Math.max(0, Math.floor(Math.random() * Math.max(1, n || 1)));
+}
 
 class AudioEngine {
   constructor() {
@@ -48,6 +59,7 @@ class AudioEngine {
     this._bgmLevel = 0.55;
     this._bgmDuckTimer = null;
     this._cutTimer = null;
+    this._bgmHold = 1; // v2.9: soft duck hold factor (DOUBLE OR NOTHING modal = 0.65 — never a hard stop)
 
     // v2.0.1: arm unlock on the very first pointer/touch/click anywhere (iPadOS Safari needs resume() inside a gesture)
     if (typeof document !== 'undefined' && document.addEventListener) {
@@ -437,6 +449,7 @@ class AudioEngine {
     if (!kind) return this.fadeOutBgm(fade);
     const k = kind === 'ingame' ? 'ingame' : 'home';
     const alreadyActive = this._bgmActiveKind === k && (this._bgmNode || this._bgmAudioEl);
+    this._bgmHold = 1;
     this._bgmKind = k;
     this._bgmWanted = true;
     if (this.muted) return;
@@ -581,6 +594,7 @@ class AudioEngine {
   }
 
   stopBgm() {
+    this._bgmHold = 1;
     this._bgmKind = null;
     this._bgmWanted = false;
     this._bgmPendingStart = false;
@@ -600,6 +614,7 @@ class AudioEngine {
   }
 
   fadeOutBgm(dur = 0.75) {
+    this._bgmHold = 1;
     this._bgmKind = null;
     this._bgmWanted = false;
     this._bgmPendingStart = false;
@@ -739,7 +754,7 @@ class AudioEngine {
         try {
           this._bgmGain.gain.cancelScheduledValues(t);
           this._bgmGain.gain.setValueAtTime(0.0001, t);
-          this._bgmGain.gain.linearRampToValueAtTime(nominal, t + fadeIn);
+          this._bgmGain.gain.linearRampToValueAtTime(nominal * (this._bgmHold || 1), t + fadeIn);
         } catch (_) {}
       }
       if (this._bgmAudioEl) this._rampElBgm(this._bgmAudioEl, Math.min(1, nominal * 1.15), fadeIn);
@@ -767,11 +782,49 @@ class AudioEngine {
       g.gain.cancelScheduledValues(t);
       g.gain.setValueAtTime(g.gain.value, t);
       g.gain.linearRampToValueAtTime(to, t + 0.06);
-      g.gain.linearRampToValueAtTime(back, t + backIn);
+      g.gain.linearRampToValueAtTime(back * (this._bgmHold || 1), t + backIn);
       if (this._bgmDuckTimer) clearTimeout(this._bgmDuckTimer);
       this._bgmDuckTimer = setTimeout(() => {
         this._bgmDuckTimer = null;
       }, backIn * 1000 + 120);
+    } catch (_) {}
+  }
+
+  // v2.9 (#34886): soft BGM hold for the DOUBLE OR NOTHING modal — keeps the music playing, never a hard stop.
+  // Ramps the active BGM to `frac` × normal level and holds it there until restoreBgm().
+  duckHoldBgm(frac = 0.65, ramp = 0.18) {
+    const f = Math.max(0.05, Math.min(1, Number(frac) || 0.65));
+    this._bgmHold = f;
+    if (this.muted) return;
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const nominal = this._bgmLevel || this._bgmLevels[this._bgmKind] || 0.55;
+    try {
+      const t = ctx.currentTime;
+      if (this._bgmGain) {
+        this._bgmGain.gain.cancelScheduledValues(t);
+        this._bgmGain.gain.setValueAtTime(this._bgmGain.gain.value, t);
+        this._bgmGain.gain.linearRampToValueAtTime(Math.max(0.0001, nominal * f), t + Math.max(0.04, ramp));
+      }
+      if (this._bgmAudioEl) this._rampElBgm(this._bgmAudioEl, Math.max(0.001, nominal * f * 1.15), Math.max(0.04, ramp));
+    } catch (_) {}
+  }
+
+  // Ramps the held/ducked BGM smoothly back to its full 1.0× level (no restart, no gap).
+  restoreBgm(ramp = 0.28) {
+    this._bgmHold = 1;
+    if (this.muted) return;
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const nominal = this._bgmLevel || this._bgmLevels[this._bgmKind] || 0.55;
+    try {
+      const t = ctx.currentTime;
+      if (this._bgmGain) {
+        this._bgmGain.gain.cancelScheduledValues(t);
+        this._bgmGain.gain.setValueAtTime(this._bgmGain.gain.value, t);
+        this._bgmGain.gain.linearRampToValueAtTime(nominal, t + Math.max(0.05, ramp));
+      }
+      if (this._bgmAudioEl) this._rampElBgm(this._bgmAudioEl, Math.min(1, nominal * 1.15), Math.max(0.05, ramp));
     } catch (_) {}
   }
 
@@ -891,15 +944,70 @@ class AudioEngine {
     else this._loadFoley('gunfire').then(playReal);
   }
 
+  // ---------- v2.9 CC0 money / chip settlement SFX (#34796 / #34842) — real recordings only ----------
+  purchaseSfx() {
+    this._playFoley('snd_purchase', { vol: 0.95 });
+  }
+  coinDrop(delay = 0) {
+    const n = String(1 + randIntN(12)).padStart(2, '0');
+    this._playFoley('coin_' + n, { vol: 0.9, rate: 0.94 + Math.random() * 0.14, delay });
+  }
+  coinCascade(count = 4, delay = 0) {
+    for (let k = 0; k < count; k++) {
+      const n = String(1 + randIntN(12)).padStart(2, '0');
+      this._playFoley('coin_' + n, { vol: 0.85, rate: 0.92 + Math.random() * 0.18, delay: delay + k * 0.075, allowStack: true });
+    }
+  }
+  chipLay() {
+    const n = 1 + randIntN(3);
+    this._playFoley('chip_lay_' + n, { vol: 0.95 });
+  }
+  chipsStack() {
+    const n = 1 + randIntN(4);
+    this._playFoley('chips_stack_' + n, { vol: 0.95 });
+  }
+  chipsCollide() {
+    const n = 1 + randIntN(4);
+    this._playFoley('chips_collide_' + n, { vol: 0.9, rate: 0.95 + Math.random() * 0.1 });
+  }
+  chipsHandle() {
+    const n = 1 + randIntN(6);
+    this._playFoley('chips_handle_' + n, { vol: 0.9 });
+  }
+  // big winner payout — chips handled & stacked across the felt + coin cascade + purchase chime
+  payoutBig() {
+    this.chipsHandle();
+    this._playFoley('chips_stack_' + (1 + randIntN(4)), { vol: 0.95, delay: 0.16 });
+    this.coinCascade(5, 0.26);
+    this._playFoley('snd_purchase', { vol: 0.9, delay: 0.42 });
+  }
+  // spectator prediction HIT — casino chip lay/stack + coin rain + register chime (#34842)
+  spectatorWin() {
+    this.chipLay();
+    this._playFoley('chips_collide_' + (1 + randIntN(4)), { vol: 0.95, delay: 0.08 });
+    this._playFoley('chips_stack_' + (1 + randIntN(4)), { vol: 0.95, delay: 0.2 });
+    this.coinCascade(5, 0.3);
+    this._playFoley('snd_purchase', { vol: 0.95, delay: 0.52 });
+  }
+  // daily mission reward claim — coin shower + register
+  missionReward() {
+    this.chipsHandle();
+    this.coinCascade(4, 0.14);
+    this._playFoley('snd_purchase', { vol: 0.95, delay: 0.32 });
+  }
+
   win() {
     [1.0, 1.12, 1.26, 1.4, 1.6].forEach((r, i) => this._playFoley('chip_clink', { vol: 0.48, rate: r * 1.15, delay: 0.085 * i, allowStack: true }));
     this.chipCascade();
+    this.chipLay();
+    this._playFoley('chips_stack_' + (1 + randIntN(4)), { vol: 0.7, delay: 0.2 });
   }
 
   cashout() {
-    this._playFoley('chip_clink', { vol: 0.46, rate: 1.0 });
-    this._playFoley('chip_clink', { vol: 0.42, rate: 1.22, delay: 0.07 });
-    this._playFoley('phone_beep', { vol: 0.4, rate: 1.3, delay: 0.14, dur: 0.12 });
+    this.chipLay();
+    this._playFoley('chips_collide_' + (1 + randIntN(4)), { vol: 0.8, delay: 0.07 });
+    this._playFoley('snd_purchase', { vol: 0.85, delay: 0.14 });
+    this.coinDrop(0.3);
   }
 
   lose() {

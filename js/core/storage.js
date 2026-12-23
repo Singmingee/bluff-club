@@ -78,6 +78,9 @@ export function defaultProfile(name) {
     // v2.7 #33800 은행 ATM — 지갑 CHIPS 와 분리된 안전 금고(BANK) + 최근 입출금 내역 20건
     bank: 0,
     bankLog: [],
+    // v2.9 #34796: VIP 고액 테이블 티어 + 오늘의 미션 3종 전용 저장 키 (dailyMissions)
+    tableTier: 'normal',
+    dailyMissions: { day: null, progress: {}, claimed: {}, bonusClaimed: false },
     updatedAt: Date.now(),
   };
 }
@@ -105,6 +108,16 @@ function mergeProfile(base, saved) {
   out.minigame = Object.assign({ day: null, used: 0 }, out.minigame || {});
   out.bank = Number.isFinite(Number(out.bank)) ? Math.max(0, Math.round(Number(out.bank))) : 0;
   out.bankLog = Array.isArray(out.bankLog) ? out.bankLog.filter((x) => x && typeof x === 'object').slice(0, 20) : [];
+  out.tableTier = ['normal', 'vip', 'high'].includes(out.tableTier) ? out.tableTier : 'normal';
+  {
+    const dm = out.dailyMissions && typeof out.dailyMissions === 'object' ? out.dailyMissions : {};
+    out.dailyMissions = {
+      day: typeof dm.day === 'string' ? dm.day : null,
+      progress: dm.progress && typeof dm.progress === 'object' ? dm.progress : {},
+      claimed: dm.claimed && typeof dm.claimed === 'object' ? dm.claimed : {},
+      bonusClaimed: !!dm.bonusClaimed,
+    };
+  }
   out.endless = !!out.endless;
   return out;
 }

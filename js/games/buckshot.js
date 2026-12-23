@@ -13,6 +13,12 @@ import { RULES, toast } from '../core/ui.js';
 import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js';
 import { disposeHomeStage } from '../game3d/home.js';
 import { logEvent } from '../core/social.js';
+import { recordMissionEvent } from '../core/missions.js';
+
+// v2.9 #34796: VIP High Roller tables — entry stake 50,000 / 200,000 (winner takes all ×2.0 × difficulty)
+const ANTE_ALLOWED = [100, 250, 500, 1000, 50000, 200000];
+const tierOfAnte = (a) => (a >= 200000 ? 'high' : a >= 50000 ? 'vip' : 'normal');
+const TIER_LABEL = { normal: '', vip: 'VIP 50K', high: 'HIGH ROLLER 200K' };
 
 const ITEMS = {
   magnifier: { name: '돋보기', en: 'MAGNIFIER', icon: 'magnifier', short: '이번 탄 확인' },
@@ -52,10 +58,10 @@ const ROUNDS = [
     round: 1,
     hp: 2,
     items: 2,
-    pool: ['magnifier', 'drink', 'cuffs', 'saw', 'charge', 'invert', 'phone', 'steal', 'pill'],
+    pool: ['magnifier', 'drink', 'cuffs', 'charge', 'invert', 'phone', 'steal', 'pill'],
     loads: [[1, 2], [2, 1], [1, 3], [2, 2], [3, 1]],
     tag: 'ROUND 1 · WARM-UP',
-    rule: 'HP 2 vs 2 · 재장전마다 도구 2개 (최대 8칸)',
+    rule: 'HP 2 vs 2 · 재장전마다 도구 2개 · 쇠톱은 R2부터',
     loadsTxt: '1L/2B · 2L/1B · 1L/3B · 2L/2B · 3L/1B',
   },
   {
@@ -153,10 +159,11 @@ export function mountBuckshot(root, ctx, query = {}) {
   const scope = createScope();
 
   const qAnte = Number(query.ante);
-  const initialAnte = [100, 250, 500, 1000].includes(qAnte) ? qAnte : state.ante || DEFAULT_ANTE;
+  const initialAnte = ANTE_ALLOWED.includes(qAnte) ? qAnte : state.ante || DEFAULT_ANTE;
   const B = {
     phase: 'setup', // setup | intro | reload | draw | player | dealer | anim | intermission | double | gameOver
     ante: initialAnte,
+    tier: tierOfAnte(initialAnte),
     diff: (() => {
       let d = ['easy', 'normal', 'hard', 'hardcore'].includes(query.diff) ? query.diff : state.difficulty || 'normal';
       if (d === 'hardcore' && !state.hardcoreUnlocked()) d = 'normal';
@@ -258,6 +265,8 @@ export function mountBuckshot(root, ctx, query = {}) {
   };
   // v2.7 #33607/#33618: inverter used this magazine OR hardcore difficulty → LIVE/BLANK counts masked (??)
   const countsMasked = () => !!B.inverted || B.diff === 'hardcore';
+  // v2.9 #34908: R3(final round, incl. ENDLESS stage ≥3) HP ≤ 2 or blackout (wiresCut) → ALL healing is blocked (HP +0)
+  const healBlocked = (who) => B.round >= 3 && ((B.hp[who] || 0) <= 2 || !!B.blackout[who]);
   const maskCountsText = (t) => (countsMasked() ? String(t).replace(/LIVE\s*\d+/g, 'LIVE ??').replace(/BLANK\s*\d+/g, 'BLANK ??') : t);
 
   function say(text) {
@@ -268,6 +277,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     return `<div class="gbar">
       <button class="btn btn-ghost btn-sm gbar-back" type="button" data-act="back">${icon('arrowLeft', 14)} <span>LOBBY</span></button>
       <div class="gbar-title"><span class="en">BUCKSHOT ROULETTE</span><small>벅샷 룰렛 · 3라운드</small></div>
+      ${B.tier !== 'normal' ? `<span class="bs-tierbadge ${esc(B.tier)} bs-gbar-tier" title="VIP 고액 테이블 — 승자 독식 ×2.0 × 난이도">${icon('crown', 12)} ${esc(TIER_LABEL[B.tier])}</span>` : ''}
       <span class="gbar-chips">${icon('coin', 13)} <b class="tabular">${fmt(state.chips)}</b></span>
       <button class="icon-btn gbar-help" type="button" data-act="help" aria-label="게임 방법">${icon('help', 18)}</button>
     </div>`;
@@ -297,7 +307,7 @@ export function mountBuckshot(root, ctx, query = {}) {
             ${ITEM_KEYS.map((k) => `<span class="bs-setup-item">${icon(ITEMS[k].icon, 16)}<b>${ITEMS[k].name}</b><small>${ITEMS[k].short}</small></span>`).join('')}
           </div>
           <div class="setup-foot">
-            <span class="setup-pot">시작 상금 <b class="tabular">${fmt(B.ante * 2)}</b> CHIPS <small>(내 판돈 ${fmt(B.ante)} · 더블 오어 낫싱 ×2)</small></span>
+            <span class="setup-pot">${B.tier !== 'normal' ? `<span class="bs-tierbadge ${esc(B.tier)}">${icon('crown', 12)} ${esc(TIER_LABEL[B.tier])}</span> ` : ''}시작 상금 <b class="tabular">${fmt(B.ante * 2)}</b> CHIPS <small>(내 판돈 ${fmt(B.ante)} · 더블 오어 낫싱 ×2)</small></span>
             <div class="setup-btns">
               <button type="button" class="btn btn-ghost btn-lg" data-act="instant">${icon('bolt', 15)} INSTANT PLAY</button>
               <button type="button" class="btn btn-gold btn-lg" data-act="start" ${poor ? 'disabled' : ''}>START DUEL ${icon('arrowRight', 15)}</button>
@@ -933,6 +943,9 @@ export function mountBuckshot(root, ctx, query = {}) {
         B.sawed = true;
         B.log.unshift('쇠톱: 다음 발사 피해가 2배!');
         showSubtitle('쇠톱 — 이번 발사 피해 ×2', 2200);
+      } else if (B.dpeek === 'B') {
+        // v2.9 #34864: dealer AI NEVER saws a shell it knows is BLANK
+        B.log.unshift('딜러가 공탄에 쇠톱을 쓰지 않았다.');
       } else {
         B.dsawed = true;
         B.log.unshift('딜러가 쇠톱을 사용했습니다 — 다음 발사 피해 2배!');
@@ -945,6 +958,17 @@ export function mountBuckshot(root, ctx, query = {}) {
       // v2.7 #33180: ① camera zooms fully onto the left CRT first → ② HP bolt charges + short soft SFX → ③ return
       if (B.sceneReady && B.scene && B.scene.focusMonitor) { try { B.scene.focusMonitor(1.75); } catch (_) {} }
       if (!(await scope.wait(470))) return { ejectedLast: false };
+      if (healBlocked(who)) {
+        // v2.9 #34908: R3 HP ≤ 2 (defibrillator offline) → healing is COMPLETELY blocked (+0)
+        if (B.round >= 3) B.blackout[who] = true;
+        B.log.unshift(isP ? `구급함: 회복 불가 — HP +0 (${B.hp.player}/${B.maxHp})` : `딜러가 구급함을 썼지만 회복 불가 — HP +0 (${B.hp.dealer}/${B.maxHp})`);
+        showSubtitle('제세동기 오프라인 — 회복 불가 (HP +0)', 2000);
+        try { audio.error(); } catch (_) {}
+        renderArena();
+        if (!(await scope.wait(560))) return { ejectedLast: false };
+        clearFlash();
+        return { ejectedLast: false, healBlocked: true };
+      }
       B.hp[who] = Math.min(B.maxHp, B.hp[who] + 1);
       B.healPulse = { who, seq: ++B.evSeq };
       B.log.unshift(isP ? `충전팩: HP +1 회복 (${B.hp[who]}/${B.maxHp})` : `딜러가 충전팩으로 HP +1 회복 (${B.hp.dealer}/${B.maxHp})`);
@@ -993,19 +1017,30 @@ export function mountBuckshot(root, ctx, query = {}) {
       if (!(await scope.wait(840))) return { ejectedLast: false };
     } else if (key === 'pill') {
       // v2.8 유효기간 지난 약 — 50% +2 HP (cap maxHp) / 50% −1 HP (HP === 0 → immediate loss, NO revive)
+      // v2.9 #34908: R3 HP ≤ 2 (defibrillator offline) → the +2 HEAL is blocked (+0); the −1 side effect still applies
       const good = randBelow(2) === 0;
       if (good) {
-        B.hp[who] = Math.min(B.maxHp, B.hp[who] + 2);
-        B.healPulse = { who, seq: ++B.evSeq };
-        B.log.unshift(isP ? `유효기간 지난 약: 효과 발동! HP +2 (${B.hp.player}/${B.maxHp})` : `딜러가 유효기간 지난 약을 삼켰다 — HP +2 (${B.hp.dealer}/${B.maxHp})`);
-        audio.pillGood();
-        if (B.sceneReady && B.scene && B.scene.heal) B.scene.heal(who);
-        renderArena();
-        showSubtitle(isP ? `유효기간 지난 약 — 효과 발동! HP +2 (${B.hp.player}/${B.maxHp})` : '딜러 유효기간 지난 약 — HP +2', 2100);
-        if (!(await scope.wait(700))) return { ejectedLast: false };
-        B.healPulse = null;
-        renderArena();
-        if (!(await scope.wait(140))) return { ejectedLast: false };
+        if (healBlocked(who)) {
+          if (B.round >= 3) B.blackout[who] = true;
+          B.log.unshift(isP ? `유효기간 지난 약: 효과 발동? 회복 차단 — HP +0 (${B.hp.player}/${B.maxHp})` : `딜러가 유효기간 지난 약을 삼켰지만 회복 불가 — HP +0 (${B.hp.dealer}/${B.maxHp})`);
+          showSubtitle(isP ? '회복 차단 — HP +0' : '딜러 유효기간 지난 약 — 회복 차단 HP +0', 2100);
+          try { audio.error(); } catch (_) {}
+          renderArena();
+          if (!(await scope.wait(640))) return { ejectedLast: false };
+        } else {
+          B.hp[who] = Math.min(B.maxHp, B.hp[who] + 2);
+          B.healPulse = { who, seq: ++B.evSeq };
+          B.log.unshift(isP ? `유효기간 지난 약: 효과 발동! HP +2 (${B.hp.player}/${B.maxHp})` : `딜러가 유효기간 지난 약을 삼켰다 — HP +2 (${B.hp.dealer}/${B.maxHp})`);
+          audio.pillGood();
+          if (B.sceneReady && B.scene && B.scene.heal) B.scene.heal(who);
+          if (isP) recordMissionEvent(state, 'pill_heal', { mode: 'solo' });
+          renderArena();
+          showSubtitle(isP ? `유효기간 지난 약 — 효과 발동! HP +2 (${B.hp.player}/${B.maxHp})` : '딜러 유효기간 지난 약 — HP +2', 2100);
+          if (!(await scope.wait(700))) return { ejectedLast: false };
+          B.healPulse = null;
+          renderArena();
+          if (!(await scope.wait(140))) return { ejectedLast: false };
+        }
       } else {
         B.hp[who] = Math.max(0, B.hp[who] - 1);
         B.log.unshift(isP ? `유효기간 지난 약: 부작용! HP -1 (${B.hp.player}/${B.maxHp})` : `딜러가 유효기간 지난 약을 삼켰다 — 부작용! HP -1 (${B.hp.dealer}/${B.maxHp})`);
@@ -1015,6 +1050,7 @@ export function mountBuckshot(root, ctx, query = {}) {
         showSubtitle(isP ? `유효기간 지난 약 — 부작용! HP -1 (${B.hp.player}/${B.maxHp})` : '딜러 유효기간 지난 약 — 부작용! HP -1', 2300);
         if (!(await scope.wait(650))) return { ejectedLast: false };
         if (B.hp[who] <= 0) { clearFlash(); return { ejectedLast: false, diedByPill: who }; }
+        checkBlackout(who); // R3 HP ≤ 2 reached via pill side effect → defib offline + healing locked
       }
     } else if (key === 'steal') {
       renderArena();
@@ -1033,6 +1069,14 @@ export function mountBuckshot(root, ctx, query = {}) {
     return ITEM_KEYS.filter((k) => k !== 'steal' && inv[k] > 0);
   }
 
+  // v2.9 #34864: is it safe for the dealer AI to take a saw right now (it will only ever fire it at the player)?
+  function dealerSawSafe() {
+    if (B.dpeek === 'L') return true;
+    if (B.dpeek === 'B') return false;
+    const o = odds();
+    return o.total > 0 && o.live === o.total; // every remaining shell is certainly LIVE
+  }
+
   async function useSteal(who, chosenKey = null) {
     const victim = otherOf(who);
     const vinv = invOf(victim);
@@ -1040,8 +1084,15 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (inv.steal <= 0) return false;
     const keys = stealableKeys(vinv);
     if (!keys.length) return false;
+    // v2.9 #34864: dealer AI NEVER steals the handsaw unless the front shell is certainly LIVE
+    // (stealing applies the item immediately — a stolen saw on a known BLANK made the dealer saw & self-shoot a blank).
+    let pool = keys;
+    if (who === 'dealer') {
+      pool = keys.filter((k) => k !== 'saw' || dealerSawSafe());
+      if (!pool.length) return false;
+    }
     // v2.1: the player picks the exact opponent item to steal (dealer AI still picks its own best target)
-    const stolen = who === 'player' && chosenKey && keys.includes(chosenKey) ? chosenKey : pick(keys);
+    const stolen = who === 'player' && chosenKey && keys.includes(chosenKey) ? chosenKey : pick(pool);
     inv.steal -= 1;
     // free the steal-chip's own slot on the thief (fixed-slot trays #31034)
     const thiefSlots = who === 'player' ? B.itemSlots : B.dealerSlots;
@@ -1053,6 +1104,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     const vsi = victimSlots.indexOf(stolen);
     if (vsi >= 0) victimSlots[vsi] = null;
     B.log.unshift(`${who === 'player' ? '스틸칩' : '딜러 스틸칩'}: ${victim === 'player' ? '내' : '딜러'} ${ITEMS[stolen].name}을(를) 훔쳐 즉시 사용!`);
+    if (who === 'player') recordMissionEvent(state, 'steal_use', { mode: 'solo' });
     showSubtitle(`스틸칩 — ${ITEMS[stolen].name}을(를) 훔쳐 사용한다.`, 2300);
     audio.steal();
     audio.chipCascade();
@@ -1072,7 +1124,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (key === 'saw' && B.sawed) return false;
     if (key === 'charge') {
       if (B.hp.player >= B.maxHp) return false;
-      if (B.blackout.player) return false;
+      if (healBlocked('player')) return false; // v2.9 #34908: R3 HP ≤ 2 → defib offline, no healing
     }
     if (key === 'steal' && stealableKeys(B.ditems).length === 0) return false;
     return true;
@@ -1084,7 +1136,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (key === 'cuffs' && B.cuffed) return '딜러가 이미 수갑에 묶임';
     if (key === 'saw' && B.sawed) return '이미 쇠톱 장착됨';
     if (key === 'charge') {
-      if (B.blackout.player) return '제세동기 오프라인 · 회복 불가';
+      if (healBlocked('player')) return '제세동기 오프라인 · 회복 불가';
       if (B.hp.player >= B.maxHp) return 'HP가 이미 가득 참';
     }
     if (key === 'steal' && stealableKeys(B.ditems).length === 0) return '훔칠 상대 도구 없음';
@@ -1170,17 +1222,19 @@ export function mountBuckshot(root, ctx, query = {}) {
     // #32647: easy no longer "forgets" the magnifier/phone read — the known shell is always honoured
     const k2 = B.dpeek;
     if (!skipItems) {
-      const canHeal = d.charge > 0 && B.hp.dealer < B.maxHp && !(B.round >= 3 && (B.hp.dealer <= 2 || B.blackout.dealer));
+      const canHeal = d.charge > 0 && B.hp.dealer < B.maxHp && !healBlocked('dealer'); // v2.9 #34908: R3 HP ≤ 2 → never medkit
       const comboGate = normal ? Math.random() < 0.85 : true;
       // 1) Heal first when hurt and not blocked by R3 blackout
       if (canHeal && (hard || hardcore || Math.random() < (easy ? 0.55 : 0.85))) return dealerUseItem('charge');
       // v2.8: expired medicine gamble — dealer risks it only when it cannot drop him to 0 (HP ≥ 2)
-      if (d.pill > 0 && B.hp.dealer >= 2 && B.hp.dealer < B.maxHp && (hard || hardcore || Math.random() < (easy ? 0.3 : 0.55))) return dealerUseItem('pill');
+      // v2.9 #34908: never when R3 healing is blocked (HP ≤ 2 / blackout)
+      if (d.pill > 0 && !healBlocked('dealer') && B.hp.dealer >= 2 && B.hp.dealer < B.maxHp && (hard || hardcore || Math.random() < (easy ? 0.3 : 0.55))) return dealerUseItem('pill');
       // 2) Magnifier when unknown & both shell types remain
       if (d.magnifier > 0 && !k2 && o.live > 0 && o.blank > 0 && (hard || hardcore || Math.random() < (easy ? 0.5 : 0.85))) return dealerUseItem('magnifier');
-      // 3) Steal when player has juicy items
-      if (d.steal > 0 && stealableKeys(B.items).length > 0 && (B.hp.dealer < B.maxHp ? (hardcore || hard || Math.random() < 0.6) : Math.random() < (easy ? 0.25 : hardcore ? 0.95 : 0.6))) return dealerUseItem('steal');
-      // 4) Saw when about to shoot a known/certain LIVE at player
+      // 3) Steal when player has juicy items — v2.9 #34864: never take a saw when the front shell is not certainly LIVE
+      const dStealKeys = stealableKeys(B.items).filter((k) => k !== 'saw' || dealerSawSafe());
+      if (d.steal > 0 && dStealKeys.length > 0 && (B.hp.dealer < B.maxHp ? (hardcore || hard || Math.random() < 0.6) : Math.random() < (easy ? 0.25 : hardcore ? 0.95 : 0.6))) return dealerUseItem('steal');
+      // 4) Saw when about to shoot a known/certain LIVE at player — v2.9 #34864: NEVER when the known shell is BLANK
       if (d.saw > 0 && !B.dsawed && comboGate && (k2 === 'L' || (!k2 && o.total > 0 && o.live === o.total)) && (hard || hardcore || Math.random() < (easy ? 0.5 : 0.8))) return dealerUseItem('saw');
       // 5) Cuffs before taking a shot
       if (d.cuffs > 0 && !B.playerCuffed && B.hp.player > 0 && comboGate && (hardcore || (hard && Math.random() < 0.9) || Math.random() < (easy ? 0.4 : normal ? 0.6 : 0.8))) return dealerUseItem('cuffs');
@@ -1225,12 +1279,25 @@ export function mountBuckshot(root, ctx, query = {}) {
       else target = 'dealer';
       if (B.hp.player === 1 && p >= 0.34) target = 'player';
     }
+    // v2.9 #34864 HARD RULES — a sawed barrel is ONLY fired at the player. Never saw → self-shot.
+    if (B.dsawed) {
+      if (knownNow === 'B' || o.live === 0) {
+        // cannot happen via normal AI use (guarded above); discard the cut rather than wasting it on a blank self-shot
+        B.dsawed = false;
+        B.log.unshift('딜러가 공탄에 쇠톱을 아꼈다.');
+        if (target !== 'dealer') target = 'dealer';
+      } else {
+        target = 'player';
+      }
+    }
     resolveShot('dealer', target);
   }
 
   async function dealerUseItem(key) {
     if (B.phase !== 'dealer') return;
     if (B.ditems[key] <= 0) return;
+    // v2.9 #34864: a dealer that knows the shell is BLANK never equips the saw
+    if (key === 'saw' && B.dpeek === 'B') return;
     audio.click();
     // v2.5 #32041: every dealer item has its own visible 3D use motion at a deliberate 0.9~1.2 s tempo
     const ITEM_LINE = {
@@ -1373,6 +1440,7 @@ export function mountBuckshot(root, ctx, query = {}) {
 
     if (shell === 'L') {
       B.hp[target] = Math.max(0, B.hp[target] - dmg);
+      if (lethalToDealer && sawedShot) recordMissionEvent(state, 'saw_kill', { mode: 'solo' });
       B.hitPulse = { who: target, dmg, saw: dmg >= 2, seq: ++B.evSeq };
       B.lastEvent = { kind: 'live', seq: ++B.evSeq, shooter, target, dmg };
       if (target === 'player') say(pick(DEALER_TAUNTS.hitPlayer));
@@ -1405,7 +1473,9 @@ export function mountBuckshot(root, ctx, query = {}) {
       if (target === 'dealer') {
         if (B.sceneReady && B.scene && B.scene.dealerHit) { try { B.scene.dealerHit(); } catch (_) {} }
         try { audio.crash(); } catch (_) {}
-        try { audio.cutForHit(0.85, { fadeOut: 0.12, fadeIn: 0.95, heartbeat: false }); } catch (_) {}
+        // v2.9 #34886: the lethal R3 kill no longer hard-cuts the BGM (music stays alive under the briefcase / DOUBLE OR NOTHING)
+        if (lethalToDealer) { try { audio.duckBgm && audio.duckBgm(0.65, 1.4); } catch (_) {} }
+        else { try { audio.cutForHit(0.85, { fadeOut: 0.12, fadeIn: 0.95, heartbeat: false }); } catch (_) {} }
         setTimeout(() => { try { if (scope.alive) fx.shake('lg'); } catch (_) {} }, 140);
       }
       renderArena();
@@ -1448,6 +1518,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.aimBy = null;
     // v2.4 #31983: dealer self + BLANK keeps the dealer's turn; otherwise turn passes to the opponent.
     let nextTurn = target === shooter && shell === 'B' ? shooter : otherOf(shooter);
+    if (shooter === 'player' && target === 'player' && shell === 'B') recordMissionEvent(state, 'self_blank', { mode: 'solo' });
 
     // v2.7 #33856: cuffs grant EXACTLY ONE extra skip (max 2 consecutive turns). If the cuffed side's owner keeps the
     // turn via a self-BLANK extra turn, the cuffs are consumed right now — a single cuff can never yield a 3rd turn.
@@ -1504,6 +1575,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.busy = false;
     B.aim = null;
     B.tension = false;
+    recordMissionEvent(state, 'round_clear', { mode: 'solo', round: B.round, diff: B.diff });
     if (B.endless) { onStageClearEndless(); return; }
     if (B.round < 3) {
       // CRT takeover beat — camera pivots onto the right-side monitor, ROUND II/III flashes,
@@ -1556,6 +1628,8 @@ export function mountBuckshot(root, ctx, query = {}) {
       renderArena();
       audio.thump();
       try { audio.caseUnlock(); } catch (_) {}
+      // v2.9 #34886: gently hold the in-game BGM at 0.65× through the briefcase → DOUBLE OR NOTHING screen (never a dead stop)
+      try { audio.duckHoldBgm(0.65, 0.35); } catch (_) {}
       const reveal = () => {
         if (!scope.alive || !B.victoryHold) return;
         B.victoryHold = false;
@@ -1621,6 +1695,8 @@ export function mountBuckshot(root, ctx, query = {}) {
       win: true,
       extra: { best: B.round },
     });
+    recordMissionEvent(state, 'win', { mode: 'solo', diff: B.diff, ante: B.ante, sets: 0, payout, streak: state.streak, endless: true });
+    try { audio.restoreBgm(0.25); } catch (_) {}
     audio.cashout();
     B.over = { win: true, payout, net, ante: B.ante, pot: B.pot, sets: 0, banked: true, rounds: B.round, endless: true, stage: B.round, mult: B.mult };
     renderArena();
@@ -1651,6 +1727,8 @@ export function mountBuckshot(root, ctx, query = {}) {
       note: `ROUND 3 클리어! 상금 ${fmt(pot)} CHIPS 정산 (SET ${B.setIndex + 1} · ${DIFF_KR[B.diff]} ×${B.mult})`,
       win: true,
     });
+    recordMissionEvent(state, 'win', { mode: 'solo', diff: B.diff, ante: B.ante, sets: B.setIndex + 1, payout: pot, streak: state.streak });
+    try { audio.restoreBgm(0.22); } catch (_) {}
     // v2.4 #31001: cold / grounded victory — no confetti rain, no coin sparkles
     audio.cashout();
     B.over = { win: true, payout: pot, net, ante: B.ante, pot, sets: B.setIndex + 1, banked: true, rounds: 3, mult: B.mult };
@@ -1661,6 +1739,7 @@ export function mountBuckshot(root, ctx, query = {}) {
   function doubleDown() {
     if (B.phase !== 'double') return;
     audio.cashout();
+    try { audio.restoreBgm(0.22); } catch (_) {}
     B.pot = B.pot * 2;
     if (B.sceneReady && B.scene) {
       B.scene.focusMonitor(2.0);
@@ -1679,6 +1758,7 @@ export function mountBuckshot(root, ctx, query = {}) {
   function endGameLose() {
     if (B.settled) return;
     B.settled = true;
+    try { audio.restoreBgm(0.2); } catch (_) {}
     B.phase = 'gameOver';
     B.busy = false;
     B.dealerThink = false;
@@ -1767,6 +1847,7 @@ export function mountBuckshot(root, ctx, query = {}) {
   function roundBarHTML() {
     const cfg = getRoundCfg(B.round);
     return `<div class="bs-roundbar">
+      ${B.tier !== 'normal' ? `<span class="bs-tierbadge ${esc(B.tier)}" title="VIP 고액 테이블 — 승자 독식 ×2.0 × 난이도">${icon('crown', 12)} ${esc(TIER_LABEL[B.tier])}</span>` : ''}
       <div class="bs-roundpips" aria-label="ROUND ${B.round} / 3">
         ${B.endless ? `<span class="bs-rpip r3 cur">∞</span>` : [1, 2, 3].map((r) => `<span class="bs-rpip r${r} ${r < B.round ? 'done' : ''} ${r === B.round ? 'cur' : ''}">${r}</span>`).join('<i></i>')}
         <b class="bs-roundtxt">${B.endless ? `ENDLESS · STAGE ${B.round}` : `ROUND ${B.round}/3`}${B.setIndex > 0 ? ` · SET ${B.setIndex + 1} ×2` : ''} · ${esc(DIFF_KR[B.diff] || B.diff)} ×${B.mult}</b>
@@ -2458,8 +2539,8 @@ export function mountBuckshot(root, ctx, query = {}) {
       if (Array.isArray(patch.shells)) B.shells = patch.shells.slice();
       if (patch.remaining) Object.assign(B.remaining, patch.remaining);
       if (patch.comp) B.comp = Object.assign({}, patch.comp);
-      if (patch.items) Object.assign(B.items, patch.items);
-      if (patch.ditems) Object.assign(B.ditems, patch.ditems);
+      if (patch.items) { B.items = zeroItems(); Object.assign(B.items, patch.items); }
+      if (patch.ditems) { B.ditems = zeroItems(); Object.assign(B.ditems, patch.ditems); }
       if (Array.isArray(patch.itemSlots)) B.itemSlots = patch.itemSlots.slice(0, 8).concat(new Array(Math.max(0, 8 - patch.itemSlots.length)).fill(null));
       if (Array.isArray(patch.dealerSlots)) B.dealerSlots = patch.dealerSlots.slice(0, 8).concat(new Array(Math.max(0, 8 - patch.dealerSlots.length)).fill(null));
       if (patch.blackout) Object.assign(B.blackout, patch.blackout);
@@ -2514,8 +2595,21 @@ export function mountBuckshot(root, ctx, query = {}) {
     },
     destroy() {
       destroyScene();
+      try { audio.restoreBgm(0.15); } catch (_) {}
       audio.stopAmbience();
       scope.destroy();
+    },
+    // v2.9 QA-only helpers (#34864 / #34908 / #34930 regressions)
+    qaPool() { return getRoundCfg(B.round).pool.slice(); },
+    qaHealBlocked(who) { return healBlocked(who === 'dealer' ? 'dealer' : 'player'); },
+    async qaApplyItem(who, key, opts) {
+      const w = who === 'dealer' ? 'dealer' : 'player';
+      B.busy = true;
+      let res = null;
+      try { res = await applyItemEffect(w, key, opts || {}); } catch (_) {}
+      B.busy = false;
+      if (scope.alive) renderArena();
+      return res ? { ejectedLast: !!res.ejectedLast, diedByPill: res.diedByPill || null, healBlocked: !!res.healBlocked } : null;
     },
     debug() {
       const o = odds();
@@ -2524,6 +2618,7 @@ export function mountBuckshot(root, ctx, query = {}) {
         phase: B.phase,
         chips: state.chips,
         ante: B.ante,
+        tier: B.tier,
         diff: B.diff,
         scene3d: B.scene ? { ready: B.scene.ready, fallback: B.sceneFallback, loaded: B.scene.loaded || [], errors: B.scene.errors || [], info: B.scene.qaInfo ? B.scene.qaInfo() : null } : { fallback: B.sceneFallback, ready: false },
         round: B.round,

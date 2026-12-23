@@ -13,6 +13,8 @@ import { presenceBadgeHTML, updatePresenceBadges, subscribePresence, setPresence
 import { openFriendsModal, updateFriendBadges, refreshFriendsCache, setFriendsChangedHandler, addFriendById, getFriendsCache } from './friends.js';
 import { openBugReportModal } from './bugreport.js';
 import { openCodeModal } from './codes.js';
+import { missionSummary, openMissionsModal } from '../core/missions.js';
+import { APP_LABEL } from '../core/update.js?v=2.9';
 
 export function mountLobby(root, ctx) {
   const { state, audio, fx, toast } = ctx;
@@ -100,6 +102,13 @@ export function mountLobby(root, ctx) {
           <button class="btn btn-crimson btn-sm" id="bailoutBtn" type="button" hidden>${icon('shield', 13)} 구제 충전 +3,000</button>
         </div>
 
+        <button type="button" class="home-missions-slim" id="hubMissions" aria-label="오늘의 미션 보기">
+          <span class="hms-ic">${icon('target', 15)}</span>
+          <span class="hms-txt"><b class="en">DAILY MISSIONS</b><small id="hmsSub">오늘의 미션 3종 · 0/3 완료</small></span>
+          <span class="hms-go" id="hmsGo">오늘의 미션 ${icon('arrowRight', 12)}</span>
+          <i class="hms-dot" aria-hidden="true"></i>
+        </button>
+
         <div class="hv2-cards">
           <div class="hv2-info">
             <span class="hv2-info-ic">${icon('shotgun', 20)}</span>
@@ -124,7 +133,7 @@ export function mountLobby(root, ctx) {
         </section>
 
         <footer class="lobby-foot hv2-foot">
-          <span>BUCKSHOT ROULETTE v2.2 · 100% 가상 칩 전용 — 실제 화폐·충전·환전·거래 없음</span>
+          <span>BUCKSHOT ROULETTE ${esc(APP_LABEL)} · 100% 가상 칩 전용 — 실제 화폐·충전·환전·거래 없음</span>
           <button type="button" class="lobby-bug-btn" id="bugReportBtn">${icon('chat', 12)} 버그 제보</button>
         </footer>
       </div>
@@ -227,6 +236,18 @@ export function mountLobby(root, ctx) {
     const rb = $('#hubRoulette', root); if (rb) rb.classList.toggle('ready', state.rouletteAvailable());
     const mq = root.querySelector('.mini-quota'); if (mq) mq.textContent = `${state.minigameRemaining()}/30`;
     const hb = $('#hubBankBal', root); if (hb) hb.textContent = fmt(state.bank);
+    // v2.9 #34796: 오늘의 미션 슬림 카드 — 완료·수령 가능 상태 반영
+    const hms = $('#hubMissions', root);
+    if (hms) {
+      const ms = missionSummary(state);
+      const claimable = ms.claimable > 0 || ms.bonusClaimable;
+      hms.classList.toggle('claimable', claimable);
+      hms.classList.toggle('doneall', ms.claimedCount >= 3 && (ms.bonusClaimed || ms.bonusClaimable));
+      const sub = $('#hmsSub', root);
+      if (sub) sub.textContent = `오늘의 미션 3종 · ${ms.doneCount}/3 완료${ms.claimable ? ` · 수령 가능 ${ms.claimable}` : ms.bonusClaimable ? ' · 3/3 보너스!' : ''}`;
+      const go = $('#hmsGo', root);
+      if (go) go.innerHTML = claimable ? `${icon('gift', 12)} 보상 받기` : `오늘의 미션 ${icon('arrowRight', 12)}`;
+    }
     if (elPlayStat) elPlayStat.textContent = `${state.lbMe.played}판 · ${state.lbMe.wins}승`;
     const o = shopOwnedCount();
     if (elShopStat) elShopStat.textContent = `보유 ${o.owned}/${o.total}`;
@@ -313,6 +334,11 @@ export function mountLobby(root, ctx) {
     if (e.target.closest('#hubBank')) {
       audio.click();
       goWithGlide('#/bank');
+      return;
+    }
+    if (e.target.closest('#hubMissions')) {
+      audio.click();
+      openMissionsModal(ctx);
       return;
     }
     if (e.target.closest('#dailyBtn')) {

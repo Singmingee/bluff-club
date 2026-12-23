@@ -13,6 +13,7 @@ import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js';
 import { disposeHomeStage } from '../game3d/home.js';
 import { setPresenceStatus } from '../core/presence.js';
 import { logEvent } from '../core/social.js';
+import { recordMissionEvent } from '../core/missions.js';
 import { createEmotePicker, encodeEmote, parseEmote, emoteImgHTML, EMOTE_KR } from '../core/emotes.js';
 import { preloadSceneForMode } from '../game3d/scene.js';
 
@@ -33,6 +34,9 @@ const ITEMS = {
 const ITEM_KEYS = Object.keys(ITEMS);
 const MAX_SLOTS = 8;
 const MAX_PLAYERS = 4;
+// v2.9 #34796: VIP High Roller tables — badge label from the room's entry stake
+const tierOfAnte = (a) => (Number(a) >= 200000 ? 'high' : Number(a) >= 50000 ? 'vip' : 'normal');
+const TIER_LABEL = { normal: '', vip: 'VIP 50K', high: 'HIGH ROLLER 200K' };
 
 // v2.5 #32556: multiplayer FULL (3-round) mode HP is raised to R1 3 → R2 5 → R3 7 (가중된 3라운드전).
 // Quick / survival (1R) keeps the original R1 rule: 2 HP · 도구 2 (quickHp).
@@ -287,6 +291,8 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
 
   const living = (id) => !!host.players[id] && !host.left[id] && (host.hp[id] || 0) > 0;
   const livingIds = () => host.order.filter(living);
+  // v2.9 #34908: R3 (final round) HP ≤ 2 or defib blackout → ALL healing is blocked (+0) across every seat
+  const hostHealBlocked = (id) => host.round >= 3 && ((host.hp[id] || 0) <= 2 || !!host.blackout[id]);
 
   function publish(extra = {}) {
     host.rev += 1;
@@ -362,7 +368,17 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     for (const id of host.order) if (!host.players[id].isBot) Net.hostSetPrivate(id, { peek: null, pred: null });
   }
 
-  const itemPool = () => ITEM_KEYS.filter((k) => k !== 'remote' || host.order.length >= 3);
+  // v2.9 #34930: round 1 never drops the handsaw (saw only from round ≥ 2) · remote is 3–4P only
+  const itemPool = (round = host.round) => ITEM_KEYS.filter((k) => {
+    if (k === 'remote' && host.order.length < 3) return false;
+    if (k === 'saw' && Number(round) === 1) return false;
+    return true;
+  });
+  // v2.9 #34864: bot may only take a handsaw when the front shell is certainly LIVE (never on a known BLANK)
+  const botSawSafe = (id) => host.peeked[id] === 'L' || (!host.peeked[id] && host.remaining.blank === 0);
+  const botStealKeys = (botId, tid) => ITEM_KEYS.filter((k) => k !== 'steal'
+    && (Number(host.items[tid] && host.items[tid][k]) || 0) > 0
+    && (k !== 'saw' || botSawSafe(botId)));
   function hostGrantItems(id, n) {
     if (!host.items[id] || !host.slots[id] || !living(id)) return;
     const it = host.items[id];
@@ -633,32 +649,36 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     const stealTarget = pickTier(opps.filter((id) => totalItems(host.items[id]) > 0));
     const peek = host.peeked[botId];
     const p = host.remaining.live / Math.max(1, host.remaining.live + host.remaining.blank);
-    // heal when hurt (R3 blackout → defibrillator offline, cannot heal)
-    if (it.charge > 0 && host.hp[botId] < host.maxHp && !host.blackout[botId]) return act(botId, { type: 'item', item: 'charge' }, true);
+    // heal when hurt — v2.9 #34908: never when R3 HP ≤ 2 / defib blackout (healing blocked)
+    if (it.charge > 0 && host.hp[botId] < host.maxHp && !hostHealBlocked(botId)) return act(botId, { type: 'item', item: 'charge' }, true);
     // peek if unknown
     if (!peek && it.magnifier > 0 && host.remaining.live > 0 && host.remaining.blank > 0) return act(botId, { type: 'item', item: 'magnifier' }, true);
     if (!host.pred[botId] && !peek && it.phone > 0 && host.shells.length > 1) return act(botId, { type: 'item', item: 'phone' }, true);
     if (host.remaining.live === 0) {
+      if (host.sawed[botId]) host.sawed[botId] = false; // v2.9 #34864: no live shell → discard the cut, never self-saw
       if (it.drink > 0 && host.shells.length > 1) return act(botId, { type: 'item', item: 'drink' }, true);
       return act(botId, { type: 'shoot', target: 'self' }, true);
     }
-    if (host.remaining.blank === 0) {
+    if (peek === 'B') {
+      // v2.9 #34864: known BLANK → NEVER saw. (invert into LIVE first, then saw is allowed on the next step)
+      if (it.invert > 0 && host.hp[lowHpOpp] <= 2) return act(botId, { type: 'item', item: 'invert' }, true);
+      if (host.sawed[botId]) host.sawed[botId] = false; // discard — a sawed barrel must never be fired at yourself
+      return act(botId, { type: 'shoot', target: 'self' }, true);
+    }
+    if (host.remaining.blank === 0 || peek === 'L') {
+      // certain LIVE front shell → saw & shoot an opponent (never self)
       if (it.saw > 0 && !host.sawed[botId]) return act(botId, { type: 'item', item: 'saw' }, true);
       if (it.cuffs > 0 && cuffTarget) return act(botId, { type: 'item', item: 'cuffs', targetId: cuffTarget }, true);
       return act(botId, { type: 'shoot', target: 'opp', targetId: lowHpOpp }, true);
     }
-    if (peek === 'B') {
-      if (it.invert > 0 && host.hp[lowHpOpp] <= 2) return act(botId, { type: 'item', item: 'invert' }, true);
-      return act(botId, { type: 'shoot', target: 'self' }, true);
-    }
-    if (peek === 'L') {
-      if (it.saw > 0 && !host.sawed[botId]) return act(botId, { type: 'item', item: 'saw' }, true);
+    if (host.sawed[botId]) {
+      // v2.9 #34864: a sawed barrel is ONLY for opponents — a saw taken via steal must never be fired at self
       if (it.cuffs > 0 && cuffTarget) return act(botId, { type: 'item', item: 'cuffs', targetId: cuffTarget }, true);
       return act(botId, { type: 'shoot', target: 'opp', targetId: lowHpOpp }, true);
     }
     if (Math.random() < 0.18) return act(botId, { type: 'shoot', target: 'self' }, true); // occasional bold blank-gamble
     if (p >= 0.5) {
-      if (it.steal > 0 && stealTarget && totalItems(host.items[stealTarget]) > 0 && Math.random() < 0.6) return act(botId, { type: 'item', item: 'steal', targetId: stealTarget }, true);
+      if (it.steal > 0 && stealTarget && botStealKeys(botId, stealTarget).length > 0 && Math.random() < 0.6) return act(botId, { type: 'item', item: 'steal', targetId: stealTarget }, true);
       return act(botId, { type: 'shoot', target: 'opp', targetId: lowHpOpp }, true);
     }
     return act(botId, { type: 'shoot', target: 'self' }, true);
@@ -767,8 +787,8 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         pushEvent({ kind: 'saw', actor: actorId, text: `${p.name} 쇠톱 — 다음 발사 2× 피해!` }, 'play');
         if (isBot) botScheduleNext();
       } else if (kind === 'charge') {
-        // v2.4 #30338: R3 HP ≤2 → defibrillator permanently OFFLINE → healing blocked
-        if (host.blackout[actorId]) return;
+        // v2.9 #34908: R3 HP ≤ 2 / defibrillator offline → healing COMPLETELY blocked (item not consumed)
+        if (hostHealBlocked(actorId)) return;
         if (host.hp[actorId] >= host.maxHp) return;
         it.charge -= 1;
         hostRemoveSlot(actorId, 'charge');
@@ -820,16 +840,20 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         if (isBot) botScheduleNext();
       } else if (kind === 'pill') {
         // v2.8 유효기간 지난 약 — 50% +2 HP (cap maxHp) / 50% −1 HP (HP 0 → eliminated immediately, no revive)
+        // v2.9 #34908: R3 HP ≤ 2 (defib offline) → the +2 heal is blocked (+0); the −1 side effect still applies
         it.pill -= 1;
         hostRemoveSlot(actorId, 'pill');
         const good = randBelow(2) === 0;
         if (good) {
-          host.hp[actorId] = Math.min(host.maxHp, host.hp[actorId] + 2);
-          pushEvent({ kind: 'pill', actor: actorId, outcome: 'heal', hp: host.hp[actorId], text: `${p.name} 유효기간 지난 약 — 효과 발동! HP +2 (${host.hp[actorId]}/${host.maxHp})` }, 'play');
+          const blocked = hostHealBlocked(actorId);
+          if (!blocked) host.hp[actorId] = Math.min(host.maxHp, host.hp[actorId] + 2);
+          if (host.round >= 3 && host.hp[actorId] <= 2) host.blackout[actorId] = true;
+          pushEvent({ kind: 'pill', actor: actorId, outcome: blocked ? 'blocked' : 'heal', hp: host.hp[actorId], text: `${p.name} 유효기간 지난 약 — ${blocked ? '회복 차단! HP +0' : '효과 발동! HP +2'} (${host.hp[actorId]}/${host.maxHp})` }, 'play');
           if (isBot) botScheduleNext();
         } else {
           host.hp[actorId] = Math.max(0, host.hp[actorId] - 1);
           const dead = host.hp[actorId] <= 0;
+          if (!dead && host.round >= 3 && host.hp[actorId] <= 2) host.blackout[actorId] = true; // R3 ≤2 reached via pill → defib offline
           host.event = { seq: ++host.evSeq, kind: 'pill', actor: actorId, outcome: 'hurt', hp: host.hp[actorId], dead, text: `${p.name} 유효기간 지난 약 — 부작용! HP -1 (${host.hp[actorId]}/${host.maxHp})` };
           host.log.unshift(host.event.text);
           if (dead) {
@@ -864,8 +888,18 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         const tid = aliveOpps.includes(action.targetId) ? action.targetId : aliveOpps[0];
         if (!tid || !aliveOpps.length) return;
         // v2.1: use the exact item the player tapped (stealKey), never random when a valid pick was sent
+        // v2.9 #34864: dealer-AI never steals a handsaw unless the front shell is certainly LIVE
         const wanted = action.stealKey && action.stealKey !== 'steal' && host.items[tid] && host.items[tid][action.stealKey] > 0 ? action.stealKey : null;
-        const stolen = wanted || pickKey(host.items[tid]);
+        let stolen = wanted;
+        if (!stolen) {
+          if (isBot) {
+            const bpool = botStealKeys(actorId, tid);
+            if (!bpool.length) { botScheduleNext(); return; }
+            stolen = bpool[randBelow(bpool.length)];
+          } else {
+            stolen = pickKey(host.items[tid]);
+          }
+        }
         if (!stolen) return;
         it.steal -= 1;
         hostRemoveSlot(actorId, 'steal');
@@ -912,9 +946,9 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     } else if (key === 'cuffs') {
       if (!host.cuffSkip[victimId]) host.cuffSkip[victimId] = true;
     } else if (key === 'saw') {
-      host.sawed[actorId] = true;
+      if (!(host.players[actorId] && host.players[actorId].isBot) || botSawSafe(actorId)) host.sawed[actorId] = true;
     } else if (key === 'charge') {
-      if (!host.blackout[actorId]) host.hp[actorId] = Math.min(host.maxHp, host.hp[actorId] + 1);
+      if (!hostHealBlocked(actorId)) host.hp[actorId] = Math.min(host.maxHp, host.hp[actorId] + 1);
     } else if (key === 'invert') {
       if (host.shells.length) {
         host.inverted = true;
@@ -945,8 +979,10 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       if (host.order.length >= 3 && host.shells.length > 0) host.dir = host.dir === -1 ? 1 : -1;
     } else if (key === 'pill') {
       const good = randBelow(2) === 0;
-      if (good) host.hp[actorId] = Math.min(host.maxHp, host.hp[actorId] + 2);
-      else host.hp[actorId] = Math.max(0, host.hp[actorId] - 1);
+      if (good) {
+        if (!hostHealBlocked(actorId)) host.hp[actorId] = Math.min(host.maxHp, host.hp[actorId] + 2);
+      } else host.hp[actorId] = Math.max(0, host.hp[actorId] - 1);
+      if (host.hp[actorId] > 0 && host.round >= 3 && host.hp[actorId] <= 2) host.blackout[actorId] = true;
       if (host.hp[actorId] <= 0) {
         host.items[actorId] = zeroItems();
         host.slots[actorId] = new Array(8).fill(null);
@@ -1271,6 +1307,142 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     else Net.sendAction(action);
   }
 
+  // ================= v2.9 #34842 SPECTATOR PREDICTION BETTING =================
+  // 탈락한 플레이어 · 외부 관전자는 생존자 2인 이상일 때 최후의 1인을 1회 배팅한다.
+  // 저장: localStorage(방별) + 별도 `/spectatorBets/{code}` 노드에 fire-and-forget 미러 → rooms/{code}/state 무간섭!
+  const SPEC_STAKES = [1000, 5000, 10000];
+  let specStake = 1000;
+  let specPending = false;
+  let specBets = {};
+  try { specBets = JSON.parse(localStorage.getItem(`bluffclub.specbets.${code}`) || '{}') || {}; } catch (_) { specBets = {}; }
+  let bgmVoteHeld = false;
+  function saveSpecBets() { try { localStorage.setItem(`bluffclub.specbets.${code}`, JSON.stringify(specBets)); } catch (_) {} }
+  function specRoundKeyOf(st) { return `${(st && st.gameNo) || 1}:${(st && st.matchNo) || 0}:${(st && st.round) || 1}`; }
+  function betOddsFor(st, id) {
+    const alive = aliveIds(st);
+    const n = Math.max(2, alive.length);
+    const base = n <= 2 ? 1.8 : n === 3 ? 2.2 : 2.5; // ×1.8 ~ ×2.5 (생존자 수 비례)
+    const hp = Math.max(1, Number(st.hp[id]) || 1);
+    const avg = alive.reduce((a, x) => a + Math.max(1, Number(st.hp[x]) || 1), 0) / alive.length;
+    const adj = Math.max(1.3, Math.min(4.0, base * (avg / hp))); // 저체력 언더독일수록 배당 ↑
+    return Math.round(adj * 100) / 100;
+  }
+  function specBetPillHTML(bet) {
+    const status = bet.settled
+      ? (bet.hit ? `<b class="pos tabular">적중! +${fmt(bet.payout || 0)} CHIPS</b>` : `<b class="neg">미적중 · 소멸</b>`)
+      : '정산 대기…';
+    return `<div class="specbet-pill ${bet.settled ? (bet.hit ? 'hit' : 'miss') : 'pending'}" id="specBetPill">
+      <span class="sbp-ic">${icon('eye', 13)}</span>
+      <span class="sbp-txt"><small class="en">MY SPECTATOR BET</small><b>${esc(bet.targetName)} <em class="tabular">×${bet.odds}</em> · ${fmt(bet.amount)} CHIPS</b></span>
+      <span class="sbp-status">${status}</span>
+    </div>`;
+  }
+  function specBetPanelHTML(st, aliveNow) {
+    const targets = aliveNow
+      .map((id) => `<button type="button" class="specbet-target" data-act="specbet-pick" data-target="${esc(id)}" ${specPending ? 'disabled' : ''}>
+        <b>${esc(playerName(st, id))}</b><small>${st.hp[id] || 0} HP</small><em class="tabular">×${betOddsFor(st, id)}</em>
+      </button>`)
+      .join('');
+    const stakes = SPEC_STAKES.map((v) => `<button type="button" class="seg-btn ${specStake === v ? 'active' : ''}" data-act="specbet-stake" data-v="${v}" ${state.chips < v ? 'disabled' : ''}><b class="tabular">${fmt(v)}</b></button>`).join('');
+    return `<div class="specbet-box" id="specbetBox">
+      <div class="specbet-head"><span class="specbet-k en">${icon('eye', 13)} SPECTATOR PREDICTION</span><b>관전자 승부 예측 — 최후의 1인을 찍어라</b><small>생존자 ${aliveNow.length}인 · 1회 배팅만 가능 · 변경/취소 불가 · 적중 시 배당 지급 / 미적중 시 배팅액 소멸</small></div>
+      <div class="specbet-stakes"><span class="setup-label">배팅액</span><div class="seg">${stakes}</div><span class="specbet-chips tabular">${icon('coin', 12)} ${fmt(state.chips)}</span></div>
+      <div class="specbet-targets">${targets}</div>
+    </div>`;
+  }
+  async function placeSpecBet(st, targetId) {
+    if (specPending || !st) return;
+    const key = specRoundKeyOf(st);
+    if (specBets[key]) return;
+    const alive = aliveIds(st);
+    if (alive.length < 2 || !alive.includes(targetId) || targetId === pid) return; // 자기 자신 불가
+    if (!(st.phase === 'play' || st.phase === 'anim') || st.finished) return;
+    const amount = specStake;
+    if (state.chips < amount) {
+      audio.error();
+      toast('보유 칩이 부족해요 — 배팅액을 낮춰 주세요.', 'warn', 2200);
+      return;
+    }
+    const odds = betOddsFor(st, targetId);
+    const tName = playerName(st, targetId);
+    const winAmt = Math.round(amount * odds);
+    specPending = true;
+    let ok = false;
+    try {
+      ok = await ctx.confirm({
+        title: '관전자 승부 예측',
+        html: `<b>${esc(tName)}</b> 최후의 1인 배팅<br><b class="tabular">${fmt(amount)} CHIPS</b> × <b>×${odds}</b> → 적중 시 <b class="tabular">+${fmt(winAmt)} CHIPS</b><br><small>배팅은 이번 라운드 1회만 가능 · 변경/취소 불가 · 미적중 시 배팅액 소멸</small>`,
+        confirmLabel: '배팅하기',
+        cancelLabel: '취소',
+      });
+    } catch (_) { ok = false; }
+    specPending = false;
+    if (!ok || !scope.alive) { try { render(); } catch (_) {} return; }
+    const cur = (Net.getRoom() || {}).state;
+    if (!cur || specRoundKeyOf(cur) !== key || specBets[key]) { try { render(); } catch (_) {} return; }
+    const taken = state.take(amount);
+    if (taken <= 0) { try { render(); } catch (_) {} return; }
+    const bet = {
+      targetId, targetName: tName, amount: taken, odds, roundKey: key,
+      gameNo: st.gameNo || 1, matchNo: st.matchNo || 0, round: st.round || 1,
+      placedAt: Date.now(), settled: false, hit: false, payout: 0,
+    };
+    specBets[key] = bet;
+    saveSpecBets();
+    // ★ 분리된 spectatorBets 노드로 best-effort 미러 — await 금지 (본 게임 동기화 간섭 0)
+    try { Net.specBetPut && Net.specBetPut(code, pid, bet); } catch (_) {}
+    try { audio.chip(); audio.chipLay(); } catch (_) {}
+    try { toast(`관전자 예측 배팅 완료 — ${tName} ×${odds} · ${fmt(taken)} CHIPS`, 'gold', 2400); } catch (_) {}
+    try { render(); } catch (_) {}
+  }
+  // 정산: 라운드/매치 우승자가 확정되면 이 라운드의 내 배팅을 1회만 정산 (적중 → 배당 / 미적중 → 소멸)
+  function settleSpecBets(st) {
+    if (!st) return;
+    let rKey = null;
+    let winnerId = null;
+    if (st.phase === 'round' && st.event && (st.event.prevWinner || st.event.winnerId)) {
+      rKey = specRoundKeyOf(st);
+      winnerId = st.event.prevWinner || st.event.winnerId;
+    } else if (st.phase === 'vote' && st.winnerId) {
+      rKey = specRoundKeyOf(st);
+      winnerId = st.winnerId;
+    } else if (st.finished && st.winnerId) {
+      rKey = specRoundKeyOf(st);
+      winnerId = st.winnerId;
+    }
+    if (!rKey || !winnerId) return;
+    const bet = specBets[rKey];
+    if (!bet || bet.settled) return;
+    const skey = `${code}.specbet.${rKey}.${bet.placedAt}`;
+    settleOnce(skey, () => {
+      bet.settled = true;
+      bet.winnerId = winnerId;
+      bet.hit = winnerId === bet.targetId;
+      if (bet.hit) {
+        const payout = Math.round(bet.amount * bet.odds);
+        bet.payout = payout;
+        state.payout(payout);
+        try {
+          state._pushHistory({ ts: Date.now(), game: 'buckshot', delta: payout - bet.amount, note: `관전자 승부 예측 적중! ${bet.targetName} ×${bet.odds} → +${fmt(payout)} CHIPS`, chipsAfter: state.chips, win: true });
+          state.save(); state.emit();
+        } catch (_) {}
+        try { audio.spectatorWin(); } catch (_) {}
+        try { toast(`관전자 예측 적중! ${bet.targetName} ×${bet.odds} → +${fmt(payout)} CHIPS`, 'gold', 3200); } catch (_) {}
+      } else {
+        bet.payout = 0;
+        try {
+          state._pushHistory({ ts: Date.now(), game: 'buckshot', delta: -bet.amount, note: `관전자 승부 예측 미적중 — ${fmt(bet.amount)} CHIPS`, chipsAfter: state.chips, win: false });
+          state.save(); state.emit();
+        } catch (_) {}
+        try { audio.lose(); } catch (_) {}
+        try { toast(`관전자 예측 미적중… 배팅 ${fmt(bet.amount)} CHIPS 소멸`, 'warn', 2600); } catch (_) {}
+      }
+      saveSpecBets();
+      try { Net.specBetPut && Net.specBetPut(code, pid, bet); } catch (_) {}
+      try { render(); } catch (_) {}
+    });
+  }
+
   // ================= CLIENT VIEW =================
 
   function ensureShell() {
@@ -1463,7 +1635,8 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     if (!st || st.finished || st.phase !== 'play' || st.turn !== pid || pending || myItems[k] <= 0 || st.shellsLeft <= 0) return true;
     if (k === 'magnifier' && priv.peek) return true;
     if (k === 'saw' && st.sawed && st.sawed[pid]) return true;
-    if (k === 'charge' && (st.blackout && st.blackout[pid])) return true; // R3 defibrillator offline → no healing
+    // v2.9 #34908: R3 HP ≤ 2 (defibrillator offline) → charge healing completely blocked
+    if (k === 'charge' && ((st.blackout && st.blackout[pid]) || (Number(st.round) >= 3 && (st.hp[pid] || 0) <= 2))) return true;
     if (k === 'charge' && (st.hp[pid] || 0) >= st.maxHp) return true;
     if (k === 'phone' && st.shellsLeft < 1) return true;
     if (k === 'remote' && ((st.order || []).length < 3 || st.shellsLeft < 1)) return true;
@@ -1786,7 +1959,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       let ic = 'gift', label = '', targetId = null;
       if (ev.kind === 'cuff') { ic = 'jammer'; label = '재머 · 다음 턴 스킵'; targetId = ev.target; }
       else if (ev.kind === 'remote') { ic = 'remote'; label = `리모트 · 진행 방향 반전 (${ev.dir === -1 ? '반시계' : '시계'})`; }
-      else if (ev.kind === 'pill') { ic = 'pill'; label = ev.outcome === 'heal' ? '유효기간 지난 약 · HP +2' : '유효기간 지난 약 · 부작용 HP -1'; }
+      else if (ev.kind === 'pill') { ic = 'pill'; label = ev.outcome === 'heal' ? '유효기간 지난 약 · HP +2' : ev.outcome === 'blocked' ? '유효기간 지난 약 · 회복 차단 HP +0' : '유효기간 지난 약 · 부작용 HP -1'; }
       else if (ev.kind === 'saw') { ic = 'saw'; label = '쇠톱 · 다음 발사 ×2'; }
       else if (ev.kind === 'item') { ic = 'magnifier'; label = '돋보기 · 현재 탄 확인'; }
       else if (ev.kind === 'phone') { ic = 'phone'; label = '예언폰 · 미래 탄 예언'; }
@@ -1861,6 +2034,9 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     const fxSeat = (id, kind = null) => { try { if (scene && scene.itemFx) scene.itemFx(kind, seatOwner(st, id)); } catch (_) {} };
     const ownerA = seatOwner(st, ev.actor);
     if (ev.kind === 'live' || ev.kind === 'blank') {
+      // v2.9 mission hooks (#34796)
+      if (ev.kind === 'live' && ev.shooter === pid && ev.sawed && (st.hp[ev.target] || 0) <= 0) recordMissionEvent(state, 'saw_kill', { mode: 'multi' });
+      if (ev.kind === 'blank' && ev.shooter === pid && ev.target === pid) recordMissionEvent(state, 'self_blank', { mode: 'multi' });
       // v2.1: brief suspense beat, then 3D CC0 sprite muzzle flash + gunsmoke + recoil
       try { if (scene && scene.clearSpentShells) scene.clearSpentShells(); } catch (_) {}
       const targetArg = ev.target === pid ? 'self' : seatVisualId(st, ev.target);
@@ -1911,6 +2087,8 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       audio.shellRack();
     } else if (ev.kind === 'round') {
       // v2.4 #30338 CRT I · II · ☠ round transition · v2.5 #32783/#32794 notice
+      // v2.9 #34886: soft BGM duck under the cash-briefcase beat / DOUBLE OR NOTHING — never a hard cut
+      try { audio.duckBgm && audio.duckBgm(0.65, 1.5); } catch (_) {}
       // v2.8 #34666: BEFORE the next round / final result, the last survivor's cash briefcase (closed → open) is shown.
       const next = Number(ev.nextRound) || 0;
       const isFinal = !!ev.final || next === 0;
@@ -1969,10 +2147,15 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       showSubtitle(`${nm(ev.actor)} · 리모트 — 진행 방향 반전 (${ev.dir === -1 ? '반시계 ⟲' : '시계 ⟳'})`, 2400);
     } else if (ev.kind === 'pill') {
       showItemBanner(ev, st); flashItemSeats(ev);
+      if (ev.actor === pid && ev.outcome === 'heal') recordMissionEvent(state, 'pill_heal', { mode: 'multi' });
       if (ev.outcome === 'heal') {
         audio.pillGood();
         try { if (scene && scene.itemFx) scene.itemFx('charge', ownerA); } catch (_) {}
         showSubtitle(`${nm(ev.actor)} 유효기간 지난 약 — 효과 발동! HP +2`, 2000);
+      } else if (ev.outcome === 'blocked') {
+        audio.error();
+        try { if (scene && scene.itemFx) scene.itemFx('charge', ownerA); } catch (_) {}
+        showSubtitle(`${nm(ev.actor)} 유효기간 지난 약 — 회복 차단! HP +0`, 2100);
       } else {
         audio.pillBad();
         fx.flash('crimson-edge');
@@ -2018,6 +2201,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       showSubtitle(`${nm(ev.actor)} 반전기 — 이번 탄 실탄↔공탄 반전`, 1700);
     } else if (ev.kind === 'steal') {
       showItemBanner(ev, st); flashItemSeats(ev);
+      if (ev.actor === pid) recordMissionEvent(state, 'steal_use', { mode: 'multi' });
       audio.steal();
       audio.chipCascade();
       fxSeat(ev.actor, 'steal');
@@ -2152,6 +2336,12 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     ensureShell();
     const hud = root.querySelector('#mpBsHud');
     if (!hud) return;
+    // v2.9 #34886: DOUBLE OR NOTHING vote → gentle 0.65× BGM hold (no hard stop), restore on resolve
+    {
+      const holdVote = !st.finished && st.phase === 'vote' && st.roundMode !== 'survival';
+      if (holdVote && !bgmVoteHeld) { bgmVoteHeld = true; try { audio.duckHoldBgm(0.65, 0.25); } catch (_) {} }
+      else if (!holdVote && bgmVoteHeld) { bgmVoteHeld = false; try { audio.restoreBgm(0.25); } catch (_) {} }
+    }
     const iAmHost = Net.isHost() && !spectating;
     const vo = visualOrder(st);
     const myAlive = !spectating && aliveIds(st).includes(pid);
@@ -2259,11 +2449,25 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     }
 
     hud.classList.toggle('clean-mode', !!sceneReady);
+    // v2.9 #34842: spectator prediction betting UI — only for spectators / eliminated players while ≥2 survivors remain
+    let betHTML = '';
+    {
+      const aliveNow = aliveIds(st);
+      const rKeyNow = specRoundKeyOf(st);
+      const myBet = specBets[rKeyNow] || null;
+      const iAmOut = spectating || !myAlive;
+      const canOffer = iAmOut && !st.finished && (st.phase === 'play' || st.phase === 'anim') && aliveNow.length >= 2 && !myBet;
+      if (iAmOut) {
+        if (myBet) betHTML = specBetPillHTML(myBet);
+        else if (canOffer) betHTML = specBetPanelHTML(st, aliveNow);
+      }
+    }
     hud.innerHTML = `
       <div class="bs3d-top">
-        ${mpHeaderHTML('BUCKSHOT ROULETTE 3D', `벅샷 룰렛 3D · ${modeKr(st.roundMode)}${spectating ? ' · 관전 중' : ''}`, code, `${spectating ? `<span class="mp-spec-badge en">${icon('eye', 12)} SPECTATOR · 관전자 ${spCount}명</span><button type="button" class="btn btn-ghost btn-sm mp-spec-leave" data-act="mp-leave">${icon('logout', 12)} 나가기</button>` : `<button type="button" class="btn btn-sm mp-exitq ${exitQueued ? 'queued' : ''}" data-act="mp-exit-queue" title="현재 판이 끝나면 정산 후 안전하게 퇴장">${icon('logout', 12)} ${exitQueued ? icon('timer', 12) + ' 나가기 예약됨' : '나가기 예약'}</button>`}`)}
+        ${mpHeaderHTML('BUCKSHOT ROULETTE 3D', `벅샷 룰렛 3D · ${modeKr(st.roundMode)}${spectating ? ' · 관전 중' : ''}`, code, `${tierOfAnte(st.ante || ante) !== 'normal' ? `<span class="bs-tierbadge ${tierOfAnte(st.ante || ante)} mp-gbar-tier" title="VIP 고액 테이블 — 최후의 1인 승자 독식">${icon('crown', 12)} ${esc(TIER_LABEL[tierOfAnte(st.ante || ante)])}</span>` : ''}${spectating ? `<span class="mp-spec-badge en">${icon('eye', 12)} SPECTATOR · 관전자 ${spCount}명</span><button type="button" class="btn btn-ghost btn-sm mp-spec-leave" data-act="mp-leave">${icon('logout', 12)} 나가기</button>` : `<button type="button" class="btn btn-sm mp-exitq ${exitQueued ? 'queued' : ''}" data-act="mp-exit-queue" title="현재 판이 끝나면 정산 후 안전하게 퇴장">${icon('logout', 12)} ${exitQueued ? icon('timer', 12) + ' 나가기 예약됨' : '나가기 예약'}</button>`}`)}
         <div class="bs3d-meta mp-meta">
           <div class="bs-roundbar">
+            ${tierOfAnte(st.ante || ante) !== 'normal' ? `<span class="bs-tierbadge ${tierOfAnte(st.ante || ante)}" title="VIP 고액 테이블 — 승자 독식 ×2.0">${icon('crown', 12)} ${esc(TIER_LABEL[tierOfAnte(st.ante || ante)])}</span>` : ''}
             <span class="bs-potbox">${icon('trophy', 13)} <small class="en">POT</small> <b class="tabular">${fmt(st.pot)}</b> <small>CHIPS</small></span>
             <span class="mp-dirpill ${st.dir === -1 ? 'rev' : ''}" title="진행 방향 — 리모트로 반전됩니다"><span class="en">${st.dir === -1 ? '⟲ 반시계' : '⟳ 시계'}</span><small>${st.dir === -1 ? 'REVERSED' : 'TURN DIR'}</small></span>
             <span class="bs-roundrule">${esc(hint)}</span>
@@ -2286,7 +2490,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         <div class="bs-items bs3d-items mp-items">${itemsHTML}</div>
         <div class="bs-log">${(st.log || []).slice(0, 2).map((l, i) => `<span class="bs-logline ${i === 0 ? 'fresh' : ''}">${esc(hideCounts ? maskCnt(l) : l)}</span>`).join('')}</div>
       </div>`}
-      ${offerHTML}${overlayHTML}`;
+      ${offerHTML}${betHTML}${overlayHTML}`;
 
     if (aimSelect && (!myTurn || st.finished)) {
       aimSelect = false;
@@ -2401,6 +2605,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       if (won) {
         state.payout(st.pot);
         state.recordRound({ game: 'buckshot', net: st.pot - ante, note: `멀티 ${st.order.length}인 서바이벌 최후의 생존자! +${fmt(st.pot - ante)}`, win: true });
+        recordMissionEvent(state, 'win', { mode: 'multi', ante: st.ante || ante, payout: st.pot, players: st.order.length, streak: state.streak });
         // v2.4 #31001: cold / grounded victory — no falling confetti or coin sparkles
         audio.cashout();
       } else {
@@ -2456,6 +2661,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       }
     }
     if (st) {
+      settleSpecBets(st); // v2.9 #34842: 정산 완료·라운드 종료 → 내 관전 배팅 정산 (별도 노드, 본 게임과 무간섭)
       if (!loaderGone && !sceneReady) setLoader(Math.max(18, 18), '테이블 준비 중…', 1);
       if (!spectating) ensureAnte(code, st.gameNo, st.ante || ante);
       if (!spectating && st.finished) settleFinished(st);
@@ -2465,6 +2671,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
           if (st.winnerId === pid) {
             state.payout(st.pot);
             state.recordRound({ game: 'buckshot', net: st.pot - ante, note: `연속 빠른 대전 ${st.matchNo + 1}판 우승! +${fmt(st.pot - ante)}`, win: true });
+            recordMissionEvent(state, 'win', { mode: 'multi', ante: st.ante || ante, payout: st.pot, players: st.order.length, streak: state.streak });
             audio.cashout();
           }
         });
@@ -2552,6 +2759,18 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     }
     if (!st) return;
 
+    if (act === 'specbet-stake') {
+      audio.click();
+      specStake = Number(el.getAttribute('data-v')) || 1000;
+      render();
+      return;
+    }
+    if (act === 'specbet-pick') {
+      if (specPending) return;
+      audio.click();
+      placeSpecBet(st, el.getAttribute('data-target'));
+      return;
+    }
     if (act === 'mp-target-cancel') {
       audio.click();
       targeting = null;
@@ -2753,9 +2972,17 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     host.phase = 'play';
     host.peeked = {};
     host.pred = {};
-    for (const id of host.order) if (!host.players[id].isBot) Net.hostSetPrivate(id, { peek: null, pred: null });
+    // v2.9 QA: deterministic known-shell setup for the AI saw/blank regression tests
+    if (patch.peeked && typeof patch.peeked === 'object') {
+      for (const id of Object.keys(patch.peeked)) host.peeked[id] = patch.peeked[id];
+    }
+    for (const id of host.order) if (!host.players[id].isBot) privFor(id);
     host.event = { seq: ++host.evSeq, kind: 'qa', text: 'QA' };
+    // QA: cancel any in-flight shot/aim continuation timers so the deterministic patch is not overwritten
+    host.nextToken = (host.nextToken || 0) + 1;
+    host.botToken = (host.botToken || 0) + 1;
     publish({ phase: 'play', turn: host.turn, round: host.round, maxHp: host.maxHp });
+    if (host.turn && host.players[host.turn] && host.players[host.turn].isBot && !host.botsFrozen) maybeBot(90);
     return true;
   }
 
@@ -2785,7 +3012,9 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       if (labelRaf) { try { cancelAnimationFrame(labelRaf); } catch (_) {} labelRaf = 0; }
       if (lastCrateTimer) clearTimeout(lastCrateTimer);
       if (chatWidget) { try { chatWidget.destroy(); } catch (_) {} chatWidget = null; }
+      bgmVoteHeld = false;
       try {
+        audio.restoreBgm(0.15);
         audio.stopAmbience();
       } catch (_) {}
       scope.destroy();
@@ -2818,6 +3047,11 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         hardcore: !!(room && room.state && room.state.hardcore),
         inverted: !!(room && room.state && room.state.inverted),
         magNo: room && room.state ? room.state.magNo : 0,
+        pool: itemPool(),
+        specBets: JSON.parse(JSON.stringify(specBets || {})),
+        specStake,
+        specRoundKey: room && room.state ? specRoundKeyOf(room.state) : null,
+        myHealBlocked: hostHealBlocked(pid),
         fireLog: scene && scene._fireLog ? scene._fireLog.slice(-6) : [],
         revealPlays: scene ? (scene._revealPlays || 0) : 0,
         revealLock: stRevealLocked(room && room.state),

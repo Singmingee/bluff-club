@@ -37,6 +37,10 @@ export const CREDITS = [
   { file: 'assets/3d/playing_cards_52.glb', title: 'Public domain playing cards (52 SVG cards + card back)', author: 'AustinGabriel64 (Wikimedia Commons)', handle: 'wikimedia', url: 'https://commons.wikimedia.org/wiki/Category:Public_domain_playing_cards', license: 'CC0' },
   // v2.5 additions — real $100 bill print for the victory cash briefcase (public domain, U.S. Bureau of Engraving & Printing)
   { file: 'assets/3d/textures/cash_100.webp', title: 'Obverse of the series 2013 $100 Federal Reserve Note', author: 'U.S. Bureau of Engraving and Printing (Wikimedia Commons)', handle: 'wikimedia', url: 'https://commons.wikimedia.org/wiki/File:Obverse_of_the_series_2013_$100_Federal_Reserve_Note.jpg', license: 'Public Domain' },
+  // v2.9 additions — CC0 real money / chip settlement SFX (OpenGameArt): purchase chime · 12 coins · 19 casino chips
+  { file: 'assets/sfx/snd_purchase.mp3', title: 'Purchasing Sound Effect — purchase / cash-register chime (loudnorm)', author: 'Spring Spring', handle: 'springspring', url: 'https://opengameart.org/content/purchasing-sound-effect', license: 'CC0' },
+  { file: 'assets/sfx/coin_01~12.mp3', title: '12 Coin Sound Effects — real recorded coin drops / rolls (loudnorm)', author: 'StarNinjas', handle: 'starninjas', url: 'https://opengameart.org/content/12-coin-sound-effects', license: 'CC0' },
+  { file: 'assets/sfx/chip_lay / chips_stack / chips_collide / chips_handle', title: '54 Casino Sound Effects — cards, dice, chips (chip-lay · chips-stack · chips-collide · chips-handle, loudnorm)', author: 'Kenney (www.kenney.nl)', handle: 'kenney', url: 'https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips', license: 'CC0' },
 ];
 
 export function openCreditsModal() {
@@ -55,8 +59,8 @@ export function openCreditsModal() {
     html: `<div class="credits-card">
       <p class="cr-note">BUCKSHOT ROULETTE의 3D 테이블은 아래 아티스트의 Sketchfab 모델을 <b>CC BY 4.0</b> 라이선스로 사용하며, 원본 모델·텍스처를 웹용으로 최적화했습니다. 각 아티스트의 원본 페이지에서 라이선스 전문을 확인할 수 있습니다.</p>
       <ul class="cr-list">${rows}</ul>
-      <div class="cr-sfx"><b>VFX · FOLEY AUDIO</b> <span>발사 연기는 Kenney <b>smokeParticleAssets</b> (CC0) · 탄화 섬광은 leftshoe18 <b>muzzleFlash0</b> (CC0) 스프라이트를 WebP로 변환해 사용했습니다. 효과음은 CC0 퍼블릭 도메인 실녹음 팩(샷건 · 유리 · 금속 · 도구 · 수갑 · 쇠톱 · 심박 · 전기 충격)만을 사용하며(신스는 파일 로드 실패 시 비상 용도로만), <code>assets/sfx/</code>에 ffmpeg 라우드니스 정규화 후 보관합니다.</span></div>
-      <p class="cr-foot">BUCKSHOT ROULETTE v2.3 · 100% 가상 칩 전용 아케이드 · 실제 화폐·결제·환전 없음<br><small>테이블 모델(br_table.glb)은 CC BY-NC 4.0 — 비영리 개인 프로젝트에서만 사용합니다.</small></p>
+      <div class="cr-sfx"><b>VFX · FOLEY AUDIO</b> <span>발사 연기는 Kenney <b>smokeParticleAssets</b> (CC0) · 탄화 섬광은 leftshoe18 <b>muzzleFlash0</b> (CC0) 스프라이트를 WebP로 변환해 사용했습니다. 효과음은 CC0 퍼블릭 도메인 실녹음 팩(샷건 · 유리 · 금속 · 도구 · 수갑 · 쇠톱 · 심박 · 전기 충격)만 사용하며(신스는 파일 로드 실패 시 비상 용도로만), <code>assets/sfx/</code>에 ffmpeg 라우드니스 정규화 후 보관합니다. v2.9 돈·칩 정산음은 Spring Spring <b>Purchasing Sound Effect</b> · StarNinjas <b>12 Coin Sound Effects</b> · Kenney <b>Casino Audio</b> (모두 OpenGameArt CC0)의 실녹음을 ffmpeg <code>loudnorm</code> 후 탑재했습니다.</span></div>
+      <p class="cr-foot">BUCKSHOT ROULETTE v2.9 · 100% 가상 칩 전용 아케이드 · 실제 화폐·결제·환전 없음<br><small>테이블 모델(br_table.glb)은 CC BY-NC 4.0 — 비영리 개인 프로젝트에서만 사용합니다.</small></p>
     </div>`,
     panelCls: 'modal-credits',
     actions: [{ label: '닫기', cls: 'btn-gold' }],

@@ -48,6 +48,14 @@ function modeCls(mode) {
   return mode === 'quick' ? 'quick' : mode === 'survival' ? 'survival' : 'full';
 }
 
+const TIER_ANTE = { vip: 50000, high: 200000 };
+const TIER_BADGE = { vip: 'VIP 50K', high: 'HIGH ROLLER 200K' };
+const tierOfAnte = (a) => (Number(a) >= 200000 ? 'high' : Number(a) >= 50000 ? 'vip' : 'normal');
+function tierAnteOf(g, UI) {
+  const t = (UI && UI.tierByGame && UI.tierByGame[g.id]) || 'normal';
+  return t === 'normal' ? g.ante : (TIER_ANTE[t] || g.ante);
+}
+
 export function mountMultiLobby(root, ctx, query = {}) {
   const scope = createScope();
   try {
@@ -63,6 +71,8 @@ export function mountMultiLobby(root, ctx, query = {}) {
     gameId: 'buckshot',
     maxByGame: {},
     modeByGame: { buckshot: 'full' },
+    // v2.9 #34796: VIP 하이롤러 고액 테이블 입장료 티어 (normal / vip 50,000 / high 200,000)
+    tierByGame: { buckshot: 'normal' },
     hardcore: false, // v2.7 #33618: hardcore (ammo hidden) room option
     fillBots: true,
     lives: 1,
@@ -99,10 +109,10 @@ export function mountMultiLobby(root, ctx, query = {}) {
         const g = gameOf(r.game);
         const ago = Math.max(0, Math.round((Date.now() - (r.updatedAt || r.createdAt || Date.now())) / 1000));
         const spectate = !!r.playing || !!r.full;
-        return `<button type="button" class="me-room ${r.full ? 'full' : ''} ${r.playing ? 'playing' : ''}" data-act="join-room" data-code="${esc(r.code)}" data-locked="${r.hasPass ? '1' : '0'}" data-spectate="${spectate ? '1' : '0'}">
+        return `<button type="button" class="me-room ${r.full ? 'full' : ''} ${r.playing ? 'playing' : ''} ${tierOfAnte(r.ante) !== 'normal' ? 'tiered ' + tierOfAnte(r.ante) : ''}" data-act="join-room" data-code="${esc(r.code)}" data-locked="${r.hasPass ? '1' : '0'}" data-spectate="${spectate ? '1' : '0'}">
           <span class="me-room-code en tabular">${esc(r.code)}</span>
           <span class="me-room-info">
-            <b>${esc(r.roomName || `${r.hostName || '?'}의 방`)}${r.hasPass ? ` <span class="me-room-lock" title="비밀번호 방">${icon('lock', 11)}</span>` : ''}${r.playing ? ' <em class="me-room-live">● 진행 중</em>' : ''}</b>
+            <b>${esc(r.roomName || `${r.hostName || '?'}의 방`)}${r.hasPass ? ` <span class="me-room-lock" title="비밀번호 방">${icon('lock', 11)}</span>` : ''}${r.playing ? ' <em class="me-room-live">● 진행 중</em>' : ''}${tierOfAnte(r.ante) !== 'normal' ? ` <em class="me-room-tier ${tierOfAnte(r.ante)}">${icon('crown', 10)} ${TIER_BADGE[tierOfAnte(r.ante)]}</em>` : ''}</b>
             <small>${esc(g.kr)} · ${Number(r.count) || 1}/${Number(r.maxPlayers) || 2}인${r.spectators ? ` · ${icon('eye', 11)} ${r.spectators}명 관전 중` : ''} · 판돈 ${fmt(Number(r.ante) || 0)} CHIPS <em class="me-room-mode ${modeCls(r.mode)}">${modeBadgeText(r.mode)}</em></small>
           </span>
           <span class="me-room-side">
@@ -242,11 +252,12 @@ export function mountMultiLobby(root, ctx, query = {}) {
   function entryHTML() {
     const g = gameOf(UI.gameId);
     const maxP = UI.maxByGame[g.id] || g.defaultMax;
+    const effAnte = tierAnteOf(g, UI);
     const tp = UI.transport;
     const gameTiles = MP_GAMES.map(
       (x) => `<button type="button" class="me-gtile ${x.id === UI.gameId ? 'active' : ''}" data-act="pick-game" data-game="${x.id}" style="--accent:${x.accent}">
         <span class="me-gtile-ic">${icon(x.icon, 20)}</span>
-        <span class="me-gtile-txt"><b class="en">${esc(x.en)}</b><small>${esc(x.kr)} · ${x.maxOptions[0]}~${x.maxOptions[x.maxOptions.length - 1]}인 · 판돈 ${fmt(x.ante)}</small></span>
+        <span class="me-gtile-txt"><b class="en">${esc(x.en)}</b><small>${esc(x.kr)} · ${x.maxOptions[0]}~${x.maxOptions[x.maxOptions.length - 1]}인 · 일반 ${fmt(x.ante)} ~ VIP 200K</small></span>
       </button>`
     ).join('');
     const maxSeg = g.maxOptions
@@ -295,6 +306,18 @@ export function mountMultiLobby(root, ctx, query = {}) {
                   </div>`
                 : ''
             }
+            <div class="me-row">
+              <span class="setup-label">TABLE STAKES <small>입장료 티어</small></span>
+              <div class="seg me-tierseg">
+                ${[{ id: 'normal', en: 'GENERAL', kr: '일반', ante: g.ante }, { id: 'vip', en: 'VIP 50K', kr: 'VIP 하이롤러', ante: 50000 }, { id: 'high', en: 'HIGH ROLLER 200K', kr: '하이롤러', ante: 200000 }].map((t) => {
+                  const afford = state.chips >= t.ante;
+                  const on = (UI.tierByGame[g.id] || 'normal') === t.id;
+                  return `<button type="button" class="seg-btn me-tier-btn ${on ? 'active' : ''} ${t.id !== 'normal' ? 'tier-' + t.id : ''}" data-act="pick-tier" data-v="${t.id}" ${afford ? '' : 'disabled aria-disabled="true"'}>
+                    <b class="en">${t.en}${afford ? '' : ' ' + icon('lock', 10)}</b><small>${t.kr} · ${fmt(t.ante)}</small>
+                  </button>`;
+                }).join('')}
+              </div>
+            </div>
             ${
               g.bots
                 ? `<div class="me-row">
@@ -316,8 +339,9 @@ export function mountMultiLobby(root, ctx, query = {}) {
                   </div>`
                 : ''
             }
-            <div class="me-create-info"><span>${icon('coin', 13)} 판돈 <b class="tabular">${fmt(g.ante)}</b> CHIPS / 1인</span><span>우승자 판돈 독식</span></div>
-            <button type="button" class="btn btn-gold btn-lg btn-block me-create-btn" data-act="create" ${UI.busy ? 'disabled' : ''}>${UI.busy ? '방 만드는 중…' : `CREATE ROOM ${icon('arrowRight', 15)}`}</button>
+            <div class="me-create-info"><span>${icon('coin', 13)} 판돈 <b class="tabular">${fmt(effAnte)}</b> CHIPS / 1인</span><span>최후의 1인 승자 독식${tierOfAnte(effAnte) !== 'normal' ? ` · ${maxP}인 풀 <b class="tabular">${fmt(effAnte * maxP)}</b>` : ''}</span></div>
+            ${state.chips < effAnte ? `<div class="me-poor" id="mePoorNote">${icon('lock', 13)} 보유 칩 부족 — 입장료 <b class="tabular">${fmt(effAnte)}</b> CHIPS가 필요합니다 (보유 ${fmt(state.chips)} CHIPS). 티어를 낮춰 주세요.</div>` : ''}
+            <button type="button" class="btn btn-gold btn-lg btn-block me-create-btn" data-act="create" ${UI.busy || state.chips < effAnte ? 'disabled' : ''}>${UI.busy ? '방 만드는 중…' : `CREATE ROOM ${icon('arrowRight', 15)}`}</button>
           </div>
 
           <div class="me-panel">
@@ -373,7 +397,9 @@ export function mountMultiLobby(root, ctx, query = {}) {
     for (let i = 0; i < room.maxPlayers; i++) seats.push(humans[i] ? room.players[humans[i]] : null);
     const guests = humans.filter((id) => id !== room.hostId);
     const allReady = guests.every((id) => room.players[id].ready);
-    const canStart = (humans.length >= 2 || (room.fillBots && g.bots && room.maxPlayers >= 2)) && allReady && !UI.busy;
+    const hostAfford = state.chips >= (Number(room.ante) || 0);
+    const canStart = (humans.length >= 2 || (room.fillBots && g.bots && room.maxPlayers >= 2)) && allReady && !UI.busy && hostAfford;
+    const rTier = tierOfAnte(room.ante);
     const invite = Net.buildInviteUrl(room.code);
     const tp = UI.transport || Net.transport();
 
@@ -410,7 +436,8 @@ export function mountMultiLobby(root, ctx, query = {}) {
           </div>
           <div class="room-gamebox" style="--accent:${g.accent}">
             <span class="rg-ic">${icon(g.icon, 22)}</span>
-            <div><b class="en">${esc(g.en)}</b><small>${esc(g.kr)} · 최대 ${room.maxPlayers}인 · 판돈 ${fmt(room.ante)} CHIPS</small></div>
+            <div><b class="en">${esc(g.en)}</b><small>${esc(g.kr)} · 최대 ${room.maxPlayers}인 · 판돈 ${fmt(room.ante)} CHIPS${rTier !== 'normal' ? ` · 우승자 독식 풀 ${fmt((Number(room.ante) || 0) * Math.max(2, humans.length))}` : ''}</small></div>
+            ${rTier !== 'normal' ? `<span class="room-tier-badge ${rTier}" title="VIP 고액 테이블 — 최후의 1인 승자 독식">${icon('crown', 12)} ${TIER_BADGE[rTier]}</span>` : ''}
             <span class="room-mode-badge ${modeCls(room.config && room.config.mode)}" title="게임 모드">${modeBadgeText(room.config && room.config.mode)}${room.config && room.config.hardcore ? ' · 하드코어(탄약 비표시)' : ''}</span>
           </div>
           <span class="room-count-badge" id="roomCountBadge" title="현재 이 방에 참가 중인 인원 (실시간)"><i class="pb-dot"></i><b class="tabular">${humans.length}</b>명 참가 중</span>
@@ -444,7 +471,7 @@ export function mountMultiLobby(root, ctx, query = {}) {
             }
           </div>
         </div>
-        <p class="room-hintline">${iAmHost ? (allReady ? '모든 참가자가 준비됐어요! [게임 시작]을 눌러 주세요.' : '친구가 READY를 누르면 시작할 수 있어요. (혼자라면 AI 봇을 켜고 시작!)') : (me.ready ? '방장이 시작하길 기다리는 중…' : '[READY — 준비하기]를 눌러 주세요!')}</p>
+        <p class="room-hintline">${iAmHost ? (!hostAfford ? `${icon('lock', 12)} 보유 칩 부족 — 이 테이블 입장료 ${fmt(Number(room.ante) || 0)} CHIPS가 필요합니다 (보유 ${fmt(state.chips)} CHIPS).` : allReady ? '모든 참가자가 준비됐어요! [게임 시작]을 눌러 주세요.' : '친구가 READY를 누르면 시작할 수 있어요. (혼자라면 AI 봇을 켜고 시작!)') : (me.ready ? '방장이 시작하길 기다리는 중…' : '[READY — 준비하기]를 눌러 주세요!')}</p>
       </div>
     </section>`;
   }
@@ -489,12 +516,22 @@ export function mountMultiLobby(root, ctx, query = {}) {
 
   async function doCreate() {
     if (UI.busy) return;
+    const g0 = gameOf(UI.gameId);
+    const effAnte0 = tierAnteOf(g0, UI);
+    if (state.chips < effAnte0) {
+      UI.error = `보유 칩 부족 — 입장료 ${fmt(effAnte0)} CHIPS가 필요합니다 (보유 ${fmt(state.chips)} CHIPS).`;
+      audio.error();
+      render();
+      return;
+    }
     UI.busy = true;
     UI.error = '';
     render();
     const g = gameOf(UI.gameId);
     const maxP = UI.maxByGame[g.id] || g.defaultMax;
     const t = state.titleInfo();
+    const effAnte = tierAnteOf(g, UI);
+    const stakeTier = tierOfAnte(effAnte);
     const res = await Net.createRoom({
       game: g.id,
       name: state.nickname,
@@ -503,10 +540,10 @@ export function mountMultiLobby(root, ctx, query = {}) {
       uid: socialMe().id,
       maxPlayers: maxP,
       fillBots: g.bots ? UI.fillBots : false,
-      ante: g.ante,
+      ante: effAnte,
       roomName: UI.roomName || '',
       roomPass: UI.roomPass || '',
-      config: Object.assign({}, g.livesOptions ? { lives: UI.lives } : {}, g.modes ? { mode: UI.modeByGame[g.id] || 'full', hardcore: !!UI.hardcore } : {}),
+      config: Object.assign({}, g.livesOptions ? { lives: UI.lives } : {}, g.modes ? { mode: UI.modeByGame[g.id] || 'full', hardcore: !!UI.hardcore, tier: stakeTier } : {}),
     });
     UI.busy = false;
     if (!res || !res.ok) {
@@ -545,7 +582,15 @@ export function mountMultiLobby(root, ctx, query = {}) {
     const passEl = root.querySelector('#mePassInput');
     const pass = passEl ? passEl.value : UI.passInput || '';
     UI.passInput = pass;
-    const res = await Net.joinRoom(code, { name: state.nickname, titleId: t.id, titleText: t.text, uid: socialMe().id, pass });
+    const res = await Net.joinRoom(code, {
+      name: state.nickname, titleId: t.id, titleText: t.text, uid: socialMe().id, pass,
+      // v2.9 #34796: VIP / HIGH ROLLER 입장료 부족 시 입장 차단 (관전은 무료)
+      checkAnte: (room) => {
+        const a = Number(room && room.ante) || 0;
+        if (state.chips < a) return `보유 칩 부족 — 이 테이블 입장료 ${fmt(a)} CHIPS가 필요합니다 (보유 ${fmt(state.chips)} CHIPS).`;
+        return null;
+      },
+    });
     UI.joining = false;
     if (!res || !res.ok) {
       UI.error = (res && res.error) || '입장하지 못했어요.';
@@ -649,6 +694,11 @@ export function mountMultiLobby(root, ctx, query = {}) {
       audio.click();
       UI.maxByGame[UI.gameId] = Number(el.getAttribute('data-v'));
       render();
+    } else if (act === 'pick-tier') {
+      const tv = el.getAttribute('data-v');
+      UI.tierByGame[UI.gameId] = ['normal', 'vip', 'high'].includes(tv) ? tv : 'normal';
+      audio.click();
+      render();
     } else if (act === 'pick-mode') {
       audio.click();
       const mv = el.getAttribute('data-v'); UI.modeByGame[UI.gameId] = ['full', 'quick', 'survival'].includes(mv) ? mv : 'full';
@@ -707,6 +757,11 @@ export function mountMultiLobby(root, ctx, query = {}) {
       const allReady = guests.every((id) => room.players[id].ready);
       if (!allReady) return;
       if (humans.length < 2 && !(room.fillBots && g.bots && room.maxPlayers >= 2)) return;
+      if (state.chips < (Number(room.ante) || 0)) {
+        audio.error();
+        toast(`보유 칩 부족 — 입장료 ${fmt(Number(room.ante) || 0)} CHIPS가 필요합니다.`, 'warn', 2400);
+        return;
+      }
       UI.busy = true;
       audio.cashout();
       render();

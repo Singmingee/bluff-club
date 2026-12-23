@@ -4675,8 +4675,10 @@ export class BuckshotScene {
           try { this._bcDbg.frontRimY = +F_b.toFixed(4); this._bcDbg.hinge = { y: +yp.toFixed(3), z: +zp.toFixed(3), k: +kS.toFixed(3) }; } catch (_) {}
 
           const lidOpenRot = 0.0;
-          const lidClosedPos = lidPivot.position.clone();
           const lidOpenPos = lidPivot.position.clone();
+          const lidClosedPos = lidPivot.position.clone();
+          lidClosedPos.y -= 0.003; // v2.9 bonus: seat the closed lid 3mm lower so the right hinge/latch sits flush
+          lidPivot.position.copy(lidClosedPos);
           lidPivot.rotation.x = lidClosedRot;
           wrap.traverse((o) => {
             if (!o.isMesh || o.material === billMat) return;

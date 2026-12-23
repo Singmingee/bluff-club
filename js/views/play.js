@@ -10,6 +10,13 @@ import { mountHomeStage } from '../game3d/home.js';
 
 const GAME = GAMES[0];
 const ANTES = [100, 250, 500, 1000];
+// v2.9 #34796: VIP 하이롤러 고액 테이블 — 일반 / VIP 50,000 / HIGH ROLLER 200,000 (승자 독식 ×2.0 × 난이도)
+const TIERS = [
+  { id: 'normal', en: 'GENERAL', kr: '일반 테이블', ante: 0, desc: '판돈 100~1,000 · 가볍게' },
+  { id: 'vip', en: 'VIP 50K', kr: 'VIP 하이롤러', ante: 50000, desc: '입장료 50,000 · 승자 독식 ×2.0' },
+  { id: 'high', en: 'HIGH ROLLER 200K', kr: 'HIGH ROLLER', ante: 200000, desc: '입장료 200,000 · 승자 독식 ×2.0' },
+];
+const TIER_ANTE = { vip: 50000, high: 200000 };
 const DIFFS = [
   { id: 'easy', kr: '쉬움', en: 'EASY', mult: 0.8, desc: '딜러가 자주 실수 · 탄 카운팅 안 함' },
   { id: 'normal', kr: '보통', en: 'NORMAL', mult: 1.0, desc: '균형 심리전 · 완벽 콤보는 가끔' },
@@ -26,6 +33,9 @@ export function mountPlay(root, ctx) {
   const { state, audio } = ctx;
   const scope = createScope();
   let ante = state.ante;
+  let tier = state.tableTier;
+  if (tier !== 'normal' && state.chips < (TIER_ANTE[tier] || 0)) tier = 'normal';
+  const tierAnte = () => (tier === 'normal' ? ante : (TIER_ANTE[tier] || ante));
   let diff = ['easy', 'normal', 'hard', 'hardcore'].includes(state.difficulty) ? state.difficulty : 'normal';
   if (diff === 'hardcore' && !state.hardcoreUnlocked()) diff = 'normal';
   let pace = state.pace;
@@ -69,13 +79,26 @@ export function mountPlay(root, ctx) {
             <p class="wv-sub"><b>벅샷 룰렛 3D</b> · 입장 전 아래 조건을 확인하세요. 100% 가상 칩이며 실제 총기·폭력·도박은 없습니다.</p>
 
             <div class="wv-block">
-              <span class="wv-label en">01 · ENTRY STAKE / 판돈</span>
+              <span class="wv-label en">00 · TABLE TIER / 테이블 등급 <small class="wv-mult-note">VIP · HIGH ROLLER는 승자 독식 ×2.0 × 난이도</small></span>
+              <div class="seg wv-seg wv-tier-seg" id="tierSeg">
+                ${TIERS.map((t) => {
+                  const afford = t.ante === 0 || state.chips >= t.ante;
+                  return `<button type="button" class="seg-btn wv-tier-btn ${tier === t.id ? 'active' : ''} ${t.id !== 'normal' ? 'tier-' + t.id : ''}" data-tier="${t.id}" ${afford ? '' : 'disabled aria-disabled="true"'}>
+                    <b class="en">${t.en}${afford ? '' : ' ' + icon('lock', 10)}</b><small>${esc(t.desc)}</small>${t.ante ? `<em class="wv-mult tabular">${fmt(t.ante)}</em>` : ''}
+                  </button>`;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="wv-block">
+              <span class="wv-label en">01 · ENTRY STAKE / 판돈 <small class="wv-mult-note" id="anteTierNote"></small></span>
               <div class="seg wv-seg" id="anteSeg">
                 ${ANTES.map((a) => `<button type="button" class="seg-btn ${ante === a ? 'active' : ''}" data-ante="${a}" ${state.chips < a ? 'disabled' : ''}>
                   <b class="tabular">${fmt(a)}</b><small>${a === 100 ? '가볍게' : a === 250 ? '기본' : a === 500 ? '고액' : '올인급'}</small>
                 </button>`).join('')}
               </div>
               <p class="wv-line"></p>
+              <p class="wv-poor" id="wvPoor" hidden></p>
             </div>
 
             <div class="wv-block">
@@ -116,7 +139,7 @@ export function mountPlay(root, ctx) {
             <div class="wv-items-line">${icon('gift', 13)} <span>도구 8종 — 돋보기 · 음료 캔 · 수갑 · 쇠톱 · 구급함 · 반전기 · 예언폰 · 스틸칩</span></div>
 
             <div class="wv-actions">
-              <button type="button" class="btn btn-gold btn-xl wv-start" data-act="start" ${state.chips < ante && state.chips < 100 ? 'disabled' : ''}>
+              <button type="button" class="btn btn-gold btn-xl wv-start" data-act="start" ${state.chips < tierAnte() ? 'disabled' : ''}>
                 <span class="en">GAME START</span><small>게임 시작 ${icon('arrowRight', 12)}</small>
               </button>
               <button type="button" class="btn btn-ghost" data-act="back">${icon('arrowLeft', 14)} 돌아가기</button>
@@ -133,11 +156,22 @@ export function mountPlay(root, ctx) {
   const stage = mountHomeStage(root.querySelector('#setupStageRoot'));
 
   function refreshSetup() {
+    root.querySelectorAll('[data-tier]').forEach((b) => {
+      const id = b.getAttribute('data-tier');
+      const t = TIERS.find((x) => x.id === id);
+      const afford = !t || t.ante === 0 || state.chips >= t.ante;
+      b.classList.toggle('active', id === tier && afford);
+      b.disabled = !afford;
+    });
+    const tierNote = root.querySelector('#anteTierNote');
+    if (tierNote) tierNote.textContent = tier !== 'normal' ? 'VIP 티어 선택 중 — 판돈은 티어 입장료로 고정됩니다' : (state.chips < 50000 ? `보유 칩 부족 — VIP 50,000 · HIGH ROLLER 200,000 잠김 (보유 ${fmt(state.chips)} CHIPS)` : '');
     root.querySelectorAll('[data-ante]').forEach((b) => {
       const a = Number(b.getAttribute('data-ante'));
-      b.classList.toggle('active', a === ante);
-      b.disabled = state.chips < a;
+      b.classList.toggle('active', tier === 'normal' && a === ante);
+      b.disabled = tier !== 'normal' || state.chips < a;
     });
+    const anteSeg = root.querySelector('#anteSeg');
+    if (anteSeg) anteSeg.classList.toggle('tier-locked', tier !== 'normal');
     root.querySelectorAll('[data-diff]').forEach((b) => {
       const d = b.getAttribute('data-diff');
       const locked = d === 'hardcore' && !state.hardcoreUnlocked();
@@ -152,20 +186,44 @@ export function mountPlay(root, ctx) {
     root.querySelectorAll('[data-pace]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-pace') === pace));
     root.querySelectorAll('[data-endless]').forEach((b) => b.classList.toggle('active', (b.getAttribute('data-endless') === '1') === endless));
     const dInfo = DIFFS.find((x) => x.id === diff) || DIFFS[1];
+    const eff = tierAnte();
     const line = root.querySelector('.wv-line');
+    const tInfo = TIERS.find((x) => x.id === tier) || TIERS[0];
+    const tierTag = tier === 'normal' ? '' : `${esc(tInfo.en)} · `;
     if (line) {
       line.innerHTML = endless
-        ? `무한 모드 <b>ENDLESS</b> · 클리어할 때마다 상금 <b>×1.5</b> · 기본 배수 <b>×${dInfo.mult}</b> (${esc(dInfo.kr)}) · 쓰러지면 전액 몰수!`
-        : `시작 상금 <b class="tabular">${fmt(Math.round(ante * 2 * dInfo.mult))}</b> CHIPS (${esc(dInfo.kr)} ×${dInfo.mult}) · R3 클리어 후 <b>DOUBLE OR NOTHING</b>으로 ×2 무제한 도전!`;
+        ? `${tierTag}무한 모드 <b>ENDLESS</b> · 클리어할 때마다 상금 <b>×1.5</b> · 기본 배수 <b>×${dInfo.mult}</b> (${esc(dInfo.kr)}) · 입장료 <b class="tabular">${fmt(eff)}</b> CHIPS · 쓰러지면 전액 몰수!`
+        : `${tierTag}시작 상금 <b class="tabular">${fmt(Math.round(eff * 2 * dInfo.mult))}</b> CHIPS (입장료 ${fmt(eff)} × 승자 독식 ×2.0 × ${esc(dInfo.kr)} ×${dInfo.mult}) · R3 클리어 후 <b>DOUBLE OR NOTHING</b>으로 ×2 무제한 도전!`;
+    }
+    const poor = root.querySelector('#wvPoor');
+    const short = state.chips < eff;
+    if (poor) {
+      poor.hidden = !short;
+      if (short) poor.innerHTML = `${icon('lock', 12)} 보유 칩 부족 — ${tier === 'normal' ? '판돈' : esc(tInfo.en)} 입장료 <b class="tabular">${fmt(eff)}</b> CHIPS가 필요합니다 (보유 ${fmt(state.chips)} CHIPS). 티어를 낮추거나 로비에서 보상을 받아가세요.`;
     }
     const startBtn = root.querySelector('[data-act="start"]');
-    if (startBtn) startBtn.disabled = state.chips < ante && state.chips < 100;
+    if (startBtn) startBtn.disabled = short;
   }
 
   scope.on(root, 'click', (e) => {
     audio.unlock();
+    const tierBtn = e.target.closest('[data-tier]');
+    if (tierBtn) {
+      const id = tierBtn.getAttribute('data-tier');
+      if (tierBtn.disabled) {
+        audio.error();
+        const t = TIERS.find((x) => x.id === id);
+        ctx.toast(`${t ? t.en : 'VIP'} 입장료 ${fmt(t ? t.ante : 0)} CHIPS가 필요합니다 — 보유 ${fmt(state.chips)} CHIPS`, 'warn', 2600);
+        return;
+      }
+      audio.click();
+      tier = ['normal', 'vip', 'high'].includes(id) ? id : 'normal';
+      state.setTableTier(tier);
+      refreshSetup();
+      return;
+    }
     const anteBtn = e.target.closest('[data-ante]');
-    if (anteBtn && !anteBtn.disabled) {
+    if (anteBtn && !anteBtn.disabled && tier === 'normal') {
       audio.click();
       ante = Number(anteBtn.getAttribute('data-ante'));
       state.setAnte(ante);
@@ -216,9 +274,10 @@ export function mountPlay(root, ctx) {
       if (typeof ctx.openCredits === 'function') ctx.openCredits();
     } else if (a === 'start') {
       if (starting) return;
-      if (state.chips < ante) {
+      const eff = tierAnte();
+      if (state.chips < eff) {
         audio.error();
-        ctx.toast('칩이 부족해요 — 판돈을 낮추거나 로비에서 일일 보너스를 받아가세요.', 'warn');
+        ctx.toast('칩이 부족해요 — 티어를 낮추거나 로비에서 일일 보너스를 받아가세요.', 'warn');
         return;
       }
       starting = true;
@@ -238,7 +297,7 @@ export function mountPlay(root, ctx) {
         if (!scope.alive) return;
         stage.glide(() => {
           if (!scope.alive) return;
-          ctx.go(`#/buckshot?ante=${ante}&diff=${diff}&speed=${pace}&endless=${endless ? '1' : '0'}&instant=1`);
+          ctx.go(`#/buckshot?ante=${eff}&tier=${tier}&diff=${diff}&speed=${pace}&endless=${endless ? '1' : '0'}&instant=1`);
         }, 0.85);
       }, 380);
       setTimeout(() => { starting = false; }, 2200);
@@ -256,7 +315,7 @@ export function mountPlay(root, ctx) {
       scope.destroy();
     },
     debug() {
-      return { screen: 'play', ante, diff, pace, endless, chips: state.chips, scene3d: stage.scene ? { ready: stage.scene.ready, loaded: stage.scene.loaded, errors: stage.scene.errors } : null };
+      return { screen: 'play', ante, tier, effAnte: tierAnte(), diff, pace, endless, chips: state.chips, scene3d: stage.scene ? { ready: stage.scene.ready, loaded: stage.scene.loaded, errors: stage.scene.errors } : null };
     },
   };
 }

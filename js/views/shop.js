@@ -208,6 +208,8 @@ export function mountShop(root, ctx) {
         return;
       }
       audio.cashout();
+      // v2.9 #34796: real CC0 purchase/coin/chip settlement SFX
+      try { audio.purchaseSfx(); audio.coinCascade(3, 0.12); audio.chipsStack(); } catch (_) {}
       const r = el.getBoundingClientRect();
       const cx = r.left + r.width / 2;
       const cy = r.top + r.height / 2;

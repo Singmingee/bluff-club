@@ -648,6 +648,16 @@ export const Net = {
         resetState();
         return { ok: false, error: '오래 닫힌 방이에요.' };
       }
+      // v2.9 #34796: VIP / HIGH ROLLER 입장료 가드 — 새 플레이어로 참가할 때만 검사 (관전·재접속은 무료)
+      const existingCheck = room.players[getPid()];
+      const willSpectate = !existingCheck && (room.status !== 'lobby' || Object.keys(room.players).length >= (room.maxPlayers || 2));
+      if (!existingCheck && !willSpectate && typeof cfg.checkAnte === 'function') {
+        const errA = cfg.checkAnte(room);
+        if (errA) {
+          resetState();
+          return { ok: false, error: errA };
+        }
+      }
       const existing = room.players[getPid()];
       if (existing) {
         // rejoining
@@ -693,6 +703,15 @@ export const Net = {
     if (!room) {
       resetState();
       return { ok: false, error: 'LOCAL 모드: 방장 탭이 열려 있어야 입장할 수 있어요. (같은 브라우저의 다른 탭에서 방을 열어 주세요)' };
+    }
+    // v2.9 #34796: VIP / HIGH ROLLER 입장료 가드 (로컬 모드) — 플레이어로 참가한 경우만, 관전은 무료
+    if (room.players && room.players[getPid()] && typeof cfg.checkAnte === 'function') {
+      const errA = cfg.checkAnte(room);
+      if (errA) {
+        try { bcPost({ type: 'bye', pid: getPid() }); } catch (_) {}
+        resetState();
+        return { ok: false, error: errA };
+      }
     }
     N.room = room;
     N.spectating = !(room.players && room.players[getPid()]);
@@ -991,6 +1010,27 @@ export const Net = {
     } else {
       if (N.host) bcPost({ type: 'closed' });
       else bcPost({ type: 'bye', pid: getPid() });
+    }
+  },
+
+  // v2.9 #34842: 관전자 승부 예측 배팅 — 본 게임 상태(rooms/{code}/state)와 완전히 분리된 spectatorBets 노드.
+  // 절대 await 하지 않고 실패해도 무시 → 생존 플레이어 턴/격발/동기화에 간섭 0.
+  specBetPut(code, pid, bet) {
+    if (!code || !pid) return Promise.resolve(false);
+    if (N.transport === 'firebase') {
+      return fb('PUT', `/spectatorBets/${code}/${pid}`, bet || null)
+        .then(() => true)
+        .catch(() => false);
+    }
+    try {
+      const k = `bluffclub.spectatorBets.${code}`;
+      const all = JSON.parse(localStorage.getItem(k) || '{}');
+      if (bet) all[pid] = bet;
+      else delete all[pid];
+      localStorage.setItem(k, JSON.stringify(all));
+      return Promise.resolve(true);
+    } catch (_) {
+      return Promise.resolve(false);
     }
   },
 

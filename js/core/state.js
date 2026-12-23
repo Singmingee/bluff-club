@@ -77,6 +77,9 @@ class State {
   get avatarImg() { return this.profile.avatarImg || ''; }
   get pace() { return this.profile.pace || 'normal'; }
   get ante() { return Number(this.profile.ante) || 250; }
+  // v2.9 #34796: table tier — normal / vip (50,000) / high (HIGH ROLLER 200,000)
+  get tableTier() { return ['normal', 'vip', 'high'].includes(this.profile.tableTier) ? this.profile.tableTier : 'normal'; }
+  get dailyMissions() { return this.profile.dailyMissions || null; }
   get isLoggedIn() { return !this.identity.guest; }
   get isAdmin() { return !!this.identity.isAdmin; }
   get username() { return this.identity.username || null; }
@@ -388,6 +391,13 @@ class State {
     this.save();
     this.emit();
     return this.profile.ante;
+  }
+  // v2.9 #34796: VIP / HIGH ROLLER table tier persistence (normal · vip · high)
+  setTableTier(v) {
+    this.profile.tableTier = ['normal', 'vip', 'high'].includes(v) ? v : 'normal';
+    this.save();
+    this.emit();
+    return this.profile.tableTier;
   }
   // Validated display nickname change — reflects in header, lobby, leaderboard, history & room seats.
   setNickname(name) {
