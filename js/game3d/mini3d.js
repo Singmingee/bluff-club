@@ -57,7 +57,7 @@ function loadCardHdImage(dir, file) {
     try { img.decoding = 'async'; } catch (_) {}
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error('card hd failed: ' + key));
-    img.src = CARD_HD_BASE + key + '?v=3.2.1'; // v3.2.1: bust the stale cached iPad card skin
+    img.src = CARD_HD_BASE + key + '?v=3.2.2'; // v3.2.1: bust the stale cached iPad card skin
   });
   CARD_HD_PROMISES.set(key, p);
   return p;

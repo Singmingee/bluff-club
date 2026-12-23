@@ -4,9 +4,9 @@
 
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
-import { icon } from '../core/icons.js?v=3.2.1';
-import { esc, fmt, createScope } from '../core/util.js?v=3.2.1';
-import { toast } from '../core/ui.js?v=3.2.1';
+import { icon } from '../core/icons.js?v=3.2.2';
+import { esc, fmt, createScope } from '../core/util.js?v=3.2.2';
+import { toast } from '../core/ui.js?v=3.2.2';
 
 const ATM_URL = new URL('../../assets/3d/atm_machine.glb', import.meta.url).href;
 const QUICK = [10000, 50000, 100000];

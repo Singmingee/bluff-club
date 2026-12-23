@@ -1,6 +1,6 @@
 // BLUFF CLUB v2.0 — CC BY 4.0 model credits (authors embedded in each Sketchfab GLB)
-import { openModal } from '../core/ui.js?v=3.2.1';
-import { esc } from '../core/util.js?v=3.2.1';
+import { openModal } from '../core/ui.js?v=3.2.2';
+import { esc } from '../core/util.js?v=3.2.2';
 
 export const CREDITS = [
   { file: 'room.glb', title: 'Interogation Room', author: 'denis_cliofas', handle: 'denis_cliofas', url: 'https://sketchfab.com/3d-models/interogation-room-6e9151ec29494469a74081ddc054d569' },
@@ -13,7 +13,8 @@ export const CREDITS = [
   { file: 'medkit.glb', title: 'First aid box', author: 'TahirNilin', handle: 'TahirNilin', url: 'https://sketchfab.com/3d-models/first-aid-box-b09587662ab3469bb24f23be6a6fd033' },
   { file: 'phone.glb', title: "90's Retro Phone", author: 'Nouman Sultan', handle: 'noumansultan', url: 'https://sketchfab.com/3d-models/90s-retro-phone-cc8faf64f9a3412fb2e8e96248060fdc' },
   { file: 'dealer_mask.glb', title: 'Plague Doctor Mask', author: 'sui (jjosh.wwashington)', handle: 'jjosh.wwashington', url: 'https://sketchfab.com/3d-models/plague-doctor-mask-d5a913dd1c7d4685b160c74584e2e2ab' },
-  { file: 'supply_box.glb', title: 'Military Box', author: 'pe4atnikov', handle: 'pe4atnikov', url: 'https://sketchfab.com/3d-models/military-box-cdad8f94663c411d8b7815c7877d3a76' },
+  // v3.2.2 additions — REAL Soviet weapons ammo crate replaces the old supply box (lil_bentley, CC BY 4.0 · WebP 0.96 MB)
+  { file: 'assets/models/soviet_ammo_crate.glb', title: 'Soviet Weapons Ammo Crate Box Animated (Low Poly)', author: 'lil_bentley', handle: 'lil_bentley', url: 'https://sketchfab.com/3d-models/soviet-weapons-ammo-crate-box-animated-low-poly-e8566467ba3f4dffb686a669add07b3f', license: 'CC BY 4.0', anim: 'lid · locks · body (carbines hidden)' },
   { file: 'dealer_hands.glb', title: 'Tactical Combat Gloves - Game Ready', author: 'Exactly (txyrm70)', handle: 'txyrm70', url: 'https://sketchfab.com/3d-models/tactical-combat-gloves-game-ready-5e8f53fcba864163a199fa22baa653cb' },
   { file: 'inverter.glb', title: 'Vintage Industrial Light Switches Type A', author: 'Mad_Lobster_Workshop', handle: 'Mad_Lobster_Workshop', url: 'https://sketchfab.com/3d-models/vintage-industrial-light-switches-type-a-731c91e0943546ecab6454aadd381f98' },
   { file: 'steal_chip.glb', title: 'Chip Style 1', author: 'Jack Jaeger (jh.4amm)', handle: 'jh.4amm', url: 'https://sketchfab.com/3d-models/chip-style-1-c16763e8e8a34389b6cc40d85537f04d' },
@@ -91,7 +92,7 @@ export function openCreditsModal() {
       <p class="cr-note">BUCKSHOT ROULETTE의 3D 테이블은 아래 아티스트의 Sketchfab 모델을 <b>CC BY 4.0</b> 라이선스로 사용하며, 원본 모델·텍스처를 웹용으로 최적화했습니다. 각 아티스트의 원본 페이지에서 라이선스 전문을 확인할 수 있습니다.</p>
       <ul class="cr-list">${rows}</ul>
       <div class="cr-sfx"><b>VFX · FOLEY AUDIO</b> <span>발사 연기는 Kenney <b>smokeParticleAssets</b> (CC0) · 탄화 섬광은 leftshoe18 <b>muzzleFlash0</b> (CC0) 스프라이트를 WebP로 변환해 사용했습니다. 효과음은 CC0 퍼블릭 도메인 실녹음 팩(샷건 · 유리 · 금속 · 도구 · 수갑 · 쇠톱 · 심박 · 전기 충격)만 사용하며(신스는 파일 로드 실패 시 비상 용도로만), <code>assets/sfx/</code>에 ffmpeg 라우드니스 정규화 후 보관합니다. v2.9 돈·칩 정산음은 Spring Spring <b>Purchasing Sound Effect</b> · StarNinjas <b>12 Coin Sound Effects</b> · Kenney <b>Casino Audio</b> (모두 OpenGameArt CC0)의 실녹음을 ffmpeg <code>loudnorm</code> 후 탑재했습니다.</span></div>
-      <p class="cr-foot">BUCKSHOT ROULETTE v3.0 · 100% 가상 칩 전용 아케이드 · 실제 화폐·결제·환전 없음<br><small>테이블 모델(br_table.glb)은 CC BY-NC 4.0 — 비영리 개인 프로젝트에서만 사용합니다. v3.0 ITEM SKIN 11종은 Sketchfab CC BY 4.0(경찰 수갑 1종 CC BY-SA 4.0)을 WebP 경량화해 사용했고, 모션 스파크·플레어 스프라이트는 Kenney Particle Pack(CC0)입니다.<br>v3.2.1 CARD SKIN 4종 카드 뒷면은 OpenGameArt CC0 — <b>BdRGames</b> Playing cards back vector svg(클래식·빈티지 로제트) · <b>Cethiel</b> Fantasy Card - Dark Cosmic(애니·다크 사이버)를 512×716 WebP로 렌더링해 사용했습니다.</small></p>
+      <p class="cr-foot">BUCKSHOT ROULETTE v3.0 · 100% 가상 칩 전용 아케이드 · 실제 화폐·결제·환전 없음<br><small>테이블 모델(br_table.glb)은 CC BY-NC 4.0 — 비영리 개인 프로젝트에서만 사용합니다. v3.0 ITEM SKIN 11종은 Sketchfab CC BY 4.0(경찰 수갑 1종 CC BY-SA 4.0)을 WebP 경량화해 사용했고, 모션 스파크·플레어 스프라이트는 Kenney Particle Pack(CC0)입니다.<br>v3.2.1 CARD SKIN 4종 카드 뒷면은 OpenGameArt CC0 — <b>BdRGames</b> Playing cards back vector svg(클래식·빈티지 로제트) · <b>Cethiel</b> Fantasy Card - Dark Cosmic(애니·다크 사이버)를 512×716 WebP로 렌더링해 사용했습니다.<br>v3.2.2 보급 상자는 <b>lil_bentley</b>의 Soviet Weapons Ammo Crate Box Animated(CC BY 4.0)를 WebP 경량화(0.96 MB)해 사용했고, 안쪽 소총(carbines)은 숨김 처리했습니다.</small></p>
     </div>`,
     panelCls: 'modal-credits',
     actions: [{ label: '닫기', cls: 'btn-gold' }],

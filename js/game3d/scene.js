@@ -4,14 +4,16 @@
 
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
-import { shopItem } from '../core/shop.js?v=3.2.1';
-import { ItemMotionRig, itemMotionSpec, bakeSkinnedModel, preloadItemMotionSprites } from './item-motion.js?v=3.2.1';
+import { shopItem } from '../core/shop.js?v=3.2.2';
+import { ItemMotionRig, itemMotionSpec, bakeSkinnedModel, preloadItemMotionSprites } from './item-motion.js?v=3.2.2';
 
 const ASSET_BASE = new URL('../../assets/3d/', import.meta.url).href;
 const VFX_BASE = new URL('../../assets/vfx/', import.meta.url).href;
 const MODEL_FILES = {
   dealer_mask: 'dealer_mask.glb',
-  supply_box: 'supply_box.glb',
+  // v3.2.2 (#37210): supply crate → REAL Soviet weapons ammo crate (lil_bentley, CC BY 4.0, WebP 0.96 MB).
+  // Authored nodes: body · lid (rear hinge) · locks (front latches) · carbines (inner rifles → hidden).
+  ammo_crate: '../models/soviet_ammo_crate.glb',
   dealer_hands: 'dealer_hands.glb',
   inverter: 'inverter.glb',
   steal_chip: 'steal_chip.glb',
@@ -1483,6 +1485,66 @@ export class BuckshotScene {
   }
 
   // v2.3: two SUPPLY lifts — YOU = rises straight out of the REAL recessed pit cut into Cube.011 (near, floor −0.453);
+  // v3.2.2 (#37210): clone the REAL Soviet ammo crate (lil_bentley, CC BY 4.0) for a lift platform.
+  //   · wrapper group first → normalizeModel may rotate/scale the wrapper without touching the Sketchfab root matrix
+  //   · carbines (the rifles packed inside the lid) are hidden — they must never show in the supply crate
+  //   · lid / locks keep their authored pivot translations → 180° rear-hinge swing + front-latch unclasp (see _poseAmmoCrate)
+  _makeAmmoCrate(maxDim = 0.35) {
+    const src = this.models && this.models.ammo_crate;
+    if (!src) return null;
+    try {
+      const wrap = new THREE.Group();
+      wrap.add(src.clone(true));
+      const root = normalizeModel(wrap, { maxDim, rotateY: 0, ground: true, center: true });
+      let lid = null, locks = null, carbines = null;
+      root.traverse((o) => {
+        const n = o.name || '';
+        if (n === 'lid') lid = o;
+        else if (n === 'locks') locks = o;
+        else if (n === 'carbines') carbines = o;
+        // hide the carbines node AND its mesh child (and anything else named carbine*)
+        if (/^carbine/i.test(n) || (o.parent && /^carbine/i.test(o.parent.name || ''))) o.visible = false;
+      });
+      if (carbines) carbines.visible = false;
+      if (lid) lid.userData.q0 = lid.quaternion.clone();
+      if (locks) locks.userData.q0 = locks.quaternion.clone();
+      prepareReadableMaterials(root, { env: 0.78, rough: 0.5, metal: 0.18 });
+      prepMeshMaterial(root, { cast: true, receive: true, env: 0.85 });
+      root.traverse((o) => {
+        if (!o.isMesh) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of mats) {
+          if (!m) continue;
+          if (m.map) { m.map.anisotropy = 4; m.map.needsUpdate = true; }
+          if (m.roughness !== undefined) m.roughness = Math.max(0.5, Math.min(0.82, m.roughness));
+          if (m.metalness !== undefined) m.metalness = Math.min(0.6, m.metalness);
+          m.needsUpdate = true;
+        }
+      });
+      return { root, lid, locks, carbines };
+    } catch (e) {
+      console.warn('[BLUFF CLUB] ammo crate build failed:', e && e.message ? e.message : e);
+      return null;
+    }
+  }
+
+  // v3.2.2 (#37210): authored hinge pose. e = 0 sealed … 1 flipped open.
+  //   lid   : rear-edge pivot, pure X rotation −90° → +90° (+180° = π, exactly the Sketchfab Scene keyframe end pose)
+  //   locks : two front latches flip UP (unclasp, −2.03 rad = the authored unlock keyframe) before the lid lifts
+  _poseAmmoCrate(L, e) {
+    const k = Math.max(0, Math.min(1, Number(e) || 0));
+    const q = this._qCrate || (this._qCrate = new THREE.Quaternion());
+    const ax = this._axCrate || (this._axCrate = new THREE.Vector3(1, 0, 0));
+    if (L.lid && L.lidQ0) {
+      q.setFromAxisAngle(ax, Math.PI * k);
+      L.lid.quaternion.copy(L.lidQ0).multiply(q);
+    }
+    if (L.locks && L.locksQ0) {
+      q.setFromAxisAngle(ax, -2.03 * Math.min(1, k * 2.4));
+      L.locks.quaternion.copy(L.locksQ0).multiply(q);
+    }
+  }
+
   // DEALER = sits on the painted far pocket and slides up from behind the far rim (no fake holes / no fake flaps).
   _buildLifts() {
     this.lifts = {};
@@ -1490,8 +1552,9 @@ export class BuckshotScene {
     const brass = new THREE.MeshStandardMaterial({ color: 0x9a7c46, metalness: 0.86, roughness: 0.34, emissive: 0x2a1e0b, emissiveIntensity: 0.5 });
     const pcx = (TB.pocket.x0 + TB.pocket.x1) / 2;
     const cfg = [
-      { key: 'R', who: 'YOU', z: TB.pocket.nearZ, down: TB.pocket.yFloorNear + 0.018, up: 0.115, hiddenAtRest: true },
-      { key: 'L', who: 'DEALER', z: TB.pocket.farZ, down: -0.30, up: 0.018, hiddenAtRest: false },
+      // v3.2.2 (#37210): lift R carries the 35 cm Soviet ammo crate → platform widened to match (still inside the pit hole)
+      { key: 'R', who: 'YOU', z: TB.pocket.nearZ, down: TB.pocket.yFloorNear + 0.018, up: 0.115, hiddenAtRest: true, pw: 0.362, pd: 0.24, crateMax: 0.35 },
+      { key: 'L', who: 'DEALER', z: TB.pocket.farZ, down: -0.30, up: 0.018, hiddenAtRest: false, pw: 0.285, pd: 0.265, crateMax: 0.30 },
     ];
     for (const c of cfg) {
       const grp = new THREE.Group();
@@ -1499,61 +1562,50 @@ export class BuckshotScene {
       const lift = new THREE.Group();
       lift.position.y = c.down;
       grp.add(lift);
-      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.285, 0.02, 0.265), steel);
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(c.pw, 0.02, c.pd), steel);
       plate.position.y = 0.01;
       plate.receiveShadow = true;
       lift.add(plate);
-      const rim = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.016, 0.28), brass);
+      const rim = new THREE.Mesh(new THREE.BoxGeometry(c.pw + 0.014, 0.016, c.pd + 0.014), brass);
       rim.position.y = 0.002;
       lift.add(rim);
-      // v3.2 #36579/#36590/#36601: RESTORED v3.0 elevator crate — the supply box sits ON the lift and rises straight
-      // out of the SUPPLY pit (table stays still; no slabPulse). Hinged lid stays sealed until the player taps it.
+      // v3.2.2 (#37210): the v3.0 elevator crate — now the REAL Soviet weapons ammo crate (lil_bentley, CC BY 4.0) with
+      // its authored body / lid / locks nodes. Rises straight out of the SUPPLY · YOU pit, parks sealed (lid + latches
+      // shut), opens on tap (latch unclasp → 180° rear-hinge lid), then sinks back. Carbines inside stay hidden.
       let boxM = null;
       let lid = null;
-      if (this.models.supply_box) {
-        try {
-          boxM = normalizeModel(this.models.supply_box.clone(true), { maxDim: 0.235, rotateY: Math.PI / 2, ground: true, center: true });
-          boxM.scale.multiply(new THREE.Vector3(1.0, 0.86, 0.9));
-          boxM.updateMatrixWorld(true);
-          const bb = new THREE.Box3().setFromObject(boxM);
-          boxM.position.y -= bb.min.y;
-          prepareReadableMaterials(boxM, { env: 0.6, rough: 0.48, metal: 0.42 });
-          prepMeshMaterial(boxM, { cast: true, receive: true, env: 0.7 });
-          boxM.traverse((o) => {
-            if (!o.isMesh) return;
-            const mats = Array.isArray(o.material) ? o.material : [o.material];
-            for (const m of mats) {
-              if (!m) continue;
-              if (m.color) m.color.multiply(new THREE.Color(0.46, 0.5, 0.56));
-              if (m.roughness !== undefined) m.roughness = Math.max(0.42, Math.min(0.68, m.roughness));
-            }
-          });
-          boxM.position.y += 0.024;
-          lift.add(boxM);
-          const bbb = new THREE.Box3().setFromObject(boxM);
-          const bw = bbb.max.x - bbb.min.x, bd = bbb.max.z - bbb.min.z, topY = bbb.max.y + 0.004;
-          // hinged lid plate on the box (opens when the player taps the parked crate)
-          const lh = new THREE.Group();
-          lh.position.set(0, topY, -bd / 2 + 0.01);
-          const lmesh = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.96, 0.012, bd * 0.96), new THREE.MeshStandardMaterial({ color: 0x343a41, metalness: 0.75, roughness: 0.42, emissive: 0x0c1014, emissiveIntensity: 0.5 }));
-          lmesh.position.set(0, 0.002, bd / 2 - 0.01);
-          lh.add(lmesh);
-          lift.add(lh);
-          lid = lh;
-        } catch (_) { boxM = null; lid = null; }
+      let locks = null;
+      const crate = this._makeAmmoCrate(c.crateMax);
+      if (crate) {
+        boxM = crate.root;
+        lid = crate.lid;
+        locks = crate.locks;
+        boxM.position.y += 0.021; // sit on the lift plate top (plate y 0.02)
+        lift.add(boxM);
       }
-      const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.19), new THREE.MeshBasicMaterial({ color: 0xffd68f, transparent: true, opacity: 0, toneMapped: false, side: THREE.DoubleSide, depthWrite: false }));
+      const bbb = boxM ? new THREE.Box3().setFromObject(boxM) : null;
+      const cw = bbb ? bbb.max.x - bbb.min.x : 0.2;
+      const cd = bbb ? bbb.max.z - bbb.min.z : 0.19;
+      const topY = bbb ? bbb.max.y : 0.15;
+      const glow = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(0.12, cw * 0.82), Math.max(0.1, cd * 0.78)), new THREE.MeshBasicMaterial({ color: 0xffd68f, transparent: true, opacity: 0, toneMapped: false, side: THREE.DoubleSide, depthWrite: false }));
       glow.rotation.x = -Math.PI / 2;
-      glow.position.y = 0.22;
+      glow.position.y = Math.max(0.02, topY - 0.03);
       lift.add(glow);
       const light = null; // v2.4 perf: lift glow plane only (removes 2 always-compiled point lights)
-      const hit = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.3, 0.3), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
-      hit.position.y = 0.14;
+      const hit = new THREE.Mesh(new THREE.BoxGeometry(c.key === 'R' ? 0.44 : 0.34, c.key === 'R' ? 0.36 : 0.3, c.key === 'R' ? 0.32 : 0.3), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
+      hit.position.y = c.key === 'R' ? 0.16 : 0.14;
       hit.userData.tipKey = 'crate';
       hit.userData.tipOwner = 'crate';
       grp.add(hit);
-      (this.tableRoot || this.scene).add(grp);
-      this.lifts[c.key] = { grp, lift, box: boxM, lid, glow, light, hit, t: 0, side: c.key, down: c.down, up: c.up, hiddenAtRest: c.hiddenAtRest };
+      // v3.2.2 (#37210): lifts live on the SCENE root, not on the square br_table root — in 3–4P multiplayer the round
+      // table hides `this.table` (the square tableRoot), which used to hide the supply crate with it (crate invisible in
+      // 3P/4P). tableRoot is an identity group, so world coordinates are unchanged; _applyModeLayout nudges the round
+      // table's lift Z to the near/far rim.
+      this.scene.add(grp);
+      this.lifts[c.key] = {
+        grp, lift, box: boxM, lid, locks, glow, light, hit, t: 0, side: c.key, down: c.down, up: c.up, hiddenAtRest: c.hiddenAtRest,
+        isAmmo: !!crate, lidQ0: lid ? lid.userData.q0.clone() : null, locksQ0: locks ? locks.userData.q0.clone() : null,
+      };
       if (c.key === 'R') this.crateHit = hit;
     }
     this.crateObjs = null;
@@ -3707,6 +3759,12 @@ export class BuckshotScene {
     if (this.mat) this.mat.visible = !roundMode;
     if (this.gridOverlay) this.gridOverlay.visible = !roundMode;
     if (this.squareTableBits) this.squareTableBits.forEach((m) => { if (m) m.visible = !roundMode; });
+    // v3.2.2 (#37210): 3–4P round table — the supply lifts sit INSIDE the 1.5 m round felt (z ±1.335, clear of the item
+    // rows at z 0.85 / 1.11); square-table modes keep the recessed SUPPLY pit coordinates.
+    if (this.lifts) {
+      if (this.lifts.R && this.lifts.R.grp) this.lifts.R.grp.position.z = roundMode ? 1.335 : TB.pocket.nearZ;
+      if (this.lifts.L && this.lifts.L.grp) this.lifts.L.grp.position.z = roundMode ? -1.335 : TB.pocket.farZ;
+    }
     // v2.3: built-in table TV screens in solo/home · the big overhead 3-tube CRT scoreboard in every multiplayer match
     if (this.monitorWrap) this.monitorWrap.visible = !isMulti;
     if (this.monitorLight) this.monitorLight.visible = !isMulti;
@@ -4402,7 +4460,8 @@ export class BuckshotScene {
     if (R) {
       R.t = 0;
       R.lift.position.y = R.down;
-      if (R.lid) R.lid.rotation.x = 0;
+      if (R.isAmmo) this._poseAmmoCrate(R, 0); // v3.2.2: authored lid + latches back to their closed pose
+      else if (R.lid) R.lid.rotation.x = 0;
       R.grp.visible = true;
     }
     // dealer-side lift only rises with the shell reveal, not with the player's supply crate
@@ -4481,7 +4540,8 @@ export class BuckshotScene {
         this.cratePhase = 'hidden';
         this._crateLidE = 0;
         if (R) {
-          if (R.lid) R.lid.rotation.x = 0;
+          if (R.isAmmo) this._poseAmmoCrate(R, 0);
+          else if (R.lid) R.lid.rotation.x = 0;
           R.grp.visible = !R.hiddenAtRest;
         }
       }
@@ -5232,7 +5292,7 @@ export class BuckshotScene {
     if (!this._briefcasePromise) {
       this._briefcasePromise = (async () => {
         try {
-          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.2.1');
+          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.2.2');
           if (this.destroyed) return null;
           const src = gltf.scene;
           src.updateMatrixWorld(true);
@@ -5834,7 +5894,9 @@ export class BuckshotScene {
         L.lift.position.y = L.down + (L.up - L.down) * e + shudder;
         const crateOwnsR = side === 'R' && crateLiftOn;
         if (L.lid) {
-          if (crateOwnsR) L.lid.rotation.x = -1.45 * (this._crateLidE || 0);
+          // v3.2.2 (#37210): Soviet ammo crate → authored hinges (latch unclasp → 180° lid) instead of the old plate
+          if (L.isAmmo) this._poseAmmoCrate(L, crateOwnsR ? (this._crateLidE || 0) : Math.max(0, Math.min(1, (L.t - 0.55) / 0.45)));
+          else if (crateOwnsR) L.lid.rotation.x = -1.45 * (this._crateLidE || 0);
           else L.lid.rotation.x = -1.45 * Math.max(0, Math.min(1, (L.t - 0.55) / 0.45));
         }
         if (L.glow) {

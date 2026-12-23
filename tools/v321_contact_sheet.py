@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = '/workspace/bluff-club'
 HD = f'{ROOT}/assets/cards/hd'
-OUT = f'{ROOT}/screenshots/v321'
+OUT = f'{ROOT}/screenshots/v322'
 KRFONT = '/usr/share/fonts/pickle-hwp/NotoSansCJKkr-Regular.ttf'
 MONO = '/usr/share/fonts/truetype/liberation/LiberationMono-Bold.ttf'
 THEMES = [('classic', 'CLASSIC'), ('fantasy', 'VINTAGE PARCHMENT'), ('anime', 'ANIME'), ('cyberpunk', 'DARK CYBER')]
@@ -21,7 +21,7 @@ def sheet(themes, out_path, cw=236, ch=330, gap=16, top=54):
     d = ImageDraw.Draw(im)
     f = ImageFont.truetype(MONO, 26)
     fs = ImageFont.truetype(MONO, 15)
-    d.text((gap, 12), 'BUCKSHOT ROULETTE v3.2.1 — CARD SKIN · original atlas artwork (no code-drawn cards)', font=fs, fill=(226, 190, 105))
+    d.text((gap, 12), 'BUCKSHOT ROULETTE v3.2.2 — CARD SKIN (full-bleed backs) · original atlas artwork (no code-drawn cards)', font=fs, fill=(226, 190, 105))
     for r, (dirn, label) in enumerate(themes):
         y = top + r * (ch + gap + 26)
         for c, fn in enumerate(FILES):
@@ -37,9 +37,9 @@ def sheet(themes, out_path, cw=236, ch=330, gap=16, top=54):
 
 
 def main():
-    sheet(THEMES, f'{OUT}/v321_contact_sheet_4themes.png')
+    sheet(THEMES, f'{OUT}/v322_contact_sheet_4themes.png')
     for dirn, label in THEMES:
-        sheet([(dirn, label)], f'{OUT}/v321_contact_sheet_{dirn}.png')
+        sheet([(dirn, label)], f'{OUT}/v322_contact_sheet_{dirn}.png')
 
 
 if __name__ == '__main__':

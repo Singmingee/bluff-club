@@ -4,9 +4,9 @@
 
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
-import { openModal } from '../core/ui.js?v=3.2.1';
-import { esc } from '../core/util.js?v=3.2.1';
-import { ItemMotionRig, playItemMotionSfx, itemMotionSpec, bakeSkinnedModel } from './item-motion.js?v=3.2.1';
+import { openModal } from '../core/ui.js?v=3.2.2';
+import { esc } from '../core/util.js?v=3.2.2';
+import { ItemMotionRig, playItemMotionSfx, itemMotionSpec, bakeSkinnedModel } from './item-motion.js?v=3.2.2';
 
 const ASSET_3D = new URL('../../assets/3d/', import.meta.url).href;
 export const SLOT_KR = {

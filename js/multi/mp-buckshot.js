@@ -3,21 +3,21 @@
 // On your turn: shoot ANY living opponent OR yourself. Self + BLANK = extra turn.
 // 수갑 / 스틸칩 also pick which living opponent to target. Last survivor takes the ENTIRE pot.
 
-import { Net } from './net.js?v=3.2.1';
-import { createScope, esc, fmt, signed, clamp, randInt } from '../core/util.js?v=3.2.1';
-import { icon } from '../core/icons.js?v=3.2.1';
-import { RULES, toast } from '../core/ui.js?v=3.2.1';
-import { mpHeaderHTML, ensureAnte, settleOnce, leaveMp } from './common.js?v=3.2.1';
-import { createMpChat } from './chat.js?v=3.2.1';
-import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js?v=3.2.1';
-import { playItemMotionSfx } from '../game3d/item-motion.js?v=3.2.1';
-import { disposeHomeStage } from '../game3d/home.js?v=3.2.1';
-import { setPresenceStatus } from '../core/presence.js?v=3.2.1';
-import { logEvent } from '../core/social.js?v=3.2.1';
-import { recordMissionEvent } from '../core/missions.js?v=3.2.1';
-import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js?v=3.2.1';
-import { createEmotePicker, encodeEmote, parseEmote, emoteImgHTML, EMOTE_KR } from '../core/emotes.js?v=3.2.1';
-import { preloadSceneForMode } from '../game3d/scene.js?v=3.2.1';
+import { Net } from './net.js?v=3.2.2';
+import { createScope, esc, fmt, signed, clamp, randInt } from '../core/util.js?v=3.2.2';
+import { icon } from '../core/icons.js?v=3.2.2';
+import { RULES, toast } from '../core/ui.js?v=3.2.2';
+import { mpHeaderHTML, ensureAnte, settleOnce, leaveMp } from './common.js?v=3.2.2';
+import { createMpChat } from './chat.js?v=3.2.2';
+import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js?v=3.2.2';
+import { playItemMotionSfx } from '../game3d/item-motion.js?v=3.2.2';
+import { disposeHomeStage } from '../game3d/home.js?v=3.2.2';
+import { setPresenceStatus } from '../core/presence.js?v=3.2.2';
+import { logEvent } from '../core/social.js?v=3.2.2';
+import { recordMissionEvent } from '../core/missions.js?v=3.2.2';
+import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js?v=3.2.2';
+import { createEmotePicker, encodeEmote, parseEmote, emoteImgHTML, EMOTE_KR } from '../core/emotes.js?v=3.2.2';
+import { preloadSceneForMode } from '../game3d/scene.js?v=3.2.2';
 
 const ITEMS = {
   magnifier: { name: '돋보기', en: 'MAGNIFIER', icon: 'magnifier', short: '이번 탄 확인' },
@@ -2457,6 +2457,9 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       aim,
       interactive: !st.finished && st.phase === 'play' && st.turn === pid && !pending && aliveIds(st).includes(pid) && !stealMode && !mpCrateLocked(),
       crateBlock: mpCrateLocked(), // v3.2.1 (#37099): crate waiting / opening / dealing → items locked
+      // v3.2.2 (#37210): same elevated crate-focus camera as solo while the supply crate rises / waits / opens (round 3–4P
+      // table branch + square table branch both key off st.crateActive)
+      crateActive: mpCrateLocked(),
     };
   }
 

@@ -34,7 +34,11 @@ def render_svgs():
         for theme, rel in SVG_BACKS.items():
             svg = open(os.path.join(ASSETS, rel), encoding='utf-8').read()
             pg.set_content(f'<html><body style="margin:0;background:#fff"><div id="c">{svg}</div></body></html>')
-            pg.evaluate("""() => { const s=document.querySelector('svg'); s.setAttribute('width','512'); s.setAttribute('height','716');
+            # v3.2.2 (#37215): the BdR SVGs carry width=250 height=350 and NO viewBox — without one the browser drew the
+            # 250×350 card in the TOP-LEFT corner of the 512×716 page (huge white margin on the right / bottom).
+            # Set viewBox="0 0 250 350" + preserveAspectRatio=none so the blue / red rosette frame fills the card FULL-BLEED.
+            pg.evaluate("""() => { const s=document.querySelector('svg'); s.setAttribute('viewBox','0 0 250 350');
+                s.setAttribute('width','512'); s.setAttribute('height','716');
                 s.setAttribute('preserveAspectRatio','none'); s.style.display='block'; }""")
             tmp = f'/tmp/v321_back_{theme}.png'
             pg.screenshot(path=tmp)

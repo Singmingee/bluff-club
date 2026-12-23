@@ -1,16 +1,14 @@
 // BLUFF CLUB v2.2 — version.json update banner + What's New archive (public notes only, no admin features)
 // v2.2 #28375: NO full-screen auto popup on entry. A compact dismissible top banner announces a newer
 // version ("새 업데이트가 있어요 (v2.2) · [새로고침]"), and the patch notes open only on demand (banner link / ? rules modal).
-import { openModal } from './ui.js?v=3.2.1';
-import { icon } from './icons.js?v=3.2.1';
+import { openModal } from './ui.js?v=3.2.2';
+import { icon } from './icons.js?v=3.2.2';
 
-export const APP_VERSION = 18;
-export const APP_LABEL = 'v3.2.1';
+export const APP_VERSION = 19;
+export const APP_LABEL = 'v3.2.2';
 export const WHATS_NEW = [
-  "CARD SKIN 4종 원본 일러스트 그대로 교체 — 코드로 그린 그림을 완전히 버리고, 내려받은 트럼프 덱(52장)의 실제 그림을 카드 한 장씩 그대로 잘라 넣었습니다. 다크 사이버(사이보그 J·Q·K) · 빈티지 양피지(고딕 인물) · 애니(캐릭터) · 클래식(로얄) 앞면 208장을 512×716으로 추출하고, 아틀라스에 상하 뒤집혀 저장돼 있던 인물·스페이드 무늬를 바로 세워 정방향(좌우반전 0건)으로 맞췄습니다. 카드 뒷면은 고해상도 CC0 신작 4종 — 클래식(네이비 로제트) · 빈티지(크림슨 로제트) · 애니/다크 사이버(블랙 루비 크리스탈 고딕)로 교체해 상점 CARD SKIN 썸네일과 하이로우 인게임에 바로 적용했습니다",
-  "캐시 새로고침 수정 — 아이패드에서 새로고침해도 예전 화면(이전 카드 스킨 등)이 계속 뜨던 문제를 고쳤습니다. 내부 모듈과 카드 이미지 주소에 버전을 붙여 새로고침 즉시 최신 버전으로 열립니다",
-  "SHELL RACK 펠트 음각 복구 + 공탄 정렬 — 아이패드에서 SHELL RACK 글씨와 8칸 프레임이 회색 패치에 가려지던 문제를 고쳤습니다. 이제 펠트 위에 선명하게 보이고, 공탄이 실탄과 나란히 똑바로 섭니다",
-  "보급 상자 열기 전에는 아이템 잠금 — '상자를 눌러 열기' 대기 중이거나 상자를 여는·아이템을 나눠 주는 동안에는 테이블 위 아이템을 누르거나 가리킬 수 없고, 상자 열기 탭만 동작합니다",
+  "보급 상자 실사 교체 — 어둡고 밋밋한 군용 상자 대신 실제 소련군 탄약 상자(녹색 철제 · 녹슨 걸쇠 · 파손된 페인트)가 SUPPLY · YOU 구획에서 엘리베이터처럼 올라옵니다. 앞쪽 걸쇠 두 개가 풀리며 뚜껑이 뒤로 180° 활짝 젖혀지고, 상자 안에서 새 도구가 테이블 격자 칸으로 배급됩니다. 누르기 전에는 '상자를 눌러 열기' 안내가 뜨고 테이블 위 아이템은 잠깁니다",
+  "카드 뒷면 꽉 채움 수정 — 클래식(파랑 로제트)·빈티지(빨강 로제트) 카드 뒷면이 카드 왼쪽 위에 작게 그려지고 흰 여백이 크게 남던 문제를 고쳤습니다. 이제 파랑·빨강 로제트 테두리가 카드 전체를 꽉 채우고, 상점 CARD SKIN 썸네일도 새 뒷면으로 다시 만들었습니다",
 ];
 
 function shownKey() {
@@ -24,7 +22,7 @@ export function showWhatsNew() {
   const rows = WHATS_NEW.map((n, i) => `<li class="wn-item"><span class="wn-num en tabular">${String(i + 1).padStart(2, '0')}</span><span>${n}</span></li>`).join('');
   openModal({
     title: `WHAT'S NEW <span class="modal-kr">${APP_LABEL} 업데이트</span>`,
-    sub: 'BUCKSHOT ROULETTE v3.2.1 — CARD SKIN 4종 원본 일러스트 교체 · 캐시 새로고침 수정 · SHELL RACK 복구 · 상자 열기 중 아이템 잠금',
+    sub: 'BUCKSHOT ROULETTE v3.2.2 — 실사 소련군 탄약 상자 교체 · 카드 뒷면 풀블리드 수정',
     html: `<div class="wn-card">
       <div class="wn-hero"><b class="en">BUCKSHOT ROULETTE 3D</b><span>마지막 한 발이 당신의 차례입니다.</span></div>
       <ol class="wn-list">${rows}</ol>
