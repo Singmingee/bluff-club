@@ -444,8 +444,10 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.dpredict = null;
     B.sawed = false;
     B.dsawed = false;
-    B.cuffed = false;
-    B.playerCuffed = false;
+    // v2.5 #32723: do NOT clear cuffed / playerCuffed on reload — a shot that empties the magazine triggers the
+    // reload inside afterShot() BEFORE the cuffs-skip check, so resetting the flags here silently erased handcuffs
+    // (and let the cuffed side act again). Cuffs are consumed by the skip itself (afterShot / beginTurn) or at
+    // round start (startRound resets both flags).
     B.dealerThink = false;
     B.aim = null;
     B.tension = false;
@@ -1058,17 +1060,17 @@ export function mountBuckshot(root, ctx, query = {}) {
     const normal = B.diff === 'normal';
     const hard = B.diff === 'hard';
     const hardcore = B.diff === 'hardcore';
-    // v2.5 #31709 AI nerf:
-    //   easy  ×0.8 — ignores counting, forgets items, random mistakes
-    //   normal ×1.0 — no perfect combos, random 50:50 mistakes
-    //   hard  ×1.5 — sharp counting (challenger)
+    // v2.5 #31709 AI nerf + #32634/#32647 retune (the dealer had become too dumb — certain LIVE self-shots / ignoring peeks):
+    //   easy  ×0.8 — beginner-forgiving mistakes, but certain LIVE / magnifier & inverter reads are always respected
+    //   normal ×1.0 — sharp on certain shells, only an occasional 50:50 hesitation in the middle band
+    //   hard  ×1.5 — near-optimal odds maths, active cuffs / saw combos
     //   hardcore ×2.5 — ruthless optimal combo (unlocked by clearing all 3)
-    const skipItems = easy ? Math.random() < 0.45 : normal ? Math.random() < 0.14 : false;
-    if (easy && known && Math.random() < 0.5) { B.dpeek = null; }
-    const k2 = easy && Math.random() < 0.5 ? null : B.dpeek;
+    const skipItems = easy ? Math.random() < 0.4 : normal ? Math.random() < 0.05 : false;
+    // #32647: easy no longer "forgets" the magnifier/phone read — the known shell is always honoured
+    const k2 = B.dpeek;
     if (!skipItems) {
       const canHeal = d.charge > 0 && B.hp.dealer < B.maxHp && !(B.round >= 3 && (B.hp.dealer <= 2 || B.blackout.dealer));
-      const comboGate = normal ? Math.random() < 0.65 : true;
+      const comboGate = normal ? Math.random() < 0.85 : true;
       // 1) Heal first when hurt and not blocked by R3 blackout
       if (canHeal && (hard || hardcore || Math.random() < (easy ? 0.55 : 0.85))) return dealerUseItem('charge');
       // 2) Magnifier when unknown & both shell types remain
@@ -1090,29 +1092,32 @@ export function mountBuckshot(root, ctx, query = {}) {
     }
     const knownNow = B.dpeek; // may have changed via magnifier/phone above
 
-    // Decide target — difficulty changes risk judgment (v2.5 #31709).
+    // Decide target — difficulty changes risk judgment (v2.5 #31709 · #32634 · #32647).
     let target;
     const p = o.p;
-    if (knownNow === 'L') target = 'player';
-    else if (knownNow === 'B') target = 'dealer';
+    if (knownNow === 'L') target = 'player';            // certain LIVE → always the player (every difficulty)
+    else if (knownNow === 'B') target = 'dealer';        // certain BLANK → free extra turn
     else if (o.live === 0) target = 'dealer';
     else if (o.blank === 0) target = 'player';
-    else if (easy && Math.random() < 0.48) {
-      target = Math.random() < 0.5 ? 'player' : 'dealer';
-    } else if (normal && p > 0.42 && p < 0.58 && Math.random() < 0.45) {
-      target = Math.random() < 0.5 ? 'player' : 'dealer';
-    } else if (hardcore) {
+    else if (hardcore) {
       target = p >= 0.4 ? 'player' : 'dealer';
       if (B.hp.player <= 2 && p >= 0.26) target = 'player';
       if (B.hp.dealer === 1 && p < 0.68) target = 'dealer';
     } else if (hard) {
-      target = p >= 0.48 ? 'player' : 'dealer';
-      if (B.hp.player <= 2 && p >= 0.3) target = 'player';
-      if (B.hp.dealer === 1 && p < 0.62) target = 'dealer';
-    } else {
+      target = p >= 0.45 ? 'player' : 'dealer';
+      if (B.hp.player <= 2 && p >= 0.28) target = 'player';
+      if (B.hp.dealer === 1 && p < 0.64) target = 'dealer';
+    } else if (normal) {
       target = p >= 0.5 ? 'player' : 'dealer';
+      if (Math.abs(p - 0.5) < 0.09 && Math.random() < 0.4) target = Math.random() < 0.5 ? 'player' : 'dealer';
       if (B.hp.player === 1 && p >= 0.34) target = 'player';
-      if (Math.random() < (easy ? 0.2 : 0.08)) target = target === 'player' ? 'dealer' : 'player';
+    } else {
+      // easy (#32647): beginner-forgiving, but never a self-shooting loop —
+      //   p ≥ 0.5 → mostly the player · mid odds → coin flip · low LIVE odds → safe self shot (extra turn on BLANK)
+      if (p >= 0.5) target = Math.random() < 0.85 ? 'player' : 'dealer';
+      else if (p >= 0.34) target = Math.random() < 0.5 ? 'player' : 'dealer';
+      else target = 'dealer';
+      if (B.hp.player === 1 && p >= 0.34) target = 'player';
     }
     resolveShot('dealer', target);
   }
@@ -1377,20 +1382,28 @@ export function mountBuckshot(root, ctx, query = {}) {
       renderArena();
       audio.cashout();
       if (B.sceneReady && B.scene) {
-        B.scene.focusMonitor(2.2);
-        B.scene.showRoundBanner(label, nextCfg.hp, 2550);
+        // v2.5 #32794 (reference 4-beat round transition):
+        //   1) kill shot 2) zoom onto the left CRT (DEALER HP bolts off) 3) I II ☠ + ○○○ takeover 4) back to table + subtitle
+        B.scene.focusMonitor(2.4);
+        setTimeout(() => {
+          if (!scope.alive || B.phase !== 'intermission' || !B.scene || !B.scene.showRoundBanner) return;
+          B.scene.showRoundBanner(label, nextCfg.hp, 2450);
+        }, 700);
       }
       for (let i = 0; i < nextCfg.hp; i++) {
         setTimeout(() => {
           if (scope.alive) try { audio.retroBeep(i); } catch (_) {}
-        }, 620 + i * 190);
+        }, 980 + i * 190);
       }
       setTimeout(() => {
         if (!scope.alive || B.phase !== 'intermission') return;
         B.skipIntro = true;
         startRound(next);
-        if (next === 3) setTimeout(() => { if (scope.alive) showSubtitle('최후의 라운드', 2200); }, 260);
-      }, 1650);
+        // stage 4: camera returns to the table, black-bar mono subtitle announces the new round
+        setTimeout(() => {
+          if (scope.alive) showSubtitle(next === 3 ? 'ROUND III START · 3라운드 시작 — 최후의 라운드' : 'ROUND II START · 2라운드 시작', 2400);
+        }, 320);
+      }, 1900);
     } else {
       // v2.5 #32166/#32228: Cleared Round 3 → darkness + twin spotlights → closed cash briefcase slides in →
       // camera close-up → [ 클릭하여 열기 ] → latch '찰칵' real CC0 SFX & lid opens → $100 stacks → settlement.

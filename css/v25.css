@@ -61,6 +61,60 @@
 .shop-btn-row { display:inline-flex; gap:4px; align-items:center; }
 .shop-sec-desc { font-size:12px; }
 
+/* v2.5 fix: TITLE & AVATAR FRAME grid — 14 titles (10 + 4 roulette limited) → PC/iPad 4 cols · mobile 2 cols (was 1 col: class g14 had no rule) */
+.shop-grid.g14 { grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+.shop-grid.g14 .shop-card { padding:8px 10px 9px; }
+.shop-grid.g14 .shop-prev { min-height:64px; }
+.shop-grid.g14 .shop-name { font-size:12.5px; }
+.shop-grid.g14 .shop-card-foot { margin-top:4px; }
+/* 7 mask skins → 4 cols on PC/iPad (4+3), 2 cols on mobile */
+.shop-grid.g7 { grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+.shop-grid.g7 .shop-card { padding:8px 10px 9px; }
+.shop-grid.g7 .shop-name { font-size:12.5px; }
+@media (max-width:760px) {
+  .shop-grid.g14, .shop-grid.g7 { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+  .shop-grid.g14 .shop-card, .shop-grid.g7 .shop-card { padding:6px 7px 8px; }
+  .shop-grid.g14 .shop-prev, .shop-grid.g7 .shop-prev { min-height:56px; }
+  .shop-grid.g14 .shop-name, .shop-grid.g7 .shop-name { font-size:11.5px; }
+  .shop-grid.g14 .shop-price-row .btn, .shop-grid.g7 .shop-price-row .btn { min-height:30px; padding:0 8px; font-size:11px; }
+}
+
+/* v2.5 #32567: update banner — centered, fit-content, below the header (was full-width at top:0 via #updateBanner ID rule →
+   left text clipped on iPad Safari and covering the BUCKSHOT ROULETTE header). ID+class specificity beats #updateBanner. */
+#updateBanner.update-banner.slim {
+  position: fixed; left: 50% !important; right: auto !important;
+  top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px) + 8px) !important; bottom: auto !important;
+  transform: translateX(-50%);
+  width: fit-content; max-width: calc(100vw - 24px); box-sizing: border-box;
+  height: auto; padding: 5px 8px 5px 12px; gap: 8px;
+  display: flex; align-items: center; justify-content: center; flex-wrap: nowrap; white-space: nowrap;
+  overflow: hidden; background: rgba(10, 12, 14, 0.96); border: 1px solid rgba(242, 196, 109, 0.7);
+  border-bottom-width: 1px; border-radius: 999px; box-shadow: 0 10px 26px -12px #000;
+}
+#updateBanner.update-banner.slim .ub-ic { flex: 0 0 auto; }
+#updateBanner.update-banner.slim .ub-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#updateBanner.update-banner.slim .btn, #updateBanner.update-banner.slim .ub-x { flex: 0 0 auto; }
+@media (max-width: 620px) {
+  #updateBanner.update-banner.slim { top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px) + 4px) !important; font-size: 11px; gap: 5px; padding: 4px 6px 4px 9px; }
+}
+
+/* v2.5 #32567: leaderboard "+ 친구" button — force ONE inline line on iPad Safari (was wrapping into "+" / "친구") */
+.lb-addfr, .seat-addfr {
+  display: inline-flex !important; flex-direction: row !important; flex-wrap: nowrap !important;
+  align-items: center; justify-content: center; gap: 4px;
+  width: auto !important; min-width: max-content; flex-shrink: 0;
+  white-space: nowrap !important; word-break: keep-all; line-height: 1;
+}
+.lb-addfr i { flex: 0 0 auto; }
+
+/* v2.5 #32753: ONLINE users modal — "@HANDLE · 로비" on ONE line (was wrapping: the · stayed at the end of line 1 and 로비 dropped to line 3) */
+.online-modal .fr-sub-line { display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap !important; white-space: nowrap; min-width: 0; max-width: 100%; overflow: hidden; }
+.online-modal .fr-sub-line .fr-handle { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.online-modal .fr-sub-line .fr-sep { flex: 0 0 auto; }
+.online-modal .fr-sub-line .on-status { display: inline-block; width: auto; max-width: none; flex: 0 0 auto; padding: 0; margin: 0; border: 0; background: none; white-space: nowrap; }
+.online-modal .fr-sub-line .fr-statusmsg { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.online-modal .fr-info { min-width: 0; }
+
 /* ---------------- 3D daily roulette ---------------- */
 .roulette { position:relative; min-height:100vh; background:#050506; display:flex; flex-direction:column; }
 .rl-bar { position:relative; z-index:6; }
@@ -84,15 +138,14 @@
 .rl-done b { color:#9ff7e6; font-size:13px; display:flex; gap:6px; align-items:center; }
 .rl-done small { color:#a6b0bd; font-size:12px; }
 .rl-result:empty { display:none; }
-.rl-win { display:flex; flex-direction:column; gap:4px; padding:12px 14px; border-radius:14px; border:1px solid rgba(242,196,109,.45); background:linear-gradient(135deg,rgba(60,42,10,.55),rgba(20,16,8,.7)); animation:rlpop .45s cubic-bezier(.2,1.5,.4,1); }
+.rl-win { display:flex; flex-direction:column; gap:4px; padding:12px 14px; border-radius:14px; border:1px solid rgba(242,196,109,.45); background:rgba(20,17,10,.72); }
 .rl-win small { font-size:10px; letter-spacing:.12em; color:#f2c46d; }
 .rl-win b { font-size:24px; color:#fff; }
 .rl-win span { font-size:12px; color:#d6dbe4; }
 .rl-win.item { text-align:center; align-items:center; }
-.rl-win.item.epic { border-color:#a86bff; box-shadow:0 0 20px rgba(168,107,255,.3); }
-.rl-win.item.mythic { border-color:#ffc23a; box-shadow:0 0 26px rgba(255,194,58,.4); }
+.rl-win.item.epic { border-color:#a86bff; }
+.rl-win.item.mythic { border-color:#ffc23a; }
 .rl-win-thumb img { width:96px; height:96px; object-fit:cover; border-radius:12px; border:1px solid rgba(242,196,109,.4); }
-@keyframes rlpop { 0% { transform:scale(.7); opacity:0; } 100% { transform:scale(1); opacity:1; } }
 .rl-odds summary { cursor:pointer; font-size:11px; color:#a6b0bd; display:flex; gap:5px; align-items:center; }
 .rl-odds-grid { list-style:none; margin:8px 0 0; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:3px 10px; max-height:160px; overflow:auto; }
 .rl-odd-item { display:flex; align-items:center; gap:4px; font-size:10px; color:#b9c2cf; border-bottom:1px dashed rgba(255,255,255,.06); padding:1px 0; }
@@ -153,7 +206,7 @@
   .mg-stage { min-height:270px; }
 }
 
-/* ---------------- waiver signature + difficulty/mode (play.js) ---------------- */
+/* ---------------- waiver difficulty/mode (play.js) ---------------- */
 .wv-seg-diff { grid-template-columns:repeat(4,1fr); }
 .wv-seg-diff .seg-btn { position:relative; }
 .wv-seg-diff .seg-btn.locked { opacity:.55; cursor:not-allowed; }
@@ -169,19 +222,6 @@
 .wv-mode-btn small { font-size:10px; color:#8b95a3; }
 .wv-mode-btn.active { border-color:#f2c46d; background:rgba(242,196,109,.14); color:#ffe1a1; }
 .wv-mode-btn.endless.active { border-color:#ff8a94; background:rgba(255,106,122,.14); color:#ffc2c8; }
-.wv-sign-block { border-top:1px dashed rgba(120,90,50,.35); padding-top:10px; }
-.wv-sign-req { font-size:9px; color:#b0563e; letter-spacing:0; margin-left:6px; }
-.wv-sign-wrap { position:relative; border:1.5px solid rgba(60,45,25,.55); border-radius:10px; background:linear-gradient(180deg,#f6efdd,#efe5cd); height:104px; overflow:hidden; }
-.wv-sign-wrap canvas { width:100%; height:100%; display:block; touch-action:none; cursor:crosshair; }
-.wv-sign-ph { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:rgba(90,70,45,.45); font-size:13px; pointer-events:none; letter-spacing:.04em; }
-.wv-sign-stamp { position:absolute; right:8px; bottom:6px; padding:3px 8px; border:2px solid rgba(160,30,30,.75); border-radius:4px; color:rgba(160,30,30,.9); font-family:'Galmuri11',monospace; font-size:10px; transform:rotate(-4deg) scale(.6); opacity:0; pointer-events:none; background:rgba(255,245,230,.55); }
-.wv-sign-stamp.show { opacity:1; transform:rotate(-4deg) scale(1); transition:transform .28s cubic-bezier(.2,1.6,.4,1), opacity .2s; }
-.wv-sign-stamp b { font-size:12px; }
-.wv-sign-row { display:flex; gap:6px; margin-top:6px; align-items:center; flex-wrap:wrap; }
-.wv-sign-input { flex:1; min-width:120px; padding:7px 10px; border-radius:8px; border:1px solid rgba(60,45,25,.4); background:#faf5e8; color:#1a1712; font-size:13px; font-weight:700; }
-.wv-sign-status { font-size:11px; color:#8b95a3; margin:4px 0 0; }
-.btn.wv-start { opacity:.55; }
-.btn.wv-start.ready { opacity:1; box-shadow:0 0 18px rgba(242,196,109,.4); }
 .wv-signed { position:absolute; right:14px; bottom:52px; padding:6px 12px; border:2.5px solid rgba(160,30,30,.8); border-radius:6px; color:rgba(160,30,30,.92); font-family:'Galmuri11',monospace; font-size:15px; font-weight:700; transform:rotate(-5deg); background:rgba(255,246,230,.6); }
 .wv-signed small { display:block; font-size:8px; letter-spacing:.08em; }
 @media (max-width:620px) {

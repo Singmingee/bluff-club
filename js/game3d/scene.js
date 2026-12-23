@@ -297,6 +297,64 @@ export const FELT_THEMES = {
   navy: { top: '#1a396b', mid: '#11274c', bot: '#081631', em: 0x10264c, emI: 0.9, light: 'rgba(180,205,240,' },
 };
 
+// v2.5 fix: real $100 bill print for the victory cash briefcase money stacks.
+// The GLB ships with NO texture/UVs for the bills — only near-white speckled vertex colors (mean ≈ 0.80, noisy)
+// so the stacks blew out to white popcorn under the reveal spotlights. We re-texture them with a public-domain
+// US currency scan (Wikimedia Commons: "Obverse of the series 2013 $100 Federal Reserve Note.jpg", public domain)
+// compressed to assets/3d/textures/cash_100.webp (1024×436). Falls back to a drawn note if the file cannot load.
+const CASH_BILL_TEX = new URL('../../assets/3d/textures/cash_100.webp', import.meta.url).href;
+function makeCashBillFallbackTexture() {
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = 436;
+  const g = c.getContext('2d');
+  g.fillStyle = '#dfe8d2'; g.fillRect(0, 0, c.width, c.height);
+  g.strokeStyle = '#2f5c3d'; g.lineWidth = 14; g.strokeRect(14, 14, c.width - 28, c.height - 28);
+  g.strokeStyle = '#4d7d5c'; g.lineWidth = 3; g.strokeRect(30, 30, c.width - 60, c.height - 60);
+  g.fillStyle = '#2b5537';
+  g.font = '800 150px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('100', 150, 120); g.fillText('100', c.width - 150, 120);
+  g.fillText('100', 150, c.height - 110); g.fillText('100', c.width - 150, c.height - 110);
+  g.fillStyle = '#8fb89a'; g.beginPath(); g.ellipse(c.width / 2, c.height / 2, 120, 150, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#22432c'; g.font = '700 46px Arial, sans-serif'; g.fillText('ONE HUNDRED DOLLARS', c.width / 2, 52);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  return tex;
+}
+function loadCashBillTexture() {
+  return new Promise((resolve) => {
+    new THREE.TextureLoader().load(CASH_BILL_TEX, (t) => {
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 8;
+      t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+      resolve(t);
+    }, undefined, () => resolve(makeCashBillFallbackTexture()));
+  });
+}
+// Box-projected UVs (per dominant normal axis) so every money stack carries the bill print on its faces
+function applyCashBillUV(geo, seed = 0) {
+  const pos = geo && geo.attributes && geo.attributes.position;
+  if (!pos) return false;
+  const nor = geo.attributes.normal;
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox;
+  const sx = Math.max(1e-6, bb.max.x - bb.min.x), sy = Math.max(1e-6, bb.max.y - bb.min.y), sz = Math.max(1e-6, bb.max.z - bb.min.z);
+  const uv = new Float32Array(pos.count * 2);
+  const offU = (((seed * 37) % 11) / 11) * 0.10, offV = (((seed * 53) % 7) / 7) * 0.08;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i) - bb.min.x, y = pos.getY(i) - bb.min.y, z = pos.getZ(i) - bb.min.z;
+    const nx = nor ? Math.abs(nor.getX(i)) : 0, ny = nor ? Math.abs(nor.getY(i)) : 1, nz = nor ? Math.abs(nor.getZ(i)) : 0;
+    let u, v;
+    if (ny >= nx && ny >= nz) { u = x / sx; v = z / sz; }            // top / bottom face → full bill print
+    else if (nx >= nz) { u = z / sz; v = 1 - y / sy; }                // X-facing stack side
+    else { u = x / sx; v = 1 - y / sy; }                              // Z-facing stack side
+    uv[i * 2] = Math.max(0, Math.min(1, u * 0.94 + 0.03 + offU));
+    uv[i * 2 + 1] = Math.max(0, Math.min(1, v * 0.94 + 0.03 + offV));
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  if (geo.attributes.color) geo.deleteAttribute('color');             // drop the speckled white vertex colors
+  return true;
+}
+
 // Felt base texture (felt gradient + grime only — NO grid lines).
 // The white grid lives on its own permanently-locked overlay texture (makeGridTexture).
 function makeFeltTexture(pal = FELT_THEMES.emerald) {
@@ -986,6 +1044,48 @@ export class BuckshotScene {
     this._initHudCanvases();
     this.scene.add(root);
     this.tableRoot = root;
+    // v2.5 fix (#32537): br_table.glb still carried a slanted brass cover/lid plate over the SHELL RACK strip
+    // (x 0.213–0.661 · y −0.017–0.062 · z −0.016–0.065) rising diagonally above the tabletop and slicing straight
+    // through the painted "SHELL RACK" label in close-ups. It lives in TWO meshes of the source file — the
+    // Cube.001 frame (Cube001_Cycles…) AND the Cube.011 slab (Cube011_Material_0 · shares geometry with its clone).
+    // Drop every triangle of those meshes that reaches above the tabletop (y > 0.012) inside the rack footprint —
+    // nothing else of the table sits in that volume (flat slab/tabletop faces stay at y ≈ 0.005 and are kept).
+    {
+      try {
+        root.updateMatrixWorld(true);
+        const trimTargets = [pick.main, pick.slabR, pick.slabL, this.slabR, this.slabL].filter((m) => m && m.isMesh && m.geometry && m.geometry.index);
+        const doneGeo = new Set();
+        const v = new THREE.Vector3();
+        for (const mesh of trimTargets) {
+          const geo = mesh.geometry;
+          if (doneGeo.has(geo)) continue;
+          doneGeo.add(geo);
+          const pAttr = geo.attributes.position;
+          const idx = geo.index;
+          const wp = (i) => { v.fromBufferAttribute(pAttr, i).applyMatrix4(mesh.matrixWorld); return [v.x, v.y, v.z]; };
+          const keep = [];
+          for (let t = 0; t < idx.count; t += 3) {
+            const ia = idx.getX(t), ib = idx.getX(t + 1), ic = idx.getX(t + 2);
+            const a = wp(ia), b2 = wp(ib), c = wp(ic);
+            const minx = Math.min(a[0], b2[0], c[0]), maxx = Math.max(a[0], b2[0], c[0]);
+            const miny = Math.min(a[1], b2[1], c[1]), maxy = Math.max(a[1], b2[1], c[1]);
+            const minz = Math.min(a[2], b2[2], c[2]), maxz = Math.max(a[2], b2[2], c[2]);
+            const hitsPlate = maxx > 0.19 && minx < 0.69 && maxz > -0.035 && minz < 0.085 && maxy > 0.012 && miny < 0.075;
+            if (hitsPlate) continue;
+            keep.push(ia, ib, ic);
+          }
+          if (keep.length !== idx.count) {
+            const ng = geo.clone();
+            ng.setIndex(keep);
+            ng.computeBoundingSphere();
+            // every mesh sharing this BufferGeometry (e.g. the baked movable slab clone) gets the trimmed copy
+            root.traverse((o) => { if (o.isMesh && o.geometry === geo) o.geometry = ng; });
+          }
+        }
+      } catch (e) {
+        console.warn('[BLUFF CLUB] shell-rack plate trim failed:', e && e.message ? e.message : e);
+      }
+    }
     this.table = root;
     this.tableSize = new THREE.Vector3(TB.top.w + 0.45, 1.7, TB.top.d + 0.56);
     this.squareTableBits = [];
@@ -1445,21 +1545,26 @@ export class BuckshotScene {
       g.textAlign = 'center'; g.textBaseline = 'middle';
       for (let i = 0; i < 3; i++) {
         const on = i + 1 === roundNo;
-        g.font = font(i === 2 ? 180 : 172, 900);
-        if (on) { g.shadowColor = NEON; g.shadowBlur = 26; g.fillStyle = NEON; if (blinkOn) g.fillText(glyphs[i], gx[i], 172); g.shadowBlur = 0; }
-        else { g.fillStyle = i + 1 < roundNo ? MUTED : DIM; g.fillText(glyphs[i], gx[i], 172); }
+        g.font = font(i === 2 ? 150 : 144, 900);
+        if (on) { g.shadowColor = NEON; g.shadowBlur = 26; g.fillStyle = NEON; if (blinkOn) g.fillText(glyphs[i], gx[i], 124); g.shadowBlur = 0; }
+        else { g.fillStyle = i + 1 < roundNo ? MUTED : DIM; g.fillText(glyphs[i], gx[i], 124); }
       }
       for (let i = 0; i < 3; i++) {
-        const cx = W * 0.5 + (i - 1) * 160, cy = 348, cr = 46;
+        const cx = W * 0.5 + (i - 1) * 160, cy = 258, cr = 36;
         g.beginPath(); g.arc(cx, cy, cr, 0, Math.PI * 2);
         if (i + 1 === roundNo) {
           if (blinkOn) { g.shadowColor = NEON; g.shadowBlur = 24; g.fillStyle = NEON; g.fill(); g.shadowBlur = 0; }
-          g.beginPath(); g.arc(cx, cy, cr + 16, 0, Math.PI * 2); g.strokeStyle = NEON; g.lineWidth = 7; g.stroke();
+          g.beginPath(); g.arc(cx, cy, cr + 14, 0, Math.PI * 2); g.strokeStyle = NEON; g.lineWidth = 6; g.stroke();
         } else if (i + 1 < roundNo) { g.fillStyle = MUTED; g.fill(); }
-        else { g.strokeStyle = NEON; g.lineWidth = 7; g.stroke(); }
+        else { g.strokeStyle = NEON; g.lineWidth = 6; g.stroke(); }
       }
-      g.fillStyle = WHITE; g.font = font(60, 900);
-      g.fillText(`⚡ HP ${rb0.hpCount} · ${revealed}/${rb0.hpCount}`, W / 2, 458);
+      // v2.5 #32783: explicit next-round notice — "ROUND II START" + "2라운드 시작"
+      g.fillStyle = WHITE; g.font = font(58, 900);
+      g.fillText(`ROUND ${roundNo === 3 ? 'III' : roundNo === 2 ? 'II' : 'I'} START`, W / 2, 356);
+      g.fillStyle = NEON; g.font = font(36, 700);
+      g.fillText(roundNo === 3 ? '3라운드 시작 · 최후의 라운드' : `${roundNo}라운드 시작`, W / 2, 408);
+      g.fillStyle = WHITE; g.font = font(44, 900);
+      g.fillText(`⚡ HP ${rb0.hpCount} · ${revealed}/${rb0.hpCount}`, W / 2, 470);
       this.scoreTex.needsUpdate = true;
       return;
     }
@@ -4017,21 +4122,26 @@ export class BuckshotScene {
       g.textAlign = 'center';
       for (let i = 0; i < 3; i++) {
         const on = i + 1 === roundNo;
-        g.font = font(i === 2 ? 118 : 112);
-        if (on) { g.shadowColor = pal.glow; g.shadowBlur = 22; g.fillStyle = GREEN; if (blinkOn) g.fillText(glyphs[i], gx[i], 120); g.shadowBlur = 0; }
-        else { g.fillStyle = i + 1 < roundNo ? pal.dim2 : pal.dim; g.fillText(glyphs[i], gx[i], 120); }
+        g.font = font(i === 2 ? 94 : 90);
+        if (on) { g.shadowColor = pal.glow; g.shadowBlur = 20; g.fillStyle = GREEN; if (blinkOn) g.fillText(glyphs[i], gx[i], 84); g.shadowBlur = 0; }
+        else { g.fillStyle = i + 1 < roundNo ? pal.dim2 : pal.dim; g.fillText(glyphs[i], gx[i], 84); }
       }
       for (let i = 0; i < 3; i++) {
-        const cx = W * 0.5 + (i - 1) * 130, cy = 290, cr = 32;
+        const cx = W * 0.5 + (i - 1) * 130, cy = 205, cr = 26;
         g.beginPath(); g.arc(cx, cy, cr, 0, Math.PI * 2);
         if (i + 1 === roundNo) {
-          if (blinkOn) { g.shadowColor = pal.glow; g.shadowBlur = 22; g.fillStyle = GREEN; g.fill(); g.shadowBlur = 0; }
-          g.beginPath(); g.arc(cx, cy, cr + 14, 0, Math.PI * 2); g.strokeStyle = GREEN; g.lineWidth = 6; g.stroke();
+          if (blinkOn) { g.shadowColor = pal.glow; g.shadowBlur = 20; g.fillStyle = GREEN; g.fill(); g.shadowBlur = 0; }
+          g.beginPath(); g.arc(cx, cy, cr + 12, 0, Math.PI * 2); g.strokeStyle = GREEN; g.lineWidth = 5; g.stroke();
         } else if (i + 1 < roundNo) { g.fillStyle = pal.dim; g.fill(); }
-        else { g.strokeStyle = GREEN; g.lineWidth = 6; g.stroke(); }
+        else { g.strokeStyle = GREEN; g.lineWidth = 5; g.stroke(); }
       }
-      g.fillStyle = WHITE; g.font = font(60);
-      g.fillText(`⚡ HP ${rb.hpCount}  ·  ${revealed}/${rb.hpCount}`, W / 2, 420);
+      // v2.5 #32783: explicit next-round notice — "ROUND II START" + "2라운드 시작"
+      g.fillStyle = WHITE; g.font = font(46, 800);
+      g.fillText(`ROUND ${roundNo === 3 ? 'III' : roundNo === 2 ? 'II' : 'I'} START`, W / 2, 292);
+      g.fillStyle = GREEN; g.font = font(30, 700);
+      g.fillText(roundNo === 3 ? '3라운드 시작 · 최후의 라운드' : `${roundNo}라운드 시작`, W / 2, 340);
+      g.fillStyle = WHITE; g.font = font(44);
+      g.fillText(`⚡ HP ${rb.hpCount}  ·  ${revealed}/${rb.hpCount}`, W / 2, 416);
       g.textAlign = 'left';
     } else {
       // rows 1-2: DEALER / YOU with green bolts
@@ -4153,7 +4263,10 @@ export class BuckshotScene {
     if (!this._briefcasePromise) {
       this._briefcasePromise = (async () => {
         try {
-          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb');
+          const [gltf, billTex] = await Promise.all([
+            new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb'),
+            loadCashBillTexture(),
+          ]);
           if (this.destroyed) return null;
           const src = gltf.scene;
           src.updateMatrixWorld(true);
@@ -4170,14 +4283,42 @@ export class BuckshotScene {
           wrap.updateMatrixWorld(true);
           bb = new THREE.Box3().setFromObject(wrap);
           const H = bb.max.y - bb.min.y;
+          // v2.5 fix: the money stacks (node_id3__0 · ~3.3k verts · near-white speckled vertex colors, no UVs)
+          // get a real $100 bill material (green print · matte paper) instead of blown-out white popcorn.
+          const billMat = new THREE.MeshStandardMaterial({
+            map: billTex,
+            color: new THREE.Color(0.30, 0.46, 0.27),
+            roughness: 0.93,
+            metalness: 0.0,
+            side: THREE.DoubleSide,
+            envMapIntensity: 0.14,
+          });
+          let billIdx = 0;
           const lidMeshes = [];
           wrap.traverse((o) => {
             if (!o.isMesh) return;
             o.castShadow = true; o.receiveShadow = true; o.raycast = () => {};
+            const g = o.geometry;
+            const posA = g && g.attributes && g.attributes.position;
+            const colA = g && g.attributes && g.attributes.color;
+            let isBill = false;
+            if (posA && colA && posA.count >= 1500) {
+              let s = 0, s2 = 0; const n = Math.min(colA.count, 400);
+              for (let i = 0; i < n; i++) { const l = (colA.getX(i) + colA.getY(i) + colA.getZ(i)) / 3; s += l; s2 += l * l; }
+              const mean = s / n; const sd = Math.sqrt(Math.max(0, s2 / n - mean * mean));
+              isBill = mean > 0.65 && sd > 0.04;   // white + noisy = untextured bill stack (case leather/metal parts are dark or flat)
+            }
+            if (isBill) {
+              applyCashBillUV(g, billIdx++);
+              o.material = billMat;
+              return;
+            }
             const b = new THREE.Box3().setFromObject(o);
             const cc = b.getCenter(new THREE.Vector3());
             if (cc.y > bb.min.y + H * 0.42) lidMeshes.push(o);
           });
+          // v2.5 fix: the reveal spots were 3–4× too hot → the whole case clipped to cream/white. Opened = 8 · closed = 5.
+          if (this.caseSpots) this._caseSpotLevels = { closed: 4, opened: 5.5 };
           const lidBox = new THREE.Box3();
           for (const m of lidMeshes) lidBox.union(new THREE.Box3().setFromObject(m));
           const lidPivot = new THREE.Group();
@@ -4187,7 +4328,7 @@ export class BuckshotScene {
           for (const m of lidMeshes) lidPivot.attach(m);
           lidPivot.rotation.x = 0.82; // closed resting lid
           wrap.traverse((o) => {
-            if (!o.isMesh) return;
+            if (!o.isMesh || o.material === billMat) return;
             const ms = Array.isArray(o.material) ? o.material : [o.material];
             for (const m of ms) if (m) { if ('envMapIntensity' in m) m.envMapIntensity = 0.85; m.needsUpdate = true; }
           });
@@ -4503,8 +4644,22 @@ export class BuckshotScene {
           else if (seatIdx === 2) tgt.set(-2.3, 0.78, 0);
           else tgt.set(2.3, 0.78, 0);
           const dir = this._tmpV3c.copy(tgt).sub(base).normalize();
+          // v2.5 fix (#32603): build the aim orientation from a WORLD-UP basis instead of the shortest-arc
+          // setFromUnitVectors() flip — rotating ~163° about X turned the gun belly-up (it looked like it was aiming
+          // backwards / flipped over) when a bot aimed at the local player. Now: muzzle → dir, and the gun's top
+          // (local +Y) always stays UP; the stock stays at the bottom.
+          const upV = this._mpAimUp || (this._mpAimUp = new THREE.Vector3());
+          upV.set(0, 1, 0).addScaledVector(dir, -dir.y);
+          if (upV.lengthSq() < 1e-5) upV.set(1, 0, 0);
+          upV.normalize();
+          const rtV = this._mpAimRt || (this._mpAimRt = new THREE.Vector3());
+          rtV.crossVectors(dir, upV).normalize();
+          const zV = this._mpAimZ || (this._mpAimZ = new THREE.Vector3());
+          zV.copy(dir).negate();
+          const bm = this._mpAimM || (this._mpAimM = new THREE.Matrix4());
+          bm.makeBasis(rtV, upV, zV);
           const qAim = this._mpAimQ || (this._mpAimQ = new THREE.Quaternion());
-          qAim.setFromUnitVectors(this._mpMuzzleDir || (this._mpMuzzleDir = new THREE.Vector3(0, 0, -1)), dir);
+          qAim.setFromRotationMatrix(bm);
           const eAim = this._mpAimE || (this._mpAimE = new THREE.Euler());
           eAim.setFromQuaternion(qAim, 'XYZ');
           const trA = Math.sin(this.time * 47) * 0.008 + Math.sin(this.time * 91) * 0.004;
@@ -4752,7 +4907,10 @@ export class BuckshotScene {
       const eye = Math.min(1, cr.t / 0.45) * (0.7 + Math.sin(this.time * 9) * 0.16);
       this.redEyes.forEach((sp) => { sp.visible = eye > 0.02; sp.material.opacity = Math.max(0, Math.min(1, eye)); });
       const spotOn = Math.min(1, cr.t / 0.85);
-      if (this.caseSpots) this.caseSpots.forEach((sp) => { sp.intensity = spotOn * (cr.opened ? 30 : 19); });
+      if (this.caseSpots) {
+        const lv = this._caseSpotLevels || { closed: 4, opened: 5.5 };
+        this.caseSpots.forEach((sp) => { sp.intensity = spotOn * (cr.opened ? lv.opened : lv.closed); });
+      }
       if (this.briefcase && this.briefcase.glow) {
         this.briefcase.glow.position.set(0, 0.62, 0.86);
         this.briefcase.glow.intensity = spotOn * (cr.opened ? 3.0 + Math.sin(this.time * 8) * 0.4 : 0.9);

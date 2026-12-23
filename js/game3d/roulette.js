@@ -1,8 +1,45 @@
 // BLUFF CLUB v2.5 — 3D daily attendance roulette stage (roulette_wheel.glb, CC BY 4.0 Robilben)
+// v2.5 fix (spin motion review · "룰렛 모션 너무 뚜둑 끊겨서 별로야"):
+//   · ONE rAF loop drives the spin (previously spinTo() ran a second rAF loop that raced the render loop → 1-frame lag).
+//   · Angle is integrated from real elapsed time (performance.now) with a continuous quintic ease-out velocity curve
+//     plus a short 7 % inertial spin-up — no per-tick snapping, no dt-clamped stepping.
+//   · The per-frame shadow-map depth pass (1024² PCF spotlight, 30k-tri wheel) is baked once (shadowMap.autoUpdate = false)
+//     instead of being re-rendered every frame, DPR is capped at 1.5 (same rule as the main scene), and tick SFX are
+//     throttled to segment crossings only.
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
 
 const ASSET_BASE = new URL('../../assets/3d/', import.meta.url).href;
+
+// Continuous spin easing: velocity v(p) = smoothstep(p / 0.07) · 5(1−p)^4   (quintic ease-out + short spin-up)
+// Pre-integrated to a monotonic 0→1 position table (1024 samples, linear interpolation → C1-smooth to the eye).
+const SPIN_EASE_N = 1024;
+const SPIN_EASE = (() => {
+  const N = SPIN_EASE_N, u = 0.07;
+  const raw = new Float64Array(N + 1);
+  let acc = 0;
+  for (let i = 1; i <= N; i++) {
+    const p = (i - 0.5) / N;
+    const t = Math.min(1, p / u);
+    const ramp = t * t * (3 - 2 * t);
+    const decay = 5 * Math.pow(1 - p, 4);
+    acc += ramp * decay;
+    raw[i] = acc;
+  }
+  const out = new Float32Array(N + 1);
+  for (let i = 0; i <= N; i++) out[i] = raw[i] / acc;
+  out[0] = 0; out[N] = 1;
+  return out;
+})();
+
+export function spinEase(p) {
+  if (p <= 0) return 0;
+  if (p >= 1) return 1;
+  const x = p * SPIN_EASE_N;
+  const i = Math.floor(x);
+  const f = x - i;
+  return SPIN_EASE[i] + (SPIN_EASE[i + 1] - SPIN_EASE[i]) * f;
+}
 
 export class RouletteStage {
   constructor(container) {
@@ -11,17 +48,23 @@ export class RouletteStage {
     this.ready = false;
     this.spinning = false;
     this.rotation = 0;
+    this._spin = null;
+    this._manual = false;
+    this._raf = null;
+    this._last = 0;
+    this._bob = 0;
     this._init();
   }
 
   async _init() {
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.25;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.shadowMap.autoUpdate = false; // static baked shadow (updated once on load / resize) — no per-frame depth pass
     renderer.domElement.className = 'rlt-canvas';
     this.container.appendChild(renderer.domElement);
     this.renderer = renderer;
@@ -135,6 +178,7 @@ export class RouletteStage {
     const portrait = w / Math.max(1, h) < 0.9;
     this.camera.position.set(0, portrait ? 1.75 : 1.55, portrait ? 2.35 : 2.1);
     this.camera.lookAt(0, 0.12, 0.02);
+    this.renderer.shadowMap.needsUpdate = true;
   }
 
   // spin so that segment index lands under the pointer. returns Promise resolved when settled.
@@ -146,27 +190,48 @@ export class RouletteStage {
       // final rotation: align the chosen segment centre to the pointer (pointer sits at −Z → angle π)
       const segAng = (Math.PI * 2) / segCount;
       const land = Math.PI - (segIndex + 0.5) * segAng;
-      const turns = 4 + Math.floor(Math.random() * 2);
-      let delta = ((land - start) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+      const turns = 3 + Math.floor(Math.random() * 2); // 3–4 heavy turns
+      const delta = ((land - start) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
       const end = start + delta + turns * Math.PI * 2;
-      const t0 = performance.now();
-      let lastSeg = -1;
-      const step = () => {
-        if (this.destroyed) { resolve(false); return; }
-        const p = Math.min(1, (performance.now() - t0) / (dur * 1000));
-        const e = 1 - Math.pow(1 - p, 3.2);
-        const ang = start + (end - start) * e;
-        this.rotation = ang;
-        const segNow = Math.floor((((Math.PI - ang) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2)) / segAng);
-        if (segNow !== lastSeg) {
-          lastSeg = segNow;
-          if (onTick) { try { onTick(p, segNow); } catch (_) {} }
-        }
-        if (p < 1) requestAnimationFrame(step);
-        else { this.spinning = false; resolve(true); }
+      this._spin = {
+        t0: performance.now(),
+        dur,
+        start,
+        end,
+        segAng,
+        lastSeg: -1,
+        onTick,
+        resolve,
       };
-      step();
     });
+  }
+
+  // advance the active spin to an absolute timestamp (performance.now timeline) — continuous, time-based
+  _advanceSpin(now) {
+    const sp = this._spin;
+    if (!sp) return;
+    const p = Math.min(1, Math.max(0, (now - sp.t0) / (sp.dur * 1000)));
+    const ang = sp.start + (sp.end - sp.start) * spinEase(p);
+    this.rotation = ang;
+    const segNow = Math.floor((((Math.PI - ang) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2)) / sp.segAng);
+    if (segNow !== sp.lastSeg) {
+      sp.lastSeg = segNow;
+      if (sp.onTick) { try { sp.onTick(p, segNow); } catch (_) {} }
+    }
+    if (p >= 1) {
+      this.spinning = false;
+      this._spin = null;
+      const done = sp.resolve;
+      if (done) done(true);
+    }
+  }
+
+  _draw() {
+    if (this.wheel) this.wheel.rotation.y = this.rotation;
+    // v2.5 #32502: static, restrained lighting — no pulsing glow, no bobbing pointer, no flash effects.
+    if (this.pointer) this.pointer.position.y = 0.34;
+    if (this.goldLight) this.goldLight.intensity = 3.4;
+    this.renderer.render(this.scene, this.camera);
   }
 
   _loop() {
@@ -175,15 +240,39 @@ export class RouletteStage {
     const now = performance.now();
     const dt = Math.min(0.05, (now - this._last) / 1000);
     this._last = now;
-    if (this.wheel) this.wheel.rotation.y = this.rotation;
-    if (this.pointer) this.pointer.position.y = 0.34 + Math.sin(now / 700) * 0.012;
-    if (this.goldLight) this.goldLight.intensity = 3.4 + Math.sin(now / 500) * 1.2;
-    this.renderer.render(this.scene, this.camera);
+    this._bob += dt * (2 * Math.PI / 0.7);
+    if (this._spin) this._advanceSpin(now);
+    this._draw();
+  }
+
+  // ---------- QA capture hooks (used by the smooth-spin .mp4 harness only) ----------
+  // Freeze the real-time loop and render an exact virtual spin time tMs after spinTo() started, frame by frame.
+  // On a software GL renderer (SwiftShader ~3–5 fps) live recording can never show the 60 fps motion curve.
+  qaManual(on = true) {
+    this._manual = !!on;
+    if (on) {
+      if (this._raf) { cancelAnimationFrame(this._raf); this._raf = null; }
+    } else if (!this._raf && !this.destroyed) {
+      this._last = performance.now();
+      this._loop();
+    }
+  }
+
+  qaSpinStarted() { return !!this._spin; }
+
+  qaRenderAt(tMs) {
+    const sp = this._spin;
+    if (!sp) return false;
+    this._advanceSpin(sp.t0 + Math.max(0, tMs));
+    if (this._spin) this._draw();
+    return true;
   }
 
   destroy() {
     this.destroyed = true;
-    cancelAnimationFrame(this._raf);
+    if (this._raf) cancelAnimationFrame(this._raf);
+    this._raf = null;
+    if (this._spin) { const r = this._spin.resolve; this._spin = null; this.spinning = false; if (r) r(false); }
     try { this.renderer && this.renderer.dispose(); } catch (_) {}
     if (this.renderer && this.renderer.domElement && this.renderer.domElement.parentNode) this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);
   }

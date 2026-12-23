@@ -1,6 +1,6 @@
 // BLUFF CLUB v2.5 — Dedicated Setup Lobby (#/play) for the 3D Buckshot Roulette table.
 // Clean dark-gold waiver card over the live 3D basement feed:
-//   · REAL signature step (#31596): draw with finger/mouse OR type your name → animated ink signature → stamp → enter
+//   · v2.4 signing flow restored (v2.5 review: "이름은 전이 나음") — the waiver is stamped SIGNED · 닉네임 and the camera glides into the table
 //   · difficulty incl. HARDCORE unlock (#31724) with reward multipliers (#31746) + ENDLESS mode (#31735)
 
 import { icon } from '../core/icons.js';
@@ -31,7 +31,6 @@ export function mountPlay(root, ctx) {
   let pace = state.pace;
   let endless = !!state.endless;
   let starting = false;
-  let signed = false;
 
   function hardcoreProgressHTML() {
     const c = state.profile.diffCleared || {};
@@ -67,7 +66,7 @@ export function mountPlay(root, ctx) {
               <button type="button" class="wv-help" data-act="rules" aria-label="게임 방법">?</button>
             </div>
             <h1 class="wv-title en">GENERAL RELEASE<br>OF LIABILITY</h1>
-            <p class="wv-sub"><b>벅샷 룰렛 3D</b> · 입장 전 아래 조건을 확인하고 <b>실제 이름으로 서명</b>하세요. 100% 가상 칩이며 실제 총기·폭력·도박은 없습니다.</p>
+            <p class="wv-sub"><b>벅샷 룰렛 3D</b> · 입장 전 아래 조건을 확인하세요. 100% 가상 칩이며 실제 총기·폭력·도박은 없습니다.</p>
 
             <div class="wv-block">
               <span class="wv-label en">01 · ENTRY STAKE / 판돈</span>
@@ -116,24 +115,9 @@ export function mountPlay(root, ctx) {
 
             <div class="wv-items-line">${icon('gift', 13)} <span>도구 8종 — 돋보기 · 음료 캔 · 수갑 · 쇠톱 · 구급함 · 반전기 · 예언폰 · 스틸칩</span></div>
 
-            <div class="wv-block wv-sign-block" id="wvSignBlock">
-              <span class="wv-label en">05 · SIGNATURE / 서명란 <small class="wv-sign-req">필수 · 직접 그리거나 이름을 입력하세요</small></span>
-              <div class="wv-sign-wrap">
-                <canvas id="wvSigPad" width="720" height="200" aria-label="서명 패드"></canvas>
-                <span class="wv-sign-ph" id="wvSignPh">여기에 손가락/마우스로 서명</span>
-                <div class="wv-sign-stamp" id="wvSignStamp" aria-live="polite"></div>
-              </div>
-              <div class="wv-sign-row">
-                <input type="text" class="wv-sign-input" id="wvSignName" maxlength="12" placeholder="이름 입력 (예: ${esc(state.nickname)})" value="" autocomplete="off" spellcheck="false" aria-label="이름 입력">
-                <button type="button" class="btn btn-ghost btn-sm" id="wvSignTypeBtn">${icon('edit', 12)} 이름으로 사인</button>
-                <button type="button" class="btn btn-ghost btn-sm" id="wvSignClearBtn">지우기</button>
-              </div>
-              <p class="wv-sign-status" id="wvSignStatus">서명을 완료하면 입장 버튼이 활성화됩니다.</p>
-            </div>
-
             <div class="wv-actions">
-              <button type="button" class="btn btn-gold btn-xl wv-start" data-act="start" id="wvStartBtn" disabled>
-                <span class="en">SIGN &amp; ENTER</span><small>서명 완료 후 게임 시작 ▶</small>
+              <button type="button" class="btn btn-gold btn-xl wv-start" data-act="start" ${state.chips < ante && state.chips < 100 ? 'disabled' : ''}>
+                <span class="en">GAME START</span><small>게임 시작 ▶</small>
               </button>
               <button type="button" class="btn btn-ghost" data-act="back">${icon('arrowLeft', 14)} 돌아가기</button>
             </div>
@@ -147,156 +131,6 @@ export function mountPlay(root, ctx) {
     </section>`;
 
   const stage = mountHomeStage(root.querySelector('#setupStageRoot'));
-
-  // ---------------- signature pad (#31596) ----------------
-  const pad = root.querySelector('#wvSigPad');
-  const padCtx = pad ? pad.getContext('2d') : null;
-  const phEl = root.querySelector('#wvSignPh');
-  const stampEl = root.querySelector('#wvSignStamp');
-  const nameInp = root.querySelector('#wvSignName');
-  const statusEl = root.querySelector('#wvSignStatus');
-  const startBtn = root.querySelector('#wvStartBtn');
-  let hasDrawing = false;
-  let drawing = false;
-  let lastPt = null;
-  let strokeCount = 0;
-
-  function padPos(e) {
-    const r = pad.getBoundingClientRect();
-    return { x: ((e.clientX - r.left) / r.width) * pad.width, y: ((e.clientY - r.top) / r.height) * pad.height };
-  }
-  function padClear() {
-    if (!padCtx) return;
-    padCtx.clearRect(0, 0, pad.width, pad.height);
-    hasDrawing = false;
-    strokeCount = 0;
-    signed = false;
-    if (phEl) phEl.style.display = '';
-    if (stampEl) { stampEl.innerHTML = ''; stampEl.classList.remove('show'); }
-    updateSignState();
-  }
-  function padDown(e) {
-    if (!padCtx || signed) return;
-    drawing = true;
-    lastPt = padPos(e);
-    try { pad.setPointerCapture(e.pointerId); } catch (_) {}
-    e.preventDefault();
-  }
-  function padMove(e) {
-    if (!drawing || !padCtx) return;
-    const p = padPos(e);
-    padCtx.strokeStyle = '#1a1712';
-    padCtx.lineWidth = 4.2;
-    padCtx.lineCap = 'round';
-    padCtx.lineJoin = 'round';
-    padCtx.beginPath();
-    padCtx.moveTo(lastPt.x, lastPt.y);
-    padCtx.lineTo(p.x, p.y);
-    padCtx.stroke();
-    lastPt = p;
-    strokeCount += 1;
-    e.preventDefault();
-  }
-  function padUp() {
-    if (!drawing) return;
-    drawing = false;
-    if (strokeCount >= 8 && !hasDrawing) {
-      hasDrawing = true;
-      if (phEl) phEl.style.display = 'none';
-      completeSign(null, true);
-    }
-  }
-  if (pad) {
-    pad.addEventListener('pointerdown', padDown);
-    pad.addEventListener('pointermove', padMove);
-    pad.addEventListener('pointerup', padUp);
-    pad.addEventListener('pointercancel', padUp);
-    pad.addEventListener('pointerleave', padUp);
-  }
-
-  // type-a-name auto signature: ink-sweep handwriting animation → stamp
-  async function typeSignature(nameRaw) {
-    const nm = String(nameRaw || '').trim();
-    if (!nm) { if (statusEl) statusEl.textContent = '이름을 입력해 주세요.'; audio.error(); return false; }
-    if (signed) return true;
-    const off = document.createElement('canvas');
-    off.width = pad.width; off.height = pad.height;
-    const g = off.getContext('2d');
-    g.fillStyle = '#171410';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    const size = Math.max(72, Math.min(132, 560 / Math.max(3, [...nm].length)));
-    g.font = `700 ${size}px "Gungsuh", "GungsuhChe", "Nanum Brush Script", "Galmuri11", cursive, serif`;
-    g.fillText(nm.slice(0, 12), pad.width / 2, pad.height * 0.54);
-    // ink reveal sweep left → right with a moving pen dot
-    const t0 = performance.now();
-    const dur = 650;
-    audio.cardFlip();
-    return new Promise((resolve) => {
-      const step = () => {
-        if (!scope.alive) { resolve(false); return; }
-        const p = Math.min(1, (performance.now() - t0) / dur);
-        const e = 1 - Math.pow(1 - p, 2.2);
-        padCtx.clearRect(0, 0, pad.width, pad.height);
-        const cut = Math.floor(pad.width * e);
-        padCtx.drawImage(off, 0, 0, cut, pad.height, 0, 0, cut, pad.height);
-        if (p < 1) {
-          padCtx.beginPath();
-          padCtx.arc(cut, pad.height * 0.54 + Math.sin(p * 30) * 6, 5, 0, Math.PI * 2);
-          padCtx.fillStyle = '#7a1c1c';
-          padCtx.fill();
-          requestAnimationFrame(step);
-        } else {
-          padCtx.drawImage(off, 0, 0);
-          hasDrawing = true;
-          if (phEl) phEl.style.display = 'none';
-          completeSign(nm, false);
-          resolve(true);
-        }
-      };
-      requestAnimationFrame(step);
-    });
-  }
-
-  function completeSign(name, drawn) {
-    signed = true;
-    const shown = name || nameInp.value.trim() || state.nickname;
-    if (stampEl) {
-      stampEl.innerHTML = `SIGNED <b>${esc(shown)}</b> <small>TABLE 01 · ACCEPTED</small>`;
-      stampEl.classList.remove('show');
-      void stampEl.offsetWidth;
-      stampEl.classList.add('show');
-    }
-    try { audio.cuff(); audio.cardFlip(); } catch (_) {}
-    if (statusEl) statusEl.innerHTML = `✓ 서명 완료 — <b>${esc(shown)}</b>. 이제 [SIGN &amp; ENTER]로 테이블에 입장하세요!`;
-    updateSignState();
-  }
-
-  function updateSignState() {
-    if (startBtn) {
-      const affordable = state.chips >= ante || state.chips >= 100;
-      startBtn.disabled = !signed || !affordable;
-      startBtn.classList.toggle('ready', signed);
-    }
-  }
-
-  root.querySelector('#wvSignTypeBtn')?.addEventListener('click', () => {
-    audio.unlock(); audio.click();
-    const nm = (nameInp.value || state.nickname || '').trim();
-    if (!signed) typeSignature(nm);
-  });
-  root.querySelector('#wvSignClearBtn')?.addEventListener('click', () => {
-    audio.unlock(); audio.click();
-    padClear();
-    if (statusEl) statusEl.textContent = '서명을 완료하면 입장 버튼이 활성화됩니다.';
-  });
-  nameInp?.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      const b = root.querySelector('#wvSignTypeBtn');
-      if (b) b.click();
-    }
-  });
 
   function refreshSetup() {
     root.querySelectorAll('[data-ante]').forEach((b) => {
@@ -324,7 +158,8 @@ export function mountPlay(root, ctx) {
         ? `무한 모드 <b>ENDLESS</b> · 클리어할 때마다 상금 <b>×1.5</b> · 기본 배수 <b>×${dInfo.mult}</b> (${esc(dInfo.kr)}) · 쓰러지면 전액 몰수!`
         : `시작 상금 <b class="tabular">${fmt(Math.round(ante * 2 * dInfo.mult))}</b> CHIPS (${esc(dInfo.kr)} ×${dInfo.mult}) · R3 클리어 후 <b>DOUBLE OR NOTHING</b>으로 ×2 무제한 도전!`;
     }
-    updateSignState();
+    const startBtn = root.querySelector('[data-act="start"]');
+    if (startBtn) startBtn.disabled = state.chips < ante && state.chips < 100;
   }
 
   scope.on(root, 'click', (e) => {
@@ -381,20 +216,6 @@ export function mountPlay(root, ctx) {
       if (typeof ctx.openCredits === 'function') ctx.openCredits();
     } else if (a === 'start') {
       if (starting) return;
-      if (!signed) {
-        // v2.5 #31596: no signature → no entry. If a name is typed, animate the signature, else focus the pad.
-        const typed = (nameInp.value || '').trim();
-        if (typed) {
-          typeSignature(typed).then((ok) => { if (ok) { root.querySelector('#wvStartBtn')?.click(); } });
-          return;
-        }
-        audio.error();
-        ctx.toast('서명이 필요해요 — 서명란에 손으로 그리거나 이름을 입력해 [이름으로 사인]을 눌러 주세요.', 'warn', 2600);
-        const blk = root.querySelector('#wvSignBlock');
-        if (blk) blk.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        if (nameInp) nameInp.focus();
-        return;
-      }
       if (state.chips < ante) {
         audio.error();
         ctx.toast('칩이 부족해요 — 판돈을 낮추거나 로비에서 일일 보너스를 받아가세요.', 'warn');
@@ -403,10 +224,11 @@ export function mountPlay(root, ctx) {
       starting = true;
       audio.cashout();
       audio.shellRack();
+      // diegetic waiver signing stamp before the camera glides into the table (v2.4 flow)
       const paper = root.querySelector('.waiver-paper');
-      if (paper && !paper.querySelector('.wv-signed-final')) {
+      if (paper && !paper.querySelector('.wv-signed')) {
         const sig = document.createElement('div');
-        sig.className = 'wv-signed wv-signed-final en';
+        sig.className = 'wv-signed en';
         sig.innerHTML = `SIGNED · ${esc(state.nickname)} <small>TABLE 01 · ACCEPTED</small>`;
         paper.appendChild(sig);
       }
@@ -418,8 +240,8 @@ export function mountPlay(root, ctx) {
           if (!scope.alive) return;
           ctx.go(`#/buckshot?ante=${ante}&diff=${diff}&speed=${pace}&endless=${endless ? '1' : '0'}&instant=1`);
         }, 0.85);
-      }, 520);
-      setTimeout(() => { starting = false; }, 2600);
+      }, 380);
+      setTimeout(() => { starting = false; }, 2200);
     }
   });
 
@@ -434,7 +256,7 @@ export function mountPlay(root, ctx) {
       scope.destroy();
     },
     debug() {
-      return { screen: 'play', ante, diff, pace, endless, signed, hasDrawing, chips: state.chips, scene3d: stage.scene ? { ready: stage.scene.ready, loaded: stage.scene.loaded, errors: stage.scene.errors } : null };
+      return { screen: 'play', ante, diff, pace, endless, chips: state.chips, scene3d: stage.scene ? { ready: stage.scene.ready, loaded: stage.scene.loaded, errors: stage.scene.errors } : null };
     },
   };
 }

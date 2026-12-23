@@ -128,6 +128,76 @@ with sync_playwright() as p:
     s1 = dbg(pg)['stats']['shots']
     check('solo #31983: on player turn nothing auto-fires without input', bool(ok3) and s0==s1 and s1==2, {'before':s0,'after':s1})
     check('solo: zero errors (self-blank regression)', len(errs)==0, errs[:2])
+
+    # ================= v2.5 #32723 — cuffs EDGE CASES (solo) =================
+    print('== SOLO cuffs edge cases (#32723) ==', flush=True)
+    QA_ITEMS0 = {'magnifier':0,'drink':0,'cuffs':0,'saw':0,'charge':0,'invert':0,'phone':0,'steal':0}
+    def qa(pg, shells, live, blank, hp_d=4, hp_p=4, items=None, ditems=None, cuffed=False, playerCuffed=False):
+        items = items if items is not None else {'magnifier':0,'drink':0,'cuffs':0,'saw':0,'charge':0,'invert':0,'phone':0,'steal':0}
+        ditems = ditems if ditems is not None else QA_ITEMS0
+        pg.evaluate("""([sh, lv, bl, hd, hp, it, dit, cf, pcf]) => { window.__bluff.getView().qaState({ phase:'player', turn:'player', busy:false, tension:false,
+          hp:{player:hp, dealer:hd}, maxHp:4, round:1, shells:sh, remaining:{live:lv,blank:bl}, comp:{live:lv,blank:bl},
+          items:it, ditems:dit, blackout:{player:false,dealer:false}, defibUsed:false, cuffed:cf, playerCuffed:pcf, sawed:false, dsawed:false, log:[], stats:{shots:0,ejected:0,deaths:0,revives:0}, peeked:null }); }""", [shells, live, blank, hp_d, hp_p, items, ditems, cuffed, playerCuffed])
+        time.sleep(0.25)
+
+    # ---- EDGE A: cuffs → 1st LIVE → skip → MAGNIFIER between the shots → 2nd LIVE ----
+    qa(pg, ['L','L','B'], 2, 1, items={'magnifier':1,'drink':0,'cuffs':1,'saw':0,'charge':0,'invert':0,'phone':0,'steal':0})
+    click_el(pg, '[data-act="item"][data-item="cuffs"]'); time.sleep(0.25)
+    click_el(pg, '[data-act="item-use"]')
+    okA0 = pywait(pg, "(() => { const d=window.__bluff.getView().debug(); return d.cuffed===true && d.phase==='player' && !d.busy; })()", 20)
+    pg.evaluate("() => { const s=window.__BS_SCENES__.at(-1); if (s.onShotgun) s.onShotgun(); }"); time.sleep(0.45)
+    click_el(pg, '.aim-label[data-aim-target="dealer"]')
+    okA1 = pywait(pg, "(() => { const d=window.__bluff.getView().debug(); return d.hp.dealer===3; })()", 30)
+    okA2 = pywait(pg, "(() => { const d=window.__bluff.getView().debug(); return d.phase==='player' && !d.busy && d.cuffed===false && d.turn==='player'; })()", 40)
+    check('edge A: cuffs applied → 1st LIVE HP 4→3 → cuffs consumed → player extra turn', bool(okA0 and okA1 and okA2), {'cuffed':okA0, 'hp3':okA1, 'turn':okA2})
+    time.sleep(0.25)
+    click_el(pg, '[data-act="item"][data-item="magnifier"]'); time.sleep(0.25)
+    click_el(pg, '[data-act="item-use"]')
+    okA3 = pywait(pg, "(() => { const d=window.__bluff.getView().debug(); return d.phase==='player' && !d.busy && (d.peeked==='L' || d.peeked==='B') && d.turn==='player'; })()", 25)
+    check('edge A: magnifier used between the 2 cuffed shots (peeked=next shell, turn kept)', bool(okA3), pg.evaluate("() => window.__bluff.getView().debug().peeked"))
+    pg.evaluate("() => { const s=window.__BS_SCENES__.at(-1); if (s.onShotgun) s.onShotgun(); }"); time.sleep(0.45)
+    click_el(pg, '.aim-label[data-aim-target="dealer"]')
+    okA4 = pywait(pg, "(() => { const d=window.__bluff.getView().debug(); return d.hp.dealer===2; })()", 30)
+    monA = pg.evaluate("() => { const s=window.__BS_SCENES__.at(-1); return {hpDealer:s.state.hp.dealer, monSig:s._monSig }; }")
+    check('edge A: 2nd LIVE after item use → dealer HP 3→2 + CRT monitor refreshed', bool(okA4) and monA['hpDealer']==2 and ('|2|' in str(monA['monSig'])), monA)
+
+    # ---- EDGE B: cuffs → 1st BLANK at dealer → cuffs consumed by the turn-loss skip → 2nd LIVE still damages ----
+    qa(pg, ['B','L','B'], 1, 2, cuffed=True)
+    pg.evaluate("() => { const s=window.__BS_SCENES__.at(-1); if (s.onShotgun) s.onShotgun(); }"); time.sleep(0.45)
+    click_el(pg, '.aim-label[data-aim-target="dealer"]')
+    okB1 = pywait(pg, "(() => { const d=window.__bluff.getView().debug(); return d.phase==='player' && !d.busy && d.cuffed===false && d.turn==='player' && d.shells.length===2; })()", 40)
+    dB = dbg(pg)
+    check('edge B: 1st BLANK at dealer → cuffs consumed → player keeps turn (hp unchanged, 2 shells)', bool(okB1) and dB['hp']['dealer']==4 and dB['hp']['player']==4 and dB['remaining']['blank']==1, {'hp':dB['hp'],'rem':dB['remaining'],'cuffed':dB['cuffed']})
+    time.sleep(0.25)
+    pg.evaluate("() => { const s=window.__BS_SCENES__.at(-1); if (s.onShotgun) s.onShotgun(); }"); time.sleep(0.45)
+    click_el(pg, '.aim-label[data-aim-target="dealer"]')
+    okB2 = pywait(pg, "(() => { const d=window.__bluff.getView().debug(); return d.hp.dealer===3; })()", 30)
+    check('edge B: 2nd LIVE (after BLANK) → dealer HP 4→3', bool(okB2), dbg(pg)['hp'])
+
+    # ---- EDGE C: cuffs + self-BLANK extra turn keeps the cuffs → LIVE consumes them (HP drops once) ----
+    qa(pg, ['B','L','B'], 1, 2, cuffed=True)
+    pg.evaluate("() => { const s=window.__BS_SCENES__.at(-1); if (s.onShotgun) s.onShotgun(); }"); time.sleep(0.45)
+    click_el(pg, '.aim-label[data-aim-target="self"]')
+    okC1 = pywait(pg, "(() => { const d=window.__bluff.getView().debug(); return d.phase==='player' && !d.busy && d.turn==='player' && d.cuffed===true && d.shells.length===2; })()", 40)
+    dC = dbg(pg)
+    check('edge C: self-BLANK → extra turn kept AND cuffs still armed (cuffed=true)', bool(okC1) and dC['hp']['player']==4 and dC['hp']['dealer']==4, {'cuffed':dC['cuffed'],'hp':dC['hp'],'rem':dC['remaining']})
+    time.sleep(0.25)
+    pg.evaluate("() => { const s=window.__BS_SCENES__.at(-1); if (s.onShotgun) s.onShotgun(); }"); time.sleep(0.45)
+    click_el(pg, '.aim-label[data-aim-target="dealer"]')
+    okC2 = pywait(pg, "(() => { const d=window.__bluff.getView().debug(); return d.hp.dealer===3; })()", 30)
+    okC3 = pywait(pg, "(() => { const d=window.__bluff.getView().debug(); return d.phase==='player' && !d.busy && d.turn==='player' && d.cuffed===false; })()", 40)
+    check('edge C: next LIVE at dealer → HP 4→3, cuffs consumed → player extra turn', bool(okC2 and okC3), {'hp':dbg(pg)['hp'], 'cuffed':dbg(pg)['cuffed']})
+
+    # ---- EDGE D (the #32723 reload bug): cuffs + shot empties the magazine → runReload must NOT wipe cuffs ----
+    qa(pg, ['L'], 1, 0, cuffed=True)
+    pg.evaluate("() => { const s=window.__BS_SCENES__.at(-1); if (s.onShotgun) s.onShotgun(); }"); time.sleep(0.45)
+    click_el(pg, '.aim-label[data-aim-target="dealer"]')
+    okD1 = pywait(pg, "(() => { const d=window.__bluff.getView().debug(); return d.hp.dealer===3; })()", 30)
+    check('edge D: last-shell LIVE → dealer HP 4→3 (reload starts)', bool(okD1), dbg(pg)['hp'])
+    okD2 = pywait(pg, "(() => { const d=window.__bluff.getView().debug(); return d.phase==='player' && d.turn==='player' && !d.busy && d.shells.length>0 && d.cuffed===false; })()", 120)
+    dD = dbg(pg)
+    check('edge D: after reload the cuffs STILL skip the dealer → player gets the extra turn (cuffed consumed, hp 3)', bool(okD2) and dD['hp']['dealer']==3 and dD['cuffed'] is False, {'phase':dD['phase'],'turn':dD['turn'],'cuffed':dD['cuffed'],'hp':dD['hp'],'shells':dD['shells']})
+    check('solo: zero errors (cuffs edge cases)', len(errs)==0, errs[:2])
     b.close()
 
     # ================= MULTI (host + 1 bot) =================

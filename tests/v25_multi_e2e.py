@@ -286,7 +286,7 @@ with sync_playwright() as p:
     ok = pywait(A, "(() => { const st=window.__bluff.getView().debug().state; return st && st.phase==='round' && st.nextRound===2; })()", 15)
     check('full mode: after R1 → ROUND II transition (nextRound=2)', bool(ok))
     ok = pywait(A, "(() => { const st=window.__bluff.getView().debug().state; return st && st.phase==='play' && st.round===2; })()", 25)
-    check('full mode: ROUND II auto-starts (round=2, HP 4)', bool(ok) and mpdbg(A)['round'] == 2)
+    check('full mode: ROUND II auto-starts (round=2, HP 5)', bool(ok) and mpdbg(A)['round'] == 2 and A.evaluate("() => window.__bluff.getView().debug().state.maxHp") == 5, {'maxHp': A.evaluate("() => window.__bluff.getView().debug().state.maxHp")})
     A.screenshot(path=f'{OUT}/v25_multi_full_r2_{RUN_TAG}_pc.png')
     # steal chip in full mode R2
     A.evaluate("(pid) => { window.__bluff.getView().qaHost({ turn: pid, giveMe:['steal'], shells:['B','B','L'], hp:{bot1:4, [pid]:4} }); }", pidA)

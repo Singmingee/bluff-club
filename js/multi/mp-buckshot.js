@@ -28,13 +28,13 @@ const ITEM_KEYS = Object.keys(ITEMS);
 const MAX_SLOTS = 8;
 const MAX_PLAYERS = 4;
 
-// v2.4 #30338: multiplayer now mirrors solo's 3-round progression 1:1
-//   R1: 2 HP · 도구 2 → R2: 4 HP · 도구 3 → R3: 6 HP · 도구 4 · HP ≤2 → 제세동기 영구 오프라인(회복 불가)
-// Quick mode (#31012): single round with R1 rules.
+// v2.5 #32556: multiplayer FULL (3-round) mode HP is raised to R1 3 → R2 5 → R3 7 (가중된 3라운드전).
+// Quick / survival (1R) keeps the original R1 rule: 2 HP · 도구 2 (quickHp).
+//   R3: HP ≤2 → 제세동기 영구 오프라인(회복 불가) — unchanged.
 const MP_ROUNDS = [
-  { round: 1, hp: 2, items: 2, loads: [[1, 2], [2, 1], [1, 3], [2, 2], [3, 1]], glyph: 'I', tag: 'ROUND I' },
-  { round: 2, hp: 4, items: 3, loads: [[2, 2], [3, 2], [2, 3], [3, 3], [4, 2], [2, 4], [4, 1]], glyph: 'II', tag: 'ROUND II' },
-  { round: 3, hp: 6, items: 4, loads: [[3, 2], [3, 3], [4, 2], [4, 3], [3, 4], [4, 4], [5, 2], [5, 3], [3, 5]], glyph: '\u2620', tag: 'ROUND \u2620' },
+  { round: 1, hp: 3, quickHp: 2, items: 2, loads: [[1, 2], [2, 1], [1, 3], [2, 2], [3, 1]], glyph: 'I', tag: 'ROUND I' },
+  { round: 2, hp: 5, items: 3, loads: [[2, 2], [3, 2], [2, 3], [3, 3], [4, 2], [2, 4], [4, 1]], glyph: 'II', tag: 'ROUND II' },
+  { round: 3, hp: 7, items: 4, loads: [[3, 2], [3, 3], [4, 2], [4, 3], [3, 4], [4, 4], [5, 2], [5, 3], [3, 5]], glyph: '\u2620', tag: 'ROUND \u2620' },
 ];
 const ROMAN = ['I', 'II', '\u2620'];
 
@@ -202,6 +202,8 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     left: {},
   };
   const totalRounds = () => ((host.roundMode === 'quick' || host.roundMode === 'survival') ? 1 : 3);
+  // v2.5 #32556: quick/survival single round keeps 2 HP; the full 3-round mode uses 3 / 5 / 7
+  const roundHpOf = (cfg) => (totalRounds() === 1 && cfg.quickHp !== undefined ? cfg.quickHp : cfg.hp);
 
   const living = (id) => !!host.players[id] && !host.left[id] && (host.hp[id] || 0) > 0;
   const livingIds = () => host.order.filter(living);
@@ -367,7 +369,8 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     host.roundTimer = null;
     host.round = Math.max(1, Math.min(totalRounds(), Number(n) || 1));
     const cfg = MP_ROUNDS[host.round - 1];
-    host.maxHp = cfg.hp;
+    const roundHp = roundHpOf(cfg);
+    host.maxHp = roundHp;
     host.phase = 'play';
     host.hp = {};
     host.items = {};
@@ -381,7 +384,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     host.event = null;
     for (const id of host.order) {
       if (host.left[id]) { host.hp[id] = 0; host.items[id] = zeroItems(); host.slots[id] = new Array(8).fill(null); host.blackout[id] = false; host.defibUsed[id] = false; continue; }
-      host.hp[id] = cfg.hp;
+      host.hp[id] = roundHp;
       host.items[id] = zeroItems();
       host.slots[id] = new Array(8).fill(null);
       host.blackout[id] = false;
@@ -392,7 +395,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     // starter: previous round winner (if still in the match) else random
     const alivePool = livingIds();
     host.turn = opts.starter && alivePool.includes(opts.starter) ? opts.starter : alivePool[randBelow(Math.max(1, alivePool.length))] || host.order[0];
-    host.log.unshift(`ROUND ${cfg.glyph} — 실탄 ${host.comp.live}발 · 공탄 ${host.comp.blank}발 · HP ${cfg.hp} · 도구 ${cfg.items}개`);
+    host.log.unshift(`ROUND ${cfg.glyph} — 실탄 ${host.comp.live}발 · 공탄 ${host.comp.blank}발 · HP ${roundHp} · 도구 ${cfg.items}개`);
     host.event = { seq: ++host.evSeq, kind: 'reload', round: host.round, text: `ROUND ${cfg.glyph} — 실탄 ${host.comp.live}발 · 공탄 ${host.comp.blank}발` };
     publish({ phase: 'play', turn: host.turn, round: host.round, maxHp: host.maxHp });
     maybeBot();
@@ -474,15 +477,18 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     });
   }
 
+  // v2.5 #32666: AIM HOLD — after the aim event the shotgun visibly points at the target for ~2.2–2.5 s
+  // before the live/blank blast lands (was 0.82–1.05 s → opponents seemed to die instantly).
+  const AIM_HOLD_MS = 2300;
   function botAimThenShoot(botId, targetId) {
     const p = host.players[botId];
     const tg = host.players[targetId];
     if (!p || !tg) return;
     host.botToken += 1;
     const token = ++host.nextToken;
-    // 'aim' beat: the whole table sees who the AI is aiming at before the blast (0.85–1.05 s)
+    // 'aim' beat: the whole table sees who the AI is aiming at before the blast (2.2–2.5 s hold)
     pushEvent({ kind: 'aim', actor: botId, target: targetId, text: `${p.name} → ${tg.name} 조준…` }, 'anim');
-    scope.wait(850 + randInt(200)).then((ok) => {
+    scope.wait(2200 + randInt(300)).then((ok) => {
       if (!ok || host.nextToken !== token || host.finished || host.phase !== 'anim') return;
       hostResolveShot(botId, targetId);
     });
@@ -493,7 +499,18 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     const it = host.items[botId];
     const opps = livingIds().filter((x) => x !== botId);
     if (!opps.length) return;
-    const lowHpOpp = opps.slice().sort((a, b) => host.hp[a] - host.hp[b])[0];
+    // v2.5 #32592: FAIR target choice — lowest HP first, but ties are broken RANDOMLY across every living seat
+    // (AI bots included). Before, `opps.sort(...)[0]` always returned host.order[0] on equal HP → every bot piled
+    // onto the human host seat while the other bots were never targeted.
+    const pickTier = (pool) => {
+      if (!pool.length) return null;
+      const lo = Math.min(...pool.map((id) => host.hp[id]));
+      const tied = pool.filter((id) => host.hp[id] === lo);
+      return tied[randBelow(tied.length)];
+    };
+    const lowHpOpp = pickTier(opps);
+    const cuffTarget = pickTier(opps.filter((id) => !host.cuffSkip[id]));
+    const stealTarget = pickTier(opps.filter((id) => totalItems(host.items[id]) > 0));
     const peek = host.peeked[botId];
     const p = host.remaining.live / Math.max(1, host.remaining.live + host.remaining.blank);
     // heal when hurt (R3 blackout → defibrillator offline, cannot heal)
@@ -507,7 +524,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     }
     if (host.remaining.blank === 0) {
       if (it.saw > 0 && !host.sawed[botId]) return act(botId, { type: 'item', item: 'saw' }, true);
-      if (it.cuffs > 0 && !host.cuffSkip[lowHpOpp]) return act(botId, { type: 'item', item: 'cuffs', targetId: lowHpOpp }, true);
+      if (it.cuffs > 0 && cuffTarget) return act(botId, { type: 'item', item: 'cuffs', targetId: cuffTarget }, true);
       return act(botId, { type: 'shoot', target: 'opp', targetId: lowHpOpp }, true);
     }
     if (peek === 'B') {
@@ -516,12 +533,12 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     }
     if (peek === 'L') {
       if (it.saw > 0 && !host.sawed[botId]) return act(botId, { type: 'item', item: 'saw' }, true);
-      if (it.cuffs > 0 && !host.cuffSkip[lowHpOpp]) return act(botId, { type: 'item', item: 'cuffs', targetId: lowHpOpp }, true);
+      if (it.cuffs > 0 && cuffTarget) return act(botId, { type: 'item', item: 'cuffs', targetId: cuffTarget }, true);
       return act(botId, { type: 'shoot', target: 'opp', targetId: lowHpOpp }, true);
     }
     if (Math.random() < 0.18) return act(botId, { type: 'shoot', target: 'self' }, true); // occasional bold blank-gamble
     if (p >= 0.5) {
-      if (it.steal > 0 && totalItems(host.items[lowHpOpp]) > 0 && Math.random() < 0.6) return act(botId, { type: 'item', item: 'steal', targetId: lowHpOpp }, true);
+      if (it.steal > 0 && stealTarget && totalItems(host.items[stealTarget]) > 0 && Math.random() < 0.6) return act(botId, { type: 'item', item: 'steal', targetId: stealTarget }, true);
       return act(botId, { type: 'shoot', target: 'opp', targetId: lowHpOpp }, true);
     }
     return act(botId, { type: 'shoot', target: 'self' }, true);
@@ -821,8 +838,9 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       const next = host.round + 1;
       const ncfg = MP_ROUNDS[next - 1];
       const ccfg = MP_ROUNDS[host.round - 1];
+      const nhp = roundHpOf(ncfg);
       const wn = host.players[winnerId] ? host.players[winnerId].name : '?';
-      host.event = { seq: ++host.evSeq, kind: 'round', round: host.round, nextRound: next, hp: ncfg.hp, items: ncfg.items, prevWinner: winnerId, text: `ROUND ${ccfg.glyph} 승리: ${wn} — ROUND ${ncfg.glyph} (HP ${ncfg.hp} · 도구 ${ncfg.items})` };
+      host.event = { seq: ++host.evSeq, kind: 'round', round: host.round, nextRound: next, hp: nhp, items: ncfg.items, prevWinner: winnerId, text: `ROUND ${ccfg.glyph} 승리: ${wn} — ROUND ${ncfg.glyph} (HP ${nhp} · 도구 ${ncfg.items})` };
       host.log.unshift(host.event.text);
       publish({ phase: 'round', turn: null, event: host.event, round: host.round, nextRound: next });
       host.roundTimer = setTimeout(() => {
@@ -844,7 +862,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       const shN = host.players[shooter] ? host.players[shooter].name : '?';
       const tgN = shooter === target ? '자신' : (host.players[target] ? host.players[target].name : '?');
       pushEvent({ kind: 'aim', actor: shooter, target, text: `${shN} → ${tgN} 조준…` }, 'anim');
-      scope.wait(820).then((ok) => {
+      scope.wait(AIM_HOLD_MS).then((ok) => {
         if (!ok || host.nextToken !== aimToken || host.finished || host.phase !== 'anim') return;
         hostResolveShot(shooter, target);
       });
@@ -1528,14 +1546,17 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       audio.shellRack();
       startReveal(st, 'ev' + ev.seq);
     } else if (ev.kind === 'round') {
-      // v2.4 #30338: CRT I · II · ☠ round transition
+      // v2.4 #30338 CRT I · II · ☠ round transition + v2.5 #32783/#32794 "ROUND II START · 2라운드 시작" notice
       const next = Number(ev.nextRound) || 2;
       const label = next === 2 ? 'ROUND II' : next === 3 ? 'ROUND III' : 'ROUND';
       const hp = Number(ev.hp) || 2;
-      showSubtitle(`ROUND ${ROMAN[next - 1]} — HP ${hp} · 도구 ${Number(ev.items) || 2}`, 2600);
+      showSubtitle(next === 3 ? `ROUND III START · 3라운드 시작 — 최후의 라운드 · HP ${hp} · 도구 ${Number(ev.items) || 2}` : `ROUND II START · 2라운드 시작 — HP ${hp} · 도구 ${Number(ev.items) || 2}`, 2800);
       try { audio.cashout(); } catch (_) {}
-      if (scene && scene.showRoundBanner) scene.showRoundBanner(label, hp, 2700);
-      for (let i = 0; i < hp; i++) setTimeout(() => { if (scope.alive) try { audio.retroBeep(i); } catch (_) {} }, 520 + i * 180);
+      // let the just-ended round's HP 0 show on the big CRT for a beat before the I II ☠ takeover
+      setTimeout(() => {
+        if (scope.alive && scene && scene.showRoundBanner) scene.showRoundBanner(label, hp, 2600);
+      }, 520);
+      for (let i = 0; i < hp; i++) setTimeout(() => { if (scope.alive) try { audio.retroBeep(i); } catch (_) {} }, 900 + i * 180);
     } else if (ev.kind === 'defib') {
       // defibrillator revive: heartbeat → white electric shock flash → "일어나. 밤은 아직 일러."
       showSubtitle('제세동기 부활 — "일어나. 밤은 아직 일러."', 2800);

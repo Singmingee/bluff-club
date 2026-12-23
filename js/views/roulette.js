@@ -8,7 +8,7 @@ import { ROULETTE_SEGMENTS, rollRoulette, rouletteOdds, rouletteOdds as _odds } 
 import { msUntilKstMidnight, fmtCountdown, RARITY } from '../core/shop.js';
 
 export function mountRoulette(root, ctx) {
-  const { state, audio, fx } = ctx;
+  const { state, audio } = ctx;
   const scope = createScope();
   try { disposeHomeStage(); } catch (_) {}
   audio.startAmbience();
@@ -83,6 +83,7 @@ export function mountRoulette(root, ctx) {
       el.className = 'rl-canvas-wrap';
       stageHost.insertBefore(el, stageHost.firstChild);
       stage = new RouletteStage(el);
+      if (typeof window !== 'undefined') window.__BLUFF_ROULETTE_STAGE__ = stage; // QA capture hook
       stage.onReady = () => { if (lastPrize) showResult(lastPrize, true); };
     }
     if (lastPrize) showResult(lastPrize, true);
@@ -97,7 +98,10 @@ export function mountRoulette(root, ctx) {
       const thumb = prize.cat === 'title'
         ? `<span class="title-chip title-${esc(prize.itemId)}">${esc(prize.name)}</span>`
         : `<img src="assets/shop/${esc(prize.cat)}-${esc(prize.itemId)}.png" alt="${esc(prize.name)}" draggable="false">`;
-      el.innerHTML = `<div class="rl-win item ${esc(prize.rarity || 'common')}"><small class="en">${esc((RARITY[prize.rarity] || RARITY.common).en)} JACKPOT · ${restored ? 'TODAY\'S REWARD' : 'YOU WON'}</small><div class="rl-win-thumb">${thumb}</div><b>${esc(prize.name)}</b><span>${prize.title ? '룰렛 전용 한정 칭호 — 상점 구매 불가!' : '상점 스킨 획득 — 프로필/상점에서 장착하세요!'}</span></div>`;
+      const rk = RARITY[prize.rarity] || RARITY.common;
+      // v2.5: only rare+ / limited titles read as JACKPOT — a common CRT skin reads "COMMON SKIN"
+      const isJackpot = !!prize.title || (prize.rarity && prize.rarity !== 'common');
+      el.innerHTML = `<div class="rl-win item ${esc(prize.rarity || 'common')}"><small class="en">${esc(rk.en)} ${isJackpot ? 'JACKPOT' : 'SKIN'} · ${restored ? 'TODAY\'S REWARD' : 'YOU WON'}</small><div class="rl-win-thumb">${thumb}</div><b>${esc(prize.name)}</b><span>${prize.title ? '룰렛 전용 한정 칭호 — 상점 구매 불가!' : '상점 스킨 획득 — 프로필/상점에서 장착하세요!'}</span></div>`;
     }
   }
 
@@ -113,24 +117,23 @@ export function mountRoulette(root, ctx) {
     // streak counted for the NEXT spin's weighting — commit streak after the result is applied
     const prevDay = (state.profile.roulette && state.profile.roulette.last) || null;
     audio.rouletteSpin(3.4);
-    let lastTickAt = 0;
+    let lastTickP = -1;
     await stage.spinTo(segIndex, ROULETTE_SEGMENTS.length, 3.4, (p) => {
-      const now = performance.now();
-      const gap = 60 + p * p * 520;
-      if (now - lastTickAt > gap) { lastTickAt = now; audio.mechTick(0.85 + p * 0.7); }
+      // v2.5 fix: pace ticks in spin-time (p) instead of wall clock so they stay locked to the wheel even when
+      // frames drop — dense ratchet while it's fast, sparse clicks as it settles on the landing pocket.
+      const minDp = 0.014 + p * 0.05;
+      if (p - lastTickP >= minDp) { lastTickP = p; audio.mechTick(0.85 + p * 0.7); }
     });
     audio.mechClunk();
-    // apply reward
+    // apply reward — v2.5 #32502: no particles / confetti / flash effects on the wheel result (clean, restrained card only)
     if (prize.type === 'chips') {
       state.grant(prize.amount, 'bonus', '출석 룰렛 · ' + prize.name);
       audio.cashout();
-      fx.burst(fx.w / 2, fx.h / 2, { count: 34, colors: ['#ffe1a1', '#f2c46d', '#ffffff', '#ff9b54'], speed: [2, 8] });
     } else {
       state.grantItem(prize.cat, prize.itemId, '출석 룰렛 잭팟 · ' + prize.name);
       if (prize.type === 'item' && prize.title) { /* title only — user equips in profile */ }
       audio.win();
-      fx.burst(fx.w / 2, fx.h / 2, { count: 46, colors: ['#ffd76a', '#ff7ab8', '#7fe7ff', '#ffffff'], speed: [2, 9] });
-      toast(`🎉 잭팟! ${prize.name} 획득!`, 'gold', 3600);
+      toast(`${prize.name} 획득!`, 'gold', 3000);
     }
     const streakNow = state.commitRouletteSpin(prevDay);
     lastPrize = prize;
