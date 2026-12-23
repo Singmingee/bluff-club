@@ -173,8 +173,8 @@ check('#37210 asset: source license metadata CC-BY-4.0 lil_bentley preserved in 
 
 sc = open(f'{ROOT}/js/game3d/scene.js', encoding='utf-8').read()
 cred = open(f'{ROOT}/js/game3d/credits.js', encoding='utf-8').read()
-check('#37210 scene.js: MODEL_FILES uses ammo_crate → ../models/soviet_ammo_crate.glb and the old supply_box.glb is no longer loaded',
-      "ammo_crate: '../models/soviet_ammo_crate.glb'" in sc and "supply_box: 'supply_box.glb'" not in sc, 'supply_box' in sc.split('const MODEL_FILES')[1].split('};')[0])
+check('#37210 scene.js: MODEL_FILES uses ammo_crate → ../models/soviet_ammo_crate.glb?v=3.2.2 (cache-busted) and the old supply_box.glb is no longer loaded',
+      "ammo_crate: '../models/soviet_ammo_crate.glb?v=3.2.2'" in sc and "supply_box: 'supply_box.glb'" not in sc, 'supply_box' in sc.split('const MODEL_FILES')[1].split('};')[0])
 check('#37210 scene.js: _makeAmmoCrate hides carbines (node + carbine* meshes) and keeps authored lid/locks pivots; _poseAmmoCrate rotates lid 180° + latches −2.03 rad',
       '_makeAmmoCrate' in sc and 'carbines.visible = false' in sc and "else if (n === 'carbines') carbines = o;" in sc
       and '_poseAmmoCrate' in sc and 'Math.PI * k' in sc and '-2.03 * Math.min(1, k * 2.4)' in sc and "lid.userData.q0 = lid.quaternion.clone()" in sc)

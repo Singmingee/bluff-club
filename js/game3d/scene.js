@@ -13,7 +13,7 @@ const MODEL_FILES = {
   dealer_mask: 'dealer_mask.glb',
   // v3.2.2 (#37210): supply crate → REAL Soviet weapons ammo crate (lil_bentley, CC BY 4.0, WebP 0.68 MB).
   // Authored nodes: body · lid (rear hinge) · locks (front latches) · carbines (inner rifles → hidden).
-  ammo_crate: '../models/soviet_ammo_crate.glb',
+  ammo_crate: '../models/soviet_ammo_crate.glb?v=3.2.2',
   dealer_hands: 'dealer_hands.glb',
   inverter: 'inverter.glb',
   steal_chip: 'steal_chip.glb',
