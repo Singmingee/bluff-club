@@ -17,6 +17,8 @@ const TIERS = [
   { id: 'high', en: 'HIGH ROLLER 200K', kr: 'HIGH ROLLER', ante: 200000, desc: '입장료 200,000 · 승자 독식 ×2.0' },
 ];
 const TIER_ANTE = { vip: 50000, high: 200000 };
+// v2.9.1 #35182/#35193: tier-forced difficulty — GENERAL = all free · VIP 50K = 어려움(HARD) 고정 · HIGH ROLLER 200K = 하드코어(HARDCORE) 고정
+const TIER_DIFF = { normal: null, vip: 'hard', high: 'hardcore' };
 const DIFFS = [
   { id: 'easy', kr: '쉬움', en: 'EASY', mult: 0.8, desc: '딜러가 자주 실수 · 탄 카운팅 안 함' },
   { id: 'normal', kr: '보통', en: 'NORMAL', mult: 1.0, desc: '균형 심리전 · 완벽 콤보는 가끔' },
@@ -38,6 +40,10 @@ export function mountPlay(root, ctx) {
   const tierAnte = () => (tier === 'normal' ? ante : (TIER_ANTE[tier] || ante));
   let diff = ['easy', 'normal', 'hard', 'hardcore'].includes(state.difficulty) ? state.difficulty : 'normal';
   if (diff === 'hardcore' && !state.hardcoreUnlocked()) diff = 'normal';
+  // v2.9.1 #35182/#35193: join with a VIP/HIGH ROLLER tier from the lobby → that tier's fixed difficulty is selected at once
+  const forcedDiffOf = (t) => TIER_DIFF[t] || null;
+  if (forcedDiffOf(tier)) diff = forcedDiffOf(tier);
+  const hcLockedByTier = () => tier === 'high' && !state.hardcoreUnlocked();
   let pace = state.pace;
   let endless = !!state.endless;
   let starting = false;
@@ -106,6 +112,7 @@ export function mountPlay(root, ctx) {
               <div class="seg wv-seg wv-seg-diff" id="diffSeg">
                 ${DIFFS.map(diffBtn).join('')}
               </div>
+              <p class="wv-diff-note" id="wvDiffNote" hidden></p>
             </div>
 
             <div class="wv-block">
@@ -172,17 +179,40 @@ export function mountPlay(root, ctx) {
     });
     const anteSeg = root.querySelector('#anteSeg');
     if (anteSeg) anteSeg.classList.toggle('tier-locked', tier !== 'normal');
+    const forced = forcedDiffOf(tier);
+    const hcLocked = hcLockedByTier();
+    if (forced) diff = forced; // v2.9.1 #35182/#35193: the tier's difficulty is always the selected one
     root.querySelectorAll('[data-diff]').forEach((b) => {
       const d = b.getAttribute('data-diff');
-      const locked = d === 'hardcore' && !state.hardcoreUnlocked();
-      b.classList.toggle('active', d === diff && !locked);
+      const hcLock = d === 'hardcore' && !state.hardcoreUnlocked();
+      const tierLock = !!forced && d !== forced; // not the tier's fixed difficulty → locked
+      const locked = hcLock || tierLock;
+      b.classList.toggle('active', d === diff && !(hcLock && !forced));
       b.disabled = locked;
+      b.classList.toggle('locked', locked);
+      b.classList.toggle('tier-forced-lock', tierLock);
       if (d === 'hardcore') {
-        b.classList.toggle('locked', locked);
         const lockSpan = b.querySelector('.wv-hc-lock');
-        if (lockSpan) lockSpan.innerHTML = `${locked ? icon('lock', 10) + ' 3단계 올클리어 해금' : icon('check', 10) + ' 해금됨'} ${hardcoreProgressHTML()}`;
+        if (lockSpan) lockSpan.innerHTML = `${hcLock ? icon('lock', 10) + ' 3단계 올클리어 해금' : icon('check', 10) + ' 해금됨'} ${hardcoreProgressHTML()}`;
       }
     });
+    const diffNote = root.querySelector('#wvDiffNote');
+    if (diffNote) {
+      if (tier === 'vip') {
+        diffNote.hidden = false;
+        diffNote.className = 'wv-diff-note forced';
+        diffNote.innerHTML = `${icon('lock', 11)} <b>VIP 50K</b> — 테이블 난이도 <b>어려움 (HARD ×1.5)</b> 고정 · 다른 난이도는 선택할 수 없습니다.`;
+      } else if (tier === 'high') {
+        diffNote.hidden = false;
+        diffNote.className = `wv-diff-note forced ${hcLocked ? 'blocked' : ''}`;
+        diffNote.innerHTML = hcLocked
+          ? `${icon('lock', 11)} <b>HIGH ROLLER 200K</b> — <b>하드코어 (HARDCORE ×2.5)</b> 전용 테이블 · 해금 필요: 쉬움 · 보통 · 어려움 3단계 올클리어 ${hardcoreProgressHTML()}`
+          : `${icon('lock', 11)} <b>HIGH ROLLER 200K</b> — 테이블 난이도 <b>하드코어 (HARDCORE ×2.5)</b> 고정 · 다른 난이도는 선택할 수 없습니다.`;
+      } else {
+        diffNote.hidden = true;
+        diffNote.innerHTML = '';
+      }
+    }
     root.querySelectorAll('[data-pace]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-pace') === pace));
     root.querySelectorAll('[data-endless]').forEach((b) => b.classList.toggle('active', (b.getAttribute('data-endless') === '1') === endless));
     const dInfo = DIFFS.find((x) => x.id === diff) || DIFFS[1];
@@ -202,7 +232,7 @@ export function mountPlay(root, ctx) {
       if (short) poor.innerHTML = `${icon('lock', 12)} 보유 칩 부족 — ${tier === 'normal' ? '판돈' : esc(tInfo.en)} 입장료 <b class="tabular">${fmt(eff)}</b> CHIPS가 필요합니다 (보유 ${fmt(state.chips)} CHIPS). 티어를 낮추거나 로비에서 보상을 받아가세요.`;
     }
     const startBtn = root.querySelector('[data-act="start"]');
-    if (startBtn) startBtn.disabled = short;
+    if (startBtn) startBtn.disabled = short || hcLocked;
   }
 
   scope.on(root, 'click', (e) => {
@@ -219,6 +249,12 @@ export function mountPlay(root, ctx) {
       audio.click();
       tier = ['normal', 'vip', 'high'].includes(id) ? id : 'normal';
       state.setTableTier(tier);
+      // v2.9.1 #35182/#35193: tier switch pins the tier's difficulty (GENERAL frees all · VIP hard · HIGH ROLLER hardcore)
+      const fd = forcedDiffOf(tier);
+      if (fd) {
+        diff = fd;
+        if (fd !== 'hardcore' || state.hardcoreUnlocked()) state.setDifficulty(diff);
+      } else if (diff === 'hardcore' && !state.hardcoreUnlocked()) diff = 'normal';
       refreshSetup();
       return;
     }
@@ -233,6 +269,13 @@ export function mountPlay(root, ctx) {
     const diffBtnEl = e.target.closest('[data-diff]');
     if (diffBtnEl) {
       const picking = diffBtnEl.getAttribute('data-diff');
+      if (diffBtnEl.disabled) {
+        audio.error();
+        if (tier === 'high' && !state.hardcoreUnlocked()) { ctx.toast('HIGH ROLLER 200K는 하드코어 전용 — 쉬움 · 보통 · 어려움을 모두 클리어해야 해금됩니다!', 'warn', 2600); return; }
+        if (forcedDiffOf(tier)) { const fd = DIFFS.find((x) => x.id === forcedDiffOf(tier)); ctx.toast(`${tier === 'vip' ? 'VIP 50K' : 'HIGH ROLLER 200K'}는 ${fd ? fd.kr : forcedDiffOf(tier)} 난이도 고정입니다.`, 'warn', 2200); return; }
+        if (picking === 'hardcore' && !state.hardcoreUnlocked()) { audio.error(); ctx.toast('하드코어는 쉬움 · 보통 · 어려움을 모두 클리어해야 해금됩니다!', 'warn', 2400); return; }
+        return;
+      }
       if (picking === 'hardcore' && !state.hardcoreUnlocked()) {
         audio.error();
         ctx.toast('하드코어는 쉬움 · 보통 · 어려움을 모두 클리어해야 해금됩니다!', 'warn', 2400);
@@ -275,6 +318,11 @@ export function mountPlay(root, ctx) {
     } else if (a === 'start') {
       if (starting) return;
       const eff = tierAnte();
+      if (hcLockedByTier()) {
+        audio.error();
+        ctx.toast('HIGH ROLLER 200K는 하드코어 전용 — 쉬움 · 보통 · 어려움을 모두 클리어해 해금하세요!', 'warn', 2800);
+        return;
+      }
       if (state.chips < eff) {
         audio.error();
         ctx.toast('칩이 부족해요 — 티어를 낮추거나 로비에서 일일 보너스를 받아가세요.', 'warn');
@@ -297,7 +345,7 @@ export function mountPlay(root, ctx) {
         if (!scope.alive) return;
         stage.glide(() => {
           if (!scope.alive) return;
-          ctx.go(`#/buckshot?ante=${eff}&tier=${tier}&diff=${diff}&speed=${pace}&endless=${endless ? '1' : '0'}&instant=1`);
+          ctx.go(`#/buckshot?ante=${eff}&tier=${tier}&diff=${forcedDiffOf(tier) || diff}&speed=${pace}&endless=${endless ? '1' : '0'}&instant=1`);
         }, 0.85);
       }, 380);
       setTimeout(() => { starting = false; }, 2200);
@@ -315,7 +363,7 @@ export function mountPlay(root, ctx) {
       scope.destroy();
     },
     debug() {
-      return { screen: 'play', ante, tier, effAnte: tierAnte(), diff, pace, endless, chips: state.chips, scene3d: stage.scene ? { ready: stage.scene.ready, loaded: stage.scene.loaded, errors: stage.scene.errors } : null };
+      return { screen: 'play', ante, tier, effAnte: tierAnte(), diff, forcedDiff: forcedDiffOf(tier), hcLocked: hcLockedByTier(), pace, endless, chips: state.chips, scene3d: stage.scene ? { ready: stage.scene.ready, loaded: stage.scene.loaded, errors: stage.scene.errors } : null };
     },
   };
 }

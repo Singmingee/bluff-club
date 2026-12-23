@@ -19,6 +19,7 @@ export function mountMinigames(root, ctx, query = {}) {
   audio.startHomeBgm();
 
   let tab = query.game === 'rr' ? 'rr' : 'hilo';
+  let pendingRrSpin = 0; // v2.9.1 #35113: cylinder spin queued for the rebuilt RevolverStage (see mountTabBody)
   let bet = 1000;
   let rrLive = 1;
   let cardStage = null;
@@ -114,6 +115,18 @@ export function mountMinigames(root, ctx, query = {}) {
       const hb = document.createElement('div');
       hb.id = 'rrHoldBanner'; hb.className = 'rr-hold-banner'; hb.textContent = '숨을 죽여라…';
       stageEl.appendChild(hb);
+      // v2.9.1 #35113: render() rebuilds this stage — a round that just started (rrStart) spins the cylinder as soon
+      // as the fresh revolver model is ready (the old code spun the stage that render() immediately destroyed)
+      const rv = revStage;
+      if (pendingRrSpin > 0) {
+        const n = pendingRrSpin; pendingRrSpin = 0;
+        const fireSpin = () => {
+          if (!scope.alive || revStage !== rv || !rv || rv.destroyed) return;
+          if (rv.ready) { try { rv.spinCylinder(n); } catch (_) {} }
+          else setTimeout(fireSpin, 60);
+        };
+        setTimeout(fireSpin, 60);
+      }
       renderRrPanel();
     }
   }
@@ -368,7 +381,7 @@ export function mountMinigames(root, ctx, query = {}) {
     R.fired = [];
     R.result = null;
     R.phase = 'play';
-    if (revStage) revStage.spinCylinder();
+    pendingRrSpin = 3; // 3 chambers (180°) — applied once render() mounts the fresh stage
     audio.mechRattle();
     render();
     renderRrPanel();
@@ -395,7 +408,7 @@ export function mountMinigames(root, ctx, query = {}) {
     if (R.phase !== 'play' || R.busy || R.turn !== 'player') return;
     R.busy = true;
     renderRrPanel();
-    if (revStage) { revStage.zoomIn(); revStage.cockHammer(); }
+    if (revStage) { revStage.zoomIn(); revStage.cockHammer(); revStage.spinCylinder(1); }
     audio.mechTick(1);
     try { audio.shellClick && audio.shellClick(); } catch (_) {}
     rrBanner(true, '숨을 죽여라…');
@@ -431,7 +444,7 @@ export function mountMinigames(root, ctx, query = {}) {
     // ---- 상대 차례 (same tension beat) ----
     R.busy = true;
     renderRrPanel();
-    if (revStage) { revStage.zoomIn(); revStage.cockHammer(); }
+    if (revStage) { revStage.zoomIn(); revStage.cockHammer(); revStage.spinCylinder(1); }
     audio.mechTick(0.9);
     try { audio.shellClick && audio.shellClick(); } catch (_) {}
     rrBanner(true, '상대가 방아쇠를 당긴다…');
@@ -514,7 +527,7 @@ export function mountMinigames(root, ctx, query = {}) {
         remaining: mgRemaining(), unlimited: mgUnlimited(), chips: state.chips,
         hilo: { phase: H.phase, streak: H.streak, pot: H.pot, cur: H.cur, next: H.lastNext, result: H.result, reveal: H.reveal, pushMsg: H.pushMsg || null, lastNext: H.lastNext, deck: (H.deck || []).length, cards: cardStage && cardStage.slotInfo ? cardStage.slotInfo() : [] },
         rr: { phase: R.phase, turn: R.turn, chambers: (R.chambers || []).slice(), result: R.result, fired: (R.fired || []).slice() },
-        stage: cardStage ? { kind: 'cards', ready: !!cardStage.ready, children: cardStage.holder.children.length, slots: cardStage.holder.children.map((c) => c.userData.slot), theme: cardStage.theme, meshCount: cardStage._cardMeshes ? cardStage._cardMeshes.size : -1, tex: cardStage.slotTexInfo ? cardStage.slotTexInfo() : null } : revStage ? { kind: 'revolver', ready: !!revStage.ready } : null,
+        stage: cardStage ? { kind: 'cards', ready: !!cardStage.ready, children: cardStage.holder.children.length, slots: cardStage.holder.children.map((c) => c.userData.slot), theme: cardStage.theme, meshCount: cardStage._cardMeshes ? cardStage._cardMeshes.size : -1, tex: cardStage.slotTexInfo ? cardStage.slotTexInfo() : null } : revStage ? { kind: 'revolver', ready: !!revStage.ready, cylAngle: revStage.cylAngleDeg ? +revStage.cylAngleDeg().toFixed(1) : 0, spinCount: revStage.spinCount || 0, cylPending: (revStage._cylQueue || []).length } : null,
       };
     },
     // QA-only: force the next drawn card (deterministic same-rank tie/PUSH regression)

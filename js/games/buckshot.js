@@ -366,6 +366,11 @@ export function mountBuckshot(root, ctx, query = {}) {
 
   async function startRound(n) {
     const cfg = getRoundCfg(n);
+    // v2.9.1 #35069: entering a new round/set (incl. the ×2 DOUBLE OR NOTHING run) always clears the victory briefcase
+    B.victoryHold = false;
+    B.casePrompt = false;
+    B.caseOpened = false;
+    if (B.sceneReady && B.scene && (B.scene.caseReveal || B.scene.cancelBriefcase)) { try { B.scene.cancelBriefcase(); } catch (_) {} }
     B.round = n;
     B.maxHp = cfg.hp;
     B.hp = { player: cfg.hp, dealer: cfg.hp };
@@ -566,9 +571,8 @@ export function mountBuckshot(root, ctx, query = {}) {
           renderArena();
           if (B.sceneReady && B.scene) B.scene.dealFromCrate(it.who, it.key, it.slot);
           // v2.7 #33648: no item-list text during supply crate dealing — clean 3D drop + SFX only
-          audio.chip();
-          audio.cardFlip();
-          if (!(await scope.wait(280))) return false;
+          // v2.9.1 #35149: the launch itself is silent — the landing SFX fires on the exact touchdown frame (scene.onDealLand)
+          if (!(await scope.wait(300))) return false;
         }
         B.drawActive = false;
         B.lastDraw = null;
@@ -1042,15 +1046,47 @@ export function mountBuckshot(root, ctx, query = {}) {
           if (!(await scope.wait(140))) return { ejectedLast: false };
         }
       } else {
+        // v2.9.1 #35138: expired-medicine side effect (−1 HP) reads exactly like taking a live shell:
+        // dealer → recoil & slump back under the table · player → blackout → white shock flash (or blackout → defeat at 0 HP)
         B.hp[who] = Math.max(0, B.hp[who] - 1);
         B.log.unshift(isP ? `유효기간 지난 약: 부작용! HP -1 (${B.hp.player}/${B.maxHp})` : `딜러가 유효기간 지난 약을 삼켰다 — 부작용! HP -1 (${B.hp.dealer}/${B.maxHp})`);
+        B.hitPulse = { who, dmg: 1, saw: false, seq: ++B.evSeq };
+        B.lastEvent = { kind: 'live', seq: ++B.evSeq, shooter: who, target: who, dmg: 1, pill: true };
         audio.pillBad();
-        fx.flash('crimson-edge'); fx.shake('sm');
-        renderArena();
-        showSubtitle(isP ? `유효기간 지난 약 — 부작용! HP -1 (${B.hp.player}/${B.maxHp})` : '딜러 유효기간 지난 약 — 부작용! HP -1', 2300);
-        if (!(await scope.wait(650))) return { ejectedLast: false };
-        if (B.hp[who] <= 0) { clearFlash(); return { ejectedLast: false, diedByPill: who }; }
-        checkBlackout(who); // R3 HP ≤ 2 reached via pill side effect → defib offline + healing locked
+        audio.boom(false);
+        fx.flash('crimson-edge'); fx.shake('lg'); fx.hitstop(80);
+        if (who === 'dealer') {
+          if (B.sceneReady && B.scene && B.scene.dealerHit) { try { B.scene.dealerHit(); } catch (_) {} }
+          if (B.hp.dealer <= 0 && B.sceneReady && B.scene && B.scene.dealerSink) { try { B.scene.dealerSink(true); } catch (_) {} }
+          try { audio.crash(); } catch (_) {}
+          try { audio.cutForHit(0.85, { fadeOut: 0.12, fadeIn: 0.95, heartbeat: false }); } catch (_) {}
+          renderArena();
+          showSubtitle(isP ? `유효기간 지난 약 — 부작용! HP -1 (${B.hp.player}/${B.maxHp})` : '딜러 유효기간 지난 약 — 부작용! HP -1', 2300);
+          if (!(await scope.wait(1040))) return { ejectedLast: false };
+          B.hitPulse = null;
+          if (B.hp[who] <= 0) { clearFlash(); return { ejectedLast: false, diedByPill: who }; }
+          checkBlackout(who); // R3 HP ≤ 2 reached via pill side effect → defib offline + healing locked
+          renderArena();
+        } else {
+          renderArena();
+          showSubtitle(isP ? `유효기간 지난 약 — 부작용! HP -1 (${B.hp.player}/${B.maxHp})` : '딜러 유효기간 지난 약 — 부작용! HP -1', 2300);
+          if (!(await scope.wait(560))) return { ejectedLast: false };
+          B.hitPulse = null;
+          if (B.hp[who] <= 0) {
+            triggerHitBlackout(1500);
+            renderArena();
+            if (!(await scope.wait(700))) return { ejectedLast: false };
+            clearFlash();
+            return { ejectedLast: false, diedByPill: who };
+          }
+          // survived: same blackout → defibrillator white-flash → back to the table as a surviving gunshot
+          const dramaOk = await playerHitDrama();
+          if (!dramaOk) return { ejectedLast: false };
+          B.phase = 'player'; B.turn = 'player';
+          checkBlackout(who);
+          renderArena();
+          if (!(await scope.wait(160))) return { ejectedLast: false };
+        }
       }
     } else if (key === 'steal') {
       renderArena();
@@ -1074,7 +1110,9 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (B.dpeek === 'L') return true;
     if (B.dpeek === 'B') return false;
     const o = odds();
-    return o.total > 0 && o.live === o.total; // every remaining shell is certainly LIVE
+    if (o.total > 0 && o.live === o.total) return true; // every remaining shell is certainly LIVE
+    if (B.diff === 'hard' || B.diff === 'hardcore') return dealerFrontKnown(o) === 'L';
+    return false;
   }
 
   async function useSteal(who, chosenKey = null) {
@@ -1092,7 +1130,7 @@ export function mountBuckshot(root, ctx, query = {}) {
       if (!pool.length) return false;
     }
     // v2.1: the player picks the exact opponent item to steal (dealer AI still picks its own best target)
-    const stolen = who === 'player' && chosenKey && keys.includes(chosenKey) ? chosenKey : pick(pool);
+    const stolen = chosenKey && pool.includes(chosenKey) ? chosenKey : pick(pool);
     inv.steal -= 1;
     // free the steal-chip's own slot on the thief (fixed-slot trays #31034)
     const thiefSlots = who === 'player' ? B.itemSlots : B.dealerSlots;
@@ -1198,91 +1236,133 @@ export function mountBuckshot(root, ctx, query = {}) {
     dealerStep();
   }
 
-  async function dealerStep() {
-    if (!scope.alive || B.phase !== 'dealer' || B.hp.player <= 0 || B.hp.dealer <= 0) return;
+  // v2.9.1 #35091: dealer AI decision core — pure & QA-drivable.
+  //   easy ×0.8  · 기존 실수 곡선 유지 (32%) · 확정 LIVE/BLANK 읽기는 항상 존중
+  //   normal ×1.0 · 기존 실수 곡선 유지 (20%)
+  //   hard ×1.5  · 의도적 실수 3% · magnifier/phone 선판독 → 남은 탄 확률 추론 → invert+saw 콤보 → 확정 LIVE에 cuffs·saw·조준
+  //   hardcore ×2.5 · 의도적 실수 0% · 예언폰 인덱스 + 반전기 패리티 + drink 배출 반영 추론 · 킬각(상대 HP ≤ 2) saw/cuffs 최우선 연타 · 스틸칩 우선순위
+  const MISTAKE_P = { easy: 0.32, normal: 0.20, hard: 0.03, hardcore: 0 };
+  function dealerFrontKnown(o) {
+    if (B.dpeek === 'L' || B.dpeek === 'B') return B.dpeek;
+    if (o.live === 0 && o.total > 0) return 'B';
+    if (o.blank === 0 && o.total > 0) return 'L';
+    // 예언폰 추론: 미래 위치(idx)의 탄이 알려졌을 때, 그 밖의 미지 탄이 모두 같은 종류뿐이면 앞 탄은 확정
+    const dp = B.dpredict;
+    if (dp && (B.diff === 'hard' || B.diff === 'hardcore')) {
+      const liveEx = o.live - (dp.type === 'L' ? 1 : 0);
+      const blankEx = o.blank - (dp.type === 'B' ? 1 : 0);
+      if (liveEx <= 0) return 'B';
+      if (blankEx <= 0) return 'L';
+    }
+    return null;
+  }
+  // v2.9.1 #35091: 스틸칩 우선순위 — 저체력 charge · 확정 LIVE saw/cuffs · 정보 부족 magnifier/phone · 그 외 위협(수갑·반전기·음료)
+  function dealerStealPick(front) {
+    const keys = stealableKeys(B.items);
+    if (!keys.length) return null;
+    const hc = B.diff === 'hardcore';
+    const pref = [];
+    if (B.hp.dealer < B.maxHp && !healBlocked('dealer')) pref.push('charge');
+    if (front === 'L') pref.push('saw', 'cuffs');
+    if (front === 'B') pref.push('invert');
+    if (!front) pref.push('magnifier', 'phone');
+    if (hc) pref.push('saw', 'cuffs', 'invert');
+    pref.push('cuffs', 'invert', 'drink', 'magnifier', 'phone', 'pill');
+    for (const k of pref) {
+      if (!keys.includes(k)) continue;
+      if (k === 'saw' && !dealerSawSafe()) continue;
+      return k;
+    }
+    return null;
+  }
+  function dealerDecide({ rnd = Math.random } = {}) {
     const o = odds();
     const d = B.ditems;
-    const known = B.dpeek;
-    const easy = B.diff === 'easy';
-    const normal = B.diff === 'normal';
-    const hard = B.diff === 'hard';
-    const hardcore = B.diff === 'hardcore';
-    // v2.5 #31709 AI nerf + #32634/#32647 retune (the dealer had become too dumb — certain LIVE self-shots / ignoring peeks):
-    //   easy  ×0.8 — beginner-forgiving mistakes, but certain LIVE / magnifier & inverter reads are always respected
-    //   normal ×1.0 — sharp on certain shells, only an occasional 50:50 hesitation in the middle band
-    //   hard  ×1.5 — near-optimal odds maths, active cuffs / saw combos
-    //   hardcore ×2.5 — ruthless optimal combo (unlocked by clearing all 3)
-    // v2.7 #33700: difficulty mistake curve — easy ~32% · normal ~20% · hard ~9% · hardcore ~3.5%
-    // Natural mistakes: a missed item timing (skips items) and a hasty 50:50 target pick on an unknown shell.
-    // NEVER self-shoot a confirmed LIVE shell (known 'L' or no blanks left).
-    const MISTAKE_P = { easy: 0.32, normal: 0.20, hard: 0.09, hardcore: 0.035 };
-    const madeMistake = Math.random() < (MISTAKE_P[B.diff] === undefined ? 0.2 : MISTAKE_P[B.diff]);
-    B.lastDealerMistake = !!madeMistake;
+    const diff = B.diff || 'normal';
+    const easy = diff === 'easy', normal = diff === 'normal', hard = diff === 'hard', hardcore = diff === 'hardcore';
+    const mp = MISTAKE_P[diff] === undefined ? 0.2 : MISTAKE_P[diff];
+    const madeMistake = hardcore ? false : (rnd() < mp); // 하드코어: 의도적 실수 0%
+    const out = { diff, madeMistake, action: null, key: null, target: null, stealKey: null, front: dealerFrontKnown(o) };
     const skipItems = madeMistake;
-    // #32647: easy no longer "forgets" the magnifier/phone read — the known shell is always honoured
+    const front = out.front;
     const k2 = B.dpeek;
     if (!skipItems) {
-      const canHeal = d.charge > 0 && B.hp.dealer < B.maxHp && !healBlocked('dealer'); // v2.9 #34908: R3 HP ≤ 2 → never medkit
-      const comboGate = normal ? Math.random() < 0.85 : true;
-      // 1) Heal first when hurt and not blocked by R3 blackout
-      if (canHeal && (hard || hardcore || Math.random() < (easy ? 0.55 : 0.85))) return dealerUseItem('charge');
-      // v2.8: expired medicine gamble — dealer risks it only when it cannot drop him to 0 (HP ≥ 2)
-      // v2.9 #34908: never when R3 healing is blocked (HP ≤ 2 / blackout)
-      if (d.pill > 0 && !healBlocked('dealer') && B.hp.dealer >= 2 && B.hp.dealer < B.maxHp && (hard || hardcore || Math.random() < (easy ? 0.3 : 0.55))) return dealerUseItem('pill');
-      // 2) Magnifier when unknown & both shell types remain
-      if (d.magnifier > 0 && !k2 && o.live > 0 && o.blank > 0 && (hard || hardcore || Math.random() < (easy ? 0.5 : 0.85))) return dealerUseItem('magnifier');
-      // 3) Steal when player has juicy items — v2.9 #34864: never take a saw when the front shell is not certainly LIVE
+      const canHeal = d.charge > 0 && B.hp.dealer < B.maxHp && !healBlocked('dealer');
+      const comboGate = normal ? rnd() < 0.85 : true;
+      // 1) 회복 최우선 (R3 HP ≤ 2 차단 규칙 유지)
+      if (canHeal && (hard || hardcore || rnd() < (easy ? 0.55 : 0.85))) return Object.assign(out, { action: 'item', key: 'charge' });
+      if (d.pill > 0 && !healBlocked('dealer') && B.hp.dealer >= 2 && B.hp.dealer < B.maxHp && (hard || hardcore || rnd() < (easy ? 0.3 : 0.55))) return Object.assign(out, { action: 'item', key: 'pill' });
+      // 2) 정보 확보 — 돋보기 선사용 (확정 전 탄이 아직 없을 때)
+      if (d.magnifier > 0 && !front && o.live > 0 && o.blank > 0 && (hard || hardcore || rnd() < (easy ? 0.5 : 0.85))) return Object.assign(out, { action: 'item', key: 'magnifier' });
+      // 3) 스틸칩 — hard/hardcore 은 가치 있는 표적만 골라 즉시 사용
+      const stealPick = dealerStealPick(front);
       const dStealKeys = stealableKeys(B.items).filter((k) => k !== 'saw' || dealerSawSafe());
-      if (d.steal > 0 && dStealKeys.length > 0 && (B.hp.dealer < B.maxHp ? (hardcore || hard || Math.random() < 0.6) : Math.random() < (easy ? 0.25 : hardcore ? 0.95 : 0.6))) return dealerUseItem('steal');
-      // 4) Saw when about to shoot a known/certain LIVE at player — v2.9 #34864: NEVER when the known shell is BLANK
-      if (d.saw > 0 && !B.dsawed && comboGate && (k2 === 'L' || (!k2 && o.total > 0 && o.live === o.total)) && (hard || hardcore || Math.random() < (easy ? 0.5 : 0.8))) return dealerUseItem('saw');
-      // 5) Cuffs before taking a shot
-      if (d.cuffs > 0 && !B.playerCuffed && B.hp.player > 0 && comboGate && (hardcore || (hard && Math.random() < 0.9) || Math.random() < (easy ? 0.4 : normal ? 0.6 : 0.8))) return dealerUseItem('cuffs');
-      // 6) Invert known BLANK into LIVE — hardcore does this aggressively
-      if (d.invert > 0 && k2 === 'B' && (hardcore || B.hp.player <= 2)) return dealerUseItem('invert');
-      // 7) Drink when known BLANK to eject it and shift odds
-      if (d.drink > 0 && k2 === 'B' && (hard || hardcore || Math.random() < 0.7)) return dealerUseItem('drink');
-      // 8) Invert known BLANK into LIVE
-      if (d.invert > 0 && k2 === 'B' && Math.random() < 0.8) return dealerUseItem('invert');
-      // 9) Oracle phone when unknown & future shells exist
-      if (d.phone > 0 && !k2 && o.total > 1 && !B.dpredict && (hard || hardcore || Math.random() < (easy ? 0.4 : 0.85))) return dealerUseItem('phone');
+      if (d.steal > 0 && dStealKeys.length > 0) {
+        if (hardcore) { if (stealPick) return Object.assign(out, { action: 'item', key: 'steal', stealKey: stealPick }); }
+        else if (hard) { if (stealPick) return Object.assign(out, { action: 'item', key: 'steal', stealKey: stealPick }); }
+        else if (B.hp.dealer < B.maxHp ? rnd() < 0.6 : rnd() < (easy ? 0.25 : 0.6)) return Object.assign(out, { action: 'item', key: 'steal' });
+      }
+      if (hard || hardcore) {
+        const curDmg = B.dsawed ? 2 : 1;
+        // 4) 확정 LIVE — 킬각/콤보 후 상대 조준 (쇠톱은 절대 공탄에 쓰지 않음)
+        if (front === 'L') {
+          if (d.saw > 0 && !B.dsawed && B.hp.player > curDmg && (hardcore || rnd() < 0.85)) return Object.assign(out, { action: 'item', key: 'saw' });
+          if (d.cuffs > 0 && !B.playerCuffed && B.hp.player > (B.dsawed ? 2 : 1)) return Object.assign(out, { action: 'item', key: 'cuffs' });
+          return Object.assign(out, { action: 'shoot', target: 'player' });
+        }
+        // 5) 확정 BLANK — 공탄엔 쇠톱 금지. 반전기로 킬각/콤보가 되면 뒤집고, 아니면 음료로 배출하거나 자신을 쏴 추가 턴
+        if (front === 'B') {
+          const killLine = B.hp.player <= 2 || ((d.saw > 0 || B.dsawed) && (d.cuffs > 0 || B.playerCuffed ? true : B.hp.player <= 2));
+          if (d.invert > 0 && (hardcore ? killLine : B.hp.player <= 2)) return Object.assign(out, { action: 'item', key: 'invert' });
+          if (d.drink > 0 && o.total > 1) return Object.assign(out, { action: 'item', key: 'drink' });
+          if (d.invert > 0 && hard) return Object.assign(out, { action: 'item', key: 'invert' });
+          return Object.assign(out, { action: 'shoot', target: 'dealer' });
+        }
+        // 6) 미확정 — 예언폰으로 남은 탄 추적 (앞 탄 추론 가능)
+        if (d.phone > 0 && !B.dpredict && o.total > 1) return Object.assign(out, { action: 'item', key: 'phone' });
+        // 확률이 높을 때만 수갑 (상대를 쏠 계획일 때)
+        if (d.cuffs > 0 && !B.playerCuffed && o.p >= 0.5 && B.hp.player > curDmg) return Object.assign(out, { action: 'item', key: 'cuffs' });
+        if (d.saw > 0 && !B.dsawed && o.p >= 0.75 && B.hp.player > curDmg && hardcore) return Object.assign(out, { action: 'item', key: 'saw' });
+      } else {
+        // easy / normal 레거시 아이템 순서 (확정 읽기 존중)
+        if (d.saw > 0 && !B.dsawed && comboGate && (k2 === 'L' || (!k2 && o.total > 0 && o.live === o.total)) && rnd() < (easy ? 0.5 : 0.8)) return Object.assign(out, { action: 'item', key: 'saw' });
+        if (d.cuffs > 0 && !B.playerCuffed && B.hp.player > 0 && comboGate && rnd() < (easy ? 0.4 : normal ? 0.6 : 0.8)) return Object.assign(out, { action: 'item', key: 'cuffs' });
+        if (d.invert > 0 && k2 === 'B' && B.hp.player <= 2) return Object.assign(out, { action: 'item', key: 'invert' });
+        if (d.drink > 0 && k2 === 'B' && rnd() < 0.7) return Object.assign(out, { action: 'item', key: 'drink' });
+        if (d.invert > 0 && k2 === 'B' && rnd() < 0.8) return Object.assign(out, { action: 'item', key: 'invert' });
+        if (d.phone > 0 && !k2 && o.total > 1 && !B.dpredict && rnd() < (easy ? 0.4 : 0.85)) return Object.assign(out, { action: 'item', key: 'phone' });
+      }
     }
-    const knownNow = B.dpeek; // may have changed via magnifier/phone above
-
-    // Decide target — difficulty changes risk judgment (v2.5 #31709 · #32634 · #32647).
+    const knownNow = B.dpeek;
+    const frontNow = dealerFrontKnown(o);
     let target;
     const p = o.p;
-    if (knownNow === 'L') target = 'player';            // certain LIVE → always the player (every difficulty)
-    else if (knownNow === 'B') target = 'dealer';        // certain BLANK → free extra turn
-    else if (o.live === 0) target = 'dealer';
-    else if (o.blank === 0) target = 'player';
-    else if (madeMistake) {
-      // hasty 50:50 gamble while the shell is unknown — never against a confirmed LIVE read
-      target = Math.random() < 0.5 ? 'player' : 'dealer';
-    } else if (hardcore) {
-      target = p >= 0.4 ? 'player' : 'dealer';
-      if (B.hp.player <= 2 && p >= 0.26) target = 'player';
-      if (B.hp.dealer === 1 && p < 0.68) target = 'dealer';
+    if (frontNow === 'L') target = 'player';
+    else if (frontNow === 'B') target = 'dealer';
+    else if (madeMistake) target = rnd() < 0.5 ? 'player' : 'dealer';
+    else if (hardcore) {
+      const curDmg = B.dsawed ? 2 : 1;
+      target = p >= 0.5 ? 'player' : 'dealer';
+      if (B.hp.player <= curDmg && p >= 0.34) target = 'player'; // 킬각이면 낮은 확률도 노린다
+      if (B.hp.player <= 2 && p >= 0.4) target = 'player';
+      if (B.hp.dealer === 1 && p < 0.62) target = 'dealer';
     } else if (hard) {
-      target = p >= 0.45 ? 'player' : 'dealer';
-      if (B.hp.player <= 2 && p >= 0.28) target = 'player';
-      if (B.hp.dealer === 1 && p < 0.64) target = 'dealer';
+      target = p >= 0.5 ? 'player' : 'dealer';
+      if (B.hp.player <= 2 && p >= 0.4) target = 'player';
+      if (B.hp.dealer === 1 && p < 0.58) target = 'dealer';
     } else if (normal) {
       target = p >= 0.5 ? 'player' : 'dealer';
-      if (Math.abs(p - 0.5) < 0.09 && Math.random() < 0.4) target = Math.random() < 0.5 ? 'player' : 'dealer';
+      if (Math.abs(p - 0.5) < 0.09 && rnd() < 0.4) target = rnd() < 0.5 ? 'player' : 'dealer';
       if (B.hp.player === 1 && p >= 0.34) target = 'player';
     } else {
-      // easy (#32647): beginner-forgiving, but never a self-shooting loop —
-      //   p ≥ 0.5 → mostly the player · mid odds → coin flip · low LIVE odds → safe self shot (extra turn on BLANK)
-      if (p >= 0.5) target = Math.random() < 0.85 ? 'player' : 'dealer';
-      else if (p >= 0.34) target = Math.random() < 0.5 ? 'player' : 'dealer';
+      if (p >= 0.5) target = rnd() < 0.85 ? 'player' : 'dealer';
+      else if (p >= 0.34) target = rnd() < 0.5 ? 'player' : 'dealer';
       else target = 'dealer';
       if (B.hp.player === 1 && p >= 0.34) target = 'player';
     }
     // v2.9 #34864 HARD RULES — a sawed barrel is ONLY fired at the player. Never saw → self-shot.
     if (B.dsawed) {
       if (knownNow === 'B' || o.live === 0) {
-        // cannot happen via normal AI use (guarded above); discard the cut rather than wasting it on a blank self-shot
         B.dsawed = false;
         B.log.unshift('딜러가 공탄에 쇠톱을 아꼈다.');
         if (target !== 'dealer') target = 'dealer';
@@ -1290,10 +1370,21 @@ export function mountBuckshot(root, ctx, query = {}) {
         target = 'player';
       }
     }
-    resolveShot('dealer', target);
+    return Object.assign(out, { action: 'shoot', target });
   }
 
-  async function dealerUseItem(key) {
+  async function dealerStep() {
+    if (!scope.alive || B.phase !== 'dealer' || B.hp.player <= 0 || B.hp.dealer <= 0) return;
+    const plan = dealerDecide();
+    B.lastDealerMistake = !!plan.madeMistake;
+    if (plan.action === 'item' && plan.key) return dealerUseItem(plan.key, plan.stealKey || null);
+    if (plan.action === 'shoot') {
+      // v2.9.1 #35091: hard/hardcore auto-combo — after cuffs/saw were just used, dealerStep re-enters and lands here
+      return resolveShot('dealer', plan.target === 'player' ? 'player' : 'dealer');
+    }
+  }
+
+  async function dealerUseItem(key, stealKey = null) {
     if (B.phase !== 'dealer') return;
     if (B.ditems[key] <= 0) return;
     // v2.9 #34864: a dealer that knows the shell is BLANK never equips the saw
@@ -1321,7 +1412,7 @@ export function mountBuckshot(root, ctx, query = {}) {
       if (B.phase !== 'dealer') return;
     }
     if (key === 'steal') {
-      const res = await useSteal('dealer');
+      const res = await useSteal('dealer', stealKey || null);
       if (!scope.alive || B.phase !== 'dealer') return;
       if (res && res.ejectedLast && B.hp.player > 0 && B.hp.dealer > 0) {
         const ok = await runReload(false);
@@ -1611,7 +1702,7 @@ export function mountBuckshot(root, ctx, query = {}) {
           if (scope.alive) showSubtitle(next === 3 ? 'ROUND III START · 3라운드 시작 — 최후의 라운드' : 'ROUND II START · 2라운드 시작', 2400);
         }, 320);
       }, 1900);
-    } else {
+    } else if (B.hp.player > 0) {
       // v2.5 #32166/#32228: Cleared Round 3 → darkness + twin spotlights → closed cash briefcase slides in →
       // camera close-up → [ 클릭하여 열기 ] → latch '찰칵' real CC0 SFX & lid opens → $100 stacks → settlement.
       // #31724: clearing R3 marks this difficulty as cleared (easy+normal+hard ⇒ hardcore unlocked).
@@ -1759,6 +1850,11 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (B.settled) return;
     B.settled = true;
     try { audio.restoreBgm(0.2); } catch (_) {}
+    // v2.9.1 #35069: a defeat must NEVER leave the victory cash briefcase on screen
+    B.victoryHold = false;
+    B.casePrompt = false;
+    B.caseOpened = false;
+    if (B.sceneReady && B.scene && B.scene.cancelBriefcase) { try { B.scene.cancelBriefcase(); } catch (_) {} }
     B.phase = 'gameOver';
     B.busy = false;
     B.dealerThink = false;
@@ -2221,6 +2317,7 @@ export function mountBuckshot(root, ctx, query = {}) {
         onHover: showTip,
         onShotgun: () => enterAimSelect(),
         onShellDrop: () => audio.shellDrop(),
+        onDealLand: (key, owner, slot) => { try { audio.itemLand(Number(slot) || 0); } catch (_) {} },
       });
       B.scene = obj;
       obj.initPromise
@@ -2247,7 +2344,7 @@ export function mountBuckshot(root, ctx, query = {}) {
   function updateScene() {
     const promptEl = root.querySelector('#bs3dPrompt');
     if (promptEl) {
-      promptEl.classList.toggle('show', !!(B.sceneReady && !B.sceneFallback && B.phase === 'player' && !B.busy && !B.tension && B.shells.length > 0 && !B.aimSelect && !B.selectedItem && !B.stealMode));
+      promptEl.classList.toggle('show', !!(B.sceneReady && !B.sceneFallback && B.phase === 'player' && !B.busy && !B.tension && B.shells.length > 0 && !B.aimSelect && !B.selectedItem && !B.stealMode && !B.victoryHold && !B.casePrompt && !B.caseOpened && !(B.scene && B.scene.caseReveal)));
     }
     syncBottomBars();
     const cancelEl = root.querySelector('#bs3dCancel');
@@ -2551,6 +2648,8 @@ export function mountBuckshot(root, ctx, query = {}) {
       if (patch.busy !== undefined) B.busy = !!patch.busy;
       if (patch.tension !== undefined) B.tension = !!patch.tension;
       if (patch.dpeek !== undefined) B.dpeek = patch.dpeek;
+      if (patch.dpredict !== undefined) B.dpredict = patch.dpredict;
+      if (patch.diff) B.diff = patch.diff;
       if (patch.peeked !== undefined) B.peeked = patch.peeked;
       if (patch.cuffed !== undefined) B.cuffed = !!patch.cuffed;
       if (patch.playerCuffed !== undefined) B.playerCuffed = !!patch.playerCuffed;
@@ -2598,6 +2697,18 @@ export function mountBuckshot(root, ctx, query = {}) {
       try { audio.restoreBgm(0.15); } catch (_) {}
       audio.stopAmbience();
       scope.destroy();
+    },
+    // v2.9.1 QA-only (#35091): drive the dealer AI decision core directly (no side effects)
+    qaDealerPlan(opts = {}) {
+      const rnd = opts.rnd === undefined ? (() => 0.99) : (() => opts.rnd);
+      return dealerDecide({ rnd });
+    },
+    qaDealerMistakeRate(diff, n = 4000) {
+      const old = B.diff;
+      B.diff = diff;
+      let m = 0;
+      try { for (let i = 0; i < n; i++) { const plan = dealerDecide(); if (plan.madeMistake) m += 1; } } finally { B.diff = old; }
+      return { diff, n, mistakes: m, rate: m / n };
     },
     // v2.9 QA-only helpers (#34864 / #34908 / #34930 regressions)
     qaPool() { return getRoundCfg(B.round).pool.slice(); },

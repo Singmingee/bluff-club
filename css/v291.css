@@ -1,0 +1,118 @@
+/* BUCKSHOT ROULETTE v2.9.1 — waiver TABLE TIER contrast + tier→difficulty lock · MP chat enlarge · spectator-bet subtitle lift */
+
+/* ---------- #35068 / #35182 / #35193 waiver 00 · TABLE TIER — high contrast for every state ---------- */
+.waiver-paper .wv-label { color: #1b1409; font-weight: 800; }
+.waiver-paper .wv-mult-note { display: block; margin: 3px 0 0; font-size: 10.5px; letter-spacing: 0; line-height: 1.4; color: #32281a !important; font-weight: 700 !important; }
+.waiver-paper .wv-seg.wv-tier-seg { gap: 7px; }
+.waiver-paper .wv-tier-seg .wv-tier-btn {
+  position: relative; transition: none !important;
+  background: #f1e8d2 !important; color: #120e08 !important;
+  border: 2px solid #241c11 !important; box-shadow: 0 3px 0 #241c11 !important;
+  min-height: 54px; padding: 7px 10px;
+}
+.waiver-paper .wv-tier-seg .wv-tier-btn b { color: #120e08 !important; font-size: 14.5px; font-weight: 800; opacity: 1 !important; letter-spacing: .02em; }
+.waiver-paper .wv-tier-seg .wv-tier-btn small { color: #31271a !important; font-size: 10.5px; font-weight: 700; }
+.waiver-paper .wv-tier-seg .wv-tier-btn .wv-mult { color: #120e08 !important; font-weight: 800; font-size: 11px; }
+.waiver-paper .wv-tier-seg .wv-tier-btn:hover:not(:disabled) { background: #faf3e1 !important; }
+.waiver-paper .wv-tier-seg .wv-tier-btn.tier-vip:not(.active) { border-color: #7d5a12 !important; box-shadow: 0 3px 0 #7d5a12 !important; }
+.waiver-paper .wv-tier-seg .wv-tier-btn.tier-high:not(.active) { border-color: #8c1f24 !important; box-shadow: 0 3px 0 #8c1f24 !important; }
+/* no background transitions inside the paper waiver — active swap must be instant (never a white-on-cream flash) */
+.waiver-paper .wv-seg .seg-btn { transition: none !important; }
+/* selected states: deep dark backgrounds + bright cream text (no transitional white-on-cream state — transitions removed above) */
+.waiver-paper .wv-tier-seg .wv-tier-btn.active {
+  background: #19140d !important; border-color: #070605 !important; color: #fff6e2 !important;
+  box-shadow: 0 3px 0 #070605, inset 0 0 0 2px #f2c46d !important;
+}
+.waiver-paper .wv-tier-seg .wv-tier-btn.active b { color: #fffaf0 !important; }
+.waiver-paper .wv-tier-seg .wv-tier-btn.active small { color: #f4ead4 !important; }
+.waiver-paper .wv-tier-seg .wv-tier-btn.active .wv-mult { color: #ffe08a !important; }
+.waiver-paper .wv-tier-seg .wv-tier-btn.tier-vip.active {
+  background: linear-gradient(180deg, #4a3408 0%, #241805 100%) !important; border-color: #070605 !important;
+  box-shadow: 0 3px 0 #070605, inset 0 0 0 2px #ffd166 !important;
+}
+.waiver-paper .wv-tier-seg .wv-tier-btn.tier-vip.active .wv-mult { color: #ffd166 !important; }
+.waiver-paper .wv-tier-seg .wv-tier-btn.tier-high.active {
+  background: linear-gradient(180deg, #5c1418 0%, #2a0609 100%) !important; border-color: #070605 !important;
+  box-shadow: 0 3px 0 #070605, inset 0 0 0 2px #ff9b9e !important;
+}
+.waiver-paper .wv-tier-seg .wv-tier-btn.tier-high.active b { color: #fff4ee !important; }
+.waiver-paper .wv-tier-seg .wv-tier-btn.tier-high.active small { color: #ffd9d2 !important; }
+.waiver-paper .wv-tier-seg .wv-tier-btn.tier-high.active .wv-mult { color: #ffb3b6 !important; }
+.waiver-paper .wv-tier-seg .wv-tier-btn:disabled { opacity: .5 !important; }
+.waiver-paper .wv-tier-seg .wv-tier-btn.active:disabled { opacity: .82 !important; }
+
+/* tier → difficulty lock note + locked difficulty buttons */
+.wv-diff-note {
+  margin: 8px 0 0; padding: 7px 10px; border-radius: 2px;
+  font-family: var(--font-kr); font-size: 11px; font-weight: 700; line-height: 1.45;
+  color: #3c1307; background: rgba(120, 38, 16, 0.12); border: 1.5px solid rgba(110, 42, 18, 0.6);
+  display: flex; align-items: center; gap: 5px; flex-wrap: wrap; position: relative; z-index: 1;
+}
+.wv-diff-note b { color: #1e0d04; font-weight: 900; }
+.wv-diff-note.blocked { color: #6b1408; background: rgba(160, 30, 20, 0.16); border-color: #8c1f24; }
+.wv-diff-note[hidden] { display: none; }
+.waiver-paper .wv-seg-diff .seg-btn.tier-forced-lock { opacity: .38; filter: grayscale(.4); }
+.waiver-paper .wv-seg-diff .seg-btn.active:disabled { opacity: .86; }
+
+/* ---------- #35038 multiplayer chat — bigger, clearer, never colliding with HUD ---------- */
+.mpchat { font-family: var(--font-px), "Galmuri11", monospace; }
+.mpchat-game { left: 12px; top: 106px; }
+.mpchat-game .mpchat-fab {
+  height: 44px; padding: 0 16px 0 12px; gap: 8px; border-radius: 999px;
+  background: rgba(8, 10, 13, 0.92); border: 1.5px solid rgba(242, 196, 109, 0.72);
+  box-shadow: 0 10px 24px -12px #000;
+}
+.mpchat-game .mpchat-fab-ic svg { width: 20px; height: 20px; }
+.mpchat-game .mpchat-fab-txt { display: inline; font-size: 13px; font-weight: 800; letter-spacing: 0.04em; }
+.mpchat-badge { min-width: 20px; height: 20px; font-size: 11px; top: -7px; right: -6px; }
+.mpchat-game .mpchat-panel {
+  left: 0; top: 0; width: min(360px, calc(100vw - 24px)); height: min(52vh, 430px); max-height: calc(100vh - 116px);
+  background: rgba(6, 8, 11, 0.95); border: 1.5px solid rgba(242, 196, 109, 0.48); border-radius: 10px;
+  box-shadow: 0 22px 60px -18px #000, 0 0 0 1px rgba(0, 0, 0, 0.6);
+}
+.mpchat-head { padding: 10px 12px; gap: 8px; }
+.mpchat-head b { font-size: 12.5px; }
+.mpchat-sub { font-size: 10.5px; }
+.mpchat-x { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: rgba(255, 255, 255, 0.07); }
+.mpchat-x svg { width: 15px; height: 15px; }
+.mpchat-log { padding: 10px 12px; gap: 7px; }
+.mpchat-msg { font-size: 13px; line-height: 1.5; }
+.mpchat-msg .mpchat-name { font-size: 12.5px; }
+.mpchat-msg .mpchat-time { font-size: 10px; }
+.mpchat-empty { font-size: 12.5px; padding: 18px 6px; }
+.mpchat-chips { padding: 8px 10px; gap: 6px; }
+.mpchat-chip { font-size: 12px; padding: 5px 11px; }
+.mpchat-form { min-height: 46px; }
+.mpchat-input { font-size: 13.5px; padding: 11px 12px; }
+.mpchat-send { font-size: 13px; padding: 0 16px; }
+.mpchat-lobby .mpchat-panel {
+  width: min(360px, calc(100vw - 24px)); height: min(50vh, 420px);
+  background: rgba(6, 8, 11, 0.95); border: 1.5px solid rgba(242, 196, 109, 0.48); border-radius: 10px;
+}
+.mpchat-lobby .mpchat-fab { height: 46px; padding: 0 18px 0 13px; font-size: 13px; }
+@media (max-width: 760px) {
+  .mpchat-game { left: 8px; top: 102px; }
+  .mpchat-game .mpchat-fab { width: auto; height: 42px; padding: 0 14px 0 11px; justify-content: flex-start; }
+  .mpchat-game .mpchat-fab-txt { display: inline; font-size: 12.5px; }
+  .mpchat-game .mpchat-panel { width: min(302px, calc(100vw - 16px)); height: min(44vh, 360px); max-height: calc(100vh - 114px); }
+  .mpchat-msg { font-size: 12.5px; }
+  .mpchat-input { font-size: 13px; padding: 10px 11px; }
+  .mpchat-lobby .mpchat-panel { width: min(332px, calc(100vw - 18px)); height: min(46vh, 360px); }
+  .mpchat-lobby .mpchat-fab { height: 44px; }
+}
+
+/* ---------- #35069 spectator prediction bet panel → LIVE/BLANK subtitle lifts clear above the panel ---------- */
+.mp-bs.has-specbet .bs3d-subtitle { bottom: calc(var(--specbet-h, 200px) + 30px) !important; }
+@media (max-width: 760px) {
+  .mp-bs.has-specbet .bs3d-subtitle { bottom: calc(var(--specbet-h, 250px) + 22px) !important; font-size: 13px; padding: 7px 12px; }
+}
+
+/* ---------- sweep fixes ---------- */
+/* multi lobby: ACTIVE game-mode description was dark-on-dark (#2a2213) — bright cream on the gold active state */
+.me-modeseg .seg-btn.active small { color: #fff3d6; }
+.me-modeseg .seg-btn small { white-space: normal; }
+/* 390px: keep the multi lobby header title readable next to the presence pill */
+@media (max-width: 560px) {
+  .me-gbar .gbar-title .en, .gbar .gbar-title .en { font-size: 13px; letter-spacing: 0.04em; }
+  .gbar .gbar-title small { font-size: 9px; }
+}

@@ -581,6 +581,13 @@ export class RevolverStage {
       this.clips = {};
       for (const clip of gltf.animations || []) this.clips[clip.name] = clip;
       this.animNames = Object.keys(this.clips);
+      // v2.9.1 #35113: the revolver's own cylinder bone (Caricatore_2) + clip chaining — every Proiettile_n clip
+      // turns the cylinder exactly one chamber (60°); chaining them spins the real cylinder 60° per step.
+      this.cylBone = root.getObjectByName('Caricatore_2') || null;
+      this._cylBase = this.cylBone ? this.cylBone.quaternion.clone() : null;
+      this._cylQueue = [];
+      this.spinCount = 0;
+      try { this.mixer.addEventListener('finished', () => { if (this._cylQueue && this._cylQueue.length) this._spinNextStep(); }); } catch (_) {}
       // idle: gently rotate the whole gun toward the viewer
       this.pivot.rotation.y = -0.35;
     } catch (e) { console.warn('[REVOLVER] load failed', e); }
@@ -608,8 +615,11 @@ export class RevolverStage {
   _play(name, loop = false) {
     if (!this.mixer || !this.clips || !this.clips[name]) return false;
     try {
+      // v2.9.1 #35113: single active action — an old clamped clip must never blend over / freeze the new one
+      this.mixer.stopAllAction();
       const a = this.mixer.clipAction(this.clips[name]);
       a.reset();
+      a.setEffectiveWeight(1);
       a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
       a.clampWhenFinished = true;
       a.play();
@@ -617,15 +627,32 @@ export class RevolverStage {
     } catch (_) { return false; }
   }
 
-  spinCylinder() {
-    if (!this.mixer) return;
-    const bulletClips = (this.animNames || []).filter((n) => /Proiettile/i.test(n));
-    if (bulletClips.length) {
-      const pick = bulletClips[Math.floor(Math.random() * bulletClips.length)];
-      this._play(pick, false);
-    }
-    // mechanical cylinder twitch
-    this._cylT = 0.5;
+  // v2.9.1 #35113: real cylinder spin — chain the model's own Proiettile_n clips (each = exactly 1 chamber / 60°).
+  // Default 3 steps = a visible 180° roll; pass 6 for a full revolution.
+  spinCylinder(steps = 3) {
+    const order = ['Proiettile_1', 'Proiettile_2', 'Proiettile_3', 'Proiettile_4', 'Proiettile_5', 'Proiettile_6'].filter((n) => this.clips && this.clips[n]);
+    if (!this.mixer || !order.length) { this._cylT = 0.6; return; }
+    const n = Math.max(1, Math.min(6, Number(steps) || 3));
+    this._cylQueue = [];
+    const start = Math.floor(Math.random() * order.length);
+    for (let i = 0; i < n; i++) this._cylQueue.push(order[(start + i) % order.length]);
+    this.spinCount = (this.spinCount || 0) + 1;
+    this._spinNextStep();
+    this._cylT = 0.6; // mechanical twitch accent
+  }
+
+  _spinNextStep() {
+    if (!this._cylQueue || !this._cylQueue.length) return;
+    const nm = this._cylQueue.shift();
+    if (!this._play(nm, false)) this._cylQueue = [];
+  }
+
+  // QA-only: current cylinder rotation away from its rest pose, degrees (0..180)
+  cylAngleDeg() {
+    const b = this.cylBone;
+    if (!b || !this._cylBase) return 0;
+    const dot = Math.min(1, Math.abs(b.quaternion.dot(this._cylBase)));
+    return 2 * Math.acos(dot) * 180 / Math.PI;
   }
 
   reload() {

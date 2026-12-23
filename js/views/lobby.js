@@ -14,7 +14,7 @@ import { openFriendsModal, updateFriendBadges, refreshFriendsCache, setFriendsCh
 import { openBugReportModal } from './bugreport.js';
 import { openCodeModal } from './codes.js';
 import { missionSummary, openMissionsModal } from '../core/missions.js';
-import { APP_LABEL } from '../core/update.js?v=2.9';
+import { APP_LABEL } from '../core/update.js?v=2.9.1';
 
 export function mountLobby(root, ctx) {
   const { state, audio, fx, toast } = ctx;

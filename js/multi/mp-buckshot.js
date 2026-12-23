@@ -630,58 +630,102 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     });
   }
 
-  function botAct(botId) {
-    if (!living(botId)) return;
+  // v2.9.1 #35091: multiplayer bot brain — normal 방 = hard(확률 계산·아이템 최적화, 3% 실수) · 하드코어 방 = hardcore
+  // (의도적 실수 0% · 예언폰 인덱스 추론 · 킬각 saw/cuffs 연타 · 스틸칩 우선순위). known BLANK → 쇠톱 금지 유지.
+  const botFrontKnown = (botId) => {
+    if (host.peeked[botId] === 'L' || host.peeked[botId] === 'B') return host.peeked[botId];
+    const o = { live: host.remaining.live, blank: host.remaining.blank };
+    if (o.live === 0) return 'B';
+    if (o.blank === 0) return 'L';
+    const pr = host.pred[botId];
+    if (pr) {
+      const liveEx = o.live - (pr.type === 'L' ? 1 : 0);
+      const blankEx = o.blank - (pr.type === 'B' ? 1 : 0);
+      if (liveEx <= 0) return 'B';
+      if (blankEx <= 0) return 'L';
+    }
+    return null;
+  };
+  const botStealPick = (botId, tid, front, keys) => {
+    if (!keys.length) return null;
+    const pref = [];
+    if (host.hp[botId] < host.maxHp && !hostHealBlocked(botId)) pref.push('charge');
+    if (front === 'L') pref.push('saw', 'cuffs');
+    if (front === 'B') pref.push('invert');
+    if (!front) pref.push('magnifier', 'phone');
+    if (host.hardcoreMode) pref.push('saw', 'cuffs', 'invert');
+    pref.push('cuffs', 'invert', 'drink', 'magnifier', 'phone', 'pill');
+    for (const k of pref) {
+      if (!keys.includes(k)) continue;
+      if (k === 'saw' && !botSawSafe(botId)) continue;
+      return k;
+    }
+    void tid;
+    return null;
+  };
+  function botAct(botId, dryRun = false) {
+    if (!living(botId)) return null;
     const it = host.items[botId];
     const opps = livingIds().filter((x) => x !== botId);
-    if (!opps.length) return;
+    if (!opps.length) return null;
+    const dry = [];
+    const doAct = (a) => { if (dryRun) { dry.push(a); return true; } return act(botId, a, true); };
     // v2.5 #32592: FAIR target choice — lowest HP first, but ties are broken RANDOMLY across every living seat
-    // (AI bots included). Before, `opps.sort(...)[0]` always returned host.order[0] on equal HP → every bot piled
-    // onto the human host seat while the other bots were never targeted.
     const pickTier = (pool) => {
       if (!pool.length) return null;
       const lo = Math.min(...pool.map((id) => host.hp[id]));
       const tied = pool.filter((id) => host.hp[id] === lo);
-      return tied[randBelow(tied.length)];
+      return dryRun ? tied[0] : tied[randBelow(tied.length)];
     };
     const lowHpOpp = pickTier(opps);
     const cuffTarget = pickTier(opps.filter((id) => !host.cuffSkip[id]));
     const stealTarget = pickTier(opps.filter((id) => totalItems(host.items[id]) > 0));
-    const peek = host.peeked[botId];
-    const p = host.remaining.live / Math.max(1, host.remaining.live + host.remaining.blank);
-    // heal when hurt — v2.9 #34908: never when R3 HP ≤ 2 / defib blackout (healing blocked)
-    if (it.charge > 0 && host.hp[botId] < host.maxHp && !hostHealBlocked(botId)) return act(botId, { type: 'item', item: 'charge' }, true);
-    // peek if unknown
-    if (!peek && it.magnifier > 0 && host.remaining.live > 0 && host.remaining.blank > 0) return act(botId, { type: 'item', item: 'magnifier' }, true);
-    if (!host.pred[botId] && !peek && it.phone > 0 && host.shells.length > 1) return act(botId, { type: 'item', item: 'phone' }, true);
-    if (host.remaining.live === 0) {
-      if (host.sawed[botId]) host.sawed[botId] = false; // v2.9 #34864: no live shell → discard the cut, never self-saw
-      if (it.drink > 0 && host.shells.length > 1) return act(botId, { type: 'item', item: 'drink' }, true);
-      return act(botId, { type: 'shoot', target: 'self' }, true);
+    const hc = !!host.hardcoreMode;
+    const o = { live: host.remaining.live, blank: host.remaining.blank, total: host.remaining.live + host.remaining.blank };
+    const p = o.live / Math.max(1, o.total);
+    const front = botFrontKnown(botId);
+    const curDmg = host.sawed[botId] ? 2 : 1;
+    const finish = () => (dryRun ? dry[0] || null : null);
+    // 1) heal when hurt — never when R3 HP ≤ 2 / defib blackout (healing blocked)
+    if (it.charge > 0 && host.hp[botId] < host.maxHp && !hostHealBlocked(botId)) { doAct({ type: 'item', item: 'charge' }); return finish(); }
+    // 2) knowledge: magnifier when the front shell is unknown
+    if (!front && it.magnifier > 0 && o.live > 0 && o.blank > 0) { doAct({ type: 'item', item: 'magnifier' }); return finish(); }
+    // 3) steal with priority (only a valuable item counts)
+    if (it.steal > 0 && stealTarget) {
+      const keys = botStealKeys(botId, stealTarget);
+      const pickSteal = botStealPick(botId, stealTarget, front, keys);
+      if (pickSteal) { doAct({ type: 'item', item: 'steal', targetId: stealTarget, stealKey: pickSteal }); return finish(); }
     }
-    if (peek === 'B') {
-      // v2.9 #34864: known BLANK → NEVER saw. (invert into LIVE first, then saw is allowed on the next step)
-      if (it.invert > 0 && host.hp[lowHpOpp] <= 2) return act(botId, { type: 'item', item: 'invert' }, true);
-      if (host.sawed[botId]) host.sawed[botId] = false; // discard — a sawed barrel must never be fired at yourself
-      return act(botId, { type: 'shoot', target: 'self' }, true);
+    // 4) oracle phone when still unknown
+    if (!front && !host.pred[botId] && it.phone > 0 && o.total > 1) { doAct({ type: 'item', item: 'phone' }); return finish(); }
+    // 5) certain LIVE → kill line: saw (2 dmg only when it matters) · cuffs · 최저 HP 상대 조준
+    if (front === 'L') {
+      if (it.saw > 0 && !host.sawed[botId] && host.hp[lowHpOpp] > curDmg) { doAct({ type: 'item', item: 'saw' }); return finish(); }
+      if (it.cuffs > 0 && cuffTarget && host.hp[cuffTarget] > (host.sawed[botId] ? 2 : 1)) { doAct({ type: 'item', item: 'cuffs', targetId: cuffTarget }); return finish(); }
+      doAct({ type: 'shoot', target: 'opp', targetId: lowHpOpp }); return finish();
     }
-    if (host.remaining.blank === 0 || peek === 'L') {
-      // certain LIVE front shell → saw & shoot an opponent (never self)
-      if (it.saw > 0 && !host.sawed[botId]) return act(botId, { type: 'item', item: 'saw' }, true);
-      if (it.cuffs > 0 && cuffTarget) return act(botId, { type: 'item', item: 'cuffs', targetId: cuffTarget }, true);
-      return act(botId, { type: 'shoot', target: 'opp', targetId: lowHpOpp }, true);
+    // 6) certain BLANK → NEVER saw. invert for a kill line · drink to eject · else self BLANK (extra turn)
+    if (front === 'B') {
+      const killLine = host.hp[lowHpOpp] <= 2 || ((it.saw > 0 || host.sawed[botId]) && it.cuffs > 0 && host.hp[lowHpOpp] <= 4);
+      if (it.invert > 0 && (hc ? killLine : host.hp[lowHpOpp] <= 2)) { doAct({ type: 'item', item: 'invert' }); return finish(); }
+      if (host.sawed[botId]) host.sawed[botId] = false; // a sawed barrel must never be fired at yourself
+      if (it.drink > 0 && o.total > 1) { doAct({ type: 'item', item: 'drink' }); return finish(); }
+      if (hc && it.invert > 0) { doAct({ type: 'item', item: 'invert' }); return finish(); }
+      doAct({ type: 'shoot', target: 'self' }); return finish();
     }
+    // 7) sawed barrel already equipped → only for opponents
     if (host.sawed[botId]) {
-      // v2.9 #34864: a sawed barrel is ONLY for opponents — a saw taken via steal must never be fired at self
-      if (it.cuffs > 0 && cuffTarget) return act(botId, { type: 'item', item: 'cuffs', targetId: cuffTarget }, true);
-      return act(botId, { type: 'shoot', target: 'opp', targetId: lowHpOpp }, true);
+      if (it.cuffs > 0 && cuffTarget) { doAct({ type: 'item', item: 'cuffs', targetId: cuffTarget }); return finish(); }
+      doAct({ type: 'shoot', target: 'opp', targetId: lowHpOpp }); return finish();
     }
-    if (Math.random() < 0.18) return act(botId, { type: 'shoot', target: 'self' }, true); // occasional bold blank-gamble
+    // 8) front unknown
+    if (!hc && !dryRun && Math.random() < 0.03) { doAct({ type: 'shoot', target: randBelow(2) ? 'self' : 'opp', targetId: lowHpOpp }); return finish(); }
     if (p >= 0.5) {
-      if (it.steal > 0 && stealTarget && botStealKeys(botId, stealTarget).length > 0 && Math.random() < 0.6) return act(botId, { type: 'item', item: 'steal', targetId: stealTarget }, true);
-      return act(botId, { type: 'shoot', target: 'opp', targetId: lowHpOpp }, true);
+      if (it.cuffs > 0 && cuffTarget && host.hp[cuffTarget] > 1) { doAct({ type: 'item', item: 'cuffs', targetId: cuffTarget }); return finish(); }
+      if (hc && it.saw > 0 && !host.sawed[botId] && p >= 0.75 && host.hp[lowHpOpp] > 1) { doAct({ type: 'item', item: 'saw' }); return finish(); }
+      doAct({ type: 'shoot', target: 'opp', targetId: lowHpOpp }); return finish();
     }
-    return act(botId, { type: 'shoot', target: 'self' }, true);
+    doAct({ type: 'shoot', target: 'self' }); return finish();
   }
 
   function botScheduleNext() {
@@ -1521,6 +1565,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         onHover: showTip,
         onShotgun: () => enterAimSelect(),
         onShellDrop: () => audio.shellDrop(),
+        onDealLand: (key, owner, slot) => { try { audio.itemLand(Number(slot) || 0); } catch (_) {} },
       });
       scene = obj;
       obj.initPromise
@@ -2101,15 +2146,21 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       }
       // money briefcase open beat (v2.8 #34666): frame-driven timeline — closed slide-in → auto-open after 1.15 s of
       // ANIMATION time (so a slow device load can never race the host's round timer) → clear 1.5 s after opening.
+      // v2.9.1 #35069: ONLY the round/match winner (the last survivor) gets the briefcase — an eliminated/defeated
+      // player never sees it, and any leftover reveal is cancelled at once.
       try {
-        if (scene && scene.startBriefcaseReveal) {
-          bcRevealTimers.forEach((t) => clearTimeout(t)); bcRevealTimers = [];
+        bcRevealTimers.forEach((t) => clearTimeout(t)); bcRevealTimers = [];
+        const bcWinner = ev.winnerId || ev.prevWinner || null;
+        const iWonBeat = !!bcWinner && bcWinner === pid;
+        if (iWonBeat && scene && scene.startBriefcaseReveal) {
           audio.cashout();
           scene.startBriefcaseReveal({ onOpened: () => {}, autoOpenAt: 1.15, autoCloseAt: 1.45 });
           setTimeout(() => { if (scope.alive && scene && scene.caseReveal && !scene.caseReveal.opened) { try { showSubtitle('터치하여 가방 열기', 1400); } catch (_) {} } }, 350);
           // wall-clock backstop (fires even when rAF is throttled / background tab): auto-open 1.25 s → clear 2.95 s
           bcRevealTimers.push(setTimeout(() => { try { const sc3 = scene; if (scope.alive && sc3 && sc3.caseReveal && !sc3.caseReveal.opened) sc3.openBriefcase(); } catch (_) {} }, 1250));
           bcRevealTimers.push(setTimeout(() => { try { if (scope.alive && scene && scene.cancelBriefcase) scene.cancelBriefcase(); } catch (_) {} }, 2950));
+        } else if (scene && scene.cancelBriefcase) {
+          try { scene.cancelBriefcase(); } catch (_) {}
         }
       } catch (_) {}
       if (!isFinal) {
@@ -2157,11 +2208,29 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         try { if (scene && scene.itemFx) scene.itemFx('charge', ownerA); } catch (_) {}
         showSubtitle(`${nm(ev.actor)} 유효기간 지난 약 — 회복 차단! HP +0`, 2100);
       } else {
+        // v2.9.1 #35138: expired-medicine side effect (−1 HP) reads exactly like taking a live shell:
+        // the actor's seat recoils back; I (the actor) black out → white shock flash, or blackout → eliminated at 0 HP
         audio.pillBad();
+        audio.boom(false);
         fx.flash('crimson-edge');
-        fx.shake('sm');
+        fx.shake('lg');
+        fx.hitstop(80);
         try { if (scene && scene.itemFx) scene.itemFx('pill', ownerA); } catch (_) {}
-        showSubtitle(`${nm(ev.actor)} 유효기간 지난 약 — 부작용! HP -1${ev.dead ? ' · 탈락!' : ''}`, 2300);
+        if (ev.actor === pid) {
+          if (ev.dead) {
+            const bo = root.querySelector('#mpBsBlackout');
+            if (bo) { bo.classList.add('show'); setTimeout(() => bo.classList.remove('show'), 1500); }
+            try { audio.cutForHit(1.5, { fadeOut: 0.35, fadeIn: 1.1 }); } catch (_) {}
+            showSubtitle('눈이 감긴다…', 2100);
+          } else {
+            multiHitDrama(1.7);
+            showSubtitle('조심해...', 2000);
+          }
+        } else {
+          const hurtV = seatVisualId(st, ev.actor);
+          try { if (scene && scene.seatHurt) scene.seatHurt(hurtV, 1); } catch (_) {}
+          showSubtitle(`${nm(ev.actor)} 유효기간 지난 약 — 부작용! HP -1${ev.dead ? ' · 탈락!' : ''}`, 2300);
+        }
       }
     } else if (ev.kind === 'saw') {
       showItemBanner(ev, st); flashItemSeats(ev);
@@ -2491,6 +2560,15 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         <div class="bs-log">${(st.log || []).slice(0, 2).map((l, i) => `<span class="bs-logline ${i === 0 ? 'fresh' : ''}">${esc(hideCounts ? maskCnt(l) : l)}</span>`).join('')}</div>
       </div>`}
       ${offerHTML}${betHTML}${overlayHTML}`;
+    // v2.9.1 #35069: spectator bet panel publishes its height → the LIVE/BLANK subtitle lifts clear above it
+    try {
+      const bsEl = root.querySelector('.mp-bs');
+      const sb = root.querySelector('.specbet-box, .specbet-pill');
+      if (bsEl) {
+        bsEl.classList.toggle('has-specbet', !!sb);
+        if (sb) bsEl.style.setProperty('--specbet-h', Math.round(sb.getBoundingClientRect().height) + 'px');
+      }
+    } catch (_) {}
 
     if (aimSelect && (!myTurn || st.finished)) {
       aimSelect = false;
@@ -3060,6 +3138,12 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         optimistic: optimistic ? optimistic.action : null,
         scene3d: scene ? { ready: sceneReady, fallback: sceneFallback, loaded: scene.loaded || [], errors: scene.errors || [] } : { fallback: sceneFallback, ready: false },
       };
+    },
+    // v2.9.1 QA-only (#35091): dry-run the multiplayer bot brain for a seat without executing
+    qaBotPlan(botId) {
+      if (!host.on || !host.current) return null;
+      const id = botId || host.turn;
+      return { front: botFrontKnown(id), hardcore: !!host.hardcoreMode, hasSaw: (host.items[id] && host.items[id].saw > 0) || !!host.sawed[id], plan: botAct(id, true) };
     },
     qaHost,
     // v2.7 QA-only action drivers (same optimistic/send pipeline as UI taps)

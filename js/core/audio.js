@@ -1161,6 +1161,12 @@ class AudioEngine {
     this._playFoley('switch_click', { vol: 0.88 });
     this._playFoley('phone_beep', { vol: 0.55, delay: 0.06, dur: 0.1 });
   }
+  // v2.9.1 #35149: supply-crate item touchdown — light CC0 mechanical landing at low level (-10~-12 dB)
+  itemLand(i = 0) {
+    const names = ['mech_clunk1', 'mech_clunk2', 'mech_click1'];
+    const nm = names[Math.abs(Number(i) || 0) % names.length];
+    this._playFoley(nm, { vol: 0.27, rate: 0.94 + Math.random() * 0.14, minGap: 35 });
+  }
   pillGood() {
     this._playFoley('heal_charge', { vol: 0.62 });
     this._playFoley('medkit', { vol: 0.42, delay: 0.05 });

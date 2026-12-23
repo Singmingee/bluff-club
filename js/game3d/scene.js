@@ -796,6 +796,7 @@ export class BuckshotScene {
     this.hovered = null;
     this.hover = null;
     this.onHover = opts.onHover || (() => {});
+    this.onDealLand = opts.onDealLand || (() => {}); // v2.9.1 #35149: item actually lands in its slot → landing SFX
     this.tweens = {};
     this.shells = [];
     this.aimTarget = null;
@@ -2154,7 +2155,7 @@ export class BuckshotScene {
     hit.userData.tipKey = 'dealer';
     hit.userData.tipOwner = 'dealer';
     this.dealer.add(hit);
-    this.dealerHit = hit;
+    this.dealerHitMesh = hit; // v2.9.1: renamed — never shadow the dealerHit() method below
 
     // optional multi opponent figures around table
     this.seatFigures = [];
@@ -2672,7 +2673,7 @@ export class BuckshotScene {
 
   _registerStaticHoverTargets() {
     // gun/dealer/CRT/crate hitboxes are always registered; item slots are added in _rebuildItemTrays
-    this.raycastTargets = [this.gunHit, this.dealerHit, this.monitorHit, this.crateHit].filter(Boolean);
+    this.raycastTargets = [this.gunHit, this.dealerHitMesh, this.monitorHit, this.crateHit].filter(Boolean);
   }
 
   _buildStageProps() {
@@ -3540,7 +3541,7 @@ export class BuckshotScene {
     this.pickables = [];
     this.trayGroups = [];
     if (this.mode !== 'multi') this.inspectHoldUntil = performance.now() + 1800; // gentle tilt-down right after deal
-    this.raycastTargets = [this.gunHit, this.dealerHit, this.monitorHit, this.crateHit].filter(Boolean);
+    this.raycastTargets = [this.gunHit, this.dealerHitMesh, this.monitorHit, this.crateHit].filter(Boolean);
     this._setHoverTip(null);
     this.selectedItemKey = null;
 
@@ -3900,6 +3901,12 @@ export class BuckshotScene {
       if (!target && d.slot === null) target = fallback;
       if (target) {
         target.userData.dealT = 1;
+        // v2.9.1 #35149: a batch of deals (multi reload sends every new slot at once) leaves the crate one-by-one —
+        // each item starts ~95 ms after the previous so every landing has its own beat & landing SFX
+        const nowMs = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+        this._dealNextAt = Math.max(this._dealNextAt || 0, nowMs) + (this._dealCount ? 95 : 0);
+        this._dealCount = (this._dealCount || 0) + 1;
+        target.userData.dealDelay = Math.max(0, (this._dealNextAt - nowMs) / 1000);
         // v2.2 #28478 / v2.3: items pop out of the SUPPLY elevator pit (right = YOU · left = DEALER)
         target.userData.dealFrom = new THREE.Vector3((TB.pocket.x0 + TB.pocket.x1) / 2, 0.30, d.who === 'player' ? TB.pocket.nearZ : TB.pocket.farZ);
       } else {
@@ -3907,6 +3914,7 @@ export class BuckshotScene {
       }
     }
     this.pendingDeals = remaining;
+    if (!remaining.length) { this._dealCount = 0; this._dealNextAt = 0; }
   }
 
   // v2.1 upright-standing shell helper (sits on the mat at y≈0.005, 0.12 m tall)
@@ -4531,18 +4539,16 @@ export class BuckshotScene {
     if (this.briefcase) this.briefcase.lidPivot.rotation.x = 0;
   }
 
-  // ---------- v2.5 #32166/#32228: real cash_briefcase.glb victory settlement sequence ----------
-  // darkness → twin spotlights → closed briefcase slides in → camera pushes into a close-up →
-  // "[ 클릭하여 열기 ]" → click → latch '찰칵' (real CC0) & the lid swings open revealing $100 stacks → prize settle.
+  // ---------- v2.9.1 #35068: cash_briefcase.glb (clean low-poly hard-surface case, tech.service.allwe CC BY 4.0) ----------
+  // Baked by tools/bake_briefcase_v291.py: BODY + CASH_BILLS (matte paper, vivid $100 print) + LID_TOP (hinge node at the
+  // back rim, open = rotation.x 0 → sealed shut = rotation.x +PI/2, dead level, zero gap) + LID_LINING.
+  // Exterior aluminum atlas regions are re-toned gunmetal for the basement; latches/handle stay chrome.
   async _ensureBriefcaseModel() {
     if (this._briefcaseModel) return this._briefcaseModel;
     if (!this._briefcasePromise) {
       this._briefcasePromise = (async () => {
         try {
-          const [gltf, billTex] = await Promise.all([
-            new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb'),
-            loadCashBillTexture(),
-          ]);
+          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=2.9.1');
           if (this.destroyed) return null;
           const src = gltf.scene;
           src.updateMatrixWorld(true);
@@ -4559,132 +4565,37 @@ export class BuckshotScene {
           wrap.updateMatrixWorld(true);
           bb = new THREE.Box3().setFromObject(wrap);
           const H = bb.max.y - bb.min.y;
-          // v2.5 fix: the money stacks (node_id3__0 · ~3.3k verts · near-white speckled vertex colors, no UVs)
-          // get a real $100 bill material (green print · matte paper) instead of blown-out white popcorn.
-          const billMat = new THREE.MeshStandardMaterial({
-            map: billTex,
-            color: new THREE.Color(0.30, 0.46, 0.27),
-            roughness: 0.93,
-            metalness: 0.0,
-            side: THREE.DoubleSide,
-            envMapIntensity: 0.14,
-          });
-          let billIdx = 0;
-          const lidMeshes = [];
-          this._bcDbg = { H: +H.toFixed(3), minY: +bb.min.y.toFixed(3), maxY: +bb.max.y.toFixed(3), items: [] };
+          const lidPivot = src.getObjectByName('LID_TOP');
+          if (!lidPivot) throw new Error('LID_TOP node missing');
+          const lidClosedRot = Math.PI / 2; // sealed shut: level, flush on the front rim, hides every bill
+          const lidOpenRot = 0.0;           // upright authored open pose — no tearing, no inner bill clipping
+          const mark = (m, o) => {
+            if (!m) return;
+            m.envMapIntensity = 0.85;
+            m.side = THREE.DoubleSide;
+            if (o && o.metal !== undefined) m.metalness = o.metal;
+            if (o && o.rough !== undefined) m.roughness = o.rough;
+            m.needsUpdate = true;
+          };
           wrap.traverse((o) => {
             if (!o.isMesh) return;
             o.castShadow = true; o.receiveShadow = true; o.raycast = () => {};
-            const g = o.geometry;
-            const posA = g && g.attributes && g.attributes.position;
-            const colA = g && g.attributes && g.attributes.color;
-            let isBill = false;
-            if (posA && colA && posA.count >= 1500) {
-              let s = 0, s2 = 0; const n = Math.min(colA.count, 400);
-              for (let i = 0; i < n; i++) { const l = (colA.getX(i) + colA.getY(i) + colA.getZ(i)) / 3; s += l; s2 += l * l; }
-              const mean = s / n; const sd = Math.sqrt(Math.max(0, s2 / n - mean * mean));
-              isBill = mean > 0.65 && sd > 0.04;   // white + noisy = untextured bill stack (case leather/metal parts are dark or flat)
+            const nm = String(o.name || '') + '|' + String(o.parent && o.parent.name || '');
+            const mats = Array.isArray(o.material) ? o.material : [o.material];
+            for (const m of mats) {
+              if (!m) continue;
+              if (m.name === 'cash_bills') { mark(m, { metal: 0.0, rough: 0.93 }); if (m.color) m.color.setRGB(0.46, 0.53, 0.37); }
+              else if (m.name === 'lid_lining') mark(m, { metal: 0.0, rough: 0.92 });
+              else { mark(m, { metal: 0.26, rough: 0.62 }); if (m.color) m.color.setRGB(0.16, 0.18, 0.22); }
+              if (o.material && o.material.map) o.material.map.anisotropy = 4;
             }
-            if (isBill) {
-              applyCashBillUV(g, billIdx++);
-              o.material = billMat;
-              try { const b0 = new THREE.Box3().setFromObject(o); this._bcDbg.items.push({ bill: true, v: posA.count, y0:+b0.min.y.toFixed(2), y1:+b0.max.y.toFixed(2), z0:+b0.min.z.toFixed(2), z1:+b0.max.z.toFixed(2) }); } catch (_) {}
-              return;
-            }
-            const b = new THREE.Box3().setFromObject(o);
-            const cc = b.getCenter(new THREE.Vector3());
-            try { this._bcDbg.items.push({ v: posA ? posA.count : 0, y0: +b.min.y.toFixed(2), y1: +b.max.y.toFixed(2), x0: +b.min.x.toFixed(2), x1: +b.max.x.toFixed(2), z0: +b.min.z.toFixed(2), z1: +b.max.z.toFixed(2) }); } catch (_) {}
-            // v2.8: the GLB is baked level & square (tools/bake_briefcase_v28.py) — lid nodes carry the LID_ tag.
-            let pn = o;
-            let isLid = false;
-            for (let d = 0; d < 4 && pn; d++) { if (pn.name && pn.name.indexOf('LID_') === 0) { isLid = true; break; } pn = pn.parent; }
-            if (isLid) lidMeshes.push(o);
+            void nm;
           });
-          // v2.5 fix: the reveal spots were 3–4× too hot → the whole case clipped to cream/white. Opened = 8 · closed = 5.
-          if (this.caseSpots) this._caseSpotLevels = { closed: 4, opened: 5.5 };
-          // v2.7 #33875: robust hinge. Raw geometry bounds include a few stray vertices, so use a 3–97% trimmed
-          // vertex envelope of the lid meshes & body meshes for the hinge placement.
-          const trimBox = (meshes) => {
-            const xs = [], ys = [], zs = [];
-            const v = new THREE.Vector3();
-            for (const m of meshes) {
-              const pa = m.geometry && m.geometry.attributes && m.geometry.attributes.position;
-              if (!pa) continue;
-              m.updateWorldMatrix(true, false);
-              const step = Math.max(1, Math.floor(pa.count / 900));
-              for (let i = 0; i < pa.count; i += step) {
-                v.fromBufferAttribute(pa, i).applyMatrix4(m.matrixWorld);
-                xs.push(v.x); ys.push(v.y); zs.push(v.z);
-              }
-            }
-            const pct = (arr, q) => { arr.sort((a, b) => a - b); return arr[Math.min(arr.length - 1, Math.max(0, Math.floor(arr.length * q)))]; };
-            return new THREE.Box3(new THREE.Vector3(pct(xs, 0.03), pct(ys, 0.03), pct(zs, 0.03)), new THREE.Vector3(pct(xs, 0.97), pct(ys, 0.97), pct(zs, 0.97)));
-          };
-          const lidSetReal = new Set(lidMeshes);
-          const bodyMeshes = [];
-          wrap.traverse((o) => { if (o.isMesh && !lidSetReal.has(o) && o.material !== billMat) bodyMeshes.push(o); });
-          const lidTrim = trimBox(lidMeshes);
-          const bodyTrim = trimBox(bodyMeshes);
-          const lidPivot = new THREE.Group();
-          // v2.8: exact hinge — the lid stands strictly vertical behind the base (baked open pose), its bottom edge on
-          // the base rim top (bodyTrim.max.y) and its back face flush with the base back edge (bodyTrim.min.z).
-          // Closed = +90° about X: the lid folds FORWARD flat onto the base rim — level, zero yaw/roll, zero gap.
-          // v2.8 #34281/#34999: the base's FRONT rim is lower than its back (sloped shell) and the cash stacks heap
-          // above it → a dead-level closed lid must land on the FRONT rim height to hide every bill (zero peeking cash).
-          // v2.8 #34281/#34999: the closed-lid hinge is solved from the BAKED local geometry (mesh-local = baked coords):
-          // the base's FRONT rim is much lower than the back (it hides the cash stacks), so a dead-level closed lid
-          // must come down to the front-rim height (F) — rotating exactly +90° about X around the lid's bottom-back line.
-          const kS = src.scale.x || 1; // uniform scale applied to the baked model
-          let F_b = 0, lidYmin_b = Infinity, bodyZmin_b = Infinity, bodyZmax_b = -Infinity;
-          wrap.traverse((o) => {
-            if (!o.isMesh) return;
-            const pa = o.geometry && o.geometry.attributes && o.geometry.attributes.position;
-            if (!pa) return;
-            const step = Math.max(1, Math.floor(pa.count / 600));
-            if (lidSetReal.has(o)) {
-              for (let i = 0; i < pa.count; i += step) { const y = pa.getY(i); if (y < lidYmin_b) lidYmin_b = y; }
-            } else if (o.material !== billMat) {
-              for (let i = 0; i < pa.count; i += step) {
-                const z = pa.getZ(i);
-                if (z < bodyZmin_b) bodyZmin_b = z;
-                if (z > bodyZmax_b) bodyZmax_b = z;
-              }
-            }
-          });
-          const zCut_b = bodyZmax_b - (bodyZmax_b - bodyZmin_b) * 0.3;
-          wrap.traverse((o) => {
-            if (!o.isMesh || lidSetReal.has(o) || o.material === billMat) return;
-            const pa = o.geometry && o.geometry.attributes && o.geometry.attributes.position;
-            if (!pa) return;
-            const step = Math.max(1, Math.floor(pa.count / 600));
-            for (let i = 0; i < pa.count; i += step) {
-              const z = pa.getZ(i), y = pa.getY(i);
-              if (z > zCut_b && y > F_b) F_b = y;
-            }
-          });
-          F_b -= 0.016; // pressed seat into the front rim — zero gap, zero peeking cash
-          const yp_b = (F_b + lidYmin_b) / 2;
-          const zp_b = bodyZmin_b - lidYmin_b + yp_b;
-          const yp = yp_b * kS + src.position.y;
-          const zp = zp_b * kS + src.position.z;
-          lidPivot.position.set(0, yp, zp);
-          wrap.add(lidPivot);
-          lidPivot.updateMatrixWorld(true);
-          for (const m of lidMeshes) lidPivot.attach(m);
-          const lidClosedRot = Math.PI / 2; // v2.8: EXACTLY 90° — level, zero tilt/roll/yaw
-          try { this._bcDbg.frontRimY = +F_b.toFixed(4); this._bcDbg.hinge = { y: +yp.toFixed(3), z: +zp.toFixed(3), k: +kS.toFixed(3) }; } catch (_) {}
-
-          const lidOpenRot = 0.0;
-          const lidOpenPos = lidPivot.position.clone();
-          const lidClosedPos = lidPivot.position.clone();
-          lidClosedPos.y -= 0.003; // v2.9 bonus: seat the closed lid 3mm lower so the right hinge/latch sits flush
-          lidPivot.position.copy(lidClosedPos);
+          if (this.caseSpots) this._caseSpotLevels = { closed: 3.1, opened: 4.3 };
           lidPivot.rotation.x = lidClosedRot;
-          wrap.traverse((o) => {
-            if (!o.isMesh || o.material === billMat) return;
-            const ms = Array.isArray(o.material) ? o.material : [o.material];
-            for (const m of ms) if (m) { if ('envMapIntensity' in m) m.envMapIntensity = 0.85; m.needsUpdate = true; }
-          });
+          const lidClosedPos = lidPivot.position.clone();
+          const lidOpenPos = lidPivot.position.clone();
+          this._bcDbg = { H: +H.toFixed(3), minY: +bb.min.y.toFixed(3), maxY: +bb.max.y.toFixed(3), hinge: { y: +lidPivot.position.y.toFixed(3), z: +lidPivot.position.z.toFixed(3), k: +k.toFixed(3) }, items: [] };
           const g = new THREE.Group();
           g.add(wrap);
           g.visible = false;
@@ -4794,6 +4705,14 @@ export class BuckshotScene {
   }
 
   // Dealer takes a live shell: snap-swap to the damaged face right now
+  // v2.9.1 #35138: multi seat recoils back like taking a live shell (expired-medicine side effect)
+  seatHurt(who, power = 1) {
+    if (!who) return;
+    this.flinch = Math.max(this.flinch || 0, power);
+    this.flinchWho = who;
+    this.shake = Math.max(this.shake || 0, 0.03);
+  }
+
   dealerHit() {
     this._setDealerMood('damaged');
     this.flinch = 1;
@@ -5694,11 +5613,19 @@ export class BuckshotScene {
       const ud = g.userData;
       if (!ud || !ud.itemKey) continue;
       if (ud.dealT > 0) {
+        // v2.9.1 #35149: staggered launch — the item waits hidden at the crate mouth until its turn
+        const from = ud.dealFrom || new THREE.Vector3(0, 0.34, 1.02);
+        if (ud.dealDelay > 0) {
+          ud.dealDelay = Math.max(0, ud.dealDelay - dt);
+          g.position.copy(from);
+          g.scale.setScalar(0.02);
+          if (ud.ring) ud.ring.material.opacity = 0;
+          continue;
+        }
         // item flies out of the open supply hatch and arcs into its tabletop slot
         ud.dealT = Math.max(0, ud.dealT - dt * 2.1);
         const p = 1 - ud.dealT;
         const e = 1 - Math.pow(1 - p, 2.2);
-        const from = ud.dealFrom || new THREE.Vector3(0, 0.34, 1.02);
         const base = ud.basePos || new THREE.Vector3(0, ud.baseY, 0);
         g.position.x = from.x + (base.x - from.x) * e;
         g.position.z = from.z + (base.z - from.z) * e;
@@ -5706,6 +5633,12 @@ export class BuckshotScene {
         g.scale.setScalar(0.45 + 0.55 * e);
         g.rotation.y = (1 - e) * 3.5;
         if (ud.ring) ud.ring.material.opacity = 0;
+        if (ud.dealT === 0 && !ud._landFired) {
+          // touchdown — the exact frame the item settles into its slot
+          ud._landFired = true;
+          try { this.onDealLand(ud.itemKey, ud.tipOwner || null, ud.slotIndex); } catch (_) {}
+          setTimeout(() => { try { if (g && g.userData) g.userData._landFired = false; } catch (_) {} }, 30);
+        }
         continue;
       }
       const isMine = ud.tipOwner === 'player';
