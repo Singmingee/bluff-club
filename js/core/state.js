@@ -12,12 +12,13 @@ import {
   BAILOUT_THRESHOLD,
   START_CHIPS,
   runStatsResetV21,
-} from './storage.js?v=3.3';
-import { shopItem, titleIdOf, titleTextOf, SHOP, SHOP_CATS, defaultShop, effectivePrice } from './shop.js?v=3.3';
-import { kstDay, fmt } from './util.js?v=3.3';
-import { verifyAdminCode, ADMIN_UNLOCK_KEY } from './admin-lock.js?v=3.3';
-import { queueLeaderboardSync } from './leaderboard.js?v=3.3';
-import { logEvent } from './social.js?v=3.3';
+} from './storage.js?v=3.4';
+import { shopItem, titleIdOf, titleTextOf, SHOP, SHOP_CATS, defaultShop, effectivePrice } from './shop.js?v=3.4';
+import { AVATAR_3D_IDS } from './identity.js?v=3.4';
+import { kstDay, fmt } from './util.js?v=3.4';
+import { verifyAdminCode, ADMIN_UNLOCK_KEY } from './admin-lock.js?v=3.4';
+import { queueLeaderboardSync } from './leaderboard.js?v=3.4';
+import { logEvent } from './social.js?v=3.4';
 
 export const GAME_META = {
   'lucky-wheel': { en: 'LUCKY WHEEL', kr: '골드 휠' },
@@ -29,6 +30,8 @@ export const GAME_META = {
   bailout: { en: 'BAILOUT', kr: '구제 충전' },
   admin: { en: 'OPERATOR', kr: '운영자 충전' },
   shop: { en: 'VIP SHOP', kr: '상점 구매' },
+  jackpot: { en: 'JACKPOT 777', kr: '일일 잭팟' },
+  challenge: { en: 'DAILY CHALLENGE', kr: '일일 챌린지' },
 };
 
 const GUEST_IDENTITY = { guest: true, norm: null, username: null, isAdmin: false };
@@ -109,6 +112,14 @@ class State {
   get username() { return this.identity.username || null; }
   get norm() { return this.identity.norm || null; }
   get shop() { return this.profile.shop; }
+  // v3.4 settings (localStorage-persisted via profile)
+  get settings() { return this.profile.settings || (this.profile.settings = { autoOpenCrate: false, roomTheme: 'basement', lightMood: 'tungsten' }); }
+  get autoOpenCrate() { return this.settings.autoOpenCrate === true; }
+  get roomTheme() { return this.settings.roomTheme || 'basement'; }
+  get lightMood() { return this.settings.lightMood || 'tungsten'; }
+  get jackpotState() {
+    return this.profile.jackpot || (this.profile.jackpot = { lastFree: null, tickets: { spin: 0, skin: 0, discount: 0, minigame: 0 }, lossStreak: 0, totalSpins: 0, bestWin: 0, lastResult: null });
+  }
   get bank() { return Math.max(0, Math.round(Number(this.profile.bank) || 0)); }
   get bankLog() { return Array.isArray(this.profile.bankLog) ? this.profile.bankLog : []; }
   titleInfo() { return { id: titleIdOf(this.profile), text: titleTextOf(this.profile) }; }
@@ -285,6 +296,102 @@ class State {
     this.profile.wildOn = !!v;
     this.save();
   }
+  // v3.4 settings
+  setAutoOpenCrate(v) {
+    this.settings.autoOpenCrate = !!v;
+    this.save();
+    this.emit();
+    return this.settings.autoOpenCrate;
+  }
+  setRoomTheme(v) {
+    this.settings.roomTheme = ['basement', 'warehouse', 'bunker', 'wine_cellar'].includes(v) ? v : 'basement';
+    this.save();
+    this.emit();
+    return this.settings.roomTheme;
+  }
+  setLightMood(v) {
+    this.settings.lightMood = ['tungsten', 'fluorescent', 'bloodmoon'].includes(v) ? v : 'tungsten';
+    this.save();
+    this.emit();
+    return this.settings.lightMood;
+  }
+  // v3.4 DAILY JACKPOT 777 helpers
+  jackpotFreeAvailable() {
+    return this.jackpotState.lastFree !== kstDay();
+  }
+  consumeJackpotFree() {
+    this.jackpotState.lastFree = kstDay();
+    this.save();
+    this.emit();
+    return true;
+  }
+  jackpotTicket(kind = 'spin') {
+    return Math.max(0, Number(this.jackpotState.tickets[kind]) || 0);
+  }
+  addJackpotTicket(kind = 'spin', n = 1) {
+    const tk = this.jackpotState.tickets;
+    if (!(kind in tk)) return 0;
+    tk[kind] = Math.max(0, (Number(tk[kind]) || 0) + Math.round(n));
+    this.save();
+    this.emit();
+    return tk[kind];
+  }
+  useJackpotTicket(kind = 'spin') {
+    const tk = this.jackpotState.tickets;
+    if (!(kind in tk) || (Number(tk[kind]) || 0) <= 0) return false;
+    tk[kind] = (Number(tk[kind]) || 0) - 1;
+    this.save();
+    this.emit();
+    return true;
+  }
+  // v3.4 — settle one jackpot spin (bet already deducted by caller OR pass bet here): delta = win - bet
+  jackpotResolve({ bet = 0, win = 0, note = '', tier = null } = {}) {
+    const b = Math.max(0, Math.round(Number(bet) || 0));
+    const w = Math.max(0, Math.round(Number(win) || 0));
+    const delta = w - b;
+    this.profile.chips = Math.max(0, (this.profile.chips || 0) + delta);
+    this.profile.bestChips = Math.max(this.profile.bestChips || 0, this.profile.chips);
+    const jp = this.jackpotState;
+    jp.totalSpins = (Number(jp.totalSpins) || 0) + 1;
+    if (w > (Number(jp.bestWin) || 0)) jp.bestWin = w;
+    const st = this.profile.stats;
+    const s = st['jackpot'] || (st['jackpot'] = { played: 0, wins: 0, losses: 0, best: 0 });
+    s.played += 1;
+    if (w > 0) s.wins += 1; else s.losses += 1;
+    if (w > (s.best || 0)) s.best = w;
+    this._pushHistory({ ts: Date.now(), game: 'jackpot', delta, note: note || (tier ? `JACKPOT 777 · ${tier}` : 'JACKPOT 777'), chipsAfter: this.profile.chips, win: w > 0 });
+    this.save();
+    this.emit();
+    return delta;
+  }
+  // v3.4 — redeem a skin voucher: grant a random unowned paid cosmetic; if every skin is owned → 150,000 chips
+  redeemSkinVoucher() {
+    const shop = this.profile.shop;
+    if (!shop) return { ok: false };
+    if ((Number(this.jackpotState.tickets.skin) || 0) <= 0) return { ok: false, reason: 'no_voucher' };
+    const cats = ['mask', 'gunmodel', 'finish', 'crt', 'cardskin', 'itemskin', 'emote'];
+    const pool = [];
+    for (const c of cats) {
+      for (const it of SHOP[c].items) {
+        if (it.limited || (Number(it.price) || 0) <= 0) continue;
+        if (shop.owned[c] && shop.owned[c].includes(it.id)) continue;
+        pool.push({ c, id: it.id, item: it });
+      }
+    }
+    this.jackpotState.tickets.skin = Math.max(0, (Number(this.jackpotState.tickets.skin) || 0) - 1);
+    if (!pool.length) {
+      this.grant(150000, 'jackpot', 'JACKPOT 777 · 스킨 교환권 전량 보유 대체 +150,000 CHIPS');
+      return { ok: true, altChips: 150000 };
+    }
+    const pickIdx = Math.floor(Math.random() * pool.length);
+    const p = pool[pickIdx];
+    if (!shop.owned[p.c]) shop.owned[p.c] = [];
+    shop.owned[p.c].push(p.id);
+    this._pushHistory({ ts: Date.now(), game: 'jackpot', delta: 0, note: `JACKPOT 777 · 스킨 교환권 → ${p.item.name}`, chipsAfter: this.profile.chips, win: null });
+    this.save();
+    this.emit();
+    return { ok: true, cat: p.c, id: p.id, name: p.item.name };
+  }
   setDifficulty(v) {
     let d = ['easy', 'normal', 'hard', 'hardcore'].includes(v) ? v : 'normal';
     if (d === 'hardcore' && !this.hardcoreUnlocked()) d = 'normal';
@@ -346,6 +453,9 @@ class State {
     if (av.type === 'skull' && /^skull_(0[1-9]|10)$/.test(String(av.id || ''))) {
       this.profile.avatar = { type: 'skull', id: av.id };
       this.profile.avatarImg = '';
+    } else if (av.type === '3d' && AVATAR_3D_IDS.includes(String(av.id || ''))) {
+      this.profile.avatar = { type: '3d', id: av.id };
+      this.profile.avatarImg = '';
     } else if (av.type === 'upload' && typeof av.img === 'string' && av.img.startsWith('data:image/') && av.img.length <= 90000) {
       this.profile.avatar = { type: 'upload' };
       this.profile.avatarImg = av.img;
@@ -400,7 +510,17 @@ class State {
     const today = kstDay();
     const m = this.profile.minigame || (this.profile.minigame = { day: today, used: 0 });
     if (m.day !== today) { m.day = today; m.used = 0; }
-    if ((Number(m.used) || 0) + n > 30) return false;
+    if ((Number(m.used) || 0) + n > 30) {
+      // v3.4: 미니게임 무료 패스(잭팟 777 보상) — 하루 30회를 넘겨도 패스 1장으로 1회 이용
+      const tk = this.jackpotState.tickets;
+      if ((Number(tk.minigame) || 0) >= n) {
+        tk.minigame = (Number(tk.minigame) || 0) - n;
+        this.save();
+        this.emit();
+        return true;
+      }
+      return false;
+    }
     m.used = (Number(m.used) || 0) + n;
     this.save();
     this.emit();
@@ -539,14 +659,21 @@ class State {
   }
 
   // ---- VIP shop (spend virtual chips on persistent cosmetics) ----
-  buyItem(cat, id) {
+  // v3.4: optional `opts.useCoupon` → consume a 10% discount coupon from JACKPOT 777 (price → 10% off, rounded to 100)
+  buyItem(cat, id, opts = {}) {
     const item = shopItem(cat, id);
     if (!item || item.limited) return false;
     const shop = this.profile.shop;
     if (!shop || !shop.owned || !shop.owned[cat]) return false;
     if (shop.owned[cat].includes(id)) return false;
-    const price = effectivePrice(cat, id);
+    let price = effectivePrice(cat, id);
+    let usedCoupon = false;
+    if (opts && opts.useCoupon && price > 0 && (Number(this.jackpotState.tickets.discount) || 0) > 0) {
+      price = Math.max(0, Math.round((price * 0.9) / 100) * 100);
+      usedCoupon = true;
+    }
     if (this.profile.chips < price) return false;
+    if (usedCoupon) this.jackpotState.tickets.discount = Math.max(0, (Number(this.jackpotState.tickets.discount) || 0) - 1);
     this.profile.chips -= price;
     shop.owned[cat].push(id);
     this._pushHistory({

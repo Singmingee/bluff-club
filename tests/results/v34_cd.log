@@ -1,0 +1,31 @@
+V34_ONLY = ['C', 'D']
+
+== C. DAILY JACKPOT 777 E2E (desktop 1024×768) ==
+PASS jackpot view mounts · 3D slot machine scene ready (no errors) :: {'ready': True, 'errors': [], 'reels': [0.524, 0.524, 0.524], 'leverAngle': 0, 'spinning': False, 'mid': None, 'dpr': 1}
+PASS free daily spin available · tickets shown (spin/skin/discount/minigame) · replay hidden for non-admin
+PASS FREE 777 spin: +300,000 chips · jx_777 title granted · free consumed · reels land exactly on 7 (0.524 rad mod 2π) :: {'chips': 1077777, 'reels': [0.524, 0.524, 0.524], 'aligned': True}
+PASS jackpot CC0 SFX fired: lever · spin loop · 3 reel stops · win · stop :: {'jackpotLever': 1, 'jackpotSpinStart': 1, 'jackpotStop': 3, 'jackpotTick': 6, 'jackpotSpinStop': 2, 'jackpotWin': 1}
+PASS result banner: MEGA JACKPOT · +300,000 CHIPS · 한정 칭호 777의 주인 :: 7 · 7 · 7 | MEGA JACKPOT | 메가 잭팟 | +300,000 CHIPS | 한정 칭호 ‘777의 주인’ 이미 보유
+PASS v3.4 final #38054: 777 result title line is clean & single (no duplicated 한정 칭호 / no (최초 1회) suffix) :: 7 · 7 · 7 | MEGA JACKPOT | 메가 잭팟 | +300,000 CHIPS | 한정 칭호 ‘777의 주인’ 이미 보유
+PASS PAIR 7·7·* spin: ticket consumed→re-earned (×1) · +18,000 chips · suspense tick fired (7·7) · reel 3 lands on BAR :: {'chips': 1095777, 'tickets': {'spin': 1, 'skin': 1, 'discount': 1, 'minigame': 1}, 'ticks': 13, 'reels': [0.524, 0.524, 3.665]}
+PASS 5 consecutive losses (paid 10,000 each → −50,000): streak 1..4 then ceiling resets to 0 + grants 1 free-spin ticket :: {'streaks': [{'streak': 1, 'spinTickets': 0}, {'streak': 2, 'spinTickets': 0}, {'streak': 3, 'spinTickets': 0}, {'streak': 4, 'spinTickets': 0}, {'streak': 0, 'spinTickets': 1}], 'dchips': -50000}
+PASS skin voucher redeem: ticket −1 · grants an unowned paid skin (or 150,000 alt chips if all owned) :: {'gained': 1, 'tickets': 0}
+PASS prize table modal: 13 rows (12 tiers + loss) · 7·7·7 0.25% · EV ~64% · no NaN · ceiling note :: {'rows': 13, 'sub': '12종 조합 · 7·7·7 약 0.25% · 유료 스핀 기대 회수 64.0% (6,398 / 10,000 CHIPS)'}
+PASS replay (admin re-watch) animates the same spin with ZERO state/chip change :: (1045777, 1045777)
+PASS admin-only [다시 돌려보기] button appears only when state.isAdmin (admin session) :: {'vis': True, 'txt': '다시 돌려보기'}
+
+== D. ARCHIVE 3D 도감/진열장 · SHOP banners · PROFILE 3D avatars ==
+PASS archive view mounts · 3D pedestal scene ready :: {'ready': True, 'current': True, 'cache': 1, 'rotY': 0.487}
+PASS TITLES gallery: 36 banner cards · every card uses a real assets/titles/*.webp banner · equipped highlight :: {'n': 36, 'withBanner': 36, 'equipped': ['rookie']}
+PASS equip title from archive → equipped.title = jx_777 (banner card) :: jx_777
+PASS AVATARS gallery: 13 new 3D avatar cards + 10 skull cards · real av_*.webp sources :: {'a3d': 13, 'skull': 10, 'imgs': 13}
+PASS equip 3D avatar (av_mech_droid) → profile.avatar {type:3d} · topbar avatar img uses av_mech_droid.webp :: {'av': {'type': '3d', 'id': 'av_mech_droid'}, 'top': 'assets/avatars/av_mech_droid.webp?v=3.4'}
+PASS SKINS gallery: all 38 skin cards incl 3D mask(7)+gunmodel(5)+itemskin(11)=23 marked 3D :: {'cards': 38, 'd3': 23}
+PASS 3D showcase loads real mask_hannya.glb on the pedestal (current true · cache ≥1) and rotates :: {'before': {'ready': True, 'current': True, 'cache': 2, 'rotY': 0.924}, 'r0': 0.924, 'r1': 1.924}
+PASS SHOP title section: 36 cards with real banner backgrounds · JACKPOT 777 ONLY tags · 10% coupon toggle visible :: {'n': 36, 'banners': 36, 'limited': ['ROULETTE ONLY', 'ROULETTE ONLY', 'ROULETTE ONLY', 'ROULETTE ONLY', 'CHALLENGE ONLY', 'CHALLENGE ONLY', 'CHALLENGE ONLY', 'CHALLENGE ONLY', 'CHALLENGE ONLY', 'CHALLENGE ONLY', 'CHALLENGE ONLY', 'CHALLENGE ONLY', 'CHALLENGE ONLY', 'CHALLENGE ONLY', 'CHALLENGE ONLY', 'CHALLENGE ONLY', 'CHALLENGE ONLY', 'CHALLENGE ONLY', 'CHALLENGE ONLY', 'CHALLENGE ONLY', 'CHALLENGE ONLY', 'CHALLENG
+PASS v3.4 final #38054: 36 title banners uniform box — wrap h (84) & banner w/h identical, max-min <= 1px (with or without .shop-tags) :: {'w': (218, 218), 'wh': (84, 84), 'bh': (74, 74), 'bw': (208, 208), 'ch': (172, 172)}
+PASS 10% coupon purchase: price 90% (rounded to 100) · coupon consumed · item owned :: {'buy': {'price': 35000}, 'exp': 31500, 'after': {'chips': 746277, 'disc': 1, 'owned': ['gunmetal', 'gold', 'matte']}, 'pre': 777777}
+PASS PROFILE modal: 13 3D avatar choices · skull grid · owned title options show banner images :: {'a3d': 13, 'skull': 12, 'banners': 5}
+
+==== v3.4 QA SUMMARY ====
+PASS 23 FAIL 0 PAGE/CONSOLE ERRORS 0

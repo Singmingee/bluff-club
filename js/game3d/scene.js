@@ -4,17 +4,32 @@
 
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
-import { shopItem } from '../core/shop.js?v=3.3';
-import { ItemMotionRig, itemMotionSpec, bakeSkinnedModel, preloadItemMotionSprites } from './item-motion.js?v=3.3';
-import { detectQuality, tierOf, nextLowerTier, applyDomTier } from './quality.js?v=3.3';
+import { shopItem } from '../core/shop.js?v=3.4';
+import { ItemMotionRig, itemMotionSpec, bakeSkinnedModel, preloadItemMotionSprites } from './item-motion.js?v=3.4';
+import { detectQuality, tierOf, nextLowerTier, applyDomTier } from './quality.js?v=3.4';
 
 const ASSET_BASE = new URL('../../assets/3d/', import.meta.url).href;
 const VFX_BASE = new URL('../../assets/vfx/', import.meta.url).href;
+// v3.4 — basement room themes (CC BY light-weight interiors · 512–1024px WebP) + 3 lighting moods
+const ROOM_ASSET_BASE = new URL('../../assets/rooms/', import.meta.url).href;
+export const ROOM_THEMES = {
+  basement:    { id: 'basement', kr: '기본 지하실', en: 'BASEMENT', file: null },
+  warehouse:   { id: 'warehouse', kr: '버려진 창고', en: 'ABANDONED WAREHOUSE', file: 'warehouse.glb', rotY: Math.PI / 2, scale: 0.52, oy: 0, oz: 0, em: 0.35 },
+  bunker:      { id: 'bunker', kr: '지하 벙커', en: 'UNDERGROUND BUNKER', file: 'bunker.glb', rotY: 0.8, scale: 0.46, oy: 0, oz: 0, em: 0.36 },
+  // v3.4 FINAL (#38054): wine_cellar is a barrel-vault tunnel — long axis along Z, lobby/play cameras inside the vault,
+  // homeCam keeps the lobby orbit low inside the tunnel so brick arches, wooden racks & stone floor fill the backdrop.
+  wine_cellar: { id: 'wine_cellar', kr: '와인 저장고', en: 'WINE CELLAR', file: 'wine_cellar.glb', rotY: Math.PI / 2, scale: 1.08, oy: -0.15, oz: 0.6, em: 0.32, homeCam: { y: 1.25, rad: 4.0, radP: 4.9, angAmp: 0.30, lookY: 0.5 } },
+};
+export const LIGHT_MOODS = {
+  tungsten:    { id: 'tungsten', kr: '기본 텅스텐', en: 'TUNGSTEN', amb: ['#737f9c', '#1b130d', 0.56], warm: ['#ffd5a4', 62], cool: ['#8fb6ff', 36], rim: ['#ff9b70', 32], fog: '#05070a', bg: '#040507', dust: 0xffe2b5, exposure: 1.08 },
+  fluorescent: { id: 'fluorescent', kr: '냉광 형광등', en: 'FLUORESCENT', amb: ['#8ff0c0', '#0e1a12', 0.58], warm: ['#c2ffdc', 50], cool: ['#6dffa8', 42], rim: ['#7dffb0', 30], fog: '#04100a', bg: '#020705', dust: 0xc9ffe0, exposure: 1.02 },
+  bloodmoon:   { id: 'bloodmoon', kr: '블러드 문', en: 'BLOOD MOON', amb: ['#ff7a68', '#1a0606', 0.54], warm: ['#ff4a3a', 60], cool: ['#ff8a6a', 34], rim: ['#ff2a1a', 38], fog: '#140505', bg: '#090203', dust: 0xffb0a0, exposure: 1.06 },
+};
 const MODEL_FILES = {
   dealer_mask: 'dealer_mask.glb',
   // v3.2.2 (#37210): supply crate → REAL Soviet weapons ammo crate (lil_bentley, CC BY 4.0, WebP 0.68 MB).
   // Authored nodes: body · lid (rear hinge) · locks (front latches) · carbines (inner rifles → hidden).
-  ammo_crate: '../models/soviet_ammo_crate.glb?v=3.3',
+  ammo_crate: '../models/soviet_ammo_crate.glb?v=3.4',
   dealer_hands: 'dealer_hands.glb',
   inverter: 'inverter.glb',
   steal_chip: 'steal_chip.glb',
@@ -1112,9 +1127,8 @@ export class BuckshotScene {
     rimDealer.position.set(-0.55, 2.6, -1.3);
     rimDealer.target.position.set(0, 1.12, -1.75);
     this.scene.add(rimDealer, rimDealer.target);
-
-
-    // ---- load real GLB assets (v2.7 #33323: mode-filtered parallel load + live progress) ----
+    this.ambLight = amb;
+    this.rimDealerLight = rimDealer;
     if (typeof this.optsOnProgress === 'function') { try { this.optsOnProgress(0.05, 'assets'); } catch (_) {} }
     const models = await loadModelsForMode(this.mode, (done, total, key) => {
       if (typeof this.optsOnProgress === 'function') { try { this.optsOnProgress(0.05 + 0.72 * (done / Math.max(1, total)), key); } catch (_) {} }
@@ -1186,6 +1200,8 @@ export class BuckshotScene {
     this.resize();
     this._bindEvents();
     this.ready = true;
+    // v3.4: apply room theme + lighting mood + cosmetics as soon as the scene is ready (also home stage)
+    try { this._applyCosmetics(); } catch (_) {}
     this._applyState();
     this._loop();
     this.onReady(this);
@@ -4055,6 +4071,117 @@ export class BuckshotScene {
       try { this._drawMonitor(this.state || null); } catch (_) {}
       try { this._updateRoundDisplays(this.state || {}); } catch (_) {}
     }
+    // v3.4 room themes × lighting moods
+    try { this._applyLightMood(); } catch (_) {}
+    try { this._applyRoomTheme(); } catch (_) {}
+  }
+
+  // ---- v3.4: 4 rooms × 3 lighting moods ----
+  _roomThemeId() {
+    const ds = (typeof document !== 'undefined' && document.body && document.body.dataset) || {};
+    return ROOM_THEMES[ds.room] ? ds.room : 'basement';
+  }
+  _lightMoodId() {
+    const ds = (typeof document !== 'undefined' && document.body && document.body.dataset) || {};
+    return LIGHT_MOODS[ds.mood] ? ds.mood : 'tungsten';
+  }
+  _applyLightMood() {
+    if (!this.ready) return;
+    const id = this._lightMoodId();
+    const M = LIGHT_MOODS[id] || LIGHT_MOODS.tungsten;
+    if (this._moodApplied === id + '|' + (this.spotWarm && this.spotWarm.intensity)) {
+      // still re-apply (cheap) so round-win flashes can never leave a stale colour
+    }
+    this._moodApplied = id;
+    this._activeMood = id;
+    if (this.ambLight) { this.ambLight.color.set(M.amb[0]); this.ambLight.groundColor.set(M.amb[1]); this.ambLight.intensity = M.amb[2]; }
+    if (this.spotWarm) { this.spotWarm.color.set(M.warm[0]); this.spotWarm.intensity = M.warm[1]; }
+    if (this.spotCool) { this.spotCool.color.set(M.cool[0]); this.spotCool.intensity = M.cool[1]; }
+    if (this.rimDealerLight) { this.rimDealerLight.color.set(M.rim[0]); this.rimDealerLight.intensity = M.rim[1]; }
+    try {
+      if (this.scene) {
+        if (!this._moodBgColor) this._moodBgColor = new THREE.Color();
+        this._moodBgColor.set(M.bg);
+        this.scene.background = this._moodBgColor;
+        if (!this._moodFog) this._moodFog = new THREE.FogExp2(M.fog, 0.08);
+        else this._moodFog.color.set(M.fog);
+        this.scene.fog = this._moodFog;
+      }
+    } catch (_) {}
+    if (this.renderer) this.renderer.toneMappingExposure = M.exposure;
+    if (this.dust && this.dust.material) this.dust.material.color.setHex(M.dust);
+  }
+  _showRoomGroup(which) {
+    if (this.room) this.room.visible = (which === 'basement');
+    if (this._roomThemeCache) {
+      for (const k of Object.keys(this._roomThemeCache)) {
+        const g = this._roomThemeCache[k];
+        if (g) g.visible = (k === which);
+      }
+    }
+    this.roomThemeActive = which;
+  }
+  _applyRoomTheme() {
+    if (!this.ready) return;
+    const low = this.qualityProfile === 'low';
+    let want = this._roomThemeId();
+    if (!ROOM_THEMES[want]) want = 'basement';
+    // low tier (old device) → 저해상도/기본 지하실 fallback (OOM 0건 보장)
+    this.roomThemeFallback = false;
+    if (want !== 'basement' && low) { want = 'basement'; this.roomThemeFallback = true; }
+    if (this._roomThemeCurrent === want) return;
+    this._roomThemeCurrent = want;
+    if (want === 'basement') { this._showRoomGroup('basement'); return; }
+    this._roomThemeCache = this._roomThemeCache || {};
+    this._roomThemeLoads = this._roomThemeLoads || {};
+    if (this._roomThemeCache[want]) { this._showRoomGroup(want); return; }
+    if (this._roomThemeLoads[want]) return; // in flight → shown when resolved
+    const cfg = ROOM_THEMES[want];
+    const loader = new GLTFLoader();
+    this._roomThemeLoads[want] = loader.loadAsync(`${ROOM_ASSET_BASE}${cfg.file}?v=3.4`)
+      .then((g) => {
+        if (this.destroyed) { try { disposeGroup(g.scene); } catch (_) {} return; }
+        const grp = new THREE.Group();
+        grp.name = 'roomTheme_' + want;
+        const inner = g.scene;
+        inner.rotation.y = cfg.rotY || 0;
+        inner.updateMatrixWorld(true);
+        const box0 = new THREE.Box3().setFromObject(inner);
+        const size0 = box0.getSize(new THREE.Vector3());
+        inner.scale.setScalar(cfg.scale || (10.8 / Math.max(size0.x, size0.z, 0.01)));
+        inner.updateMatrixWorld(true);
+        const b2 = new THREE.Box3().setFromObject(inner);
+        inner.position.y += (-1.12 - b2.min.y) + (cfg.oy || 0);
+        const c = b2.getCenter(new THREE.Vector3());
+        inner.position.x += -c.x + (cfg.ox || 0);
+        inner.position.z += -c.z + (cfg.oz || 0);
+        inner.traverse((o) => {
+          if (!o.isMesh) return;
+          if (!o.geometry.attributes.normal) { try { o.geometry.computeVertexNormals(); } catch (_) {} }
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          mats.forEach((m) => {
+            if (!m || !m.isMeshStandardMaterial) return;
+            m.envMapIntensity = 0.5;
+            m.roughness = Math.min(1, Math.max(0.7, m.roughness === undefined ? 0.9 : m.roughness));
+            if (m.map) { m.emissive = new THREE.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = cfg.em === undefined ? 0.34 : cfg.em; }
+            m.needsUpdate = true;
+          });
+          o.castShadow = false;
+          o.receiveShadow = true;
+        });
+        grp.add(inner);
+        grp.visible = false;
+        this.scene.add(grp);
+        this._roomThemeCache[want] = grp;
+        if (this._roomThemeCurrent === want) this._showRoomGroup(want);
+        return grp;
+      })
+      .catch((e) => {
+        console.warn('[BLUFF CLUB] room theme load failed:', want, e && e.message ? e.message : e);
+        this.roomThemeFallback = true;
+        if (this._roomThemeCurrent === want) { this._roomThemeCurrent = 'basement'; this._showRoomGroup('basement'); }
+        return null;
+      });
   }
 
   _applyState() {
@@ -5410,7 +5537,7 @@ export class BuckshotScene {
     if (!this._briefcasePromise) {
       this._briefcasePromise = (async () => {
         try {
-          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.3');
+          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.4');
           if (this.destroyed) return null;
           const src = gltf.scene;
           src.updateMatrixWorld(true);
@@ -5628,10 +5755,13 @@ export class BuckshotScene {
     // ---------- camera ----------
     let wantFov = narrow ? 68 : portrait ? 64 : 60;
     if (this.mode === 'home') {
-      const ang = Math.sin(this.time * 0.13) * 0.42;
-      const rad = 4.1 + Math.sin(this.time * 0.21) * 0.2;
-      this.camBase.set(Math.sin(ang) * (portrait ? 1.5 : rad), (portrait ? 2.1 : 1.95) + Math.sin(this.time * 0.37) * 0.07, Math.cos(ang) * (portrait ? 5.2 : rad) + 0.12);
-      this.camLookTarget.set(0, portrait ? 0.32 : 0.42, -0.15);
+      const hc = (this.roomThemeActive && ROOM_THEMES[this.roomThemeActive] && ROOM_THEMES[this.roomThemeActive].homeCam) || null;
+      const ang = Math.sin(this.time * 0.13) * (hc ? hc.angAmp : 0.42);
+      const rad = (hc ? hc.rad : 4.1) + Math.sin(this.time * 0.21) * 0.2;
+      const radP = hc ? (hc.radP || hc.rad || 4.1) : 5.2;
+      const camH = hc ? hc.y : (portrait ? 2.1 : 1.95);
+      this.camBase.set(Math.sin(ang) * (portrait ? 1.5 * (hc ? 0.55 : 1) : rad), camH + Math.sin(this.time * 0.37) * 0.07, Math.cos(ang) * (portrait ? radP : rad) + 0.12);
+      this.camLookTarget.set(0, hc ? hc.lookY : (portrait ? 0.32 : 0.42), -0.15);
     } else if (revealActive && !roundMode) {
       // v2.3 #29631 SHELL REVEAL: zoom smoothly right over the right-side 8-slot SHELL RACK (sr_end_02)
       this.camBase.set(narrow ? 0.50 : portrait ? 0.52 : 0.44, narrow ? 1.36 : portrait ? 1.22 : 1.02, narrow ? 1.55 : portrait ? 1.28 : 0.97);
@@ -6660,6 +6790,9 @@ export class BuckshotScene {
   // v2.7 QA: briefcase geometry & leak metrics (read-only, never shown in UI)
   qaInfo() {
     const out = { defibPlays: 0, defibAnim: null, defibPos: null,
+      // v3.4 room theme × lighting mood state
+      room: { active: this.roomThemeActive || 'basement', requested: this._roomThemeId(), fallback: !!this.roomThemeFallback, low: this.qualityProfile === 'low', loaded: this._roomThemeCache ? Object.keys(this._roomThemeCache) : [] },
+      mood: this._activeMood || 'tungsten',
       gunPivotVisible: !!(this.gunPivot && this.gunPivot.visible), dealerGunVisible: !!(this.dealerGun && this.dealerGun.visible),
       dealerGunMode: this.dealerGunAnim ? this.dealerGunAnim.mode : null,
       gunYaw: +Number(this.gunYaw || 0).toFixed(3), gunPos: this.gunPivot ? { x: +this.gunPivot.position.x.toFixed(2), y: +this.gunPivot.position.y.toFixed(2), z: +this.gunPivot.position.z.toFixed(2) } : null };
@@ -6682,6 +6815,8 @@ export class BuckshotScene {
 
   dispose() {
     this.destroyed = true;
+    this._roomThemeCache = null;
+    this._roomThemeLoads = null;
     cancelAnimationFrame(this._raf);
     if (this._cleanup) this._cleanup();
     // v3.2.3: 백투백 재진입 최적화 + 누수 0 —

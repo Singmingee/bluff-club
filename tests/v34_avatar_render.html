@@ -1,0 +1,77 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}
+body{background:radial-gradient(circle at 50% 40%, #323a4a 0%, #1a1f2a 34%, #0c0f16 62%, #040508 100%);}
+canvas{display:block;width:100vw;height:100vh;}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 42%, rgba(2,3,6,.55) 78%, rgba(2,3,6,.92) 100%);}
+</style></head>
+<body><div id="vig"></div>
+<script type="module">
+import * as THREE from '../assets/vendor/three.module.js';
+import { GLTFLoader } from '../assets/vendor/GLTFLoader.js';
+const q = new URLSearchParams(location.search);
+const glbUrl = q.get('glb');
+const only = q.get('only') === null ? -1 : Number(q.get('only'));
+const override = q.get('mat') || '';
+const yaw = Number(q.get('yaw') || 0), pitch = Number(q.get('pitch') || 0);
+const roll = Number(q.get('roll') || 0);
+const nobg = q.get('nobg') === '1';
+if (nobg) { document.documentElement.style.background = 'transparent'; document.body.style.background = 'transparent'; const vg = document.getElementById('vig'); if (vg) vg.style.display = 'none'; }
+const W = window.innerWidth, H = window.innerHeight;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: true });
+renderer.setPixelRatio(1); renderer.setSize(W, H);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = override === 'helmet' ? 2.0 : 1.15;
+renderer.setClearColor(0x000000, 0);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, 0.001, 10000);
+scene.add(new THREE.HemisphereLight(0x9fb4d8, 0x120d0a, override === 'helmet' ? 1.7 : 0.85));
+const key = new THREE.DirectionalLight(0xffe2bc, override === 'helmet' ? 5.6 : 2.7); key.position.set(1.5, 1.7, 2.6); scene.add(key);
+const rim = new THREE.DirectionalLight(0x7aa8ff, 2.0); rim.position.set(-2.2, 1.2, -1.4); scene.add(rim);
+const rim2 = new THREE.DirectionalLight(0xff7a55, 1.2); rim2.position.set(2.4, 0.5, -1.8); scene.add(rim2);
+const fill = new THREE.DirectionalLight(0xffffff, override === 'helmet' ? 2.2 : 0.45); fill.position.set(-0.4, -1.2, 1.8); scene.add(fill);
+
+new GLTFLoader().load(glbUrl, (g) => {
+  const root = g.scene; scene.add(root);
+  let meshes = [];
+  root.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  if (only >= 0) meshes.forEach((m, i) => { m.visible = (i === only); });
+  meshes.forEach((m) => {
+    if (!m.visible) return;
+    const mats = Array.isArray(m.material) ? m.material : [m.material];
+    mats.forEach((mat) => {
+      if (!mat) return;
+      if (mat.map) { mat.map.anisotropy = 4; mat.map.colorSpace = THREE.SRGBColorSpace; }
+      if (override === 'obsidian') {
+        mat.map = null; mat.metalnessMap = null; mat.roughnessMap = null;
+        mat.color = new THREE.Color(0x9aa2b4); mat.metalness = 0.95; mat.roughness = 0.22;
+        mat.envMapIntensity = 1.5; mat.needsUpdate = true;
+      } else if (override === 'helmet') {
+        mat.transparent = false; mat.alphaTest = 0.01; mat.depthWrite = true; mat.depthTest = true;
+        if (mat.emissive) mat.emissive.setHex(0x000000);
+        mat.color = new THREE.Color(0xffffff); mat.metalness = 0.35; mat.roughness = 0.42; mat.side = THREE.DoubleSide; mat.needsUpdate = true;
+      } else if (override === 'metal') {
+        mat.color = new THREE.Color(0x6d7480); mat.metalness = 0.92; mat.roughness = 0.28;
+      } else if (mat) {
+        // ensure PBR response is not washed out
+        if (mat.isMeshStandardMaterial) { mat.metalness = Math.min(0.85, mat.metalness ?? 0.5); mat.roughness = Math.max(0.28, mat.roughness ?? 0.6); mat.needsUpdate = true; }
+      }
+    });
+  });
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  meshes.forEach((m) => { if (m.visible) box.expandByObject(m); });
+  const c = box.getCenter(new THREE.Vector3()); const sz = box.getSize(new THREE.Vector3());
+  const radius = sz.length() * 0.5;
+  const pivot = new THREE.Group(); scene.add(pivot);
+  root.position.sub(c); pivot.add(root);
+  pivot.rotation.set(pitch, yaw, roll, 'YXZ');
+  const dist = (radius / Math.tan(camera.fov * Math.PI / 360)) * 1.04 * Number(q.get('zoom') || 1);
+  camera.position.set(0, 0, dist); camera.lookAt(0, 0, 0);
+  window.__DBG = meshes.map((m, i) => { const mat = Array.isArray(m.material) ? m.material[0] : m.material; const b = new THREE.Box3().setFromObject(m); return { i, vis: m.visible, name: m.name, mat: mat && mat.type, col: mat && mat.color && mat.color.getHexString(), em: mat && mat.emissive && mat.emissive.getHexString(), op: mat && mat.opacity, tr: mat && mat.transparent, hasMap: !!(mat && mat.map), side: mat && mat.side, sz: b.getSize(new THREE.Vector3()).toArray().map(v => +v.toFixed(3)) }; });
+  window.__DIMS = { size: sz.toArray(), meshes: meshes.length };
+  renderer.render(scene, camera);
+  window.__READY = true;
+}, undefined, (e) => { window.__ERR = String(e && (e.stack || e.message) || e); });
+</script></body></html>

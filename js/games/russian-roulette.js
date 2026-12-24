@@ -4,9 +4,9 @@
 // LIVE → that player is eliminated; reload 1 LIVE for the remaining players.
 // Optional 1× per turn RE-SPIN (실린더 다시 돌리기). Last player standing wins the whole POT.
 
-import { createScope, esc, fmt, signed, shuffle, randInt } from '../core/util.js?v=3.3';
-import { icon } from '../core/icons.js?v=3.3';
-import { toast } from '../core/ui.js?v=3.3';
+import { createScope, esc, fmt, signed, shuffle, randInt } from '../core/util.js?v=3.4';
+import { icon } from '../core/icons.js?v=3.4';
+import { toast } from '../core/ui.js?v=3.4';
 
 const CHAMBERS = 6;
 const MIN_ANTE = 50;

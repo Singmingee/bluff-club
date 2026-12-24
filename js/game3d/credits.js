@@ -1,6 +1,6 @@
 // BLUFF CLUB v2.0 — CC BY 4.0 model credits (authors embedded in each Sketchfab GLB)
-import { openModal } from '../core/ui.js?v=3.3';
-import { esc } from '../core/util.js?v=3.3';
+import { openModal } from '../core/ui.js?v=3.4';
+import { esc } from '../core/util.js?v=3.4';
 
 export const CREDITS = [
   { file: 'room.glb', title: 'Interogation Room', author: 'denis_cliofas', handle: 'denis_cliofas', url: 'https://sketchfab.com/3d-models/interogation-room-6e9151ec29494469a74081ddc054d569' },
@@ -73,6 +73,19 @@ export const CREDITS = [
   // v3.2.1 additions — high-resolution CC0 CARD SKIN backs (512×716 WebP): BdRGames vector SVG deck backs · Cethiel Dark Cosmic card backs
   { file: 'assets/cards/hd/classic/back.webp · assets/cards/hd/fantasy/back.webp', title: 'BdRGames — Playing cards back vector svg (Design 3 · blue / red rosette)', author: 'BdRGames — Playing cards back vector svg (CC0)', handle: 'bdrgames', url: 'https://opengameart.org/content/playing-cards-back-vector-svg', license: 'CC0' },
   { file: 'assets/cards/hd/anime/back.webp · assets/cards/hd/cyberpunk/back.webp', title: 'Cethiel — Fantasy Card - Dark Cosmic (card back 0 / 1)', author: 'Cethiel — Fantasy Card - Dark Cosmic (CC0)', handle: 'cethiel', url: 'https://opengameart.org/content/fantasy-card-dark-cosmic', license: 'CC0' },
+  // v3.4 additions — DAILY JACKPOT 777 slot machine + 3 basement room themes + 13 rendered 3D avatars (Sketchfab CC BY 4.0, WebP 경량화) · 36 title banners (CC0) · 15 jackpot SFX (CC0)
+  { file: 'assets/3d/slot_machine.glb', title: 'Vintage Slot Machine (1024px WebP 경량화)', author: 'doomsentinel', handle: 'doomsentinel', url: 'https://sketchfab.com/3d-models/vintage-slot-machine-d8b3751f503d4b70ac7dc4a3e4b55bb2', license: 'CC BY 4.0' },
+  { file: 'assets/rooms/warehouse.glb', title: 'Abandoned Warehouse - Interior Scene (데시메이션 · 512px WebP 경량화)', author: 'Aurélien Martel', handle: 'aurelien_martel', url: 'https://sketchfab.com/3d-models/abandoned-warehouse-interior-scene-1d5285f2e0fd4211a27c8042496d5959', license: 'CC BY 4.0' },
+  { file: 'assets/rooms/bunker.glb', title: 'Underground Bunker (내부 추출 · 데시메이션 · 512px WebP 경량화)', author: 'Bohdan Lvov', handle: 'ostapblendercg', url: 'https://sketchfab.com/3d-models/underground-bunker-720d2958484345d7b535554e14122b5c', license: 'CC BY 4.0' },
+  { file: 'assets/rooms/wine_cellar.glb', title: 'Wine cellar (데시메이션 · 1024px WebP 경량화)', author: 'likeonions', handle: 'likeonions', url: 'https://sketchfab.com/3d-models/wine-cellar-92ae1407e16b432ca053aa6b99bf8020', license: 'CC BY 4.0' },
+  { file: 'assets/avatars/av_futuristic_helmet.webp', title: 'Futuristic helmet (3D 렌더 → 512×512 WebP 아바타)', author: 'Dooms5555', handle: 'Dooms5555', url: 'https://sketchfab.com/3d-models/futuristic-helmet-8ebef67349894af584f98870beeeef21', license: 'CC BY 4.0' },
+  { file: 'assets/avatars/av_mech_droid.webp', title: 'Sci-Fi Mech Helmet | Battle Droid | Game Ready (3D 렌더 → 512×512 WebP 아바타)', author: 'UNREAL JOELAB', handle: 'Unreal_Joelab', url: 'https://sketchfab.com/3d-models/sci-fi-mech-helmet-battle-droid-game-ready-30bcb364d1064dc38f93c1569ab1b290', license: 'CC BY 4.0' },
+  { file: 'assets/avatars/av_venetian_mask.webp', title: 'Venetian Mask 1 (3D 렌더 → 512×512 WebP 아바타)', author: 'TetraVision', handle: 'TetraVision', url: 'https://sketchfab.com/3d-models/venetian-mask-1-df7119ee12c64cbe9c82e255c9471919', license: 'CC BY 4.0' },
+  { file: 'assets/avatars/av_kitsune_01~10.webp', title: 'A set of kitsune masks (3D 렌더 → 512×512 WebP 아바타 10종)', author: 'Nikroom_Kekandos', handle: 'Nikroom_Kekandos', url: 'https://sketchfab.com/3d-models/a-set-of-kitsune-masks-f9f7f862a8f24a32bdc6957e593a3251', license: 'CC BY 4.0' },
+  { file: 'assets/titles/*.webp', title: 'Horror Texture Pack (512×512) · Seamless Space Backgrounds (1024×1024) — 칭호 카드 배너 36종', author: 'Screaming Brain Studios', handle: 'screamingbrainstudios', url: 'https://opengameart.org/content/horror-texture-pack', license: 'CC0' },
+  { file: 'assets/sfx/jp_*.mp3', title: '100 CC0 SFX — 잭팟 릴 정지 · 틱 · 벨 · 레버 (loudnorm)', author: 'rubberduck', handle: 'rubberduck', url: 'https://opengameart.org/content/100-cc0-sfx', license: 'CC0' },
+  { file: 'assets/sfx/jp_*.mp3', title: 'Mechanical Sounds — 잭팟 레버 · 기계 루프 (loudnorm)', author: 'BMacZero', handle: 'bmaczero', url: 'https://opengameart.org/content/mechanical-sounds', license: 'CC0' },
+  { file: 'assets/sfx/jp_coin.mp3', title: 'Coin Drop — 잭팟 코인 (loudnorm)', author: 'Vinrax', handle: 'vinrax', url: 'https://opengameart.org/content/coin-drop', license: 'CC0' },
 ];
 
 export function openCreditsModal() {

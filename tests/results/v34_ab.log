@@ -1,0 +1,39 @@
+V34_ONLY = ['A', 'B']
+
+== A. static source gate (v3.4) ==
+PASS version.json v=23 label v3.4 · update.js APP_VERSION 23 / APP_LABEL v3.4 :: (23, 'v3.4')
+PASS public version.json / WHATS_NEW: no admin feature words & no hidden high-tier AI words :: ([], [])
+PASS WHATS_NEW covers v3.4 public features (jackpot · banners · 3D avatars · rooms/moods · archive · 20 rules · auto-open · D.O.N. R3) :: []
+PASS index.html: EVERY css/js ref carries ?v=3.4 incl css/v34.css :: (19, ['css/v34.css?v=3.4', 'js/main.js?v=3.4'])
+PASS every relative ES import under js/ carries ?v=3.4 (n=276) :: []
+PASS stale ?v=3.3 = 0 in js/ and css/ :: []
+PASS createOscillator count in js/ = 0 :: 0
+PASS admin code stays SHA-256 hash locked (hash present · no plaintext code literal · unlock via verifyAdminCode)
+PASS admin-only [다시 돌려보기] replay gated by state.isAdmin (never shown for normal users)
+PASS jackpot state methods: free daily · tickets · loss streak · resolve · voucher · buyItem coupon · minigame pass :: []
+PASS DOUBLE OR NOTHING → startRound(3) (never resets to round 1) + ROUND III START subtitle + modal copy updated
+PASS supply crate auto-open: solo & multi read state.autoOpenCrate · default OFF in storage.js · settings UI toggle
+PASS 4 rooms × 3 moods: ROOM_THEMES(4) & LIGHT_MOODS(3) in scene.js · low-tier fallback to basement · room assets load guarded
+PASS v3.4 final #38054: wine_cellar lobby view recalibrated (vault axis along Z · scale 1.08 · oz 0.6 · per-room homeCam low inside the tunnel)
+PASS daily special rules 20 + 10 new counter-balance functions + 12 new limited titles in shop.js
+PASS v3.4 phone micro-fixes in css/v34.css (YOU label spacing + item ×N badge moved to icon corner)
+PASS v3.4 final #38054 static: title banner box locked (--tb-h / aspect-ratio auto / .shop-tags overlay) · phone solo .bs3d-sides flow stack (gap 6px) · smoother jackpot motion (reelEase / settle bounce / spring lever)
+PASS rooms 3 GLBs lightweight: warehouse bunker wine_cellar all present & ≤ 2.3 MB :: {'wine_cellar.glb': 1.07, 'warehouse.glb': 2.19, 'bunker.glb': 1.11}
+PASS slot_machine.glb lightweight ≤ 1 MB (1024px WebP) :: 0.35
+PASS 36 title banners WebP · 13 new 3D avatar WebPs present :: (36, 13)
+PASS banner resolution preserved: 512×512 horror set + 1024×1024 nebula/rare set (retina sharp · nothing upscaled small) :: {'512': 9, '1024': 27, 'bad': []}
+PASS 13 new 3D avatars are 512×512 square WebP (high quality) :: [(512, 512), (512, 512), (512, 512)]
+PASS 15 new jackpot CC0 SFX mp3 files bundled (real recordings · no synth) :: 15
+PASS audio.js: jp_* foley preload + jackpot* methods (lever/spin loop/stop/tick/win/lose/ticket)
+
+== B. module unit tests (jackpot math · daily 20 · banners · avatars) ==
+PASS paytable = 12 reward tiers + 1 loss (13 rows) · weights sum 2048 (6 symbols) :: (13, 2048)
+PASS 7·7·7 ≈ 0.25% (0.22–0.28%) · paid-spin EV 60–65% (10,000 → 6,000–6,500) · ceiling 5 :: {'p777': 0.25, 'ev': 6398.0, 'evPct': 63.98}
+PASS Monte-Carlo 120k spins: 777 freq 0.15–0.40% · EV within ±15% · all 13 tiers hit :: {'mc': {'ev': 6329.7833, 'p777': 0.0024, 'loss': 0.5419, 'distinct': 13}}
+PASS evaluateReels: triple/pair/loss/match-any-position correct :: ['triple_seven', 'pair_bar', 'loss', 'pair_diamond', 'pair_bar']
+PASS daily special rules count = 20 (10 new) · each has rule+counter+reward+existing limited title :: ['live_flood', 'no_cuffs', 'mega_mag10', 'one_tool_turn', 'low_hp_fury', 'blind_one', 'saw_festival', 'no_steal', 'double_drink', 'crit_reversal']
+PASS new-rule modifiers: live_flood HP+1 & +1 live · mega_mag10 HP+2 & 10-shell loads · saw_festival HP+3 · no_cuffs pool- & turn 1.2× · low_hp_fury charge+1 · double_drink drink×2 & +1 live · no_steal pool- · one_tool_turn reward 1.4× · blind_one 1.5× · crit 1.6× :: {'mm10': '[[6,4],[5,5],[7,3],[8,2],[4,6],[6,3],[5,4]]', 'nc': 'magnifier,drink,saw,charge,invert,phone,steal,pill'}
+PASS titles total 36 · 3D avatars 13 · skulls 10 :: (36, 13, 10)
+
+==== v3.4 QA SUMMARY ====
+PASS 31 FAIL 0 PAGE/CONSOLE ERRORS 0

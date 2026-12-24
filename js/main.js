@@ -1,44 +1,47 @@
 // BLUFF CLUB — app entry: topbar, hash router, shared context, cosmetics
 
-import { state } from './core/state.js?v=3.3';
-import { audio } from './core/audio.js?v=3.3';
-import { fx } from './core/fx.js?v=3.3';
-import { icon } from './core/icons.js?v=3.3';
-import { $, esc, fmt, parseHash, animateNumber } from './core/util.js?v=3.3';
-import { openRules, confirmDialog, toast, closeModal } from './core/ui.js?v=3.3';
-import { setLeaderboardAdapter, getLeaderboardAdapter } from './core/leaderboard.js?v=3.3';
-import { CLOUD_SYNC } from './core/storage.js?v=3.3';
-import { mountLobby } from './views/lobby.js?v=3.3';
-import { mountPlay } from './views/play.js?v=3.3';
-import { mountRank } from './views/rank.js?v=3.3';
-import { mountShop } from './views/shop.js?v=3.3';
-import { mountRoulette } from './views/roulette.js?v=3.3';
-import { mountMinigames } from './views/minigames.js?v=3.3';
-import { mountBank } from './views/bank.js?v=3.3';
-import { openAuthModal, openAccountModal } from './views/auth.js?v=3.3';
-import { openNicknameModal } from './views/nickname.js?v=3.3';
-import { openProfileModal } from './views/profile.js?v=3.3';
-import { avatarHTML } from './core/identity.js?v=3.3';
-import { openAdminConsole } from './views/admin.js?v=3.3';
-import { loadNotice } from './core/notice.js?v=3.3';
-import { getDailyDeals, effectivePrice, msUntilKstMidnight, shopItem } from './core/shop.js?v=3.3';
-import { fetchLeaderboard, submitLeaderboard, isRankedPlayer, resetCloudLeaderboardV21 } from './core/leaderboard.js?v=3.3';
-import { mountBuckshot } from './games/buckshot.js?v=3.3';
-import { Net } from './multi/net.js?v=3.3';
-import { mountMultiLobby } from './multi/lobby.js?v=3.3';
-import { mountMpBuckshot } from './multi/mp-buckshot.js?v=3.3';
-import { openCreditsModal } from './game3d/credits.js?v=3.3';
-import { stopHeartbeatTension } from './core/heartbeat-tense.js?v=3.3';
-import { startUpdateWatch, showWhatsNew } from './core/update.js?v=3.3';
-import { setSocialMe, guestUserId, syncDirectory, socialMe } from './core/social.js?v=3.3';
-import { initPresence, refreshPresenceNow, updatePresenceBadges, presenceBadgeHTML, subscribePresence, setPresenceStatus } from './core/presence.js?v=3.3';
-import { startSocialWatcher, bindDuelBanner, openFriendsModal } from './views/friends.js?v=3.3';
-import { loadNotice as loadGlobalNotice, subscribeNotice as subscribeGlobalNotice, cachedNotice as cachedGlobalNotice } from './core/notice.js?v=3.3';
-import { openMissionsModal } from './core/missions.js?v=3.3';
-import { openCodeModal } from './views/codes.js?v=3.3';
-import { openBugReportModal } from './views/bugreport.js?v=3.3';
-import { todayChallenge } from './core/daily-challenge.js?v=3.3';
-import { initPhoneUI, syncPhoneChrome } from './core/mobile.js?v=3.3';
+import { state } from './core/state.js?v=3.4';
+import { audio } from './core/audio.js?v=3.4';
+import { fx } from './core/fx.js?v=3.4';
+import { icon } from './core/icons.js?v=3.4';
+import { $, esc, fmt, parseHash, animateNumber } from './core/util.js?v=3.4';
+import { openRules, confirmDialog, toast, closeModal } from './core/ui.js?v=3.4';
+import { setLeaderboardAdapter, getLeaderboardAdapter } from './core/leaderboard.js?v=3.4';
+import { CLOUD_SYNC } from './core/storage.js?v=3.4';
+import { mountLobby } from './views/lobby.js?v=3.4';
+import { mountPlay } from './views/play.js?v=3.4';
+import { mountRank } from './views/rank.js?v=3.4';
+import { mountShop } from './views/shop.js?v=3.4';
+import { mountRoulette } from './views/roulette.js?v=3.4';
+import { mountMinigames } from './views/minigames.js?v=3.4';
+import { mountBank } from './views/bank.js?v=3.4';
+import { mountJackpot } from './views/jackpot.js?v=3.4';
+import { mountCollection } from './views/collection.js?v=3.4';
+import { openSettingsModal } from './views/settings.js?v=3.4';
+import { openAuthModal, openAccountModal } from './views/auth.js?v=3.4';
+import { openNicknameModal } from './views/nickname.js?v=3.4';
+import { openProfileModal } from './views/profile.js?v=3.4';
+import { avatarHTML } from './core/identity.js?v=3.4';
+import { openAdminConsole } from './views/admin.js?v=3.4';
+import { loadNotice } from './core/notice.js?v=3.4';
+import { getDailyDeals, effectivePrice, msUntilKstMidnight, shopItem } from './core/shop.js?v=3.4';
+import { fetchLeaderboard, submitLeaderboard, isRankedPlayer, resetCloudLeaderboardV21 } from './core/leaderboard.js?v=3.4';
+import { mountBuckshot } from './games/buckshot.js?v=3.4';
+import { Net } from './multi/net.js?v=3.4';
+import { mountMultiLobby } from './multi/lobby.js?v=3.4';
+import { mountMpBuckshot } from './multi/mp-buckshot.js?v=3.4';
+import { openCreditsModal } from './game3d/credits.js?v=3.4';
+import { stopHeartbeatTension } from './core/heartbeat-tense.js?v=3.4';
+import { startUpdateWatch, showWhatsNew } from './core/update.js?v=3.4';
+import { setSocialMe, guestUserId, syncDirectory, socialMe } from './core/social.js?v=3.4';
+import { initPresence, refreshPresenceNow, updatePresenceBadges, presenceBadgeHTML, subscribePresence, setPresenceStatus } from './core/presence.js?v=3.4';
+import { startSocialWatcher, bindDuelBanner, openFriendsModal } from './views/friends.js?v=3.4';
+import { loadNotice as loadGlobalNotice, subscribeNotice as subscribeGlobalNotice, cachedNotice as cachedGlobalNotice } from './core/notice.js?v=3.4';
+import { openMissionsModal } from './core/missions.js?v=3.4';
+import { openCodeModal } from './views/codes.js?v=3.4';
+import { openBugReportModal } from './views/bugreport.js?v=3.4';
+import { todayChallenge } from './core/daily-challenge.js?v=3.4';
+import { initPhoneUI, syncPhoneChrome } from './core/mobile.js?v=3.4';
 
 // QA hook: tests may set window.__BLUFF_QA__.speed = 0.2 to shorten AI/reveal delays.
 globalThis.__BLUFF_QA__ = globalThis.__BLUFF_QA__ || { speed: 1 };
@@ -73,6 +76,8 @@ function makeCtx() {
     confirm: confirmDialog,
     toast,
     openCredits: () => openCreditsModal(),
+    openSettings: () => openSettingsModal(makeCtx()),
+    rerender: () => renderRoute(),
   };
 }
 
@@ -146,6 +151,10 @@ function renderRoute() {
     currentView = mountMinigames(screen, ctx, query);
   } else if (path === 'bank') {
     currentView = mountBank(screen, ctx);
+  } else if (path === 'jackpot') {
+    currentView = mountJackpot(screen, ctx);
+  } else if (path === 'collection') {
+    currentView = mountCollection(screen, ctx);
   } else if (path === 'hilo' || path === 'rr') {
     currentView = mountMinigames(screen, ctx, Object.assign({}, query, { game: path }));
   } else if (path === 'profile') {
@@ -189,6 +198,10 @@ function applyCosmetics() {
   document.body.dataset.mask = maskIt ? maskIt.file : '';
   // v3.0 ITEM SKIN — equipped 3D item skins map { slot: skinId } as JSON (scene swaps item templates live)
   document.body.dataset.itemskins = JSON.stringify(shop.equipped.itemskin || {});
+  // v3.4 — basement room theme (4) × lighting mood (3) → live notify every active 3D scene
+  document.body.dataset.room = state.roomTheme;
+  document.body.dataset.mood = state.lightMood;
+  try { (window.__BS_SCENES__ || []).forEach((sc) => { if (sc && sc._applyCosmetics) sc._applyCosmetics(); }); } catch (_) {}
   const tc = $('#titleChip');
   if (tc) {
     const t = state.titleInfo();
@@ -462,6 +475,7 @@ function boot() {
       openRules: () => openRules('buckshot'),
       openCredits: () => openCreditsModal(),
       openAdmin: () => openAdminConsole(makeCtx()),
+      openSettings: () => openSettingsModal(makeCtx()),
     });
   } catch (e) { console.error(e); }
   renderRoute();
@@ -485,7 +499,7 @@ function syncSocialIdentity() {
       id, name: state.nickname, isGuest: !state.isLoggedIn, titleId: ti.id, titleText: ti.text,
       statusMsg: p.status || '',
       avatarType: p.avatar ? p.avatar.type : '',
-      avatarId: p.avatar && p.avatar.type === 'skull' ? p.avatar.id : '',
+      avatarId: p.avatar && (p.avatar.type === 'skull' || p.avatar.type === '3d') ? p.avatar.id : '',
       avatarImg: p.avatar && p.avatar.type === 'upload' ? (p.avatarImg || '') : '',
     });
     if (before.id && (before.id !== me.id || before.name !== me.name || before.titleId !== me.titleId || before.avatarType !== me.avatarType || before.avatarId !== me.avatarId || before.avatarImg !== me.avatarImg || before.statusMsg !== me.statusMsg)) refreshPresenceNow();
@@ -531,6 +545,7 @@ window.BLUFF_CLUB = {
   shop: { getDailyDeals, effectivePrice, msUntilKstMidnight },
   leaderboard: { fetchLeaderboard, submitLeaderboard, isRankedPlayer },
   openCredits: openCreditsModal,
+  openSettings: () => openSettingsModal(makeCtx()),
   showWhatsNew: (force = true) => showWhatsNew(force),
 };
 window.__bluff = {
@@ -539,6 +554,7 @@ window.__bluff = {
   fx,
   net: Net,
   go,
+  rerender: () => renderRoute(),
   getView: () => currentView,
   qa: globalThis.__BLUFF_QA__,
 };

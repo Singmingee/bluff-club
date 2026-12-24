@@ -7,9 +7,9 @@
 // Presence lives in presence.js (bluffClub/presence/{id}).
 // This module is dependency-light (no state.js import) so state.js can call logEvent().
 
-import { fbBase } from '../multi/net.js?v=3.3';
-import { SHOP, SHOP_CATS } from './shop.js?v=3.3';
-import { Storage, ADMIN_USERNAME, hashPin, normUser, defaultProfile } from './storage.js?v=3.3';
+import { fbBase } from '../multi/net.js?v=3.4';
+import { SHOP, SHOP_CATS } from './shop.js?v=3.4';
+import { Storage, ADMIN_USERNAME, hashPin, normUser, defaultProfile } from './storage.js?v=3.4';
 
 const GUEST_ID_KEY = 'bluffclub.guestId.v1';
 const DIR_SYNC_KEY = 'bluffclub.dirSync.v1';

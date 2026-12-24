@@ -3,9 +3,9 @@
 // a pointer flapper that physically kicks on every peg pass, synchronized tick… tick… 딱! SFX,
 // 3 risk presets (안전 LOW ×2 / 보통 MED ×10 / 극한 HIGH ×50), fast bet controls, last-8 results.
 
-import { createScope, clamp, esc, fmt, signed, randInt } from '../core/util.js?v=3.3';
-import { icon } from '../core/icons.js?v=3.3';
-import { toast } from '../core/ui.js?v=3.3';
+import { createScope, clamp, esc, fmt, signed, randInt } from '../core/util.js?v=3.4';
+import { icon } from '../core/icons.js?v=3.4';
+import { toast } from '../core/ui.js?v=3.4';
 
 const MIN_BET = 100;
 const TAU = Math.PI * 2;

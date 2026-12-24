@@ -1,7 +1,7 @@
 // BLUFF CLUB — shared UI: modals, toasts, how-to-play guide data & modal
 
-import { icon } from './icons.js?v=3.3';
-import { esc } from './util.js?v=3.3';
+import { icon } from './icons.js?v=3.4';
+import { esc } from './util.js?v=3.4';
 
 // ---------- How to play (crystal-clear, short cards per game) ----------
 export const RULES = {

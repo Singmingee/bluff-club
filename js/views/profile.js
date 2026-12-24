@@ -2,13 +2,13 @@
 // Opened from the topbar nickname/avatar. Edit nickname, one-line status, avatar (device upload → 128×128
 // compressed data URL, or one of 10 CC0 skull emblems) and equip owned title / avatar frame.
 
-import { icon } from '../core/icons.js?v=3.3';
-import { esc } from '../core/util.js?v=3.3';
-import { openModal, toast } from '../core/ui.js?v=3.3';
-import { validateNickname, cleanNickname, NICKNAME_MAX } from '../core/storage.js?v=3.3';
-import { SKULL_AVATARS, skullUrl, avatarHTML } from '../core/identity.js?v=3.3';
-import { SHOP, shopItem } from '../core/shop.js?v=3.3';
-import { Net } from '../multi/net.js?v=3.3';
+import { icon } from '../core/icons.js?v=3.4';
+import { esc } from '../core/util.js?v=3.4';
+import { openModal, toast } from '../core/ui.js?v=3.4';
+import { validateNickname, cleanNickname, NICKNAME_MAX } from '../core/storage.js?v=3.4';
+import { SKULL_AVATARS, AVATARS_3D, skullUrl, avatar3dUrl, avatarHTML } from '../core/identity.js?v=3.4';
+import { SHOP, shopItem, titleBannerUrl } from '../core/shop.js?v=3.4';
+import { Net } from '../multi/net.js?v=3.4';
 
 // Center-square crop → 128×128 → WebP (q0.85) / JPEG fallback. Returns a compact data URL for RTDB.
 export function compressAvatarFile(file) {
@@ -57,6 +57,7 @@ export function openProfileModal(ctx) {
   function previewDataURL() {
     if (draftAvatar && draftAvatar.type === 'upload' && draftImg) return draftImg;
     if (draftAvatar && draftAvatar.type === 'skull' && SKULL_AVATARS.includes(draftAvatar.id)) return skullUrl(draftAvatar.id);
+    if (draftAvatar && draftAvatar.type === '3d' && AVATARS_3D.some((a) => a.id === draftAvatar.id)) return avatar3dUrl(draftAvatar.id);
     return '';
   }
   function previewAvHTML() {
@@ -73,7 +74,7 @@ export function openProfileModal(ctx) {
         ${previewAvHTML()}
         <div class="prof-head-txt">
           <b id="profPreviewName">${esc(prof.nickname)}</b>
-          <span class="title-chip title-${esc(draftTitle)} sm" id="profPreviewTitle">${esc((shopItem('title', draftTitle) || {}).name || '')}</span>
+          <span class="title-chip title-${esc(draftTitle)} sm" id="profPreviewTitle" style="background-image:url('${esc(titleBannerUrl(draftTitle))}')">${esc((shopItem('title', draftTitle) || {}).name || '')}</span>
           <span class="prof-status" id="profPreviewStatus">${esc(prof.status || '')}</span>
         </div>
         <span class="prof-rarity-tag en">PROFILE</span>
@@ -81,6 +82,14 @@ export function openProfileModal(ctx) {
 
       <div class="prof-sec">
         <span class="wv-label en">01 · PROFILE PHOTO / 프로필 사진</span>
+        <div class="prof-av3d-head en">3D RENDERED AVATARS · ${AVATARS_3D.length} <small>신규 3D 아바타 13종</small></div>
+        <div class="prof-av-grid prof-av-grid-3d" id="profAv3dGrid">
+          ${AVATARS_3D.map((a) => `<button type="button" class="prof-av-opt ${draftAvatar && draftAvatar.type === '3d' && draftAvatar.id === a.id ? 'active' : ''}" data-av="3d" data-av-id="${esc(a.id)}" title="${esc(a.name)}">
+            <img src="${esc(avatar3dUrl(a.id))}" alt="${esc(a.name)}" draggable="false" loading="lazy">
+            <small>${esc(a.name)}</small>
+          </button>`).join('')}
+        </div>
+        <div class="prof-av3d-head en">SKULL ICONS · ${SKULL_AVATARS.length} <small>해골 아바타</small></div>
         <div class="prof-av-grid" id="profSkullGrid">
           <button type="button" class="prof-av-opt ${!draftAvatar ? 'active' : ''}" data-av="none" title="기본 (닉네임 첫 글자)">
             <span class="av-ring ring-${esc(draftTitle)} av-lg"><span class="av-initial">${esc(String(prof.nickname || '?').slice(0, 1).toUpperCase())}</span></span>
@@ -121,7 +130,7 @@ export function openProfileModal(ctx) {
           ${ownedTitles.map((id) => {
             const it = shopItem('title', id);
             return `<button type="button" class="prof-title-opt ${draftTitle === id ? 'active' : ''} ${it.limited ? 'limited' : ''}" data-title="${esc(id)}">
-              <span class="title-chip title-${esc(id)}">${esc(it.name)}</span>
+              <span class="title-banner sm" style="background-image:url('${esc(titleBannerUrl(id))}')"><b>${esc(it.name)}</b></span>
             </button>`;
           }).join('')}
         </div>
@@ -159,6 +168,7 @@ export function openProfileModal(ctx) {
           state.setStatus(statEl ? statEl.value : '');
           if (draftAvatar === null) state.setAvatar(null);
           else if (draftAvatar.type === 'skull') state.setAvatar({ type: 'skull', id: draftAvatar.id });
+          else if (draftAvatar.type === '3d') state.setAvatar({ type: '3d', id: draftAvatar.id });
           else if (draftAvatar.type === 'upload' && draftImg) state.setAvatar({ type: 'upload', img: draftImg });
           if (draftTitle && (prof.shop.owned.title || []).includes(draftTitle)) state.equipItem('title', draftTitle);
           audio.chip();
@@ -187,6 +197,7 @@ export function openProfileModal(ctx) {
     if (prevTitle) {
       const it = shopItem('title', draftTitle);
       prevTitle.className = `title-chip title-${draftTitle} sm`;
+      prevTitle.style.backgroundImage = `url('${titleBannerUrl(draftTitle)}')`;
       prevTitle.textContent = it ? it.name : '';
     }
     const st = back.querySelector('#profStatus');
@@ -202,8 +213,9 @@ export function openProfileModal(ctx) {
       const kind = avBtn.getAttribute('data-av');
       if (kind === 'none') draftAvatar = null;
       else if (kind === 'skull') draftAvatar = { type: 'skull', id: avBtn.getAttribute('data-av-id') };
+      else if (kind === '3d') draftAvatar = { type: '3d', id: avBtn.getAttribute('data-av-id') };
       else if (kind === 'upload') { if (fileInp) fileInp.click(); return; }
-      grid.querySelectorAll('.prof-av-opt').forEach((b) => b.classList.toggle('active', b === avBtn));
+      back.querySelectorAll('.prof-av-opt').forEach((b) => b.classList.toggle('active', b === avBtn));
       refreshPreview();
       return;
     }

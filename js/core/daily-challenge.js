@@ -3,7 +3,7 @@
 // First clear of the day: big chip reward (+80,000 ~ +120,000; HEAVY MAG +30%) + an exclusive limited title.
 // Replays are always allowed, but the reward + title are granted once per day (00:00 KST reset).
 
-import { kstDay, fmt } from './util.js?v=3.3';
+import { kstDay, fmt } from './util.js?v=3.4';
 
 export const DAILY_CHALLENGES = [
   {
@@ -66,6 +66,67 @@ export const DAILY_CHALLENGES = [
     counter: '매 재장전 보급 +1 + 클리어 보상 칩 +30%',
     reward: 104000, baseReward: 80000, rewardBoost: 1.3, titleId: 'ch_heavy', titleName: '고화력 사수',
   },
+  // ---------------- v3.4 — 10 NEW rules (total 20 · 20-day KST rotation) · every rule has a fair counter-balance ----------------
+  {
+    id: 'live_flood', no: 11, name: '실탄 폭주 (+1 실탄)', en: 'LIVE FLOOD',
+    rule: '매 탄창 실탄 +1 — 화력이 넘친다',
+    counter: '재장전 도구 +1 & 시작 HP +1',
+    reward: 90000, titleId: 'ch_volley', titleName: '탄막의 지배자',
+  },
+  {
+    id: 'no_cuffs', no: 12, name: '전원 수갑 금지', en: 'NO CUFFS',
+    rule: '수갑·재머 등장 없음 — 턴 저지 봉쇄',
+    counter: '턴당 추가 칩 1.2× (클리어 보상 +20%)',
+    reward: 96000, baseReward: 80000, rewardBoost: 1.2, titleId: 'ch_nocuffs', titleName: '맨손의 달인',
+  },
+  {
+    id: 'mega_mag10', no: 13, name: '최대 10발 대탄창', en: 'MEGA MAG 10',
+    rule: '매 탄창 최대 10발 장전 — 장기전',
+    counter: '시작·최대 HP +2',
+    reward: 100000, titleId: 'ch_bigmag', titleName: '대탄창 사수',
+  },
+  {
+    id: 'one_tool_turn', no: 14, name: '도구 1턴 1개 제한', en: 'ONE TOOL / TURN',
+    rule: '한 턴에 도구 1개만 사용 가능',
+    counter: '클리어 보상 1.4×',
+    reward: 112000, baseReward: 80000, rewardBoost: 1.4, titleId: 'ch_onetool', titleName: '절약의 고수',
+  },
+  {
+    id: 'low_hp_fury', no: 15, name: '저체력 광폭화', en: 'LOW-HP FURY',
+    rule: 'HP 2 이하일 때 실탄 피해 ×2 (양쪽 공통)',
+    counter: '매 보급마다 구급함 +1 지급',
+    reward: 95000, titleId: 'ch_fury', titleName: '역전의 불꽃',
+  },
+  {
+    id: 'blind_one', no: 16, name: '블라인드 1발', en: 'BLIND ONE',
+    rule: '공개 후 매 탄창 첫 1발은 LIVE/BLANK 수가 ??로 가려짐',
+    counter: '클리어 보상 1.5×',
+    reward: 120000, baseReward: 80000, rewardBoost: 1.5, titleId: 'ch_blindone', titleName: '반쪽 눈의 저격수',
+  },
+  {
+    id: 'saw_festival', no: 17, name: '쇠톱 대축제', en: 'SAW FESTIVAL',
+    rule: '모든 실탄 피해 ×2 상시',
+    counter: '전 좌석 시작·최대 HP +3',
+    reward: 95000, titleId: 'ch_sawfest', titleName: '톱날 광란',
+  },
+  {
+    id: 'no_steal', no: 18, name: '스틸 금지령', en: 'NO STEAL',
+    rule: '스틸칩 등장 없음 — 도구 강탈 봉쇄',
+    counter: '보급 상자 희귀도 상승 (쇠톱·구급함·반전기·예언폰 확률 ↑)',
+    reward: 90000, titleId: 'ch_nosteal', titleName: '강철 의지',
+  },
+  {
+    id: 'double_drink', no: 19, name: '더블 드링크 (캔 2개)', en: 'DOUBLE DRINK',
+    rule: '매 보급마다 음료 캔 2개 지급',
+    counter: '모든 탄창 실탄 +1',
+    reward: 92000, titleId: 'ch_drink2', titleName: '더블 드링크',
+  },
+  {
+    id: 'crit_reversal', no: 20, name: '역전 크리티컬', en: 'CRITICAL REVERSAL',
+    rule: 'HP 1일 때 실탄 피해 ×2',
+    counter: '클리어 보상 1.6×',
+    reward: 128000, baseReward: 80000, rewardBoost: 1.6, titleId: 'ch_crit', titleName: '크리티컬 마스터',
+  },
 ];
 
 export const CHALLENGE_TITLES = DAILY_CHALLENGES.reduce((m, c) => { m[c.id] = { id: c.titleId, name: c.titleName }; return m; }, {});
@@ -100,6 +161,9 @@ export function challengeHp(baseHp, id) {
     case 'top_dmg_x3': return Math.max(baseHp * 2, baseHp + 3);
     case 'live_hell': case 'pill_allin': case 'cuff_brawl': return baseHp + 2;
     case 'no_heal': return baseHp + 3;
+    case 'live_flood': return baseHp + 1;
+    case 'mega_mag10': return baseHp + 2;
+    case 'saw_festival': return baseHp + 3;
     default: return baseHp;
   }
 }
@@ -109,14 +173,26 @@ export function challengeDamage(baseDmg, id) {
   return id === 'top_dmg_x3' ? baseDmg * 3 : baseDmg;
 }
 
-// Extra supply items per reload (+1 for STEAL PARTY / HEAVY MAG).
+// Extra supply items per reload (+1 for STEAL PARTY / HEAVY MAG / LIVE FLOOD).
 export function challengeItemBonus(id) {
-  return (id === 'steal_party' || id === 'heavy_mag') ? 1 : 0;
+  return (id === 'steal_party' || id === 'heavy_mag' || id === 'live_flood') ? 1 : 0;
 }
 
-// Pool filter (NO HEAL removes medkit + expired medicine).
+// Extra live shells added to every magazine (LIVE FLOOD / DOUBLE DRINK counter-balance).
+export function challengeLiveBonus(id) {
+  return (id === 'live_flood' || id === 'double_drink') ? 1 : 0;
+}
+
+// Per-turn extra chip multiplier (NO CUFFS counter-balance → turn 1.2×).
+export function challengeTurnChipMult(id) {
+  return id === 'no_cuffs' ? 1.2 : 1;
+}
+
+// Pool filter (NO HEAL removes medkit + expired medicine; NO CUFFS removes cuffs/jammer; NO STEAL removes steal chip).
 export function challengePool(basePool, id) {
   if (id === 'no_heal') return basePool.filter((k) => k !== 'charge' && k !== 'pill');
+  if (id === 'no_cuffs') return basePool.filter((k) => k !== 'cuffs' && k !== 'jammer');
+  if (id === 'no_steal') return basePool.filter((k) => k !== 'steal');
   return basePool.slice();
 }
 
@@ -132,6 +208,17 @@ const ITEM_WEIGHT_BOOST = {
   steal_party: { steal: 4 },
   cuff_brawl: { cuffs: 4 },
   heavy_mag: {},
+  // v3.4
+  live_flood: { drink: 2, magnifier: 2 },
+  no_cuffs: { saw: 2, invert: 2, phone: 2 },
+  mega_mag10: { drink: 2, invert: 2 },
+  one_tool_turn: { saw: 2, charge: 2, invert: 2 },
+  low_hp_fury: { charge: 2 },
+  blind_one: { magnifier: 2, phone: 2 },
+  saw_festival: { charge: 2, drink: 2 },
+  no_steal: { saw: 2, charge: 2, invert: 2, phone: 2 },
+  double_drink: {},
+  crit_reversal: { magnifier: 2, drink: 2, invert: 2 },
 };
 
 export function itemWeightFor(id, key) {
@@ -161,12 +248,16 @@ export function challengeGuaranteed(id, reloadInRound, rng = Math.random) {
   if (id === 'invert_x2' && reloadInRound === 0) out.push(rng() < 0.5 ? 'phone' : 'magnifier');
   if (id === 'pill_allin' && reloadInRound === 0) out.push('charge');
   if (id === 'blind_mag') { out.push('magnifier'); out.push('phone'); }
+  if (id === 'low_hp_fury') out.push('charge'); // 회복약 +1 보급
+  if (id === 'double_drink') out.push('drink'); // 더블 드링크: 캔 2개(복사 배수) 지급
   return out;
 }
 
-// Supply copy multiplier for a dealt item (INVERTER ×2 → each inverter pick grants 2).
+// Supply copy multiplier for a dealt item (INVERTER ×2 → each inverter pick grants 2 · DOUBLE DRINK → 2 cans).
 export function challengeItemCopies(id, key) {
-  return (id === 'invert_x2' && key === 'invert') ? 2 : 1;
+  if (id === 'invert_x2' && key === 'invert') return 2;
+  if (id === 'double_drink' && key === 'drink') return 2;
+  return 1;
 }
 
 // Custom load tables for challenges that reshape the magazine.
@@ -180,6 +271,12 @@ const CHALLENGE_LOADS = {
     1: [[3, 2], [2, 3], [4, 2], [2, 4], [3, 3]],
     2: [[4, 3], [3, 4], [4, 4], [5, 3], [3, 5]],
     3: [[4, 4], [5, 3], [3, 5], [5, 2], [4, 3]],
+  },
+  // v3.4 — MEGA MAG 10: up to 10 shells per magazine (5L5B ~ 8L2B)
+  mega_mag10: {
+    1: [[5, 5], [6, 4], [4, 6], [7, 3], [5, 4]],
+    2: [[6, 4], [5, 5], [7, 3], [4, 6], [6, 3], [8, 2]],
+    3: [[6, 4], [5, 5], [7, 3], [8, 2], [4, 6], [6, 3], [5, 4]],
   },
 };
 

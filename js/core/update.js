@@ -1,16 +1,16 @@
 // BLUFF CLUB v2.2 — version.json update banner + What's New archive (public notes only, no admin features)
 // v2.2 #28375: NO full-screen auto popup on entry. A compact dismissible top banner announces a newer
 // version ("새 업데이트가 있어요 (v2.2) · [새로고침]"), and the patch notes open only on demand (banner link / ? rules modal).
-import { openModal } from './ui.js?v=3.3';
-import { icon } from './icons.js?v=3.3';
+import { openModal } from './ui.js?v=3.4';
+import { icon } from './icons.js?v=3.4';
 
-export const APP_VERSION = 22;
-export const APP_LABEL = 'v3.3';
+export const APP_VERSION = 23;
+export const APP_LABEL = 'v3.4';
 export const WHATS_NEW = [
-  "📱 핸드폰 전용 UI — 작은 화면에서 엄지로 편하게: 슬림 상단바(로고·칩 잔액·음소거·계정)와 하단 탭 바(홈 · 플레이 · 상점 · 미니게임 · 더보기)를 새로 넣었습니다. '더보기' 시트에서 랭크 · 친구 · 은행 ATM · 오늘의 미션 · 특수 룰 · 출석 룰렛 · 코드 입력 · 프로필 · 내 계정 · 버그 제보 · 게임 방법 · 크레딧까지 한 번에 열립니다 (3D 테이블 게임 중에는 자동 숨김)",
-  "🎲 3D 테이블 · 멀티도 핸드폰에 맞게 — 세로 화면에서는 카메라가 조금 물러나 CRT 모니터 · 테이블 · 양옆 도구 칸이 좌우로 잘리지 않고 모두 들어오고, 하단에 큼직한 도구 칩과 SHOOT DEALER / SHOOT SELF 버튼을 배치했습니다. 멀티는 상단 한 줄에 2~4인 HP · 탈락 · SKIP 칩을 고정 표시하고 채팅은 아래에서 올라오는 드로어로 넓게 사용합니다",
-  "🛍️ 상점 · 미니게임 · 서약서 — 상점은 가로 스와이프 카테고리 탭과 2열 카드, [모션 미리보기]는 더 커진 3D 뷰어로 열립니다. 하이로우 · 러시안 룰렛 · 출석 룰렛 · 은행 · 랭크 · 친구 · 내 계정까지 바텀시트와 16px 입력창, 44px 이상 버튼으로 손가락에 맞췄습니다 (아이패드 · PC 화면은 그대로)",
-  "💀 3라운드 CRT 해골 그래픽 개선 — 최후의 라운드 시작 배너와 점수판의 해골 심볼을 더 정교한 인광체 스타일로 다시 그렸습니다 (음영 · 균열 · 날카로운 치열 · 은은한 스캔라인)",
+  "🎰 일일 잭팟 777 — 3D 슬롯머신이 지하실에 들어왔습니다. 레버를 당기면 3개의 릴이 차례로 돌아 멈추고, 7·7·7(약 0.25%)을 비롯한 12종 조합(최대 300,000 CHIPS · 한정 칭호 · 스킨 교환권 · 무료 스핀 티켓 · 상점 10% 할인 쿠폰 · 미니게임 무료 패스)이 걸려 있습니다. 매일 00:00 KST 무료 스핀 1회, 추가 스핀은 10,000 CHIPS — 5연속 꽝이면 무료 스핀 티켓 1장을 드립니다. [당첨표 보기]에서 조합별 확률과 보상을 확인하세요",
+  "🎨 칭호 카드 36종 · 3D 아바타 13종 — 모든 칭호에 실사 배너(512~1024px)가 깔리고, 퓨처리스틱 헬멧 · 배틀 드로이드 · 베네치안 마스크 · 키츠네 10종이 아바타에 새로 추가되었습니다. 프로필 꾸미기에서 바로 고를 수 있습니다",
+  "🏚️ 지하실 4공간 × 조명 3무드 — 기본 지하실 · 버려진 창고 · 지하 벙커 · 와인 저장고 중에서 고르고, 텅스텐 · 형광등 · 블러드 문 조명을 조합하세요. 설정(더보기 → 설정 / 내 계정)에서 실시간 변경되고 홈 · 3D 테이블 · 멀티에 바로 적용됩니다 (구형 기기 low 등급은 기본 지하실로 자동 표시)",
+  "🏆 3D 도감 · 전리품 진열장 + 일일 특수 룰 20종 + 편의 설정 — 수집한 칭호 · 아바타 · 3D 스킨을 무대 위에서 드래그해 돌려볼 수 있습니다. 일일 챌린지 특수 룰이 10종에서 20종으로 늘고(실탄 폭주 · 수갑 금지 · 대탄창 10발 · 도구 1턴 1개 등), 설정에서 '보급 상자 자동 열기'를 켜면 상자가 도착하자마자 열립니다(기본 OFF). DOUBLE OR NOTHING 도전은 이제 1라운드로 돌아가지 않고 3라운드 규칙 그대로 이어집니다",
 ];
 
 function shownKey() {
@@ -24,7 +24,7 @@ export function showWhatsNew() {
   const rows = WHATS_NEW.map((n, i) => `<li class="wn-item"><span class="wn-num en tabular">${String(i + 1).padStart(2, '0')}</span><span>${n}</span></li>`).join('');
   openModal({
     title: `WHAT'S NEW <span class="modal-kr">${APP_LABEL} 업데이트</span>`,
-    sub: 'BUCKSHOT ROULETTE v3.3 — 핸드폰 전용 UI · 하단 탭 바 · 3D 테이블 세로 카메라/엄지 HUD',
+    sub: 'BUCKSHOT ROULETTE v3.4 — 일일 잭팟 777 3D 슬롯 · 칭호 배너 · 3D 아바타 13종 · 지하실 4공간 × 조명 3무드 · 3D 도감 · 특수 룰 20종',
     html: `<div class="wn-card">
       <div class="wn-hero"><b class="en">BUCKSHOT ROULETTE 3D</b><span>마지막 한 발이 당신의 차례입니다.</span></div>
       <ol class="wn-list">${rows}</ol>

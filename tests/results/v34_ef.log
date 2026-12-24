@@ -1,0 +1,21 @@
+V34_ONLY = ['E', 'F']
+
+== E. 4 rooms × 3 light moods + settings modal (auto-open OFF default · persists · low fallback) ==
+PASS defaults: autoOpenCrate OFF · room basement · mood tungsten :: {'autoOpenCrate': False, 'roomTheme': 'basement', 'lightMood': 'tungsten'}
+PASS settings modal: 4 room options · 3 mood options · auto-open switch OFF :: {'rect': [460, 594.984375], 'rooms': 4, 'moods': 3, 'sw': 'false'}
+PASS settings clicks apply live: state + body dataset room=warehouse mood=fluorescent · auto crate ON :: {'s': {'autoOpenCrate': True, 'roomTheme': 'warehouse', 'lightMood': 'fluorescent'}, 'room': 'warehouse', 'mood': 'fluorescent', 'sw': 'true'}
+PASS 3D home stage loads warehouse.glb and switches to fluorescent mood :: {'active': 'warehouse', 'requested': 'warehouse', 'fallback': False, 'low': False, 'loaded': ['warehouse']}
+PASS all 4 rooms × 3 moods (12 combos) applied on live 3D scene (no fallback on desktop) :: []
+PASS settings persist in localStorage across a fresh reload (stored settings · body dataset re-applied) :: {'exp': {'autoOpenCrate': True, 'roomTheme': 'wine_cellar', 'lightMood': 'bloodmoon'}, 'st2': {'s': {'autoOpenCrate': True, 'roomTheme': 'wine_cellar', 'lightMood': 'bloodmoon'}, 'room': 'wine_cellar', 'mood': 'bloodmoon', 'stored': {'autoOpenCrate': True, 'roomTheme': 'wine_cellar', 'lightMood': 'bloodmoon'}}}
+PASS low-tier device guard: new room GLB is NOT loaded — active room stays basement with fallback flag (OOM 0) :: {'active': 'basement', 'requested': 'wine_cellar', 'fallback': True, 'low': True, 'loaded': ['warehouse', 'bunker', 'wine_cellar']}
+
+== F. daily special rules E2E: one_tool_turn · blind_one · live_flood (setup text + live modifiers) ==
+PASS daily rule one_tool_turn: loads as #/buckshot?challenge=one_tool_turn · daily id set · public setup text shows rule title :: {'daily': 'one_tool_turn', 'phase': 'intro'}
+PASS one_tool_turn: after 1 tool used this turn (toolsThisTurn=1) the 2nd tool is locked (no confirm opens · items unchanged) :: {'t1': 1, 'dis': {'disabled': True, 'cls': False}, 'reason': '음료 캔 · 이번 탄 배출 — 이번 턴 도구 1개 제한 — 이미 사용함'}
+PASS daily rule blind_one: loads as #/buckshot?challenge=blind_one · daily id set · public setup text shows rule title :: {'daily': 'blind_one', 'phase': 'intro'}
+PASS blind_one: game starts · shells loaded · chamber note masks the first-shell counts (블라인드 1발) :: {'shells': ['B', 'L', 'B'], 'hasNote': True}
+PASS daily rule live_flood: loads as #/buckshot?challenge=live_flood · daily id set · public setup text shows rule title :: {'daily': 'live_flood', 'phase': 'intro'}
+PASS live_flood: starting maxHp = R1 base 2 + 1 = 3 (counter-balance HP +1) :: 3
+
+==== v3.4 QA SUMMARY ====
+PASS 13 FAIL 0 PAGE/CONSOLE ERRORS 0

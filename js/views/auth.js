@@ -1,12 +1,12 @@
 // BLUFF CLUB — VIP login / sign-up / guest modals + account modal
 // Sign-up / Login / Guest all accept a display nickname (2~12자 · 한글/영문/숫자 · trim/guard).
 
-import { icon } from '../core/icons.js?v=3.3';
-import { esc, fmt, signed } from '../core/util.js?v=3.3';
-import { openModal, toast } from '../core/ui.js?v=3.3';
-import { Storage, validateNickname, cleanNickname, NICKNAME_MAX } from '../core/storage.js?v=3.3';
-import { NICK_SUGGESTIONS, randomNickname, openNicknameModal } from './nickname.js?v=3.3';
-import { createRecoveryCode, restoreAccountByCode } from '../core/social.js?v=3.3';
+import { icon } from '../core/icons.js?v=3.4';
+import { esc, fmt, signed } from '../core/util.js?v=3.4';
+import { openModal, toast } from '../core/ui.js?v=3.4';
+import { Storage, validateNickname, cleanNickname, NICKNAME_MAX } from '../core/storage.js?v=3.4';
+import { NICK_SUGGESTIONS, randomNickname, openNicknameModal } from './nickname.js?v=3.4';
+import { createRecoveryCode, restoreAccountByCode } from '../core/social.js?v=3.4';
 
 function autoNickFromUser(username) {
   return String(username || '').replace(/[^가-힣a-zA-Z0-9]/g, '').slice(0, NICKNAME_MAX);
@@ -319,6 +319,7 @@ export function openAccountModal(ctx) {
     ${state.isAdmin ? `<p class="acct-admin-note">${icon('shield', 13)} 관리자 권한 활성화 — 헤더의 <b>ADMIN</b> 버튼에서 관리자 콘솔을 열 수 있습니다.</p>` : `<p class="acct-admin-note subtle">${icon('lock', 12)} 로그인 상태는 이 브라우저에 저장되어, 다시 열어도 자동 로그인됩니다.</p>`}
     <div class="acct-actions">
       <button class="btn btn-ghost" type="button" id="acctNickBtn">${icon('edit', 14)} 닉네임 변경</button>
+      <button class="btn btn-ghost" type="button" id="acctSettingsBtn">${icon('sliders', 14)} 지하실 · 조명 · 자동 열기 설정</button>
       <button class="btn btn-ghost" type="button" id="acctRecoverBtn">${icon('shield', 14)} 복구 코드 발급</button>
       <button class="btn btn-ghost" type="button" id="acctSwitch">${icon('user', 14)} 다른 계정으로 로그인</button>
       <button class="btn btn-crimson" type="button" id="acctLogout">${icon('logout', 14)} 로그아웃</button>
@@ -338,6 +339,14 @@ export function openAccountModal(ctx) {
     audio.click();
     modal.close(true);
     openNicknameModal(ctx, { source: 'account' });
+  });
+  // v3.4 — settings entry (room theme 4 · light mood 3 · supply crate auto-open)
+  const acctSetBtn = back.querySelector('#acctSettingsBtn');
+  if (acctSetBtn) acctSetBtn.addEventListener('click', () => {
+    audio.click();
+    modal.close(true);
+    if (ctx.openSettings) ctx.openSettings();
+    else import('./settings.js?v=3.4').then((m) => { try { m.openSettingsModal(ctx); } catch (_) {} }).catch(() => {});
   });
   back.querySelector('#acctLogout').addEventListener('click', () => {
     audio.click();

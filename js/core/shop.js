@@ -8,7 +8,7 @@
 // v2.5 #31687/#31698 price order: title < CRT < shotgun finish < new 3D masks / shotgun models.
 // Daily deals (KST 00:00 rotation, 20~35% OFF) are derived automatically from every priced item below.
 
-import { kstDay } from './util.js?v=3.3';
+import { kstDay } from './util.js?v=3.4';
 
 // v2.6 #33050: 3D skins first (SHOTGUN MODEL · MASK SKIN · CARD SKIN), TITLE & AVATAR FRAME moved to the very bottom
 // v3.0: ITEM SKIN — 11 real 3D item skins (돋보기 · 쇠톱 · 예언폰 · 구급함 · 재머 · 음료 캔 · 수갑 · 스틸칩 · 약 · 반전기 · 리모트)
@@ -75,6 +75,20 @@ export const SHOP = {
       { id: 'ch_stealer', name: '스틸 마스터', en: 'STEAL MASTER', price: 0, limited: true, limitedBy: 'challenge', rarity: 'mythic' },
       { id: 'ch_brawler', name: '난투의 승자', en: 'BRAWL CHAMPION', price: 0, limited: true, limitedBy: 'challenge', rarity: 'mythic' },
       { id: 'ch_heavy', name: '고화력 사수', en: 'HEAVY GUNNER', price: 0, limited: true, limitedBy: 'challenge', rarity: 'mythic' },
+      // v3.4 — daily special-rule challenge expansion (10 new rules → 20 total) · 10 new exclusive limited titles
+      { id: 'ch_volley', name: '탄막의 지배자', en: 'BULLET HELL', price: 0, limited: true, limitedBy: 'challenge', rarity: 'mythic' },
+      { id: 'ch_nocuffs', name: '맨손의 달인', en: 'BARE HANDS', price: 0, limited: true, limitedBy: 'challenge', rarity: 'mythic' },
+      { id: 'ch_bigmag', name: '대탄창 사수', en: 'BIG MAG MARKSMAN', price: 0, limited: true, limitedBy: 'challenge', rarity: 'mythic' },
+      { id: 'ch_onetool', name: '절약의 고수', en: 'ONE-TOOL PRO', price: 0, limited: true, limitedBy: 'challenge', rarity: 'mythic' },
+      { id: 'ch_fury', name: '역전의 불꽃', en: 'DESPERATE FLAME', price: 0, limited: true, limitedBy: 'challenge', rarity: 'mythic' },
+      { id: 'ch_blindone', name: '반쪽 눈의 저격수', en: 'HALF-BLIND SNIPER', price: 0, limited: true, limitedBy: 'challenge', rarity: 'mythic' },
+      { id: 'ch_sawfest', name: '톱날 광란', en: 'SAW FESTIVAL', price: 0, limited: true, limitedBy: 'challenge', rarity: 'mythic' },
+      { id: 'ch_nosteal', name: '강철 의지', en: 'IRON WILL', price: 0, limited: true, limitedBy: 'challenge', rarity: 'mythic' },
+      { id: 'ch_drink2', name: '더블 드링크', en: 'DOUBLE DRINK', price: 0, limited: true, limitedBy: 'challenge', rarity: 'mythic' },
+      { id: 'ch_crit', name: '크리티컬 마스터', en: 'CRITICAL MASTER', price: 0, limited: true, limitedBy: 'challenge', rarity: 'mythic' },
+      // v3.4 — DAILY JACKPOT 777 limited titles (first-time only, never purchasable)
+      { id: 'jx_777', name: '777의 주인', en: 'OWNER OF 777', price: 0, limited: true, limitedBy: 'jackpot', rarity: 'mythic' },
+      { id: 'jx_hunter', name: '잭팟 사냥꾼', en: 'JACKPOT HUNTER', price: 0, limited: true, limitedBy: 'jackpot', rarity: 'mythic' },
     ],
   },
   crt: {
@@ -243,6 +257,24 @@ export function titleIdOf(profile) {
 
 export function titleTextOf(profile) {
   return shopItem('title', titleIdOf(profile)).name;
+}
+
+// v3.4 — real CC0 banner background per title (WebP, 512px horror textures / 1024px nebula textures)
+export function titleBannerUrl(id) {
+  const it = shopItem('title', id);
+  return it && it.id ? `assets/titles/${it.id}.webp` : 'assets/titles/rookie.webp';
+}
+export function titleLimitedLabel(item) {
+  if (!item || !item.limited) return '';
+  if (item.limitedBy === 'challenge') return '일일 챌린지 전용';
+  if (item.limitedBy === 'jackpot') return '잭팟 777 전용';
+  return '출석 룰렛 전용';
+}
+export function titleLimitedTagEn(item) {
+  if (!item || !item.limited) return '';
+  if (item.limitedBy === 'challenge') return 'CHALLENGE ONLY';
+  if (item.limitedBy === 'jackpot') return 'JACKPOT 777 ONLY';
+  return 'ROULETTE ONLY';
 }
 
 export function maskIdOf(profile) {

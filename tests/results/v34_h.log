@@ -1,0 +1,10 @@
+V34_ONLY = ['H']
+
+== H. multiplayer 2P end-to-end + 4P room start ==
+PASS multi 2P: host creates room (4-char code) · guest joins waiting room :: PYDL
+PASS multi 2P: game starts on both clients (phase play · 2 players) :: {'players': 2, 'phase': 'play', 'ante': 250}
+PASS multi 2P: host wins the round → state finished with winnerId host & pot paid :: {'w': 'ua8f4361d', 'pot': 500}
+PASS multi 4P: all 4 players join & host starts the game (phase play · 4 players) :: {'joinedNow': 0, 'st4': {'n': 4, 'phase': 'play', 'ante': 250}}
+
+==== v3.4 QA SUMMARY ====
+PASS 4 FAIL 0 PAGE/CONSOLE ERRORS 0

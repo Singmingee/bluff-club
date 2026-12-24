@@ -1,21 +1,21 @@
 // BLUFF CLUB v2.0 — Home: living 3D basement backdrop + one focused 3D Buckshot Roulette table.
 // Keeps accounts, nickname pill, chips/streak, daily bonus, bailout, real leaderboard, shop deals & credits.
 
-import { icon } from '../core/icons.js?v=3.3';
-import { $, esc, fmt, signed, createScope, animateNumber } from '../core/util.js?v=3.3';
-import { fetchLeaderboard, EMPTY_RANK_MSG } from '../core/leaderboard.js?v=3.3';
-import { getDailyDeals, SHOP, SHOP_CATS } from '../core/shop.js?v=3.3';
-import { loadNotice, subscribeNotice, cachedNotice } from '../core/notice.js?v=3.3';
-import { openProfileModal } from './profile.js?v=3.3';
-import { avatarHTML } from '../core/identity.js?v=3.3';
-import { mountHomeStage } from '../game3d/home.js?v=3.3';
-import { presenceBadgeHTML, updatePresenceBadges, subscribePresence, setPresenceStatus, getOnline } from '../core/presence.js?v=3.3';
-import { openFriendsModal, updateFriendBadges, refreshFriendsCache, setFriendsChangedHandler, addFriendById, getFriendsCache } from './friends.js?v=3.3';
-import { openBugReportModal } from './bugreport.js?v=3.3';
-import { openCodeModal } from './codes.js?v=3.3';
-import { missionSummary, openMissionsModal } from '../core/missions.js?v=3.3';
-import { todayChallenge, challengeClearedToday } from '../core/daily-challenge.js?v=3.3';
-import { APP_LABEL } from '../core/update.js?v=3.3';
+import { icon } from '../core/icons.js?v=3.4';
+import { $, esc, fmt, signed, createScope, animateNumber } from '../core/util.js?v=3.4';
+import { fetchLeaderboard, EMPTY_RANK_MSG } from '../core/leaderboard.js?v=3.4';
+import { getDailyDeals, SHOP, SHOP_CATS } from '../core/shop.js?v=3.4';
+import { loadNotice, subscribeNotice, cachedNotice } from '../core/notice.js?v=3.4';
+import { openProfileModal } from './profile.js?v=3.4';
+import { avatarHTML } from '../core/identity.js?v=3.4';
+import { mountHomeStage } from '../game3d/home.js?v=3.4';
+import { presenceBadgeHTML, updatePresenceBadges, subscribePresence, setPresenceStatus, getOnline } from '../core/presence.js?v=3.4';
+import { openFriendsModal, updateFriendBadges, refreshFriendsCache, setFriendsChangedHandler, addFriendById, getFriendsCache } from './friends.js?v=3.4';
+import { openBugReportModal } from './bugreport.js?v=3.4';
+import { openCodeModal } from './codes.js?v=3.4';
+import { missionSummary, openMissionsModal } from '../core/missions.js?v=3.4';
+import { todayChallenge, challengeClearedToday } from '../core/daily-challenge.js?v=3.4';
+import { APP_LABEL } from '../core/update.js?v=3.4';
 
 export function mountLobby(root, ctx) {
   const { state, audio, fx, toast } = ctx;
@@ -86,6 +86,9 @@ export function mountLobby(root, ctx) {
             <button class="btn btn-ghost hv2-mini" id="hubShop" data-hub="shop" type="button">${icon('shop', 15)} 상점${topDeal ? `<i class="hv2-deal">-${topDeal.percent}%</i>` : ''}</button>
             <button class="btn btn-ghost hv2-mini" id="hubRank" data-hub="rank" type="button">${icon('trophy', 15)} 랭킹</button>
             <button class="btn btn-ghost hv2-mini hv2-roulette" id="hubRoulette" type="button">${icon('sparkles', 15)} 출석 룰렛${state.rouletteAvailable() ? '<i class="hv2-dot-new"></i>' : ''}</button>
+            <button class="btn btn-ghost hv2-mini hv2-jackpot" id="hubJackpot" type="button">${icon('bolt', 15)} 잭팟 777${state.jackpotFreeAvailable() ? '<i class="hv2-dot-new"></i>' : ''}</button>
+            <button class="btn btn-ghost hv2-mini hv2-collection" id="hubCollection" type="button">${icon('trophy', 15)} 도감 · 진열장</button>
+            <button class="btn btn-ghost hv2-mini" id="hubSettings" type="button">${icon('sliders', 15)} 설정</button>
             <button class="btn btn-ghost hv2-mini" id="hubMinigames" type="button">${icon('dice', 15)} 미니게임 <b class="mini-quota tabular">${state.minigameRemaining()}/30</b></button>
             <button class="btn btn-ghost hv2-mini hv2-bank" id="hubBank" type="button">${icon('bank', 15)} 은행 ATM <b class="mini-quota tabular" id="hubBankBal">${fmt(state.bank)}</b></button>
           </div>
@@ -343,6 +346,21 @@ export function mountLobby(root, ctx) {
     if (e.target.closest('#hubRoulette')) {
       audio.click();
       goWithGlide('#/roulette');
+      return;
+    }
+    if (e.target.closest('#hubJackpot')) {
+      audio.click();
+      goWithGlide('#/jackpot');
+      return;
+    }
+    if (e.target.closest('#hubCollection')) {
+      audio.click();
+      goWithGlide('#/collection');
+      return;
+    }
+    if (e.target.closest('#hubSettings')) {
+      audio.click();
+      if (ctx.openSettings) ctx.openSettings();
       return;
     }
     if (e.target.closest('#hubMinigames')) {

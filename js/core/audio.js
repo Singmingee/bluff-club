@@ -27,6 +27,9 @@ const FOLEY_FILES = [
   'heartbeat_tense_slow', 'heartbeat_tense_fast',
   // v3.2 #36631: R3 HP ≤ 2 HP OFFLINE — circuit breaker switch off + machine powering down (CC0)
   'breaker_off', 'machine_power_off',
+  // v3.4 DAILY JACKPOT 777 — rubberduck 100 CC0 SFX + BMacZero Mechanical Sounds + Vinrax coin_drop (all CC0)
+  'jp_lever', 'jp_spin', 'jp_stop1', 'jp_stop2', 'jp_stop3', 'jp_tick', 'jp_rattle', 'jp_mech',
+  'jp_bell1', 'jp_bell2', 'jp_bell3', 'jp_gong', 'jp_coin', 'jp_lose', 'jp_ticket',
 ];
 
 function randIntN(n) {
@@ -1393,6 +1396,72 @@ class AudioEngine {
     this._playFoley('metal_hit', { vol: 0.4, delay: 0.02, rate: 1.2 });
   }
 
+  // v3.4 DAILY JACKPOT 777 — CC0 mechanical lever / reel / bell / coin recordings (zero oscillators)
+  jackpotLever() {
+    this._playFoley('jp_lever', { vol: 0.95, rate: 0.92 });
+    this._playFoley('jp_rattle', { vol: 0.5, rate: 1.05, delay: 0.08 });
+  }
+  jackpotSpinStart() {
+    if (this.muted) return;
+    const ctx = this.ensure();
+    if (!ctx) return;
+    this.jackpotSpinStop(0.03);
+    const start = (buf) => {
+      if (!buf || this.muted) return;
+      try {
+        const src = ctx.createBufferSource();
+        src.buffer = buf; src.loop = true; src.playbackRate.value = 1.3;
+        const g = ctx.createGain(); g.gain.value = 0.42;
+        src.connect(g); g.connect(this.master); src.start();
+        this._jpLoop = { src, g };
+      } catch (_) {}
+    };
+    if (this._foley.has('jp_spin')) start(this._foley.get('jp_spin'));
+    else this._loadFoley('jp_spin').then(start);
+  }
+  jackpotSpinStop(fade = 0.12) {
+    const L = this._jpLoop;
+    this._jpLoop = null;
+    if (!L) return;
+    try {
+      const ctx = this.ctx;
+      const now = ctx.currentTime;
+      L.g.gain.cancelScheduledValues(now);
+      L.g.gain.setValueAtTime(L.g.gain.value, now);
+      L.g.gain.linearRampToValueAtTime(0.0001, now + Math.max(0.02, fade));
+      L.src.stop(now + Math.max(0.03, fade) + 0.02);
+    } catch (_) {}
+  }
+  jackpotStop(i = 0) {
+    this._playFoley('jp_stop' + ((i % 3) + 1), { vol: 0.95, rate: 0.94 + i * 0.04, minGap: 30 });
+    this._playFoley('jp_lever', { vol: 0.42, rate: 1.25, minGap: 30, delay: 0.02 });
+  }
+  jackpotTick() {
+    this._playFoley('jp_tick', { vol: 0.8, rate: 1.12, minGap: 50 });
+  }
+  jackpotSuspense() {
+    this._playFoley('jp_mech', { vol: 0.55, rate: 0.85, minGap: 400 });
+  }
+  jackpotLose() { this._playFoley('jp_lose', { vol: 0.8, rate: 0.82 }); }
+  jackpotTicket() {
+    this._playFoley('jp_ticket', { vol: 0.9 });
+    this._playFoley('jp_bell1', { vol: 0.6, rate: 1.32, delay: 0.05 });
+  }
+  jackpotWin(level = 1) {
+    if (level >= 5) {
+      this._playFoley('jp_gong', { vol: 1.0 });
+      this._playFoley('jp_bell3', { vol: 0.95, delay: 0.08 });
+      this.coinCascade(12, 0.05);
+      this._playFoley('jp_coin', { vol: 0.95, delay: 0.25 });
+    } else if (level >= 3) {
+      this._playFoley('jp_bell3', { vol: 0.9 });
+      this._playFoley('jp_bell2', { vol: 0.8, delay: 0.1 });
+      this.coinCascade(8, 0.06);
+    } else if (level >= 1) {
+      this._playFoley('jp_bell1', { vol: 0.85 });
+      this.coinCascade(4, 0.07);
+    }
+  }
   error() { this._playFoley('lock', { vol: 0.4, rate: 0.78 }); }
 }
 

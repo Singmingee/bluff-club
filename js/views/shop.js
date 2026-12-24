@@ -1,14 +1,14 @@
 // BLUFF CLUB — VIP SHOP view (#/shop): spend virtual chips on persistent cosmetics
 // + TODAY'S DEAL (오늘의 특가): deterministic daily rotation at 00:00 KST with 20~35% OFF + HH:MM:SS countdown.
 
-import { icon } from '../core/icons.js?v=3.3';
-import { esc, fmt, createScope, animateNumber, kstDay } from '../core/util.js?v=3.3';
-import { toast } from '../core/ui.js?v=3.3';
-import { SHOP, SHOP_CATS, shopItem, getDailyDeals, effectivePrice, msUntilKstMidnight, fmtCountdown, RARITY, itemskinEquippedId } from '../core/shop.js?v=3.3';
-import { disposeHomeStage } from '../game3d/home.js?v=3.3';
-import { openCodeModal } from './codes.js?v=3.3';
-import { emotePack, EMOTIONS, emoteSrc } from '../core/emotes.js?v=3.3';
-import { openItemPreview, SLOT_KR } from '../game3d/item-viewer.js?v=3.3';
+import { icon } from '../core/icons.js?v=3.4';
+import { esc, fmt, createScope, animateNumber, kstDay } from '../core/util.js?v=3.4';
+import { toast } from '../core/ui.js?v=3.4';
+import { SHOP, SHOP_CATS, shopItem, getDailyDeals, effectivePrice, msUntilKstMidnight, fmtCountdown, RARITY, itemskinEquippedId, titleBannerUrl, titleLimitedLabel, titleLimitedTagEn } from '../core/shop.js?v=3.4';
+import { disposeHomeStage } from '../game3d/home.js?v=3.4';
+import { openCodeModal } from './codes.js?v=3.4';
+import { emotePack, EMOTIONS, emoteSrc } from '../core/emotes.js?v=3.4';
+import { openItemPreview, SLOT_KR } from '../game3d/item-viewer.js?v=3.4';
 
 export function mountShop(root, ctx) {
   const { state, audio, fx } = ctx;
@@ -21,6 +21,7 @@ export function mountShop(root, ctx) {
   let lastChips = state.chips;
   let lastDay = kstDay();
   let countdownTimer = null;
+  let useCoupon = false; // v3.4 JACKPOT 777 상점 10% 할인 쿠폰 토글
 
   function previewHTML(cat, item) {
     // real rendered 3D studio PNG thumbnails (v2.3 + v2.5 skins)
@@ -36,8 +37,12 @@ export function mountShop(root, ctx) {
       return `<div class="shop-prev thumb-prev"><div class="emote-pack-prev">${picks.map((e) => `<img src="${esc(emoteSrc(pk.id, e))}" alt="${esc(item.name)} 이모지" loading="lazy" draggable="false">`).join('')}</div></div>`;
     }
     if (cat === 'mask' || cat === 'gunmodel' || cat === 'cardskin' || cat === 'itemskin') {
-      return `<div class="shop-prev thumb-prev"><img class="shop-thumb" src="assets/shop/${cat}-${esc(item.id)}.png?v=3.3" alt="${esc(item.name)} 3D 스튜디오 렌더" loading="lazy" draggable="false"></div>
+      return `<div class="shop-prev thumb-prev"><img class="shop-thumb" src="assets/shop/${cat}-${esc(item.id)}.png?v=3.4" alt="${esc(item.name)} 3D 스튜디오 렌더" loading="lazy" draggable="false"></div>
       ${cat === 'itemskin' ? `<button type="button" class="itemskin-motion-btn" data-act="motion-preview" data-cat="itemskin" data-id="${esc(item.id)}">▶ 모션 미리보기</button>` : ''}`;
+    }
+    if (cat === 'title') {
+      // v3.4 — real CC0 banner background (512px horror / 1024px nebula WebP) per title
+      return `<div class="shop-prev title-prev title-banner-prev"><span class="title-banner" style="background-image:url('${esc(titleBannerUrl(item.id))}')"><b>${esc(item.name)}</b><small class="en">${esc(item.en || '')}</small></span></div>`;
     }
     return `<div class="shop-prev title-prev"><span class="avatar-demo ring-${item.id}">${icon('crown', 16)}</span><span class="title-chip title-${item.id}">${esc(item.name)}</span></div>`;
   }
@@ -54,7 +59,7 @@ export function mountShop(root, ctx) {
       return `<span class="shop-btn-row"><button type="button" class="btn btn-ghost btn-sm shop-btn" disabled>${icon('check', 13)} 장착중</button>${off}</span>`;
     }
     if (owned) return `<button type="button" class="btn btn-gold btn-sm shop-btn" data-act="equip" data-cat="${cat}" data-id="${item.id}">장착하기</button>`;
-    if (item.limited) return `<button type="button" class="btn btn-ghost btn-sm shop-btn" disabled>${icon('sparkles', 12)} ${item.limitedBy === 'challenge' ? '챌린지 전용' : '룰렛 전용'}</button>`;
+    if (item.limited) return `<button type="button" class="btn btn-ghost btn-sm shop-btn" disabled>${icon('sparkles', 12)} ${cat === 'title' ? esc(titleLimitedLabel(item).replace(' 전용', '')) : (item.limitedBy === 'challenge' ? '챌린지 전용' : item.limitedBy === 'jackpot' ? '잭팟 777 전용' : '룰렛 전용')}</button>`;
     return `<button type="button" class="btn btn-gold btn-sm shop-btn" data-act="buy" data-cat="${cat}" data-id="${item.id}" ${poor ? 'disabled' : ''}>${poor ? '칩 부족' : '구매하기'} <small class="tabular">${fmt(price)}</small></button>`;
   }
 
@@ -68,7 +73,7 @@ export function mountShop(root, ctx) {
     // v3.3 (#37772): ITEM SKIN 11종은 희귀도 배지(일반·희귀·초희귀·신화) 미표시 — 모두 동일 가격대
     const rar = (item.rarity && cat !== 'itemskin') ? RARITY[item.rarity] : null;
     // v3.3 (#37772): 좌상단 배지들은 한 줄 플로우 컨테이너에 담아 절대 서로 겹치지 않게 한다
-    const tlTags = `${deal ? `<span class="shop-deal-tag en">-${deal.percent}%</span>` : ''}${rar ? `<span class="shop-rar ${rar.cls} en">${rar.kr}</span>` : ''}${item.limited ? `<span class="shop-limit-tag en">${item.limitedBy === 'challenge' ? 'CHALLENGE ONLY' : 'ROULETTE ONLY'}</span>` : ''}`;
+    const tlTags = `${deal ? `<span class="shop-deal-tag en">-${deal.percent}%</span>` : ''}${rar ? `<span class="shop-rar ${rar.cls} en">${rar.kr}</span>` : ''}${item.limited ? `<span class="shop-limit-tag en">${item.limitedBy === 'challenge' ? 'CHALLENGE ONLY' : item.limitedBy === 'jackpot' ? esc(titleLimitedTagEn(item)) : 'ROULETTE ONLY'}</span>` : ''}`;
     return `<article class="shop-card ${equipped ? 'equipped' : ''} ${owned ? 'owned' : ''} ${deal ? 'on-deal' : ''} ${rar ? rar.cls : ''} ${item.limited ? 'limited' : ''}" data-card="${cat}:${item.id}">
       <div class="shop-prev-wrap">${previewHTML(cat, item)}${tlTags ? `<span class="shop-tags">${tlTags}</span>` : ''}${equipped ? '<span class="shop-tag-br shop-eq-tag en">EQUIPPED</span>' : owned ? '<span class="shop-tag-br shop-own-tag en">OWNED</span>' : ''}</div>
       <div class="shop-card-txt">
@@ -79,7 +84,7 @@ export function mountShop(root, ctx) {
         ${owned
           ? '<span class="shop-price owned">소유 중</span>'
           : item.limited
-            ? `<span class="shop-price limited">${item.limitedBy === 'challenge' ? '일일 챌린지 전용' : '출석 룰렛 전용'}</span>`
+            ? `<span class="shop-price limited">${cat === 'title' ? esc(titleLimitedLabel(item)) : (item.limitedBy === 'challenge' ? '일일 챌린지 전용' : item.limitedBy === 'jackpot' ? '잭팟 777 전용' : '출석 룰렛 전용')}</span>`
           : deal
             ? `<span class="shop-price deal ${poor ? 'poor' : ''}"><s class="tabular">${fmt(item.price)}</s> <b class="tabular">${fmt(price)}</b></span>`
             : `<span class="shop-price ${poor ? 'poor' : ''}">${icon('coin', 12)} <b class="tabular">${fmt(price)}</b></span>`}
@@ -167,6 +172,11 @@ export function mountShop(root, ctx) {
         </div>
       </div>
       ${dealBannerHTML(deals)}
+      ${(() => {
+        const n = state.jackpotTicket('discount');
+        if (n <= 0) return '';
+        return `<label class="shop-coupon ${useCoupon ? 'on' : ''}"><input type="checkbox" id="shopCouponChk" ${useCoupon ? 'checked' : ''}><span>${icon('gift', 13)} 잭팟 777 상점 10% 할인 쿠폰 사용 <b class="tabular">×${n}</b> <small>다음 구매 1건에 자동 적용 · 100 단위 반올림</small></span></label>`;
+      })()}
       <div class="shop-body">${sectionsHTML(deals)}</div>
       <p class="lobby-foot">구매한 코스메틱은 이 계정에 저장되며, 3D 테이블 · 랭킹 · 헤더 · 멀티 룸에 바로 반영됩니다 · 100% 가상 칩 전용</p>
     </section>`;
@@ -185,6 +195,10 @@ export function mountShop(root, ctx) {
   }
   countdownTimer = setInterval(tickCountdown, 1000);
   scope.add(() => clearInterval(countdownTimer));
+
+  scope.on(root, 'change', (e) => {
+    if (e.target && e.target.id === 'shopCouponChk') { useCoupon = !!e.target.checked; }
+  });
 
   scope.on(root, 'click', (e) => {
     audio.unlock();
@@ -213,12 +227,14 @@ export function mountShop(root, ctx) {
     if (act === 'buy') {
       const before = state.chips;
       const price = effectivePrice(cat, id);
-      const ok = state.buyItem(cat, id);
+      const withCoupon = useCoupon && state.jackpotTicket('discount') > 0 && price > 0;
+      const ok = state.buyItem(cat, id, withCoupon ? { useCoupon: true } : {});
       if (!ok) {
         audio.error();
         toast('칩이 부족해요! 게임에서 더 벌어오세요.', 'warn');
         return;
       }
+      if (withCoupon) { useCoupon = false; toast('10% 할인 쿠폰 적용 완료!', 'gold', 1800); }
       audio.cashout();
       // v2.9 #34796: real CC0 purchase/coin/chip settlement SFX
       try { audio.purchaseSfx(); audio.coinCascade(3, 0.12); audio.chipsStack(); } catch (_) {}

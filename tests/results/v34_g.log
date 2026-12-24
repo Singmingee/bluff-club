@@ -1,0 +1,15 @@
+V34_ONLY = ['G']
+
+== G. solo 3D: supply crate auto-open OFF→ON · DOUBLE OR NOTHING keeps R3 · phone v3.3 fixes ==
+PASS solo 3D view ready with warehouse room theme applied :: {'active': 'warehouse', 'requested': 'warehouse', 'fallback': False, 'low': False, 'loaded': ['warehouse']}
+PASS auto-open OFF (default): crate parks in waiting with [상자를 눌러 열기] hint and does NOT open by itself :: {'hint': '상자를 눌러 열기', 'phase': ['waiting', 'waiting']}
+PASS tap hint opens crate (cratePhase → opened) :: opened
+PASS auto-open ON: crate opens by itself right after arriving (자동 열기 subtitle · never waits for tap) :: {'auto_seen': True, 'phase': 'opened'}
+PASS DOUBLE OR NOTHING (×2): stays on ROUND 3 (round 3 · pot 8,000 · setIndex 1 · R3 maxHp 6 · ROUND III START subtitle) :: {'round': 3, 'pot': 8000, 'setIndex': 1, 'maxHp': 6, 'phase': 'reload', 'hp': {'player': 6, 'dealer': 6}, 'sub': 'ROUND III START · 3라운드 시작 — 최후의 라운드 (×2 도전)', 'log': ['탄창 장전: LIVE 5 · BLANK 2 (ROUND 3)', 'DOUBLE OR NOTHING! 상금 ×2 → 8,000 CHIPS · 3라운드 연속 도전 (SET 2)', '탄창 장전: LIVE 2 · BLANK 2 (ROUND 1)', '탄창 장전: LIVE 1 · BLANK 2 (ROUND 1)']}
+PASS phone solo: 8 item chips all ≥44×44 · ×N badge never overlaps the Korean item name :: [('magnifier', 70, 48, False), ('drink', 70, 48, False), ('cuffs', 70, 48, False), ('saw', 70, 48, False), ('charge', 70, 48, False), ('invert', 70, 48, False), ('phone', 70, 48, False), ('steal', 70, 48, False), ('pill', 70, 48, False)]
+PASS phone solo: ×N count badge sits on the icon corner (left of the name column) :: [('magnifier', [9, 726, 27, 739], [38, 733, 69, 744]), ('drink', [84, 726, 102, 739], [111, 733, 146, 744]), ('cuffs', [159, 726, 177, 739], [193, 733, 214, 744])]
+PASS phone solo: YOU / 승민 label breathing room (12px name · 9px sub · block lines · no horizontal overflow) :: {'player': {'top': 141, 'right': 384, 'w': 158, 'h': 41, 'b': {'fs': 12, 'h': 14.625, 'lines': 1}, 's': {'fs': 9, 'h': 11.25, 'lines': 1}, 'text': '승민|YOU'}, 'overflowX': 0}
+PASS phone solo: DEALER ↔ YOU no overlap (gap >= 6px) · all 4 HP hearts inside the DEALER card :: {'db': 135, 'pt': 141, 'gap': 6, 'hearts': 4, 'inside': True, 'dflex': 'wrap', 'dw': 176.6}
+
+==== v3.4 QA SUMMARY ====
+PASS 9 FAIL 0 PAGE/CONSOLE ERRORS 0

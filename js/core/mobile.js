@@ -14,7 +14,7 @@
 //   phone portrait : (max-width: 540px)
 //   phone landscape: (max-height: 460px) and (orientation: landscape)
 
-import { icon } from './icons.js?v=3.3';
+import { icon } from './icons.js?v=3.4';
 
 const MQ_PORTRAIT = '(max-width: 540px)';
 const MQ_LAND = '(max-height: 460px) and (orientation: landscape)';
@@ -109,6 +109,9 @@ function moreItems() {
     { k: 'missions', ic: 'target', label: '오늘의 미션', sub: '3종 미션', fn: () => H.openMissions() },
     { k: 'challenge', ic: 'sparkles', label: '특수 룰', sub: ch ? `#${ch.no} ${ch.name}` : '오늘의 챌린지', fn: () => H.go('#/play?challenge=1') },
     { k: 'roulette', ic: 'wheel', label: '출석 룰렛', sub: '매일 1회', fn: () => H.go('#/roulette') },
+    { k: 'jackpot', ic: 'bolt', label: '잭팟 777', sub: '매일 무료 스핀 · 3릴', fn: () => H.go('#/jackpot') },
+    { k: 'collection', ic: 'trophy', label: '도감 · 진열장', sub: '3D 전리품 아카이브', fn: () => H.go('#/collection') },
+    { k: 'settings', ic: 'sliders', label: '설정', sub: '지하실 4공간 · 조명 3무드 · 자동 열기', fn: () => H.openSettings() },
     { k: 'code', ic: 'gift', label: '코드 입력', sub: '쿠폰 · 선물', fn: () => H.openCode() },
     { k: 'profile', ic: 'edit', label: '프로필', sub: '아바타 · 칭호', fn: () => H.openProfile() },
     { k: 'account', ic: 'user', label: '내 계정', sub: st ? String(st.username || '') : '', fn: () => H.openAccount() },

@@ -6,7 +6,7 @@
 //   When enabled: profile is PUT under /bluffclub/accounts/<normalized-username>.json and
 //   pulled (newer updatedAt wins) on sign-in — no UI code needs to change.
 
-import { defaultShop, normalizeShop } from './shop.js?v=3.3';
+import { defaultShop, normalizeShop } from './shop.js?v=3.4';
 
 const ACC_KEY = 'bluffclub.accounts.v1';
 const SESSION_KEY = 'bluffclub.session.v1';
@@ -83,6 +83,10 @@ export function defaultProfile(name) {
     dailyMissions: { day: null, progress: {}, claimed: {}, bonusClaimed: false },
     // v3.2 #36281: daily special-rule challenge — first clear of the day (00:00 KST reset)
     dailyChallenge: { lastDay: null, totalClears: 0, lastReward: 0 },
+    // v3.4 — settings (supply crate auto-open OFF by default · room theme · light mood)
+    settings: { autoOpenCrate: false, roomTheme: 'basement', lightMood: 'tungsten' },
+    // v3.4 — DAILY JACKPOT 777 state (free daily spin 00:00 KST · tickets · 5-loss ceiling streak)
+    jackpot: { lastFree: null, tickets: { spin: 0, skin: 0, discount: 0, minigame: 0 }, lossStreak: 0, totalSpins: 0, bestWin: 0, lastResult: null },
     updatedAt: Date.now(),
   };
 }
@@ -129,6 +133,31 @@ function mergeProfile(base, saved) {
     };
   }
   out.endless = !!out.endless;
+  {
+    const st = out.settings && typeof out.settings === 'object' ? out.settings : {};
+    out.settings = {
+      autoOpenCrate: st.autoOpenCrate === true,
+      roomTheme: ['basement', 'warehouse', 'bunker', 'wine_cellar'].includes(st.roomTheme) ? st.roomTheme : 'basement',
+      lightMood: ['tungsten', 'fluorescent', 'bloodmoon'].includes(st.lightMood) ? st.lightMood : 'tungsten',
+    };
+  }
+  {
+    const jp = out.jackpot && typeof out.jackpot === 'object' ? out.jackpot : {};
+    const tk = jp.tickets && typeof jp.tickets === 'object' ? jp.tickets : {};
+    out.jackpot = {
+      lastFree: typeof jp.lastFree === 'string' ? jp.lastFree : null,
+      tickets: {
+        spin: Math.max(0, Math.round(Number(tk.spin) || 0)),
+        skin: Math.max(0, Math.round(Number(tk.skin) || 0)),
+        discount: Math.max(0, Math.round(Number(tk.discount) || 0)),
+        minigame: Math.max(0, Math.round(Number(tk.minigame) || 0)),
+      },
+      lossStreak: Math.max(0, Math.round(Number(jp.lossStreak) || 0)),
+      totalSpins: Math.max(0, Math.round(Number(jp.totalSpins) || 0)),
+      bestWin: Math.max(0, Math.round(Number(jp.bestWin) || 0)),
+      lastResult: jp.lastResult && typeof jp.lastResult === 'object' ? jp.lastResult : null,
+    };
+  }
   return out;
 }
 
