@@ -1,5 +1,5 @@
 // BLUFF CLUB v2.0 — ONE game only: 3D 1st-person BUCKSHOT ROULETTE.
-import { fmt } from './core/util.js?v=3.4.3';
+import { fmt } from './core/util.js?v=3.4.4';
 
 export const GAMES = [
   {

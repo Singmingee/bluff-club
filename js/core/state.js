@@ -3,6 +3,7 @@
 
 import {
   Storage,
+  CLOUD_SYNC,
   defaultProfile,
   cleanNickname,
   validateNickname,
@@ -12,13 +13,13 @@ import {
   BAILOUT_THRESHOLD,
   START_CHIPS,
   runStatsResetV21,
-} from './storage.js?v=3.4.3';
-import { shopItem, titleIdOf, titleTextOf, SHOP, SHOP_CATS, defaultShop, effectivePrice, themeItemKind, themeOwnedByShop } from './shop.js?v=3.4.3';
-import { AVATAR_3D_IDS } from './identity.js?v=3.4.3';
-import { kstDay, fmt } from './util.js?v=3.4.3';
-import { verifyAdminCode, ADMIN_UNLOCK_KEY } from './admin-lock.js?v=3.4.3';
-import { queueLeaderboardSync } from './leaderboard.js?v=3.4.3';
-import { logEvent } from './social.js?v=3.4.3';
+} from './storage.js?v=3.4.4';
+import { shopItem, titleIdOf, titleTextOf, SHOP, SHOP_CATS, defaultShop, effectivePrice, themeItemKind, themeOwnedByShop } from './shop.js?v=3.4.4';
+import { AVATAR_3D_IDS } from './identity.js?v=3.4.4';
+import { kstDay, fmt } from './util.js?v=3.4.4';
+import { verifyAdminCode, ADMIN_UNLOCK_KEY } from './admin-lock.js?v=3.4.4';
+import { queueLeaderboardSync } from './leaderboard.js?v=3.4.4';
+import { logEvent } from './social.js?v=3.4.4';
 
 export const GAME_META = {
   'lucky-wheel': { en: 'LUCKY WHEEL', kr: '골드 휠' },
@@ -63,6 +64,37 @@ class State {
     globalThis.__BLUFF_PACE__ = this.pace;
     this.booted = true;
     return this;
+  }
+
+  // v3.4.4 #38572/#38581: cross-browser / cross-tab live profile sync.
+  // Called right after boot and when the tab becomes visible again (5 s debounce in main.js).
+  // Adopts the cloud profile only when its updatedAt is newer than local (or when a fresh cloud login
+  // couldn't read it yet — `cloudPending`), and never while a local change is still queued for its
+  // debounced PATCH — so local chips are not rolled back by an older server snapshot.
+  async pullCloudProfile() {
+    if (!this.isLoggedIn || !this.identity || !this.identity.norm) return false;
+    if (CLOUD_SYNC.busy()) return false;
+    const norm = this.identity.norm;
+    const identity = this.identity;
+    const res = await CLOUD_SYNC.pull(identity);
+    if (!res || !res.ok) return false;
+    if (!this.isLoggedIn || !this.identity || this.identity.norm !== norm) return false;
+    if (CLOUD_SYNC.busy()) return false;
+    const acc = Storage.getAccount(norm);
+    const pending = !!(acc && acc.cloudPending);
+    if (!res.profile) {
+      if (pending) Storage.clearCloudPending(norm);
+      return false;
+    }
+    const localAt = Number(this.profile && this.profile.updatedAt) || 0;
+    if (!pending && res.updatedAt <= localAt) return false;
+    const merged = Storage.adoptCloudProfile(identity, res.profile, res.updatedAt);
+    if (!merged) return false;
+    this.profile = Storage.loadProfile(this.identity);
+    this.profile.bestChips = Math.max(this.profile.bestChips || 0, this.profile.chips || 0);
+    globalThis.__BLUFF_PACE__ = this.pace;
+    this.emit();
+    return true;
   }
 
   // ---- accessors ----

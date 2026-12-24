@@ -1,12 +1,13 @@
 // BLUFF CLUB v2.2 — version.json update banner + What's New archive (public notes only, no admin features)
 // v2.2 #28375: NO full-screen auto popup on entry. A compact dismissible top banner announces a newer
 // version ("새 업데이트가 있어요 (v2.2) · [새로고침]"), and the patch notes open only on demand (banner link / ? rules modal).
-import { openModal } from './ui.js?v=3.4.3';
-import { icon } from './icons.js?v=3.4.3';
+import { openModal } from './ui.js?v=3.4.4';
+import { icon } from './icons.js?v=3.4.4';
 
-export const APP_VERSION = 26;
-export const APP_LABEL = 'v3.4.3';
+export const APP_VERSION = 27;
+export const APP_LABEL = 'v3.4.4';
 export const WHATS_NEW = [
+  "💾 칩·프로필 동기화 핫픽스 — 다른 브라우저나 기기에서 로그인했을 때 보유 칩·스킨·테마·칭호·전적이 그대로 이어지지 않고 10,000 칩으로 보이던 문제를 고쳤습니다. 계정 정보와 함께 저장된 프로필을 로그인 즉시 그대로 불러오고(재시도·타임아웃 강화), 탭이나 브라우저를 오갈 때마다 최신 클라우드 프로필을 자동으로 다시 받아와 헤더의 칩 숫자가 바로 맞춰집니다. 네트워크가 잠시 끊겨도 서버의 기존 프로필을 기본값으로 덮어쓰지 않습니다",
   "🏚️ 지하 벙커 시야 수정 — 지하 벙커의 배경을 딜러 뒤 벽면(철문 · 액자 · 세계 지도)으로 바르게 세웠습니다. 딜러의 턱·입과 테이블, YOU-L/YOU-R 아이템 칸, CRT 모니터를 가리던 벽과 전면 콘솔·TV 장비를 모두 걷어내 모든 시점에서 시야가 시원하게 트입니다. 상점 THEME 썸네일도 새 화면으로 교체했습니다",
   "📱 모바일 로그인 안정화 — 안드로이드·인앱 브라우저에서도 로그인이 끊기지 않도록 네트워크 요청을 12초 타임아웃 + 자동 재시도(최대 3회)로 보강했습니다. VIP ACCESS 로그인 창은 다크 테마로 다듬어 아이디 첫 글자가 아이콘에 가리지 않고 보안 안내 문구도 깔끔하게 2줄로 보입니다",
   "🎰 일일 잭팟 777 — 3D 슬롯머신이 지하실에 들어왔습니다. 레버를 당기면 3개의 릴이 차례로 돌아 멈추고, 7·7·7(약 0.25%)을 비롯한 12종 조합(최대 300,000 CHIPS · 한정 칭호 · 스킨 교환권 · 무료 스핀 티켓 · 상점 10% 할인 쿠폰 · 미니게임 무료 패스)이 걸려 있습니다. 매일 00:00 KST 무료 스핀 1회, 추가 스핀은 10,000 CHIPS — 5연속 꽝이면 무료 스핀 티켓 1장을 드립니다. [당첨표 보기]에서 조합별 확률과 보상을 확인하세요",

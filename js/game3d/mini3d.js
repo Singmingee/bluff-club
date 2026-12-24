@@ -1,7 +1,7 @@
 // BLUFF CLUB v2.5 — 3D minigame stages: real 52-card GLB (4 deck themes) + Colt Python .357 revolver with built-in animations
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
-import { secondaryDprCap } from './quality.js?v=3.4.3';
+import { secondaryDprCap } from './quality.js?v=3.4.4';
 
 const ASSET_BASE = new URL('../../assets/3d/', import.meta.url).href;
 
@@ -58,7 +58,7 @@ function loadCardHdImage(dir, file) {
     try { img.decoding = 'async'; } catch (_) {}
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error('card hd failed: ' + key));
-    img.src = CARD_HD_BASE + key + '?v=3.4.3'; // v3.2.1: bust the stale cached iPad card skin
+    img.src = CARD_HD_BASE + key + '?v=3.4.4'; // v3.2.1: bust the stale cached iPad card skin
   });
   CARD_HD_PROMISES.set(key, p);
   return p;

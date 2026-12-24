@@ -4,9 +4,9 @@
 
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
-import { shopItem } from '../core/shop.js?v=3.4.3';
-import { ItemMotionRig, itemMotionSpec, bakeSkinnedModel, preloadItemMotionSprites } from './item-motion.js?v=3.4.3';
-import { detectQuality, tierOf, nextLowerTier, applyDomTier } from './quality.js?v=3.4.3';
+import { shopItem } from '../core/shop.js?v=3.4.4';
+import { ItemMotionRig, itemMotionSpec, bakeSkinnedModel, preloadItemMotionSprites } from './item-motion.js?v=3.4.4';
+import { detectQuality, tierOf, nextLowerTier, applyDomTier } from './quality.js?v=3.4.4';
 
 const ASSET_BASE = new URL('../../assets/3d/', import.meta.url).href;
 const VFX_BASE = new URL('../../assets/vfx/', import.meta.url).href;
@@ -33,7 +33,7 @@ const MODEL_FILES = {
   dealer_mask: 'dealer_mask.glb',
   // v3.2.2 (#37210): supply crate → REAL Soviet weapons ammo crate (lil_bentley, CC BY 4.0, WebP 0.68 MB).
   // Authored nodes: body · lid (rear hinge) · locks (front latches) · carbines (inner rifles → hidden).
-  ammo_crate: '../models/soviet_ammo_crate.glb?v=3.4.3',
+  ammo_crate: '../models/soviet_ammo_crate.glb?v=3.4.4',
   dealer_hands: 'dealer_hands.glb',
   inverter: 'inverter.glb',
   steal_chip: 'steal_chip.glb',
@@ -4183,7 +4183,7 @@ export class BuckshotScene {
     if (this._roomThemeLoads[want]) return; // in flight → shown when resolved
     const cfg = ROOM_THEMES[want];
     const loader = new GLTFLoader();
-    this._roomThemeLoads[want] = loader.loadAsync(`${ROOM_ASSET_BASE}${cfg.file}?v=3.4.3`)
+    this._roomThemeLoads[want] = loader.loadAsync(`${ROOM_ASSET_BASE}${cfg.file}?v=3.4.4`)
       .then((g) => {
         if (this.destroyed) { try { disposeGroup(g.scene); } catch (_) {} return; }
         const grp = new THREE.Group();
@@ -5589,7 +5589,7 @@ export class BuckshotScene {
     if (!this._briefcasePromise) {
       this._briefcasePromise = (async () => {
         try {
-          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.4.3');
+          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.4.4');
           if (this.destroyed) return null;
           const src = gltf.scene;
           src.updateMatrixWorld(true);

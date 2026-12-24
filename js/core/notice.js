@@ -3,7 +3,7 @@
 // v2.2: notice object also carries a `maintenance` flag → the top banner switches to a red 점검 mode
 // and is shown on every screen while maintenance is ON.
 
-import { fbBase } from '../multi/net.js?v=3.4.3';
+import { fbBase } from '../multi/net.js?v=3.4.4';
 
 const LOCAL_KEY = 'bluffclub.notice.v1';
 let cache = undefined; // undefined = not loaded, null = no notice

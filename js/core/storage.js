@@ -6,8 +6,8 @@
 //   When enabled: profile is PUT under /bluffclub/accounts/<normalized-username>.json and
 //   pulled (newer updatedAt wins) on sign-in — no UI code needs to change.
 
-import { defaultShop, normalizeShop } from './shop.js?v=3.4.3';
-import { fbRequest } from '../multi/net.js?v=3.4.3';
+import { defaultShop, normalizeShop } from './shop.js?v=3.4.4';
+import { fbRequest } from '../multi/net.js?v=3.4.4';
 
 const ACC_KEY = 'bluffclub.accounts.v1';
 const SESSION_KEY = 'bluffclub.session.v1';
@@ -364,23 +364,45 @@ function authRecordOf(acc) {
 export const CLOUD_SYNC = {
   url: '',
   _timer: null,
+  _pushing: 0,
+  lastPullAt: 0,
   enabled() {
     return !!this.url;
   },
   configure(url) {
     this.url = String(url || '').replace(/\/+$/, '');
   },
-  async push(identity, profile) {
-    if (!this.enabled() || !cloudAllowed() || !identity || !identity.norm) return;
+  // A debounced local change is still on its way up → remote snapshots read right now are older than local.
+  busy() {
+    return !!this._timer || this._pushing > 0;
+  },
+  // v3.4.4 #38572/#38581: a fresh cloud login whose profile could not be read yet keeps `cloudPending` on the
+  // account → push is refused so local 10,000-chip defaults can never overwrite the real server profile.
+  _pushBlocked(identity) {
     try {
-      const payload = { username: identity.username, updatedAt: Date.now(), profile: Object.assign({}, profile, { updatedAt: Date.now() }) };
-      // v3.4.2 #38373: PATCH (not PUT) so the credential record (salt / hash) in the same node survives every profile sync
-      await fetch(`${this.url}/bluffClub/accounts/${encodeURIComponent(identity.norm)}.json`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-    } catch (_) {}
+      const acc = Storage.getAccount(identity && identity.norm);
+      return !!(acc && acc.cloudPending);
+    } catch (_) { return false; }
+  },
+  // v3.4.4 #38572/#38581: fbRequest (12 s timeout · GET retry ×3 + cache-bust · PATCH merge) instead of a bare
+  // fetch() — mobile / in-app browsers silently failed it and profiles fell back to the 10,000-chip default.
+  async push(identity, profile) {
+    if (!this.enabled() || !cloudAllowed() || !identity || !identity.norm) return false;
+    if (this._pushBlocked(identity)) return false;
+    this._pushing += 1;
+    try {
+      const now = Date.now();
+      const prof = Object.assign({}, profile, { updatedAt: Number(profile && profile.updatedAt) || now });
+      const payload = { username: identity.username, updatedAt: now, profile: prof };
+      // PATCH (not PUT) so the credential record (salt / hash) in the same node survives every profile sync
+      await fbRequest('PATCH', `/accounts/${encodeURIComponent(identity.norm)}`, payload);
+      return true;
+    } catch (e) {
+      try { console.warn('[BLUFF CLUB] CLOUD_SYNC.push failed:', identity.norm, '→', (e && e.reason) || (e && e.message) || e); } catch (_) {}
+      return false;
+    } finally {
+      this._pushing = Math.max(0, this._pushing - 1);
+    }
   },
   schedulePush(identity, profile) {
     if (!this.enabled() || !cloudAllowed() || !identity || !identity.norm) return;
@@ -388,20 +410,23 @@ export const CLOUD_SYNC = {
     // Snapshot now so later mutations don't race the debounce.
     const snap = JSON.parse(JSON.stringify(profile));
     this._timer = setTimeout(() => {
+      this._timer = null;
       this.push(identity, snap);
     }, 900);
   },
-  async pull(identity) {
-    if (!this.enabled() || !cloudAllowed() || !identity || !identity.norm) return null;
+  // → { ok, profile, updatedAt, reason? } — ok:false means the DB could not be reached (NOT "no profile").
+  async pull(identity, opts) {
+    if (!this.enabled() || !cloudAllowed() || !identity || !identity.norm) return { ok: false, profile: null, updatedAt: 0, disabled: true };
     try {
-      const res = await fetch(`${this.url}/bluffClub/accounts/${encodeURIComponent(identity.norm)}.json`);
-      if (!res.ok) return null;
-      const data = await res.json();
-      if (data && data.profile && Number(data.updatedAt) > Number((identity._localUpdatedAt) || 0)) {
-        return data.profile;
-      }
-    } catch (_) {}
-    return null;
+      const data = await fbRequest('GET', `/accounts/${encodeURIComponent(identity.norm)}`, undefined, opts);
+      this.lastPullAt = Date.now();
+      const prof = data && data.profile && typeof data.profile === 'object' ? data.profile : null;
+      return { ok: true, profile: prof, updatedAt: prof ? (Number(prof.updatedAt) || 0) : 0 };
+    } catch (e) {
+      const reason = (e && e.reason) || (e && e.message) || 'unknown';
+      try { console.warn('[BLUFF CLUB] CLOUD_SYNC.pull failed:', identity.norm, '→', reason); } catch (_) {}
+      return { ok: false, profile: null, updatedAt: 0, reason };
+    }
   },
 };
 
@@ -444,9 +469,31 @@ export const Storage = {
     if (!chk.ok) return false;
     if (!force && chk.record && chk.record.hash && chk.record.salt) return false;
     const okSaved = await ACCOUNT_AUTH.save(acc.norm, authRecordOf(acc));
-    // also seed the cloud profile so another browser gets chips / skins / themes right after logging in
-    if (okSaved && acc.profile) { try { await CLOUD_SYNC.push(this.identityFor(acc), acc.profile); } catch (_) {} }
+    // also seed the cloud profile so another browser gets chips / skins / themes right after logging in —
+    // v3.4.4: only when the cloud node has no profile yet (never overwrite an existing server profile)
+    if (okSaved && acc.profile && !(chk.record && chk.record.profile)) { try { await CLOUD_SYNC.push(this.identityFor(acc), acc.profile); } catch (_) {} }
     return okSaved;
+  },
+
+  // v3.4.4 #38572/#38581: replace the local account profile with a newer cloud profile (merged + normalized).
+  adoptCloudProfile(identity, remote, remoteAt) {
+    if (!identity || identity.guest || !identity.norm || !remote || typeof remote !== 'object') return null;
+    const accounts = this._accounts();
+    const acc = accounts[identity.norm];
+    if (!acc) return null;
+    const merged = mergeProfile(defaultProfile(acc.username || identity.username), remote);
+    merged.updatedAt = Math.max(Number(remoteAt) || 0, Number(merged.updatedAt) || 0);
+    acc.profile = JSON.parse(JSON.stringify(merged));
+    acc.updatedAt = Date.now();
+    delete acc.cloudPending;
+    this._saveAccounts(accounts);
+    return merged;
+  },
+  clearCloudPending(norm) {
+    const accounts = this._accounts();
+    const acc = accounts[norm];
+    if (acc && acc.cloudPending) { delete acc.cloudPending; this._saveAccounts(accounts); return true; }
+    return false;
   },
 
   loadProfile(identity) {
@@ -465,7 +512,9 @@ export const Storage = {
   },
 
   saveProfile(identity, profile) {
-    profile.updatedAt = Date.now();
+    // v3.4.4: strictly increasing updatedAt so "newer wins" holds across browsers even within the same millisecond
+    const prevAt = Number(profile.updatedAt) || 0;
+    profile.updatedAt = Math.max(Date.now(), prevAt + 1);
     if (identity && !identity.guest && identity.norm) {
       const accounts = this._accounts();
       const acc = accounts[identity.norm];
@@ -473,7 +522,9 @@ export const Storage = {
         acc.profile = JSON.parse(JSON.stringify(profile));
         acc.updatedAt = profile.updatedAt;
         this._saveAccounts(accounts);
-        CLOUD_SYNC.schedulePush(identity, profile);
+        // v3.4.4 #38572/#38581: always a safe PATCH via fbRequest — except while a fresh cloud login has not
+        // read the server profile yet (cloudPending), so defaults can never clobber real chips.
+        if (!acc.cloudPending) CLOUD_SYNC.schedulePush(identity, profile);
       }
     } else {
       writeJSON(GUEST_KEY, profile);
@@ -521,6 +572,7 @@ export const Storage = {
     const accounts = this._accounts();
     let acc = accounts[norm];
     let fromCloud = false;
+    let cloudRec = null;
     if (!acc) {
       // v3.4.2 #38373: not on this browser/device → look up the shared credential record (salt + SHA-256 hash)
       const cloudChk = await ACCOUNT_AUTH.fetch(norm);
@@ -538,27 +590,59 @@ export const Storage = {
         createdAt: Number(rec.createdAt) || now,
         updatedAt: now,
         profile: null,
+        cloudPending: true, // until the real server profile has been read — push stays blocked meanwhile
       };
       accounts[norm] = acc;
       this._saveAccounts(accounts);
       fromCloud = true;
+      cloudRec = rec;
     } else {
       const hash = await hashPin(pin, acc.salt);
       if (hash !== acc.hash) return { ok: false, error: '비밀번호(PIN)가 일치하지 않습니다.' };
     }
     writeJSON(SESSION_KEY, { norm });
     const identity = this.identityFor(acc);
-    // Cloud pull: on a new device take the cloud profile as-is (no local profile yet) — else the newer remote profile wins.
-    try {
-      identity._localUpdatedAt = fromCloud ? 0 : (acc.profile ? acc.profile.updatedAt || 0 : 0);
-      const remote = await CLOUD_SYNC.pull(identity);
-      if (fromCloud || remote) {
-        acc.profile = mergeProfile(defaultProfile(acc.username), remote || acc.profile || null);
+    // v3.4.4 #38572/#38581: the account node ACCOUNT_AUTH.fetch just returned already carries `profile`
+    // (chips · skins · theme · stats). Use it at once instead of discarding it and re-pulling — the old code
+    // threw it away, a raw fetch() pull failed silently on mobile, and the profile fell back to 10,000 chips.
+    let remote = null;
+    let remoteAt = 0;
+    let pullOk = false;
+    if (fromCloud && cloudRec && cloudRec.profile && typeof cloudRec.profile === 'object') {
+      remote = cloudRec.profile;
+      remoteAt = Number(remote.updatedAt) || 0;
+      pullOk = true;
+    } else {
+      const pulled = await CLOUD_SYNC.pull(identity, fromCloud ? undefined : { timeoutMs: 4000, tries: 2 });
+      pullOk = !!(pulled && pulled.ok);
+      if (pullOk && pulled.profile) { remote = pulled.profile; remoteAt = Number(pulled.updatedAt) || 0; }
+    }
+    if (fromCloud) {
+      if (remote) {
+        acc.profile = mergeProfile(defaultProfile(acc.username), remote);
+        acc.profile.updatedAt = Math.max(remoteAt, Number(acc.profile.updatedAt) || 0);
+        delete acc.cloudPending;
+      } else {
+        // cloud profile still unread (network failure) — run on defaults locally (updatedAt 0) but NEVER
+        // overwrite the server copy: cloudPending blocks push until state.pullCloudProfile() reads it.
+        acc.profile = Object.assign(defaultProfile(acc.username), { updatedAt: 0 });
+        acc.cloudPending = true;
+      }
+      acc.updatedAt = Date.now();
+      this._saveAccounts(accounts);
+    } else {
+      const localAt = acc.profile ? Number(acc.profile.updatedAt) || 0 : 0;
+      if (remote && remoteAt > localAt) {
+        // another browser/device played later → the newer cloud profile wins immediately
+        acc.profile = mergeProfile(defaultProfile(acc.username), remote);
+        acc.profile.updatedAt = Math.max(remoteAt, Number(acc.profile.updatedAt) || 0);
         acc.updatedAt = Date.now();
         this._saveAccounts(accounts);
+      } else if (pullOk && acc.profile && localAt > remoteAt) {
+        // local profile is newer than the cloud copy → push it up so other browsers get it
+        CLOUD_SYNC.schedulePush(identity, acc.profile);
       }
-      delete identity._localUpdatedAt;
-    } catch (_) {}
+    }
     // v3.4.2 #38373: legacy local-only account → backfill its credential record so other browsers can sign in
     if (!fromCloud) { try { this.syncAccountToCloud(acc).catch(() => {}); } catch (_) {} }
     return { ok: true, identity };

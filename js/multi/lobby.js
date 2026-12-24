@@ -1,19 +1,19 @@
 // BLUFF CLUB — MULTI entry + friend room lobby (#/multi, #/multi?room=CODE)
 
-import { state } from '../core/state.js?v=3.4.3';
-import { audio } from '../core/audio.js?v=3.4.3';
-import { fx } from '../core/fx.js?v=3.4.3';
-import { icon } from '../core/icons.js?v=3.4.3';
-import { esc, fmt, createScope, clamp } from '../core/util.js?v=3.4.3';
-import { toast } from '../core/ui.js?v=3.4.3';
-import { Net } from './net.js?v=3.4.3';
-import { resetMpKeys } from './common.js?v=3.4.3';
-import { createMpChat } from './chat.js?v=3.4.3';
-import { preloadSceneForMode } from '../game3d/scene.js?v=3.4.3';
-import { disposeHomeStage } from '../game3d/home.js?v=3.4.3';
-import { presenceBadgeHTML, updatePresenceBadges, subscribePresence, setPresenceStatus } from '../core/presence.js?v=3.4.3';
-import { openFriendsModal, addFriendById, updateFriendBadges, refreshFriendsCache } from '../views/friends.js?v=3.4.3';
-import { logEvent, socialMe, cancelDuelInvite } from '../core/social.js?v=3.4.3';
+import { state } from '../core/state.js?v=3.4.4';
+import { audio } from '../core/audio.js?v=3.4.4';
+import { fx } from '../core/fx.js?v=3.4.4';
+import { icon } from '../core/icons.js?v=3.4.4';
+import { esc, fmt, createScope, clamp } from '../core/util.js?v=3.4.4';
+import { toast } from '../core/ui.js?v=3.4.4';
+import { Net } from './net.js?v=3.4.4';
+import { resetMpKeys } from './common.js?v=3.4.4';
+import { createMpChat } from './chat.js?v=3.4.4';
+import { preloadSceneForMode } from '../game3d/scene.js?v=3.4.4';
+import { disposeHomeStage } from '../game3d/home.js?v=3.4.4';
+import { presenceBadgeHTML, updatePresenceBadges, subscribePresence, setPresenceStatus } from '../core/presence.js?v=3.4.4';
+import { openFriendsModal, addFriendById, updateFriendBadges, refreshFriendsCache } from '../views/friends.js?v=3.4.4';
+import { logEvent, socialMe, cancelDuelInvite } from '../core/social.js?v=3.4.4';
 
 export const MP_GAMES = [
   {

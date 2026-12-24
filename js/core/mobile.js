@@ -14,7 +14,7 @@
 //   phone portrait : (max-width: 540px)
 //   phone landscape: (max-height: 460px) and (orientation: landscape)
 
-import { icon } from './icons.js?v=3.4.3';
+import { icon } from './icons.js?v=3.4.4';
 
 const MQ_PORTRAIT = '(max-width: 540px)';
 const MQ_LAND = '(max-height: 460px) and (orientation: landscape)';
