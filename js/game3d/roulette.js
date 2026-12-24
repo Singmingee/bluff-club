@@ -8,7 +8,7 @@
 //     throttled to segment crossings only.
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
-import { secondaryDprCap } from './quality.js?v=3.4';
+import { secondaryDprCap } from './quality.js?v=3.4.1';
 
 const ASSET_BASE = new URL('../../assets/3d/', import.meta.url).href;
 

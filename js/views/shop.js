@@ -1,14 +1,14 @@
 // BLUFF CLUB — VIP SHOP view (#/shop): spend virtual chips on persistent cosmetics
 // + TODAY'S DEAL (오늘의 특가): deterministic daily rotation at 00:00 KST with 20~35% OFF + HH:MM:SS countdown.
 
-import { icon } from '../core/icons.js?v=3.4';
-import { esc, fmt, createScope, animateNumber, kstDay } from '../core/util.js?v=3.4';
-import { toast } from '../core/ui.js?v=3.4';
-import { SHOP, SHOP_CATS, shopItem, getDailyDeals, effectivePrice, msUntilKstMidnight, fmtCountdown, RARITY, itemskinEquippedId, titleBannerUrl, titleLimitedLabel, titleLimitedTagEn } from '../core/shop.js?v=3.4';
-import { disposeHomeStage } from '../game3d/home.js?v=3.4';
-import { openCodeModal } from './codes.js?v=3.4';
-import { emotePack, EMOTIONS, emoteSrc } from '../core/emotes.js?v=3.4';
-import { openItemPreview, SLOT_KR } from '../game3d/item-viewer.js?v=3.4';
+import { icon } from '../core/icons.js?v=3.4.1';
+import { esc, fmt, createScope, animateNumber, kstDay } from '../core/util.js?v=3.4.1';
+import { toast } from '../core/ui.js?v=3.4.1';
+import { SHOP, SHOP_CATS, shopItem, getDailyDeals, effectivePrice, msUntilKstMidnight, fmtCountdown, RARITY, itemskinEquippedId, titleBannerUrl, titleLimitedLabel, titleLimitedTagEn, themeEquippedId } from '../core/shop.js?v=3.4.1';
+import { disposeHomeStage } from '../game3d/home.js?v=3.4.1';
+import { openCodeModal } from './codes.js?v=3.4.1';
+import { emotePack, EMOTIONS, emoteSrc } from '../core/emotes.js?v=3.4.1';
+import { openItemPreview, SLOT_KR } from '../game3d/item-viewer.js?v=3.4.1';
 
 export function mountShop(root, ctx) {
   const { state, audio, fx } = ctx;
@@ -37,20 +37,33 @@ export function mountShop(root, ctx) {
       return `<div class="shop-prev thumb-prev"><div class="emote-pack-prev">${picks.map((e) => `<img src="${esc(emoteSrc(pk.id, e))}" alt="${esc(item.name)} 이모지" loading="lazy" draggable="false">`).join('')}</div></div>`;
     }
     if (cat === 'mask' || cat === 'gunmodel' || cat === 'cardskin' || cat === 'itemskin') {
-      return `<div class="shop-prev thumb-prev"><img class="shop-thumb" src="assets/shop/${cat}-${esc(item.id)}.png?v=3.4" alt="${esc(item.name)} 3D 스튜디오 렌더" loading="lazy" draggable="false"></div>
+      return `<div class="shop-prev thumb-prev"><img class="shop-thumb" src="assets/shop/${cat}-${esc(item.id)}.png?v=3.4.1" alt="${esc(item.name)} 3D 스튜디오 렌더" loading="lazy" draggable="false"></div>
       ${cat === 'itemskin' ? `<button type="button" class="itemskin-motion-btn" data-act="motion-preview" data-cat="itemskin" data-id="${esc(item.id)}">▶ 모션 미리보기</button>` : ''}`;
     }
     if (cat === 'title') {
       // v3.4 — real CC0 banner background (512px horror / 1024px nebula WebP) per title
-      return `<div class="shop-prev title-prev title-banner-prev"><span class="title-banner" style="background-image:url('${esc(titleBannerUrl(item.id))}')"><b>${esc(item.name)}</b><small class="en">${esc(item.en || '')}</small></span></div>`;
+      // v3.4.1 perf: <img loading="lazy" decoding="async"> instead of CSS background-image → only banners near the viewport load
+      return `<div class="shop-prev title-prev title-banner-prev"><span class="title-banner"><img class="tb-img" src="${esc(titleBannerUrl(item.id))}" alt="" loading="lazy" decoding="async" draggable="false"><b>${esc(item.name)}</b><small class="en">${esc(item.en || '')}</small></span></div>`;
+    }
+    if (cat === 'theme') {
+      // v3.4.1 #38177: real in-scene captures (v3.4 room screenshots cropped → WebP)
+      return `<div class="shop-prev thumb-prev"><img class="shop-thumb" src="assets/shop/theme-${esc(item.id)}.webp?v=3.4.1" alt="${esc(item.name)} 실제 지하실 화면" loading="lazy" decoding="async" draggable="false"></div>`;
     }
     return `<div class="shop-prev title-prev"><span class="avatar-demo ring-${item.id}">${icon('crown', 16)}</span><span class="title-chip title-${item.id}">${esc(item.name)}</span></div>`;
+  }
+
+  function isEquipped(cat, item) {
+    const shop = state.profile.shop;
+    if (cat === 'itemskin') return itemskinEquippedId(shop, item.id);
+    // v3.4.1 THEME: equipped = live roomTheme / lightMood (validated)
+    if (cat === 'theme') return themeEquippedId(state.profile, item.id, { roomTheme: state.roomTheme, lightMood: state.lightMood });
+    return shop.equipped[cat] === item.id;
   }
 
   function actionBtnHTML(cat, item, price) {
     const shop = state.profile.shop;
     const owned = shop.owned[cat].includes(item.id);
-    const equipped = cat === 'itemskin' ? itemskinEquippedId(shop, item.id) : shop.equipped[cat] === item.id;
+    const equipped = isEquipped(cat, item);
     const poor = state.chips < price;
     if (equipped) {
       const off = (cat === 'mask' || cat === 'itemskin')
@@ -66,7 +79,7 @@ export function mountShop(root, ctx) {
   function cardHTML(cat, item, deals) {
     const shop = state.profile.shop;
     const owned = shop.owned[cat].includes(item.id);
-    const equipped = cat === 'itemskin' ? itemskinEquippedId(shop, item.id) : shop.equipped[cat] === item.id;
+    const equipped = isEquipped(cat, item);
     const deal = item.price > 0 ? deals.find((d) => d.cat === cat && d.id === item.id) : null;
     const price = deal ? deal.price : item.price;
     const poor = state.chips < price;
@@ -253,7 +266,7 @@ export function mountShop(root, ctx) {
       audio.matchPing();
       const r = el.getBoundingClientRect();
       fx.burst(r.left + r.width / 2, r.top + r.height / 2, { count: 14, colors: ['#ffe1a1', '#f2c46d', '#ffffff'], speed: [1.5, 5] });
-      toast(`${item.name} 장착 완료!${cat === 'itemskin' ? ' 테이블과 사용 모션에 바로 적용됩니다.' : ''}`, 'gold');
+      toast(`${item.name} 장착 완료!${cat === 'itemskin' ? ' 테이블과 사용 모션에 바로 적용됩니다.' : cat === 'theme' ? ' 지하실 · 조명 테마에 바로 적용됩니다.' : ''}`, 'gold');
     } else if (act === 'unequip') {
       const slot = el.getAttribute('data-slot');
       const ok = state.equipItem(cat, null, slot);

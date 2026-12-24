@@ -1,9 +1,10 @@
 // BLUFF CLUB v3.4 — SETTINGS modal: basement room theme (4) × lighting mood (3) · supply crate auto-open toggle
 // Every control applies live (body dataset → every live 3D scene) and persists to the profile (localStorage).
 
-import { icon } from '../core/icons.js?v=3.4';
-import { esc } from '../core/util.js?v=3.4';
-import { openModal, toast } from '../core/ui.js?v=3.4';
+import { icon } from '../core/icons.js?v=3.4.1';
+import { esc, fmt } from '../core/util.js?v=3.4.1';
+import { openModal, toast } from '../core/ui.js?v=3.4.1';
+import { shopItem } from '../core/shop.js?v=3.4.1';
 
 export const ROOM_OPTIONS = [
   { id: 'basement', kr: '기본 지하실', en: 'BASEMENT', desc: '취조실 · 비상등' },
@@ -21,6 +22,12 @@ export function openSettingsModal(ctx, opts = {}) {
   const { state, audio } = ctx;
   if (!state) return null;
 
+  // v3.4.1 #38177: basement rooms & lighting moods are now purchased in the shop (THEME).
+  // basement / tungsten stay free; locked items show a lock + price and refuse to apply.
+  const isOwned = (id) => (typeof state.themeOwned === 'function' ? state.themeOwned(id) : (id === 'basement' || id === 'tungsten'));
+  const priceOf = (id) => { const it = shopItem('theme', id); return it ? it.price : 0; };
+  const lockTag = (id) => (isOwned(id) ? '' : `<span class="set-opt-lock en">${icon('lock', 11)} ${fmt(priceOf(id))} CHIPS</span>`);
+
   function bodyHTML() {
     const s = state.settings;
     const lowNote = (() => {
@@ -29,10 +36,10 @@ export function openSettingsModal(ctx, opts = {}) {
     return `
       <div class="set-wrap">
         <div class="set-sec">
-          <span class="wv-label en">01 · BASEMENT ROOM / 지하실 공간 <small class="set-note">4공간 × 3조명 = 12가지 무드</small></span>
+          <span class="wv-label en">01 · BASEMENT ROOM / 지하실 공간 <small class="set-note">4공간 × 3조명 = 12가지 무드 · 테마는 상점에서 해금</small></span>
           <div class="set-grid" id="setRoomGrid">
-            ${ROOM_OPTIONS.map((r) => `<button type="button" class="set-opt ${s.roomTheme === r.id ? 'active' : ''}" data-room="${r.id}" aria-pressed="${s.roomTheme === r.id ? 'true' : 'false'}">
-              <span class="set-opt-k en">${esc(r.en)}</span><b>${esc(r.kr)}</b><small>${esc(r.desc)}</small>
+            ${ROOM_OPTIONS.map((r) => `<button type="button" class="set-opt ${s.roomTheme === r.id ? 'active' : ''} ${isOwned(r.id) ? '' : 'locked'}" data-room="${r.id}" data-locked="${isOwned(r.id) ? '0' : '1'}" aria-pressed="${s.roomTheme === r.id ? 'true' : 'false'}">
+              <span class="set-opt-k en">${esc(r.en)}</span><b>${esc(r.kr)}</b><small>${esc(r.desc)}</small>${lockTag(r.id)}
             </button>`).join('')}
           </div>
           ${lowNote ? `<p class="set-low">${icon('shield', 12)} 이 기기는 저사양(low) 등급 — 기본 지하실로 자동 표시됩니다 (메모리 보호).</p>` : ''}
@@ -40,8 +47,8 @@ export function openSettingsModal(ctx, opts = {}) {
         <div class="set-sec">
           <span class="wv-label en">02 · LIGHTING MOOD / 조명 무드</span>
           <div class="set-grid set-grid-3" id="setMoodGrid">
-            ${MOOD_OPTIONS.map((m) => `<button type="button" class="set-opt mood-${m.id} ${s.lightMood === m.id ? 'active' : ''}" data-mood="${m.id}" aria-pressed="${s.lightMood === m.id ? 'true' : 'false'}">
-              <span class="set-swatch sw-${m.id}"></span><b>${esc(m.kr)}</b><small>${esc(m.desc)}</small>
+            ${MOOD_OPTIONS.map((m) => `<button type="button" class="set-opt mood-${m.id} ${s.lightMood === m.id ? 'active' : ''} ${isOwned(m.id) ? '' : 'locked'}" data-mood="${m.id}" data-locked="${isOwned(m.id) ? '0' : '1'}" aria-pressed="${s.lightMood === m.id ? 'true' : 'false'}">
+              <span class="set-swatch sw-${m.id}"></span><b>${esc(m.kr)}</b><small>${esc(m.desc)}</small>${lockTag(m.id)}
             </button>`).join('')}
           </div>
         </div>
@@ -93,21 +100,31 @@ export function openSettingsModal(ctx, opts = {}) {
     // NOTE: document.body also carries data-room / data-mood (live theme mirror) → scope to the option buttons only
     const room = e.target.closest('.set-opt[data-room]');
     if (room) {
-      try { audio.click(); } catch (_) {}
       const id = room.getAttribute('data-room');
+      const o = ROOM_OPTIONS.find((x) => x.id === id);
+      if (!isOwned(id)) {
+        try { audio.error(); } catch (_) {}
+        toast(`${o ? o.kr : id} — 잠긴 테마예요. 상점 > 지하실 · 조명 테마에서 ${fmt(priceOf(id))} CHIPS에 해금할 수 있어요.`, 'info', 2400);
+        return;
+      }
+      try { audio.click(); } catch (_) {}
       state.setRoomTheme(id);
       repaint();
-      const o = ROOM_OPTIONS.find((x) => x.id === id);
       toast(`지하실 공간 — ${o ? o.kr : id}`, 'info', 1400);
       return;
     }
     const mood = e.target.closest('.set-opt[data-mood]');
     if (mood) {
-      try { audio.click(); } catch (_) {}
       const id = mood.getAttribute('data-mood');
+      const o = MOOD_OPTIONS.find((x) => x.id === id);
+      if (!isOwned(id)) {
+        try { audio.error(); } catch (_) {}
+        toast(`${o ? o.kr : id} — 잠긴 테마예요. 상점 > 지하실 · 조명 테마에서 ${fmt(priceOf(id))} CHIPS에 해금할 수 있어요.`, 'info', 2400);
+        return;
+      }
+      try { audio.click(); } catch (_) {}
       state.setLightMood(id);
       repaint();
-      const o = MOOD_OPTIONS.find((x) => x.id === id);
       toast(`조명 무드 — ${o ? o.kr : id}`, 'info', 1400);
       return;
     }

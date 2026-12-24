@@ -6,7 +6,7 @@ const SFX_BASE = new URL('../../assets/sfx/', import.meta.url).href;
 // loudnorm 때문에 과하게 크던 회복·아이템·UI·룰렛·걸쇠음을 일괄 낮춰 총소리가 묵직하게 돋보이게 한다.
 const SFX_BALANCE = 0.28; // v2.7 #33818: 비-총성 SFX -11 dB — 총소리만 강렬하게
 const FOLEY_FILES = [
-  'amb_freezer', 'bgm_home', 'bgm_ingame', 'bgm_victory_1', 'shell_insert_1', 'shell_insert_more', 'shell_chamber', 'shell_rack', 'shell_reload',
+  'amb_freezer', 'bgm_home', 'bgm_ingame', 'shell_insert_1', 'shell_insert_more', 'shell_chamber', 'shell_rack', 'shell_reload',
   'shot_cock', 'gunfire', 'can_open', 'can_fizz', 'can_gulp', 'cuffs', 'cuffs_2', 'saw', 'lens',
   'medkit', 'phone', 'invert', 'steal', 'shell_drop', 'lock', 'tool_scrape', 'metal_hit', 'slam',
   'heartbeat_slow', 'heartbeat_fast', 'phone_beep', 'mag_click', 'cuffs_lock', 'saw_cut', 'charge_fizz',
@@ -16,21 +16,29 @@ const FOLEY_FILES = [
   'card_cut', 'card_flip1', 'card_flip2', 'card_shuffle', 'card_shuffle_bridge',
   'defib_spark', 'defib_powerdown', 'heal_charge', 'heal_powerup', 'heal_recharge',
   'case_latch', 'lock_unlock', 'lock_open', 'lock_locked', 'lock_jiggle',
-  // v2.9 CC0 real money / chip recordings (#34796 / #34842): Spring Spring purchase + StarNinjas coins + Kenney casino chips
+  // v2.9 CC0 money / chip recordings are in LAZY_FOLEY_FILES below (loaded on demand)
+  // v3.2 #36281: HP 1 vs 1 heartbeat tension loop (bart — Heartbeat sounds, OpenGameArt CC0)
+  'heartbeat_tense_slow', 'heartbeat_tense_fast',
+  // v3.2 #36631: R3 HP ≤ 2 HP OFFLINE — circuit breaker switch off + machine powering down (CC0)
+  'breaker_off', 'machine_power_off',
+];
+// v3.4.1: deferred group — loaded on demand (or via warmFoley when entering the matching view)
+const LAZY_FOLEY_FILES = [
+  // victory BGM (2.7 MB) — only needed after a won match
+  'bgm_victory_1',
+  // v2.9 CC0 real money / chip recordings (purchase / payout cascades)
   'snd_purchase',
   'coin_01', 'coin_02', 'coin_03', 'coin_04', 'coin_05', 'coin_06', 'coin_07', 'coin_08', 'coin_09', 'coin_10', 'coin_11', 'coin_12',
   'chip_lay_1', 'chip_lay_2', 'chip_lay_3',
   'chips_collide_1', 'chips_collide_2', 'chips_collide_3', 'chips_collide_4',
   'chips_handle_1', 'chips_handle_2', 'chips_handle_3', 'chips_handle_4', 'chips_handle_5', 'chips_handle_6',
   'chips_stack_1', 'chips_stack_2', 'chips_stack_3', 'chips_stack_4',
-  // v3.2 #36281: HP 1 vs 1 heartbeat tension loop (bart — Heartbeat sounds, OpenGameArt CC0)
-  'heartbeat_tense_slow', 'heartbeat_tense_fast',
-  // v3.2 #36631: R3 HP ≤ 2 HP OFFLINE — circuit breaker switch off + machine powering down (CC0)
-  'breaker_off', 'machine_power_off',
   // v3.4 DAILY JACKPOT 777 — rubberduck 100 CC0 SFX + BMacZero Mechanical Sounds + Vinrax coin_drop (all CC0)
   'jp_lever', 'jp_spin', 'jp_stop1', 'jp_stop2', 'jp_stop3', 'jp_tick', 'jp_rattle', 'jp_mech',
   'jp_bell1', 'jp_bell2', 'jp_bell3', 'jp_gong', 'jp_coin', 'jp_lose', 'jp_ticket',
 ];
+export const FOLEY_WARM = FOLEY_FILES;
+export const FOLEY_LAZY = LAZY_FOLEY_FILES;
 
 function randIntN(n) {
   return Math.max(0, Math.floor(Math.random() * Math.max(1, n || 1)));
@@ -369,12 +377,27 @@ class AudioEngine {
     this._preloadStarted = true;
     const ctx = this.ensure();
     if (!ctx) return;
-    // Decode a couple at a time so mobile Safari stays happy.
+    // v3.4.1 perf: only warm the core lobby/game foley immediately; the big rare tracks (victory BGM 2.7 MB,
+    // jackpot jp_* 15 files, shop coin/chip cascade) load on demand via _playFoley/_switchBgm so the first tap
+    // after entering doesn't compete with game assets on mobile data.
     const queue = FOLEY_FILES.slice();
     const next = () => {
       const n = queue.shift();
       if (!n) return;
       this._loadFoley(n).then(() => setTimeout(next, 35));
+    };
+    next();
+  }
+
+  // v3.4.1: warm a specific group ahead of use (e.g. jackpot view warms its 15 jp_* SFX; victory path warms its BGM)
+  warmFoley(names = []) {
+    if (this.muted) return;
+    if (!this._preloadStarted) this.preloadFoley();
+    const list = names.filter((n) => n && !this._foley.has(n) && !this._loading.has(n));
+    const next = () => {
+      const n = list.shift();
+      if (!n) return;
+      this._loadFoley(n).then(() => setTimeout(next, 30));
     };
     next();
   }

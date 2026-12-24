@@ -2,13 +2,13 @@
 // Opened from the topbar nickname/avatar. Edit nickname, one-line status, avatar (device upload → 128×128
 // compressed data URL, or one of 10 CC0 skull emblems) and equip owned title / avatar frame.
 
-import { icon } from '../core/icons.js?v=3.4';
-import { esc } from '../core/util.js?v=3.4';
-import { openModal, toast } from '../core/ui.js?v=3.4';
-import { validateNickname, cleanNickname, NICKNAME_MAX } from '../core/storage.js?v=3.4';
-import { SKULL_AVATARS, AVATARS_3D, skullUrl, avatar3dUrl, avatarHTML } from '../core/identity.js?v=3.4';
-import { SHOP, shopItem, titleBannerUrl } from '../core/shop.js?v=3.4';
-import { Net } from '../multi/net.js?v=3.4';
+import { icon } from '../core/icons.js?v=3.4.1';
+import { esc } from '../core/util.js?v=3.4.1';
+import { openModal, toast } from '../core/ui.js?v=3.4.1';
+import { validateNickname, cleanNickname, NICKNAME_MAX } from '../core/storage.js?v=3.4.1';
+import { SKULL_AVATARS, AVATARS_3D, skullUrl, avatar3dUrl, avatarHTML } from '../core/identity.js?v=3.4.1';
+import { SHOP, shopItem, titleBannerUrl } from '../core/shop.js?v=3.4.1';
+import { Net } from '../multi/net.js?v=3.4.1';
 
 // Center-square crop → 128×128 → WebP (q0.85) / JPEG fallback. Returns a compact data URL for RTDB.
 export function compressAvatarFile(file) {
@@ -130,7 +130,7 @@ export function openProfileModal(ctx) {
           ${ownedTitles.map((id) => {
             const it = shopItem('title', id);
             return `<button type="button" class="prof-title-opt ${draftTitle === id ? 'active' : ''} ${it.limited ? 'limited' : ''}" data-title="${esc(id)}">
-              <span class="title-banner sm" style="background-image:url('${esc(titleBannerUrl(id))}')"><b>${esc(it.name)}</b></span>
+              <span class="title-banner sm"><img class="tb-img" src="${esc(titleBannerUrl(id))}" alt="" loading="lazy" decoding="async" draggable="false"><b>${esc(it.name)}</b></span>
             </button>`;
           }).join('')}
         </div>

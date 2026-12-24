@@ -6,7 +6,7 @@
 //   When enabled: profile is PUT under /bluffclub/accounts/<normalized-username>.json and
 //   pulled (newer updatedAt wins) on sign-in — no UI code needs to change.
 
-import { defaultShop, normalizeShop } from './shop.js?v=3.4';
+import { defaultShop, normalizeShop } from './shop.js?v=3.4.1';
 
 const ACC_KEY = 'bluffclub.accounts.v1';
 const SESSION_KEY = 'bluffclub.session.v1';
@@ -135,10 +135,16 @@ function mergeProfile(base, saved) {
   out.endless = !!out.endless;
   {
     const st = out.settings && typeof out.settings === 'object' ? out.settings : {};
+    let room = ['basement', 'warehouse', 'bunker', 'wine_cellar'].includes(st.roomTheme) ? st.roomTheme : 'basement';
+    let mood = ['tungsten', 'fluorescent', 'bloodmoon'].includes(st.lightMood) ? st.lightMood : 'tungsten';
+    // v3.4.1 #38177: theme is now purchased in the shop — a saved theme that isn't owned falls back to the free default
+    const ownedThemes = (out.shop && out.shop.owned && Array.isArray(out.shop.owned.theme)) ? out.shop.owned.theme : [];
+    if (room !== 'basement' && !ownedThemes.includes(room)) room = 'basement';
+    if (mood !== 'tungsten' && !ownedThemes.includes(mood)) mood = 'tungsten';
     out.settings = {
       autoOpenCrate: st.autoOpenCrate === true,
-      roomTheme: ['basement', 'warehouse', 'bunker', 'wine_cellar'].includes(st.roomTheme) ? st.roomTheme : 'basement',
-      lightMood: ['tungsten', 'fluorescent', 'bloodmoon'].includes(st.lightMood) ? st.lightMood : 'tungsten',
+      roomTheme: room,
+      lightMood: mood,
     };
   }
   {

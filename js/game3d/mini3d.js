@@ -1,7 +1,7 @@
 // BLUFF CLUB v2.5 — 3D minigame stages: real 52-card GLB (4 deck themes) + Colt Python .357 revolver with built-in animations
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
-import { secondaryDprCap } from './quality.js?v=3.4';
+import { secondaryDprCap } from './quality.js?v=3.4.1';
 
 const ASSET_BASE = new URL('../../assets/3d/', import.meta.url).href;
 
@@ -58,7 +58,7 @@ function loadCardHdImage(dir, file) {
     try { img.decoding = 'async'; } catch (_) {}
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error('card hd failed: ' + key));
-    img.src = CARD_HD_BASE + key + '?v=3.4'; // v3.2.1: bust the stale cached iPad card skin
+    img.src = CARD_HD_BASE + key + '?v=3.4.1'; // v3.2.1: bust the stale cached iPad card skin
   });
   CARD_HD_PROMISES.set(key, p);
   return p;
@@ -224,7 +224,9 @@ export class CardStage {
     this.holder = new THREE.Group();
     this.scene.add(this.holder);
     this.resize();
-    window.addEventListener('resize', () => this.resize());
+    // v3.4.1 perf: keep a bound handler so destroy() really removes it (anonymous listener kept the whole stage alive)
+    this._onResize = () => { if (!this.destroyed) this.resize(); };
+    window.addEventListener('resize', this._onResize);
     this._last = performance.now();
     this._dirty = true;
     this._init();
@@ -552,14 +554,16 @@ export class CardStage {
   markDirty() { this._dirty = true; }
 
   destroy() {
+    if (this.destroyed) return;
     this.destroyed = true;
     cancelAnimationFrame(this._raf);
+    try { if (this._onResize) window.removeEventListener('resize', this._onResize); } catch (_) {}
     if (this.vigEl) { try { this.vigEl.remove(); } catch (_) {} }
     // v2.7.1 #34374: free the two live 512×716 card textures + placeholder/back materials at once
     try { for (const s of [0, 1]) this._disposeSlotTex(s); } catch (_) {}
     try { if (this._placeholderMat) this._placeholderMat.dispose(); } catch (_) {}
     try { for (const m of Object.values(this._backMats || {})) { if (m && m.map) m.map.dispose(); if (m && m.dispose) m.dispose(); } } catch (_) {}
-    try { this.renderer.dispose(); } catch (_) {}
+    try { this.renderer.dispose(); this.renderer.forceContextLoss(); } catch (_) {}
     if (this.renderer.domElement.parentNode) this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);
   }
 }
@@ -594,7 +598,8 @@ export class RevolverStage {
     this.vigEl.className = 'rr-vignette';
     container.appendChild(this.vigEl);
     this.resize();
-    window.addEventListener('resize', () => this.resize());
+    this._onResize = () => { if (!this.destroyed) this.resize(); };
+    window.addEventListener('resize', this._onResize);
     this._last = performance.now();
     this._dirty = true;
     this._init();
@@ -768,10 +773,22 @@ export class RevolverStage {
   }
 
   destroy() {
+    if (this.destroyed) return;
     this.destroyed = true;
     cancelAnimationFrame(this._raf);
+    try { if (this._onResize) window.removeEventListener('resize', this._onResize); } catch (_) {}
     if (this.vigEl) { try { this.vigEl.remove(); } catch (_) {} }
-    try { this.renderer.dispose(); } catch (_) {}
+    try { if (this.mixer) this.mixer.stopAllAction(); } catch (_) {}
+    try {
+      if (this.model) this.model.traverse((o) => {
+        if (!o.isMesh) return;
+        if (o.geometry && o.geometry.dispose) o.geometry.dispose();
+        const ms = Array.isArray(o.material) ? o.material : [o.material];
+        ms.forEach((m) => { if (!m) return; if (m.map && m.map.dispose) m.map.dispose(); if (m.dispose) m.dispose(); });
+      });
+    } catch (_) {}
+    try { this.renderer.dispose(); this.renderer.forceContextLoss(); } catch (_) {}
     if (this.renderer.domElement.parentNode) this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);
+    this.model = null; this.mixer = null;
   }
 }

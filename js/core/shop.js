@@ -8,11 +8,16 @@
 // v2.5 #31687/#31698 price order: title < CRT < shotgun finish < new 3D masks / shotgun models.
 // Daily deals (KST 00:00 rotation, 20~35% OFF) are derived automatically from every priced item below.
 
-import { kstDay } from './util.js?v=3.4';
+import { kstDay } from './util.js?v=3.4.1';
 
 // v2.6 #33050: 3D skins first (SHOTGUN MODEL · MASK SKIN · CARD SKIN), TITLE & AVATAR FRAME moved to the very bottom
 // v3.0: ITEM SKIN — 11 real 3D item skins (돋보기 · 쇠톱 · 예언폰 · 구급함 · 재머 · 음료 캔 · 수갑 · 스틸칩 · 약 · 반전기 · 리모트)
-export const SHOP_CATS = ['itemskin', 'gunmodel', 'mask', 'cardskin', 'emote', 'finish', 'crt', 'title'];
+export const SHOP_CATS = ['itemskin', 'gunmodel', 'mask', 'cardskin', 'emote', 'finish', 'crt', 'theme', 'title'];
+// v3.4.1 #38177/#38194 — basement room & lighting mood themes sold in the shop (THEME category).
+// Free defaults: basement (room) & tungsten (mood) — always owned, never sold.
+export const THEME_DEFAULTS = { room: 'basement', mood: 'tungsten' };
+export const THEME_ROOM_IDS = ['basement', 'warehouse', 'bunker', 'wine_cellar'];
+export const THEME_MOOD_IDS = ['tungsten', 'fluorescent', 'bloodmoon'];
 
 export const RARITY = {
   common: { kr: '일반', en: 'COMMON', cls: 'r-common' },
@@ -41,6 +46,20 @@ export const SHOP = {
       { id: 'steal_syringe', slot: 'steal', forItem: '스틸칩', name: '유리·스틸 주사기', en: 'GLASS SYRINGE', price: 150000, rarity: 'epic', file: 'items/skin_adrenaline_syringe.glb' },
       { id: 'remote_m57', slot: 'remote', forItem: '리모트', name: 'M57 기폭 장치', en: 'M57 DETONATOR', price: 150000, rarity: 'epic', file: 'items/skin_remote_m57.glb' },
       { id: 'saw_rusted', slot: 'saw', forItem: '쇠톱', name: '녹슨 다크 쇠톱', en: 'RUSTED HACKSAW', price: 150000, rarity: 'mythic', file: 'items/skin_saw_rusted.glb' },
+    ],
+  },
+  // v3.4.1 #38177/#38194: THEME — basement rooms (3) & lighting moods (2) unlocked by purchase
+  theme: {
+    cat: 'theme',
+    en: 'BASEMENT THEME',
+    kr: '지하실 · 조명 테마',
+    desc: '지하실 공간 3종과 조명 무드 2종을 해금하는 테마 컬렉션. 기본 지하실 · 기본 텅스텐은 무료이며, 구매한 테마는 설정(SETTINGS)에서 즉시 전환됩니다.',
+    items: [
+      { id: 'fluorescent', kind: 'mood', name: '냉광 형광등', en: 'FLUORESCENT', price: 80000, rarity: 'rare', desc: '초록 공포' },
+      { id: 'bloodmoon', kind: 'mood', name: '블러드 문', en: 'BLOOD MOON', price: 120000, rarity: 'epic', desc: '붉은 비상등' },
+      { id: 'warehouse', kind: 'room', name: '버려진 창고', en: 'ABANDONED WAREHOUSE', price: 1000000, rarity: 'epic', desc: '깨진 창 · 매다는 등' },
+      { id: 'bunker', kind: 'room', name: '지하 벙커', en: 'UNDERGROUND BUNKER', price: 1000000, rarity: 'mythic', desc: '콘크리트 · 지도 · 통신 장비' },
+      { id: 'wine_cellar', kind: 'room', name: '와인 저장고', en: 'WINE CELLAR', price: 1000000, rarity: 'mythic', desc: '아치 천장 · 오크 선반' },
     ],
   },
   title: {
@@ -180,6 +199,7 @@ export function defaultShop() {
       cardskin: ['classic'],
       emote: ['basic'],
       itemskin: [],
+      theme: [],
     },
     equipped: {
       title: 'rookie',
@@ -225,6 +245,8 @@ export function normalizeShop(saved) {
       base.equipped.itemskin = eq;
       continue;
     }
+    // v3.4.1: theme has TWO slots (room + mood) stored in profile.settings → no single equipped[cat] value
+    if (cat === 'theme') continue;
     const eq = saved.equipped && saved.equipped[cat];
     if (cat === 'mask') {
       base.equipped[cat] = eq && shopItem(cat, eq) && base.owned[cat].includes(eq) ? eq : null;
@@ -236,6 +258,27 @@ export function normalizeShop(saved) {
 }
 
 // v3.0 ITEM SKIN helpers — equipped 3D skin per item slot (local player's shop)
+// v3.4.1 THEME helpers — free defaults (basement/tungsten) are always owned; paid ids need shop.owned.theme
+const THEME_FREE_IDS = ['basement', 'tungsten'];
+export function themeItemKind(id) {
+  if (THEME_MOOD_IDS.includes(id)) return 'mood';
+  if (THEME_ROOM_IDS.includes(id)) return 'room';
+  return null;
+}
+export function themeOwnedByShop(shop, id) {
+  if (THEME_FREE_IDS.includes(id)) return true;
+  const it = shopItem('theme', id);
+  if (!it) return false;
+  const owned = shop && shop.owned && shop.owned.theme;
+  return Array.isArray(owned) && owned.includes(id);
+}
+export function themeEquippedId(profile, id, stateRef) {
+  const it = shopItem('theme', id);
+  if (!it) return false;
+  const st = stateRef || (profile && profile.settings) || {};
+  return it.kind === 'mood' ? (st.lightMood || 'tungsten') === id : (st.roomTheme || 'basement') === id;
+}
+
 export function itemskinSlotOf(id) {
   const it = typeof id === 'string' ? shopItem('itemskin', id) : null;
   return it ? it.slot : null;

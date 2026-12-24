@@ -1,0 +1,110 @@
+{
+ "basement_ipad": {
+  "room": {
+   "active": "basement",
+   "requested": "basement",
+   "fallback": false,
+   "low": false,
+   "loaded": []
+  },
+  "mood": "tungsten",
+  "shot": "v341_map_lobby_basement_ipad.png",
+  "errors": []
+ },
+ "basement_phone": {
+  "room": {
+   "active": "basement",
+   "requested": "basement",
+   "fallback": false,
+   "low": false,
+   "loaded": []
+  },
+  "mood": "tungsten",
+  "shot": "v341_map_lobby_basement_phone.png",
+  "errors": []
+ },
+ "warehouse_ipad": {
+  "room": {
+   "active": "warehouse",
+   "requested": "warehouse",
+   "fallback": false,
+   "low": false,
+   "loaded": [
+    "warehouse"
+   ]
+  },
+  "mood": "tungsten",
+  "shot": "v341_map_lobby_warehouse_ipad.png",
+  "errors": []
+ },
+ "warehouse_phone": {
+  "room": {
+   "active": "warehouse",
+   "requested": "warehouse",
+   "fallback": false,
+   "low": false,
+   "loaded": [
+    "warehouse"
+   ]
+  },
+  "mood": "tungsten",
+  "shot": "v341_map_lobby_warehouse_phone.png",
+  "errors": []
+ },
+ "bunker_ipad": {
+  "room": {
+   "active": "bunker",
+   "requested": "bunker",
+   "fallback": false,
+   "low": false,
+   "loaded": [
+    "bunker"
+   ]
+  },
+  "mood": "tungsten",
+  "shot": "v341_map_lobby_bunker_ipad.png",
+  "errors": []
+ },
+ "bunker_phone": {
+  "room": {
+   "active": "bunker",
+   "requested": "bunker",
+   "fallback": false,
+   "low": false,
+   "loaded": [
+    "bunker"
+   ]
+  },
+  "mood": "tungsten",
+  "shot": "v341_map_lobby_bunker_phone.png",
+  "errors": []
+ },
+ "wine_cellar_ipad": {
+  "room": {
+   "active": "wine_cellar",
+   "requested": "wine_cellar",
+   "fallback": false,
+   "low": false,
+   "loaded": [
+    "wine_cellar"
+   ]
+  },
+  "mood": "tungsten",
+  "shot": "v341_map_lobby_wine_cellar_ipad.png",
+  "errors": []
+ },
+ "wine_cellar_phone": {
+  "room": {
+   "active": "wine_cellar",
+   "requested": "wine_cellar",
+   "fallback": false,
+   "low": false,
+   "loaded": [
+    "wine_cellar"
+   ]
+  },
+  "mood": "tungsten",
+  "shot": "v341_map_lobby_wine_cellar_phone.png",
+  "errors": []
+ }
+}

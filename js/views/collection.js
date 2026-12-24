@@ -7,20 +7,22 @@
 
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
-import { icon } from '../core/icons.js?v=3.4';
-import { esc, fmt, createScope } from '../core/util.js?v=3.4';
-import { openModal, toast } from '../core/ui.js?v=3.4';
-import { detectQuality, secondaryDprCap } from '../game3d/quality.js?v=3.4';
-import { SHOP, shopItem, titleBannerUrl, titleLimitedLabel, titleLimitedTagEn } from '../core/shop.js?v=3.4';
-import { SKULL_AVATARS, AVATARS_3D, avatar3dUrl, skullUrl, avatarUrlOf } from '../core/identity.js?v=3.4';
+import { icon } from '../core/icons.js?v=3.4.1';
+import { esc, fmt, createScope } from '../core/util.js?v=3.4.1';
+import { openModal, toast } from '../core/ui.js?v=3.4.1';
+import { detectQuality, secondaryDprCap } from '../game3d/quality.js?v=3.4.1';
+import { SHOP, shopItem, titleBannerUrl, titleLimitedLabel, titleLimitedTagEn } from '../core/shop.js?v=3.4.1';
+import { SKULL_AVATARS, AVATARS_3D, avatar3dUrl, skullUrl, avatarUrlOf } from '../core/identity.js?v=3.4.1';
 
 const ASSET_3D = new URL('../../assets/3d/', import.meta.url).href;
 const ASSET_SHOP = new URL('../../assets/shop/', import.meta.url).href;
 
-const SKIN_CATS = ['mask', 'gunmodel', 'itemskin', 'finish', 'crt', 'cardskin', 'emote'];
-const CAT_KR = { mask: '가면', gunmodel: '샷건 모델', itemskin: '아이템 스킨', finish: '건 메탈 마감', crt: 'CRT 색상', cardskin: '카드 스킨', emote: '이모지 팩' };
+// v3.4.1 #38177: theme (basement room · lighting mood) added to the archive skin collection
+const SKIN_CATS = ['theme', 'mask', 'gunmodel', 'itemskin', 'finish', 'crt', 'cardskin', 'emote'];
+const CAT_KR = { theme: '지하실 · 조명 테마', mask: '가면', gunmodel: '샷건 모델', itemskin: '아이템 스킨', finish: '건 메탈 마감', crt: 'CRT 색상', cardskin: '카드 스킨', emote: '이모지 팩' };
 
 function shopThumb(cat, id) {
+  if (cat === 'theme') return `${ASSET_SHOP}theme-${id}.webp?v=3.4.1`;
   return `${ASSET_SHOP}${cat}-${id}.png`;
 }
 function showcaseModelUrl(cat, item) {
@@ -32,6 +34,22 @@ function showcaseModelUrl(cat, item) {
 }
 
 /* ------------------------------------------------------------------ 3D pedestal showcase */
+function disposeModelTree(root) {
+  if (!root || !root.traverse) return;
+  const TEX_KEYS = ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'alphaMap', 'specularMap', 'bumpMap', 'envMap', 'lightMap', 'clearcoatMap'];
+  const seenG = new Set(), seenM = new Set(), seenT = new Set();
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    if (o.geometry && o.geometry.dispose && !seenG.has(o.geometry)) { seenG.add(o.geometry); try { o.geometry.dispose(); } catch (_) {} }
+    const ms = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of ms) {
+      if (!m || seenM.has(m)) continue; seenM.add(m);
+      for (const k of TEX_KEYS) { const t = m[k]; if (t && t.dispose && !seenT.has(t)) { seenT.add(t); try { t.dispose(); } catch (_) {} } }
+      if (m.dispose) { try { m.dispose(); } catch (_) {} }
+    }
+  });
+}
+
 class ShowcaseScene {
   constructor(host) {
     this.host = host;
@@ -125,6 +143,16 @@ class ShowcaseScene {
         });
         this.cache.set(url, root);
       }
+      // v3.4.1 perf: light LRU (keep max 4 showcase models) — evict + dispose the oldest GPU geometries/textures
+      if (this.cache.size > 4) {
+        for (const key of Array.from(this.cache.keys())) {
+          if (this.cache.size <= 4) break;
+          if (key === url || key === this._shownUrl) continue;
+          const old = this.cache.get(key);
+          this.cache.delete(key);
+          disposeModelTree(old);
+        }
+      }
       if (this.destroyed || sig !== this.curSig) return false;
       const box = new THREE.Box3().setFromObject(root);
       const size = box.getSize(new THREE.Vector3());
@@ -137,6 +165,7 @@ class ShowcaseScene {
       wrap.position.y = (size.y * sc) / 2;
       this.turntable.add(wrap);
       this.current = wrap;
+      this._shownUrl = url;
       this.turntable.rotation.y = 0.4;
       return true;
     } catch (e) {
@@ -155,8 +184,10 @@ class ShowcaseScene {
     this.renderer.render(this.scene, this.camera);
   }
   dispose() {
+    if (this.destroyed) return;
     this.destroyed = true;
     cancelAnimationFrame(this.raf);
+    this.raf = 0;
     try {
       const el = this.host;
       el.removeEventListener('pointerdown', this._onDown);
@@ -165,18 +196,24 @@ class ShowcaseScene {
       el.removeEventListener('touchstart', this._onDown);
       window.removeEventListener('touchmove', this._onMove);
       window.removeEventListener('touchend', this._onUp);
-      for (const root of this.cache.values()) {
-        root.traverse((o) => {
-          if (!o.isMesh) return;
-          if (o.geometry) o.geometry.dispose();
-          const ms = Array.isArray(o.material) ? o.material : [o.material];
-          ms.forEach((m) => { if (!m) return; if (m.map) m.map.dispose(); m.dispose && m.dispose(); });
-        });
-      }
+      for (const root of this.cache.values()) disposeModelTree(root);
       this.cache.clear();
+      this.current = null;
+      // dispose this scene's own pedestal/ring/glow meshes too
+      try {
+        this.scene.traverse((o) => {
+          if (!o.isMesh || !o.geometry) return;
+          o.geometry.dispose();
+          const ms = Array.isArray(o.material) ? o.material : [o.material];
+          ms.forEach((m) => { if (m && m.dispose) m.dispose(); });
+        });
+      } catch (_) {}
       this.renderer.dispose();
+      // v3.4.1 perf: immediately release the WebGL context (heap/context buildup on repeated route visits)
+      try { this.renderer.forceContextLoss(); } catch (_) {}
       this.renderer.domElement.remove();
     } catch (_) {}
+    this.scene = null; this.camera = null; this.renderer = null; this.holder = null; this.turntable = null;
   }
 }
 
@@ -261,7 +298,8 @@ export function mountCollection(root, ctx) {
     const equipped = (state.profile.titleId || 'rookie') === t.id;
     const lim = t.limited ? `<span class="col-tag lim en">${esc(titleLimitedTagEn(t))}</span>` : '';
     return `<button type="button" class="col-card col-title ${own ? 'owned' : 'locked'} ${equipped ? 'equipped' : ''} r-${esc(t.rarity || 'common')}" data-pick="title" data-id="${esc(t.id)}" data-equip-cat="title">
-      <span class="col-banner" style="background-image:url('${esc(titleBannerUrl(t.id))}')">
+      <span class="col-banner">
+        <img class="cb-img" src="${esc(titleBannerUrl(t.id))}" alt="" loading="lazy" decoding="async" draggable="false">
         <span class="col-banner-txt"><b>${esc(t.name)}</b><small class="en">${esc(t.en || '')}</small></span>
         ${lim}
         ${equipped ? '<span class="col-tag eq en">EQUIPPED</span>' : (own ? '' : `<span class="col-tag lock en">${t.limited ? 'LOCKED' : 'NOT OWNED'}</span>`)}
@@ -283,6 +321,7 @@ export function mountCollection(root, ctx) {
     let equipped = false;
     const eq = state.profile.shop.equipped;
     if (cat === 'itemskin') equipped = !!(eq.itemskin && eq.itemskin[it.slot] === it.id);
+    else if (cat === 'theme') equipped = (it.kind === 'mood' ? state.lightMood : state.roomTheme) === it.id;
     else equipped = eq[cat] === it.id;
     const is3d = !!showcaseModelUrl(cat, it);
     return `<button type="button" class="col-card col-skin ${own ? 'owned' : 'locked'} ${equipped ? 'equipped' : ''}" data-pick="skin" data-cat="${esc(cat)}" data-id="${esc(it.id)}" data-equip-cat="${esc(cat)}">

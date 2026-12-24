@@ -1,0 +1,902 @@
+{
+ "tag": "after",
+ "quality": "balanced",
+ "stages": {
+  "load": {
+   "tag": "after",
+   "quality": "balanced",
+   "t_dcl_s": 0.41,
+   "t_hub_s": 4.78,
+   "t_scene_ready_s": 4.22,
+   "first_frame_ms": 4778,
+   "resources": {
+    "n": 131,
+    "MB": 25.53,
+    "byExt": {
+     "woff2": {
+      "n": 6,
+      "bytes": 737960
+     },
+     "css": {
+      "n": 20,
+      "bytes": 517604
+     },
+     "js": {
+      "n": 58,
+      "bytes": 3016486
+     },
+     "json": {
+      "n": 12,
+      "bytes": 2401
+     },
+     "glb": {
+      "n": 25,
+      "bytes": 22442480
+     },
+     "webp": {
+      "n": 10,
+      "bytes": 50972
+     }
+    },
+    "big": [
+     {
+      "p": "/assets/3d/room.glb",
+      "kb": 3247
+     },
+     {
+      "p": "/assets/3d/inverter.glb",
+      "kb": 2901
+     },
+     {
+      "p": "/assets/3d/hifi_stack.glb",
+      "kb": 2570
+     },
+     {
+      "p": "/assets/3d/dealer_mask.glb",
+      "kb": 1872
+     },
+     {
+      "p": "/assets/models/br_table.glb",
+      "kb": 1825
+     },
+     {
+      "p": "/assets/3d/pill_bottle.glb",
+      "kb": 1438
+     },
+     {
+      "p": "/assets/vendor/three.module.js",
+      "kb": 1243
+     },
+     {
+      "p": "/assets/3d/br_screens_console.glb",
+      "kb": 1174
+     },
+     {
+      "p": "/assets/3d/skins/mask_gas_black.glb",
+      "kb": 1087
+     },
+     {
+      "p": "/assets/models/soviet_ammo_crate.glb",
+      "kb": 666
+     },
+     {
+      "p": "/assets/3d/magnifier.glb",
+      "kb": 520
+     },
+     {
+      "p": "/assets/fonts/Galmuri11.woff2",
+      "kb": 493
+     },
+     {
+      "p": "/assets/3d/dealer_hands.glb",
+      "kb": 480
+     },
+     {
+      "p": "/assets/3d/shotgun.glb",
+      "kb": 472
+     },
+     {
+      "p": "/assets/3d/crt_monitor.glb",
+      "kb": 459
+     },
+     {
+      "p": "/assets/3d/handsaw.glb",
+      "kb": 457
+     },
+     {
+      "p": "/assets/3d/skins/gun_tactical_pump.glb",
+      "kb": 414
+     },
+     {
+      "p": "/assets/3d/br_dealer_3d.glb",
+      "kb": 358
+     },
+     {
+      "p": "/js/game3d/scene.js",
+      "kb": 346
+     },
+     {
+      "p": "/assets/3d/items/skin_saw_rusted.glb",
+      "kb": 330
+     },
+     {
+      "p": "/assets/3d/br_waiver_numpad.glb",
+      "kb": 283
+     },
+     {
+      "p": "/assets/3d/stage_spotlight.glb",
+      "kb": 281
+     },
+     {
+      "p": "/assets/3d/shell.glb",
+      "kb": 267
+     },
+     {
+      "p": "/assets/3d/phone.glb",
+      "kb": 241
+     },
+     {
+      "p": "/assets/3d/handcuffs.glb",
+      "kb": 171
+     },
+     {
+      "p": "/js/multi/mp-buckshot.js",
+      "kb": 168
+     },
+     {
+      "p": "/assets/fonts/Galmuri11-Bold.woff2",
+      "kb": 163
+     },
+     {
+      "p": "/assets/3d/soda_can.glb",
+      "kb": 158
+     },
+     {
+      "p": "/js/games/buckshot.js",
+      "kb": 154
+     },
+     {
+      "p": "/assets/3d/medkit.glb",
+      "kb": 150
+     },
+     {
+      "p": "/css/games.css",
+      "kb": 135
+     },
+     {
+      "p": "/assets/vendor/GLTFLoader.js",
+      "kb": 106
+     }
+    ],
+    "titles": 0,
+    "titlesKB": 0,
+    "dcl": 401,
+    "load": 555
+   },
+   "errors": []
+  },
+  "lobby": {
+   "basement": {
+    "t_ready_s": 4.98,
+    "info": {
+     "mode": "home",
+     "profile": "balanced",
+     "dpr": 0.9,
+     "canvas": [
+      921,
+      1017
+     ],
+     "calls": 109,
+     "triangles": 106174,
+     "geometries": 85,
+     "textures": 58,
+     "programs": 31,
+     "census": {
+      "meshes": 150,
+      "visMeshes": 132,
+      "lights": 16,
+      "mats": 77,
+      "geos": 123,
+      "texs": 90,
+      "sceneTris": 170883
+     },
+     "room": {
+      "active": "basement",
+      "requested": "basement",
+      "fallback": false,
+      "low": false,
+      "loaded": []
+     },
+     "heapMB": 33.3
+    },
+    "frame": {
+     "n": 15,
+     "avg": 246.9,
+     "median": 144.9,
+     "p95": 1256.2,
+     "worst": 1256.2,
+     "renderAvg": 2.2,
+     "callsMax": 109
+    },
+    "res": {
+     "n": 134,
+     "MB": 25.53
+    },
+    "errors": []
+   },
+   "warehouse": {
+    "t_ready_s": 1.77,
+    "info": {
+     "mode": "home",
+     "profile": "balanced",
+     "dpr": 0.9,
+     "canvas": [
+      921,
+      1017
+     ],
+     "calls": 133,
+     "triangles": 131443,
+     "geometries": 117,
+     "textures": 81,
+     "programs": 36,
+     "census": {
+      "meshes": 185,
+      "visMeshes": 167,
+      "lights": 16,
+      "mats": 112,
+      "geos": 158,
+      "texs": 116,
+      "sceneTris": 216608
+     },
+     "room": {
+      "active": "warehouse",
+      "requested": "warehouse",
+      "fallback": false,
+      "low": false,
+      "loaded": [
+       "warehouse"
+      ]
+     },
+     "heapMB": 69.54
+    },
+    "frame": {
+     "n": 15,
+     "avg": 744.9,
+     "median": 677.7,
+     "p95": 2074.1,
+     "worst": 2074.1,
+     "renderAvg": 40.3,
+     "callsMax": 134
+    },
+    "res": {
+     "n": 141,
+     "MB": 27.61
+    },
+    "errors": []
+   },
+   "bunker": {
+    "t_ready_s": 3.59,
+    "info": {
+     "mode": "home",
+     "profile": "balanced",
+     "dpr": 0.9,
+     "canvas": [
+      921,
+      1017
+     ],
+     "calls": 110,
+     "triangles": 106346,
+     "geometries": 96,
+     "textures": 86,
+     "programs": 37,
+     "census": {
+      "meshes": 161,
+      "visMeshes": 143,
+      "lights": 16,
+      "mats": 88,
+      "geos": 134,
+      "texs": 118,
+      "sceneTris": 193685
+     },
+     "room": {
+      "active": "bunker",
+      "requested": "bunker",
+      "fallback": false,
+      "low": false,
+      "loaded": [
+       "bunker"
+      ]
+     },
+     "heapMB": 65.35
+    },
+    "frame": {
+     "n": 15,
+     "avg": 504.5,
+     "median": 358.4,
+     "p95": 1138.2,
+     "worst": 1138.2,
+     "renderAvg": 48.4,
+     "callsMax": 110
+    },
+    "res": {
+     "n": 139,
+     "MB": 26.59
+    },
+    "errors": []
+   },
+   "wine_cellar": {
+    "t_ready_s": 2.02,
+    "info": {
+     "mode": "home",
+     "profile": "balanced",
+     "dpr": 0.9,
+     "canvas": [
+      921,
+      1017
+     ],
+     "calls": 98,
+     "triangles": 123312,
+     "geometries": 86,
+     "textures": 60,
+     "programs": 33,
+     "census": {
+      "meshes": 151,
+      "visMeshes": 133,
+      "lights": 16,
+      "mats": 78,
+      "geos": 124,
+      "texs": 91,
+      "sceneTris": 210883
+     },
+     "room": {
+      "active": "wine_cellar",
+      "requested": "wine_cellar",
+      "fallback": false,
+      "low": false,
+      "loaded": [
+       "wine_cellar"
+      ]
+     },
+     "heapMB": 64.05
+    },
+    "frame": {
+     "n": 15,
+     "avg": 944.8,
+     "median": 751.1,
+     "p95": 2179.3,
+     "worst": 2179.3,
+     "renderAvg": 2.2,
+     "callsMax": 99
+    },
+    "res": {
+     "n": 145,
+     "MB": 26.55
+    },
+    "errors": []
+   }
+  },
+  "solo": {
+   "basement": {
+    "t_ready_s": 4.66,
+    "t_playable_s": 12.7,
+    "info": {
+     "mode": "solo",
+     "profile": "balanced",
+     "dpr": 0.9,
+     "canvas": [
+      921,
+      640
+     ],
+     "calls": 86,
+     "triangles": 107759,
+     "geometries": 189,
+     "textures": 94,
+     "programs": 49,
+     "census": {
+      "meshes": 163,
+      "visMeshes": 147,
+      "lights": 17,
+      "mats": 87,
+      "geos": 128,
+      "texs": 86,
+      "sceneTris": 191370
+     },
+     "room": {
+      "active": "basement",
+      "requested": "basement",
+      "fallback": false,
+      "low": false,
+      "loaded": []
+     },
+     "heapMB": 61.03
+    },
+    "frame": {
+     "n": 15,
+     "avg": 381.5,
+     "median": 522.6,
+     "p95": 555.3,
+     "worst": 555.3,
+     "renderAvg": 2.5,
+     "callsMax": 115
+    },
+    "res": {
+     "n": 147,
+     "MB": 25.54
+    },
+    "errors": []
+   },
+   "warehouse": {
+    "t_ready_s": 3.1,
+    "t_playable_s": 11.84,
+    "info": {
+     "mode": "solo",
+     "profile": "balanced",
+     "dpr": 0.9,
+     "canvas": [
+      921,
+      640
+     ],
+     "calls": 175,
+     "triangles": 167746,
+     "geometries": 216,
+     "textures": 116,
+     "programs": 54,
+     "census": {
+      "meshes": 199,
+      "visMeshes": 182,
+      "lights": 17,
+      "mats": 122,
+      "geos": 163,
+      "texs": 112,
+      "sceneTris": 242080
+     },
+     "room": {
+      "active": "warehouse",
+      "requested": "warehouse",
+      "fallback": false,
+      "low": false,
+      "loaded": [
+       "warehouse"
+      ]
+     },
+     "heapMB": 72.73
+    },
+    "frame": {
+     "n": 15,
+     "avg": 535.5,
+     "median": 580.7,
+     "p95": 1280.6,
+     "worst": 1280.6,
+     "renderAvg": 2.4,
+     "callsMax": 139
+    },
+    "res": {
+     "n": 151,
+     "MB": 27.62
+    },
+    "errors": []
+   }
+  },
+  "jackpot": {
+   "info_idle": {
+    "mode": "jackpot",
+    "profile": "balanced",
+    "dpr": 1,
+    "canvas": [
+     1024,
+     712
+    ],
+    "calls": 38,
+    "triangles": 4946,
+    "geometries": 22,
+    "textures": 4,
+    "programs": 4,
+    "census": {
+     "meshes": 39,
+     "visMeshes": 38,
+     "lights": 5,
+     "mats": 23,
+     "geos": 23,
+     "texs": 4,
+     "sceneTris": 4948
+    },
+    "room": null,
+    "heapMB": 42.97
+   },
+   "frame_idle": {
+    "n": 15,
+    "avg": 16,
+    "median": 16.7,
+    "p95": 17.4,
+    "worst": 17.4,
+    "renderAvg": 0.6,
+    "callsMax": 38
+   },
+   "frame_spin": {
+    "n": 15,
+    "avg": 112,
+    "median": 95.3,
+    "p95": 483.5,
+    "worst": 483.5,
+    "renderAvg": 0.5,
+    "callsMax": 38
+   },
+   "info_after": {
+    "mode": "jackpot",
+    "profile": "balanced",
+    "dpr": 1,
+    "canvas": [
+     1024,
+     712
+    ],
+    "calls": 38,
+    "triangles": 4946,
+    "geometries": 22,
+    "textures": 4,
+    "programs": 4,
+    "census": {
+     "meshes": 39,
+     "visMeshes": 38,
+     "lights": 5,
+     "mats": 23,
+     "geos": 23,
+     "texs": 4,
+     "sceneTris": 4948
+    },
+    "room": null,
+    "heapMB": 47.05
+   },
+   "res": {
+    "n": 130,
+    "MB": 25.86
+   },
+   "titles": 0,
+   "errors": []
+  },
+  "collection": {
+   "info": {
+    "mode": "collection",
+    "profile": "balanced",
+    "dpr": 1,
+    "canvas": [
+     564,
+     428
+    ],
+    "calls": 7,
+    "triangles": 8164,
+    "geometries": 6,
+    "textures": 9,
+    "programs": 5,
+    "census": {
+     "meshes": 6,
+     "visMeshes": 6,
+     "lights": 4,
+     "mats": 6,
+     "geos": 6,
+     "texs": 9,
+     "sceneTris": 5682
+    },
+    "room": null,
+    "heapMB": 58.83
+   },
+   "frame_idle": {
+    "n": 15,
+    "avg": 56.5,
+    "median": 42.4,
+    "p95": 230.7,
+    "worst": 230.7,
+    "renderAvg": 0.5,
+    "callsMax": 7
+   },
+   "frame_drag": {
+    "n": 15,
+    "avg": 31.4,
+    "median": 32.8,
+    "p95": 62.8,
+    "worst": 62.8
+   },
+   "res": {
+    "n": 167,
+    "MB": 28.86,
+    "titles": 36,
+    "titlesKB": 2330
+   },
+   "errors": []
+  },
+  "shop": {
+   "360x780": {
+    "res": {
+     "n": 134,
+     "MB": 25.52,
+     "titles": 1,
+     "titlesKB": 32
+    },
+    "dom": {
+     "nodes": 1705,
+     "cards": 79,
+     "imgs": 91,
+     "bgTitles": 37
+    },
+    "frame_scroll": {
+     "n": 23,
+     "avg": 18.1,
+     "median": 16.6,
+     "p95": 20.9,
+     "worst": 50,
+     "scrollHeight": 11798
+    },
+    "errors": []
+   },
+   "390x844": {
+    "res": {
+     "n": 144,
+     "MB": 25.57,
+     "titles": 1,
+     "titlesKB": 32
+    },
+    "dom": {
+     "nodes": 1705,
+     "cards": 79,
+     "imgs": 91,
+     "bgTitles": 37
+    },
+    "frame_scroll": {
+     "n": 23,
+     "avg": 16.3,
+     "median": 16.6,
+     "p95": 23.7,
+     "worst": 25,
+     "scrollHeight": 11903
+    },
+    "errors": []
+   },
+   "1024x768": {
+    "res": {
+     "n": 179,
+     "MB": 27.71,
+     "titles": 1,
+     "titlesKB": 32
+    },
+    "dom": {
+     "nodes": 1654,
+     "cards": 79,
+     "imgs": 91,
+     "bgTitles": 37
+    },
+    "frame_scroll": {
+     "n": 23,
+     "avg": 16.7,
+     "median": 16.6,
+     "p95": 20.1,
+     "worst": 21.3,
+     "scrollHeight": 5685
+    },
+    "errors": []
+   }
+  },
+  "leak": {
+   "cycles": [
+    {
+     "cycle": 1,
+     "jackpot": {
+      "heapMB": 31.29,
+      "gl": {
+       "created": 6,
+       "lost": 4
+      },
+      "canvases": 2,
+      "bsCanvas": 1,
+      "scenes": 1,
+      "dom": 225,
+      "jp": true,
+      "col": false
+     },
+     "collection": {
+      "heapMB": 31.89,
+      "gl": {
+       "created": 9,
+       "lost": 7
+      },
+      "canvases": 2,
+      "bsCanvas": 1,
+      "scenes": 1,
+      "dom": 593,
+      "jp": false,
+      "col": true
+     },
+     "shop": {
+      "heapMB": 26.7,
+      "gl": {
+       "created": 9,
+       "lost": 8
+      },
+      "canvases": 1,
+      "bsCanvas": 0,
+      "scenes": 0,
+      "dom": 1654,
+      "jp": false,
+      "col": false
+     },
+     "solo": {
+      "heapMB": 33.31,
+      "gl": {
+       "created": 11,
+       "lost": 9
+      },
+      "canvases": 2,
+      "bsCanvas": 1,
+      "scenes": 1,
+      "dom": 354,
+      "jp": false,
+      "col": false
+     },
+     "soloInfo": {
+      "geos": 178,
+      "texs": 94
+     },
+     "home": {
+      "heapMB": 33.29,
+      "gl": {
+       "created": 13,
+       "lost": 10
+      },
+      "canvases": 2,
+      "bsCanvas": 1,
+      "scenes": 1,
+      "dom": 399,
+      "jp": false,
+      "col": false
+     },
+     "t_s": 24.9
+    },
+    {
+     "cycle": 2,
+     "jackpot": {
+      "heapMB": 34,
+      "gl": {
+       "created": 16,
+       "lost": 12
+      },
+      "canvases": 2,
+      "bsCanvas": 1,
+      "scenes": 1,
+      "dom": 225,
+      "jp": true,
+      "col": false
+     },
+     "collection": {
+      "heapMB": 34.66,
+      "gl": {
+       "created": 19,
+       "lost": 15
+      },
+      "canvases": 2,
+      "bsCanvas": 1,
+      "scenes": 1,
+      "dom": 593,
+      "jp": false,
+      "col": true
+     },
+     "shop": {
+      "heapMB": 29.23,
+      "gl": {
+       "created": 19,
+       "lost": 16
+      },
+      "canvases": 1,
+      "bsCanvas": 0,
+      "scenes": 0,
+      "dom": 1654,
+      "jp": false,
+      "col": false
+     },
+     "solo": {
+      "heapMB": 35.31,
+      "gl": {
+       "created": 21,
+       "lost": 16
+      },
+      "canvases": 2,
+      "bsCanvas": 1,
+      "scenes": 1,
+      "dom": 373,
+      "jp": false,
+      "col": false
+     },
+     "soloInfo": {
+      "geos": 172,
+      "texs": 95
+     },
+     "home": {
+      "heapMB": 35.7,
+      "gl": {
+       "created": 23,
+       "lost": 17
+      },
+      "canvases": 2,
+      "bsCanvas": 1,
+      "scenes": 1,
+      "dom": 399,
+      "jp": false,
+      "col": false
+     },
+     "t_s": 52.7
+    },
+    {
+     "cycle": 3,
+     "jackpot": {
+      "heapMB": 36.24,
+      "gl": {
+       "created": 26,
+       "lost": 19
+      },
+      "canvases": 2,
+      "bsCanvas": 1,
+      "scenes": 1,
+      "dom": 225,
+      "jp": true,
+      "col": false
+     },
+     "collection": {
+      "heapMB": 36.89,
+      "gl": {
+       "created": 29,
+       "lost": 22
+      },
+      "canvases": 2,
+      "bsCanvas": 1,
+      "scenes": 1,
+      "dom": 593,
+      "jp": false,
+      "col": true
+     },
+     "shop": {
+      "heapMB": 31.33,
+      "gl": {
+       "created": 29,
+       "lost": 23
+      },
+      "canvases": 1,
+      "bsCanvas": 0,
+      "scenes": 0,
+      "dom": 1654,
+      "jp": false,
+      "col": false
+     },
+     "solo": {
+      "heapMB": 37.21,
+      "gl": {
+       "created": 31,
+       "lost": 29
+      },
+      "canvases": 2,
+      "bsCanvas": 1,
+      "scenes": 1,
+      "dom": 373,
+      "jp": false,
+      "col": false
+     },
+     "soloInfo": {
+      "geos": 169,
+      "texs": 80
+     },
+     "home": {
+      "heapMB": 40.21,
+      "gl": {
+       "created": 33,
+       "lost": 29
+      },
+      "canvases": 2,
+      "bsCanvas": 1,
+      "scenes": 1,
+      "dom": 399,
+      "jp": false,
+      "col": false
+     },
+     "t_s": 73.6
+    }
+   ],
+   "errors": []
+  }
+ }
+}

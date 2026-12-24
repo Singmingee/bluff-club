@@ -12,13 +12,13 @@ import {
   BAILOUT_THRESHOLD,
   START_CHIPS,
   runStatsResetV21,
-} from './storage.js?v=3.4';
-import { shopItem, titleIdOf, titleTextOf, SHOP, SHOP_CATS, defaultShop, effectivePrice } from './shop.js?v=3.4';
-import { AVATAR_3D_IDS } from './identity.js?v=3.4';
-import { kstDay, fmt } from './util.js?v=3.4';
-import { verifyAdminCode, ADMIN_UNLOCK_KEY } from './admin-lock.js?v=3.4';
-import { queueLeaderboardSync } from './leaderboard.js?v=3.4';
-import { logEvent } from './social.js?v=3.4';
+} from './storage.js?v=3.4.1';
+import { shopItem, titleIdOf, titleTextOf, SHOP, SHOP_CATS, defaultShop, effectivePrice, themeItemKind, themeOwnedByShop } from './shop.js?v=3.4.1';
+import { AVATAR_3D_IDS } from './identity.js?v=3.4.1';
+import { kstDay, fmt } from './util.js?v=3.4.1';
+import { verifyAdminCode, ADMIN_UNLOCK_KEY } from './admin-lock.js?v=3.4.1';
+import { queueLeaderboardSync } from './leaderboard.js?v=3.4.1';
+import { logEvent } from './social.js?v=3.4.1';
 
 export const GAME_META = {
   'lucky-wheel': { en: 'LUCKY WHEEL', kr: '골드 휠' },
@@ -115,8 +115,16 @@ class State {
   // v3.4 settings (localStorage-persisted via profile)
   get settings() { return this.profile.settings || (this.profile.settings = { autoOpenCrate: false, roomTheme: 'basement', lightMood: 'tungsten' }); }
   get autoOpenCrate() { return this.settings.autoOpenCrate === true; }
-  get roomTheme() { return this.settings.roomTheme || 'basement'; }
-  get lightMood() { return this.settings.lightMood || 'tungsten'; }
+  // v3.4.1 #38177: an unowned saved theme always falls back to the free default (basement / tungsten)
+  themeOwned(id) { return themeOwnedByShop(this.profile.shop, id); }
+  get roomTheme() {
+    const v = this.settings.roomTheme || 'basement';
+    return (v === 'basement' || this.themeOwned(v)) ? v : 'basement';
+  }
+  get lightMood() {
+    const v = this.settings.lightMood || 'tungsten';
+    return (v === 'tungsten' || this.themeOwned(v)) ? v : 'tungsten';
+  }
   get jackpotState() {
     return this.profile.jackpot || (this.profile.jackpot = { lastFree: null, tickets: { spin: 0, skin: 0, discount: 0, minigame: 0 }, lossStreak: 0, totalSpins: 0, bestWin: 0, lastResult: null });
   }
@@ -304,13 +312,18 @@ class State {
     return this.settings.autoOpenCrate;
   }
   setRoomTheme(v) {
-    this.settings.roomTheme = ['basement', 'warehouse', 'bunker', 'wine_cellar'].includes(v) ? v : 'basement';
+    const next = ['basement', 'warehouse', 'bunker', 'wine_cellar'].includes(v) ? v : 'basement';
+    // v3.4.1 #38177: paid rooms need shop.owned.theme — locked themes are refused (UI shows lock + price)
+    if (next !== 'basement' && !this.themeOwned(next)) return false;
+    this.settings.roomTheme = next;
     this.save();
     this.emit();
     return this.settings.roomTheme;
   }
   setLightMood(v) {
-    this.settings.lightMood = ['tungsten', 'fluorescent', 'bloodmoon'].includes(v) ? v : 'tungsten';
+    const next = ['tungsten', 'fluorescent', 'bloodmoon'].includes(v) ? v : 'tungsten';
+    if (next !== 'tungsten' && !this.themeOwned(next)) return false;
+    this.settings.lightMood = next;
     this.save();
     this.emit();
     return this.settings.lightMood;
@@ -712,6 +725,16 @@ class State {
     }
     if (id === null && cat === 'mask') {
       shop.equipped.mask = null;
+      this.save();
+      this.emit();
+      return true;
+    }
+    // v3.4.1 THEME: equip = set settings.roomTheme / settings.lightMood (validated by ownership)
+    if (cat === 'theme') {
+      const it = shopItem('theme', id);
+      if (!it || !shop.owned.theme || !shop.owned.theme.includes(id)) return false;
+      const kind = themeItemKind(id) || it.kind;
+      if (kind === 'mood') this.settings.lightMood = id; else this.settings.roomTheme = id;
       this.save();
       this.emit();
       return true;

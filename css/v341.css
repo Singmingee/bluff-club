@@ -1,0 +1,104 @@
+/* ============================================================
+   BUCKSHOT ROULETTE v3.4.1 — PERFORMANCE + THEME SHOP + PHONE/ iPAD SUPPLY CRATE OVERLAY FIXES
+   · lazy title banner <img> (same 512/1024 WebP source — no quality change, just off-screen load skipped)
+   · THEME shop category layout (iPad 4열 / phone 2열)
+   · SETTINGS locked theme state (lock + price)
+   · #38177/#38202: phone SUPPLY CRATE badge → dedicated top strip slot · tooltip/subtitle breathing room
+   · phone: drop backdrop-filter on jackpot/collection floating panels (compositing cost while 3D runs)
+   ============================================================ */
+
+/* ---------- 1. lazy title banner images (shop 36 · collection 36 · profile grid) ---------- */
+.title-banner > img.tb-img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: center; display: block; z-index: 0; pointer-events: none; user-select: none;
+}
+.title-banner.sm { overflow: hidden; }
+.title-banner.sm > img.tb-img { border-radius: 999px; }
+.col-banner > img.cb-img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: center; display: block; z-index: 0; pointer-events: none; user-select: none;
+}
+
+/* ---------- 2. THEME shop category (지하실 공간 · 조명 테마) ---------- */
+.shop-section[data-cat="theme"] .shop-grid.g5 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.shop-section[data-cat="theme"] .shop-grid.g5 .shop-card { padding: 8px 10px 9px; }
+.shop-section[data-cat="theme"] .shop-prev-wrap { background: #060607; }
+.shop-section[data-cat="theme"] .shop-thumb { object-fit: cover; object-position: 50% 42%; }
+.shop-section[data-cat="theme"] .shop-card .shop-en { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 900px) {
+  /* iPad — keep 4 columns (overrides games.css .shop-grid.g5 ≤900px → 3 cols) */
+  .shop-section[data-cat="theme"] .shop-grid.g5 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .shop-section[data-cat="theme"] .shop-grid.g5 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+}
+html.is-phone .shop-section[data-cat="theme"] .shop-grid.g5 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+html.is-phone-portrait .shop-section[data-cat="theme"] .shop-grid.g5 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+
+/* ---------- 3. SETTINGS — locked themes (lock + price, tap shows purchase guidance) ---------- */
+.set-opt.locked {
+  border-style: dashed; border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(10, 10, 14, 0.72);
+}
+.set-opt.locked b { color: #b3aa9c; }
+.set-opt.locked small { color: #8f887c; }
+.set-opt.locked .set-opt-k { color: #8a816d; }
+.set-opt.locked .set-swatch { opacity: 0.55; }
+.set-opt.locked:hover { border-color: rgba(255, 200, 120, 0.48); }
+.set-opt-lock {
+  margin-top: 3px; display: inline-flex; align-items: center; gap: 4px;
+  font-size: 9.5px; letter-spacing: 0.04em; font-family: var(--font-mono); font-weight: 700;
+  color: #ffcf7a; padding: 1px 6px; border-radius: 6px;
+  border: 1px solid rgba(242, 196, 109, 0.38); background: rgba(40, 28, 8, 0.6);
+  white-space: nowrap;
+}
+.set-opt.active .set-opt-lock { display: none; }
+
+/* ---------- 4. #38202 (IMG_8832) phone solo — SUPPLY CRATE badge + bottom tooltip spacing ---------- */
+/* The dealing badge gets its own slot in the top strip (right of the LOBBY / ? bar) — never overlaps
+   the ROUND / hint column (left) or the DEALER / YOU stack (right, starts at 48px). */
+html.is-phone .bs3d-crate {
+  top: 4px; right: 8px; left: auto; transform: none;
+  height: 38px; max-height: 38px; padding: 4px 9px; gap: 6px; font-size: 10px;
+  max-width: calc(100vw - 152px); border-radius: 10px; z-index: 9;
+}
+html.is-phone .bs3d-crate .bs-crate-ic { width: 26px; height: 26px; border-radius: 7px; }
+html.is-phone .bs3d-crate .bs-crate-txt { min-width: 0; overflow: hidden; }
+html.is-phone .bs3d-crate .bs-crate-txt b { font-size: 9.5px; letter-spacing: 0.06em; white-space: nowrap; }
+html.is-phone .bs3d-crate .bs-crate-txt small { font-size: 9.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Bottom floating bars sit clearly above the thumb tool rail (was 4–10px → cramped against the chips) */
+html.is-phone .bs3d-tip { bottom: calc(var(--phud-h) + 30px); padding: 0 4px; }
+html.is-phone .bs3d-tip b { font-size: 18px; }
+html.is-phone .bs3d-tip span { font-size: 12px; line-height: 1.32; }
+html.is-phone .bs3d-subtitle { bottom: calc(var(--phud-h) + 24px); font-size: 12.5px; padding: 8px 14px; line-height: 1.32; }
+html.is-phone .bs3d-prompt { bottom: calc(var(--phud-h) + 16px) !important; font-size: 12px; }
+html.is-phone .bs3d-confirm { bottom: calc(var(--phud-h) + 22px); }
+html.is-phone .bs3d-cancel { bottom: calc(var(--phud-h) + 20px); }
+html.is-phone .bs3d-stage:has(#bs3dSubtitle.show) .bs3d-cancel,
+html.is-phone .bs3d-stage:has(#mpBsSubtitle.show) #mpBsCancel { bottom: calc(var(--phud-h) + 74px); }
+/* if a subtitle / tooltip is still fading while the 2-step item confirm opens, stack the card above it (never overlap) */
+html.is-phone .bs3d-stage:has(#bs3dSubtitle.show) .bs3d-confirm { bottom: calc(var(--phud-h) + 74px); }
+html.is-phone .bs3d-stage:has(#bs3dTip.show) .bs3d-confirm { bottom: calc(var(--phud-h) + 96px); }
+
+/* landscape phone (max-height 460px): tighter but still clear of the rail */
+@media (max-height: 460px) and (orientation: landscape) {
+  html.is-phone .bs3d-crate { top: 3px; height: 34px; max-height: 34px; padding: 3px 8px; }
+  html.is-phone .bs3d-crate .bs-crate-ic { width: 22px; height: 22px; }
+  html.is-phone .bs3d-tip { bottom: calc(var(--phud-h) + 14px); }
+  html.is-phone .bs3d-tip b { font-size: 16px; }
+  html.is-phone .bs3d-tip span { font-size: 11px; }
+  html.is-phone .bs3d-subtitle { bottom: calc(var(--phud-h) + 12px); font-size: 12px; padding: 6px 12px; }
+  html.is-phone .bs3d-prompt { bottom: calc(var(--phud-h) + 8px) !important; }
+  html.is-phone .bs3d-confirm { bottom: calc(var(--phud-h) + 10px); }
+  html.is-phone .bs3d-cancel { bottom: calc(var(--phud-h) + 10px); }
+}
+
+/* ---------- 5. phone / low-tier compositing trims (visuals unchanged — blur passes only) ---------- */
+html.is-phone .jp-pill,
+html.is-phone .jpr-card,
+html.is-phone .col-sel { -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.is-phone .col-sel { background: rgba(8, 6, 14, 0.84); }
+html[data-gfx="low"] .jp-pill,
+html[data-gfx="low"] .jpr-card,
+html[data-gfx="low"] .col-sel { -webkit-backdrop-filter: none; backdrop-filter: none; }

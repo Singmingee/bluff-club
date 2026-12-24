@@ -1,11 +1,11 @@
 // BLUFF CLUB v2.5 — 3D daily attendance roulette (#31270/#31463/#31485/#31496) · 1 free spin / day (00:00 KST)
-import { icon } from '../core/icons.js?v=3.4';
-import { esc, fmt, createScope } from '../core/util.js?v=3.4';
-import { toast } from '../core/ui.js?v=3.4';
-import { RouletteStage } from '../game3d/roulette.js?v=3.4';
-import { disposeHomeStage } from '../game3d/home.js?v=3.4';
-import { ROULETTE_SEGMENTS, rollRoulette, rouletteOdds, rouletteOdds as _odds } from '../core/rewards.js?v=3.4';
-import { msUntilKstMidnight, fmtCountdown, RARITY } from '../core/shop.js?v=3.4';
+import { icon } from '../core/icons.js?v=3.4.1';
+import { esc, fmt, createScope } from '../core/util.js?v=3.4.1';
+import { toast } from '../core/ui.js?v=3.4.1';
+import { RouletteStage } from '../game3d/roulette.js?v=3.4.1';
+import { disposeHomeStage } from '../game3d/home.js?v=3.4.1';
+import { ROULETTE_SEGMENTS, rollRoulette, rouletteOdds, rouletteOdds as _odds } from '../core/rewards.js?v=3.4.1';
+import { msUntilKstMidnight, fmtCountdown, RARITY } from '../core/shop.js?v=3.4.1';
 
 export function mountRoulette(root, ctx) {
   const { state, audio } = ctx;

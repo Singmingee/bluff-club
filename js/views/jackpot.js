@@ -6,15 +6,15 @@
 
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
-import { icon } from '../core/icons.js?v=3.4';
-import { esc, fmt, createScope, animateNumber } from '../core/util.js?v=3.4';
-import { openModal, toast } from '../core/ui.js?v=3.4';
-import { detectQuality, secondaryDprCap } from '../game3d/quality.js?v=3.4';
-import { shopItem } from '../core/shop.js?v=3.4';
+import { icon } from '../core/icons.js?v=3.4.1';
+import { esc, fmt, createScope, animateNumber } from '../core/util.js?v=3.4.1';
+import { openModal, toast } from '../core/ui.js?v=3.4.1';
+import { detectQuality, secondaryDprCap } from '../game3d/quality.js?v=3.4.1';
+import { shopItem } from '../core/shop.js?v=3.4.1';
 import {
   SPIN_COST, LOSS_CEILING, SYMBOLS, SYMBOL_IDS, PAYTABLE, TIER_BY_ID,
   spinReels, evaluateReels, paytableWithOdds, fmtProb, expectedReturn, evPercent, applyTierBonus, tierProbability,
-} from '../core/jackpot.js?v=3.4';
+} from '../core/jackpot.js?v=3.4.1';
 
 const SLOT_URL = new URL('../../assets/3d/slot_machine.glb', import.meta.url).href;
 const MODEL_SCALE = 2.35 / 774.95; // normalized machine height 2.35 m
@@ -502,14 +502,34 @@ class JackpotScene {
   }
 
   dispose() {
+    if (this.destroyed) return;
     this.destroyed = true;
     cancelAnimationFrame(this.raf);
+    this.raf = 0;
+    try { this.reelTex && this.reelTex.dispose(); } catch (_) {}
+    // v3.4.1 perf: free geometry + every texture (GLB maps included) + materials, then force-lose the GL context
+    // immediately so repeated #/jackpot entries never pile up WebGL contexts (iPad / phone Safari crash cause).
     try {
-      this.reelTex && this.reelTex.dispose();
+      const seenG = new Set(), seenM = new Set(), seenT = new Set();
+      const TEX_KEYS = ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'alphaMap', 'specularMap', 'bumpMap', 'envMap', 'lightMap', 'clearcoatMap'];
+      this.scene && this.scene.traverse((o) => {
+        if (!o.isMesh) return;
+        if (o.geometry && o.geometry.dispose && !seenG.has(o.geometry)) { seenG.add(o.geometry); try { o.geometry.dispose(); } catch (_) {} }
+        const ms = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of ms) {
+          if (!m || seenM.has(m)) continue; seenM.add(m);
+          for (const k of TEX_KEYS) { const t = m[k]; if (t && t.dispose && !seenT.has(t)) { seenT.add(t); try { t.dispose(); } catch (_) {} } }
+          if (m.dispose) { try { m.dispose(); } catch (_) {} }
+        }
+      });
+    } catch (_) {}
+    try {
       this.renderer.dispose();
+      try { this.renderer.forceContextLoss(); } catch (_) {}
       this.renderer.domElement.remove();
     } catch (_) {}
-    try { this.scene.traverse((o) => { if (o.isMesh) { if (o.geometry) o.geometry.dispose(); const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach((m) => m && m.dispose && m.dispose()); } }); } catch (_) {}
+    this.scene = null; this.camera = null; this.renderer = null; this.machine = null;
+    this.reels = []; this.bulbs = []; this.lever = null; this.reelTex = null;
   }
 }
 
@@ -519,7 +539,7 @@ function tierLight(f) { return Math.min(1, f); }
 export function mountJackpot(root, ctx) {
   const { state, audio, fx } = ctx;
   const scope = createScope();
-  try { audio.startAmbience(); audio.startHomeBgm(); } catch (_) {}
+  try { audio.startAmbience(); audio.startHomeBgm(); audio.warmFoley && audio.warmFoley(['jp_lever', 'jp_spin', 'jp_stop1', 'jp_stop2', 'jp_stop3', 'jp_tick', 'jp_mech', 'jp_bell1', 'jp_bell2', 'jp_bell3', 'jp_gong', 'jp_coin', 'jp_lose', 'jp_ticket']); } catch (_) {}
 
   let scene = null;
   let busy = false;
