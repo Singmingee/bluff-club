@@ -1,0 +1,102 @@
+/* ============================================================
+   BUCKSHOT ROULETTE v3.4.3 (v:26) — css/v343.css
+   · #38499 / #38527 (IMG_8837) VIP ACCESS login modal on Android / Samsung Internet / in-app webviews:
+       - forced dark colour-scheme + explicit dark VIP theme (Android auto-dark / force-light can no longer
+         re-tint the auth sheet into low-contrast beige)
+       - the "비밀번호는 SHA-256 해시로만 …" note was a display:flex row → its bare text nodes shrank into a
+         3-line vertical column ("비밀 / 번호 / 는") and sat in low-contrast grey. Now a normal block paragraph:
+         2 clean lines, word-break: keep-all, high-contrast white text · gold bold · gold shield icon.
+       - 아이디 / 표시 닉네임 fields: phone rule `html.is-phone .field-input { padding: 0 14px }` wiped the
+         icon padding → the left icon covered the first letter of "lso". Left padding is now 44px on every
+         viewport (icon ends at 29–31px), so the first character is never touched.
+   · #38462 bunker backdrop is 3D-only (js/game3d/scene.js + assets/rooms/bunker.glb)
+   ============================================================ */
+
+/* 1. app-wide dark colour-scheme — opt out of Android/Samsung auto-dark re-tinting */
+html { color-scheme: dark; }
+
+/* 2. VIP ACCESS auth modal — dark VIP theme (overrides the aged-paper accents in v2.css) */
+.modal-auth {
+  color-scheme: dark;
+  color: #f4ecd9;
+  background:
+    radial-gradient(440px 220px at 8% 0%, rgba(242, 196, 109, 0.14), transparent 60%),
+    linear-gradient(165deg, #1c1812, #13110d 55%, #0b0a08);
+  border: 2px solid #c9a45c;
+  border-radius: 10px;
+  box-shadow: 0 28px 70px -20px #000, 0 0 0 5px rgba(10, 11, 12, 0.5), inset 0 0 50px rgba(0, 0, 0, 0.45);
+}
+/* full-screen auth gate (body.auth-gated) — same dark VIP sheet instead of the beige paper gradient */
+body.auth-gated #modalRoot .modal.auth-gate {
+  color-scheme: dark;
+  color: #f4ecd9;
+  background:
+    radial-gradient(600px 280px at 50% 0%, rgba(201, 164, 90, 0.16), transparent 62%),
+    linear-gradient(170deg, #1d1913, #12100c 55%, #090807);
+  border-top: 3px solid #c9a45a;
+  border-bottom: 3px solid #c9a45a;
+}
+body.auth-gated #modalRoot .modal.auth-gate::before { color: #e8c98a; opacity: 0.95; }
+.modal-auth .modal-title { color: #ffe1a1; font-weight: 700; letter-spacing: 0.03em; }
+.modal-auth .modal-kr { color: #f2c46d; }
+.modal-auth .modal-sub { color: #d6ccb6; }
+.modal-auth .modal-x { background: #241e15; border: 2px solid #c9a45c; color: #ffe1a1; border-radius: 8px; }
+
+/* labels + inputs */
+.modal-auth .field-label { color: #efe6d0; }
+.modal-auth .field-ico .field-ic { color: #f2c46d; }
+.modal-auth .field-input,
+.modal-auth .field-ico .field-input {
+  background: #0c0b09;
+  border: 2px solid #6b5834;
+  color: #fff8e8;
+  -webkit-text-fill-color: #fff8e8;      /* Android/iOS autofill legibility on dark */
+  caret-color: #ffd88a;
+  padding-left: 44px;
+  border-radius: 10px;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55);
+}
+.modal-auth .field-input::placeholder { color: #a2987f; -webkit-text-fill-color: #a2987f; opacity: 1; }
+.modal-auth .field-input:focus { border-color: #f2c46d; box-shadow: 0 0 0 2px rgba(242, 196, 109, 0.3); }
+.modal-auth .field-input:-webkit-autofill,
+.modal-auth .field-input:-webkit-autofill:focus { -webkit-text-fill-color: #fff8e8; box-shadow: 0 0 0 1000px #14120e inset; }
+
+/* tabs */
+.modal-auth .auth-tabs { background: rgba(255, 255, 255, 0.05); border-color: rgba(201, 164, 92, 0.4); }
+.modal-auth .auth-tab { color: #ddd3ba; }
+.modal-auth .auth-tab.active { background: linear-gradient(180deg, #ffe6b0, #f2c46d 55%, #cf9a48); color: #1a1305; box-shadow: none; }
+
+/* the SHA-256 note — block flow (was flex → vertical 3-line column) · 2 lines · high contrast */
+.modal-auth .auth-note {
+  display: block;
+  margin: 8px 0 10px;
+  padding: 7px 10px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #f2ead8;
+  background: rgba(242, 196, 109, 0.08);
+  border: 1px solid rgba(242, 196, 109, 0.28);
+  border-radius: 8px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.modal-auth .auth-note .ic { display: inline-block; vertical-align: -2px; margin-right: 5px; color: #f2c46d; flex: none; }
+.modal-auth .auth-note b { color: #ffe1a1; font-weight: 800; white-space: nowrap; }
+
+/* error / buttons / secondary text */
+.modal-auth .auth-err { color: #ffd6d7; background: rgba(229, 72, 77, 0.22); border: 1px solid rgba(255, 126, 130, 0.6); border-radius: 8px; }
+.modal-auth .btn-gold { background: linear-gradient(180deg, #ffe6b0, #f2c46d 52%, #cf9a48); color: #1a1305; border: 2px solid #0c0a07; box-shadow: 0 3px 0 #0c0a07; }
+.modal-auth .btn-ghost { background: rgba(242, 196, 109, 0.08); border: 2px solid #6b5834; color: #ffe1a1; box-shadow: none; }
+.modal-auth .auth-account-only { color: rgba(244, 236, 217, 0.86); background: rgba(242, 196, 109, 0.08); border-color: rgba(242, 196, 109, 0.26); }
+.modal-auth .auth-recover-link { color: #ddd3ba; }
+.modal-auth .auth-recover { border-color: rgba(201, 164, 92, 0.4); background: rgba(255, 255, 255, 0.03); }
+.modal-auth .auth-nick-hint { color: #cfc5ae; }
+.modal-auth .auth-nick-count { color: #cfc5ae; }
+.modal-auth .auth-nick-req { color: #1a1305; }
+.modal-auth .nick-suggest { color: #f2ead8; border-color: rgba(201, 164, 92, 0.4); background: rgba(255, 255, 255, 0.06); }
+.modal-auth .nick-suggest.rand { color: #ffe1a1; }
+
+/* 3. phone: keep the icon gutter (the generic `html.is-phone .field-input { padding: 0 14px }` wiped it out) */
+html.is-phone .modal-auth .field-input { padding-left: 44px; padding-right: 14px; }
+html.is-phone .modal-auth .field-ico .field-ic { left: 13px; }
+html.is-phone .modal-auth .auth-note { font-size: 12.5px; }

@@ -4,9 +4,9 @@
 
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
-import { shopItem } from '../core/shop.js?v=3.4.2';
-import { ItemMotionRig, itemMotionSpec, bakeSkinnedModel, preloadItemMotionSprites } from './item-motion.js?v=3.4.2';
-import { detectQuality, tierOf, nextLowerTier, applyDomTier } from './quality.js?v=3.4.2';
+import { shopItem } from '../core/shop.js?v=3.4.3';
+import { ItemMotionRig, itemMotionSpec, bakeSkinnedModel, preloadItemMotionSprites } from './item-motion.js?v=3.4.3';
+import { detectQuality, tierOf, nextLowerTier, applyDomTier } from './quality.js?v=3.4.3';
 
 const ASSET_BASE = new URL('../../assets/3d/', import.meta.url).href;
 const VFX_BASE = new URL('../../assets/vfx/', import.meta.url).href;
@@ -16,8 +16,10 @@ export const ROOM_THEMES = {
   basement:    { id: 'basement', kr: '기본 지하실', en: 'BASEMENT', file: null },
   // v3.4.2 (#38311): warehouse floor baked black + shredded gravel piles → concrete floor, rubble removed (tools/v342_room_fix.py)
   warehouse:   { id: 'warehouse', kr: '버려진 창고', en: 'ABANDONED WAREHOUSE', file: 'warehouse.glb', rotY: Math.PI / 2, scale: 0.52, oy: 0, oz: 0, em: 0.35 },
-  // v3.4.2 (#38311): bunker 0.46 → 0.58 so the map wall / TV stacks clear the table corner & console
-  bunker:      { id: 'bunker', kr: '지하 벙커', en: 'UNDERGROUND BUNKER', file: 'bunker.glb', rotY: 0.8, scale: 0.58, oy: 0, oz: 0, em: 0.36 },
+  // v3.4.3 (#38462): bunker hall squared to the screen axis (rotY π/2) → the +x wall becomes the backdrop behind the
+  // dealer (armoured doors · poster · world map right); console desk / TV racks / wall monitors cut from the GLB
+  // (tools/v343_bunker_fix.py) → dealer chin + YOU-L slots fully clear, map wall stays as atmosphere
+  bunker:      { id: 'bunker', kr: '지하 벙커', en: 'UNDERGROUND BUNKER', file: 'bunker.glb', rotY: Math.PI / 2, scale: 1.16, oy: 0, oz: -0.492, ox: 0.3, em: 0.36 },
   // v3.4.2 (#38311): the two full-width wooden lintel beams that cut through the lobby / seated view were dropped from the
   // GLB; the vault axis is squared to Z (rotY + 0.068), widened (1.22) and centred (oz 0) → open brick vault, door wall as backdrop
   wine_cellar: { id: 'wine_cellar', kr: '와인 저장고', en: 'WINE CELLAR', file: 'wine_cellar.glb', rotY: Math.PI / 2 + 0.068, scale: 1.22, oy: -0.15, oz: 0, ox: 0.18, em: 0.32, homeCam: { y: 1.25, rad: 4.0, radP: 4.9, angAmp: 0.30, lookY: 0.5 } },
@@ -31,7 +33,7 @@ const MODEL_FILES = {
   dealer_mask: 'dealer_mask.glb',
   // v3.2.2 (#37210): supply crate → REAL Soviet weapons ammo crate (lil_bentley, CC BY 4.0, WebP 0.68 MB).
   // Authored nodes: body · lid (rear hinge) · locks (front latches) · carbines (inner rifles → hidden).
-  ammo_crate: '../models/soviet_ammo_crate.glb?v=3.4.2',
+  ammo_crate: '../models/soviet_ammo_crate.glb?v=3.4.3',
   dealer_hands: 'dealer_hands.glb',
   inverter: 'inverter.glb',
   steal_chip: 'steal_chip.glb',
@@ -3916,7 +3918,8 @@ export class BuckshotScene {
     if (this.ceilingBits) this.ceilingBits.forEach((m) => { m.visible = !roundMode; });
     // hide the dealer's extra acting props once we switch to seat figures
     if (this.atmoGroup) this.atmoGroup.visible = true;
-    if (this.spotProps) this.spotProps.forEach((sp) => { sp.visible = !isMulti; }); // v2.4: spotlights overlapped the big multi scoreboard
+    // v2.4: spotlights overlapped the big multi scoreboard · v3.4.3 #38462: room themes hide them (they dangle in front of the backdrop)
+    if (this.spotProps) this.spotProps.forEach((sp) => { sp.visible = !isMulti && (this.roomThemeActive || 'basement') === 'basement'; });
     if (!isMulti) {
       const da = this.dealerAnim ? this.dealerAnim.mode : 'idle';
       this.dealer.visible = !(da === 'ko' || da === 'wait');
@@ -4128,6 +4131,12 @@ export class BuckshotScene {
       }
     }
     this.roomThemeActive = which;
+    // v3.4.3 (#38462): the twin barn-door stage spotlights were built to flank the Plague Doctor mask in the default
+    // basement room — with a room theme active they dangle in front of the backdrop (bunker world map) → hide them
+    if (this.spotProps) {
+      const multi = this.mode === 'multi' && this.seats && this.seats.length > 1;
+      this.spotProps.forEach((sp) => { sp.visible = (which === 'basement') && !multi; });
+    }
     // v3.4.1 perf: keep only the ACTIVE room GLB loaded — release the previous room's geometries/materials/textures
     this._evictRoomThemes(which);
   }
@@ -4174,7 +4183,7 @@ export class BuckshotScene {
     if (this._roomThemeLoads[want]) return; // in flight → shown when resolved
     const cfg = ROOM_THEMES[want];
     const loader = new GLTFLoader();
-    this._roomThemeLoads[want] = loader.loadAsync(`${ROOM_ASSET_BASE}${cfg.file}?v=3.4.2`)
+    this._roomThemeLoads[want] = loader.loadAsync(`${ROOM_ASSET_BASE}${cfg.file}?v=3.4.3`)
       .then((g) => {
         if (this.destroyed) { try { disposeGroup(g.scene); } catch (_) {} return; }
         const grp = new THREE.Group();
@@ -5580,7 +5589,7 @@ export class BuckshotScene {
     if (!this._briefcasePromise) {
       this._briefcasePromise = (async () => {
         try {
-          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.4.2');
+          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.4.3');
           if (this.destroyed) return null;
           const src = gltf.scene;
           src.updateMatrixWorld(true);

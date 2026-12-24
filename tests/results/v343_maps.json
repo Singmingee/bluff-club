@@ -1,0 +1,34 @@
+{
+ "bunker_lobby": {
+  "ok": true,
+  "mean": 41.4,
+  "errors": [],
+  "shot": "v343_bunker_lobby.png"
+ },
+ "bunker_solo": {
+  "reveal": true,
+  "mean": 84.4,
+  "errors": [],
+  "shot": "v343_bunker_solo.png"
+ },
+ "bunker_seat": {
+  "cam": [
+   2.437803794460462e-16,
+   0.9213737403508012,
+   2.620528402006548
+  ],
+  "seated": true,
+  "mean": 107.1,
+  "tries": [
+   107.1
+  ],
+  "alive": {
+   "gridVis": true,
+   "gridMap": true,
+   "rackDecal": true,
+   "ctxLost": false
+  },
+  "errors": [],
+  "shot": "v343_bunker_seat.png"
+ }
+}

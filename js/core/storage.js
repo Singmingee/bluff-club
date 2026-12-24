@@ -6,8 +6,8 @@
 //   When enabled: profile is PUT under /bluffclub/accounts/<normalized-username>.json and
 //   pulled (newer updatedAt wins) on sign-in — no UI code needs to change.
 
-import { defaultShop, normalizeShop } from './shop.js?v=3.4.2';
-import { fbRequest } from '../multi/net.js?v=3.4.2';
+import { defaultShop, normalizeShop } from './shop.js?v=3.4.3';
+import { fbRequest } from '../multi/net.js?v=3.4.3';
 
 const ACC_KEY = 'bluffclub.accounts.v1';
 const SESSION_KEY = 'bluffclub.session.v1';
@@ -322,14 +322,18 @@ export function cloudAllowed() {
 // nickname, createdAt, updatedAt, profile }. The PIN itself is NEVER stored — only the salted SHA-256 hash.
 export const ACCOUNT_AUTH = {
   path(norm) { return `/accounts/${encodeURIComponent(norm)}`; },
-  // → { ok:true, record } | { ok:false } (network / DB unreachable)
+  // → { ok:true, record } | { ok:false, record:null, reason } (network / DB unreachable)
+  // v3.4.3 #38499: a single failed GET no longer turns into a bare "network error" — fbRequest retries 3× with a
+  // 12 s timeout and the real reason is logged + returned so the login modal can tell what actually went wrong.
   async fetch(norm) {
     if (!cloudAllowed()) return { ok: true, record: null, skipped: true };
     try {
       const rec = await fbRequest('GET', this.path(norm));
       return { ok: true, record: rec && typeof rec === 'object' ? rec : null };
-    } catch (_) {
-      return { ok: false, record: null };
+    } catch (e) {
+      const reason = (e && e.reason) || (e && (e.name || 'Error') + ': ' + (e.message || String(e))) || 'unknown';
+      try { console.warn('[BLUFF CLUB] ACCOUNT_AUTH.fetch failed:', norm, '→', reason); } catch (_) {}
+      return { ok: false, record: null, reason };
     }
   },
   // PATCH = merge only the credential fields (never clobbers the cloud profile living in the same node)
@@ -338,7 +342,8 @@ export const ACCOUNT_AUTH = {
     try {
       await fbRequest('PATCH', this.path(norm), rec);
       return true;
-    } catch (_) {
+    } catch (e) {
+      try { console.warn('[BLUFF CLUB] ACCOUNT_AUTH.save failed:', norm, '→', (e && e.reason) || (e && e.message) || e); } catch (_) {}
       return false;
     }
   },

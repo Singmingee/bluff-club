@@ -2,10 +2,10 @@
 // Pure single-round HIGH / LOW / SAME card betting: every flip pays immediately.
 // Live honest probability % + exact payout multiplier on each button; bet selector right above.
 
-import { createScope, clamp, esc, fmt, signed, shuffle } from '../core/util.js?v=3.4.2';
-import { icon } from '../core/icons.js?v=3.4.2';
-import { toast } from '../core/ui.js?v=3.4.2';
-import { makeDeck, rankLabel, cardHTML } from '../core/cards.js?v=3.4.2';
+import { createScope, clamp, esc, fmt, signed, shuffle } from '../core/util.js?v=3.4.3';
+import { icon } from '../core/icons.js?v=3.4.3';
+import { toast } from '../core/ui.js?v=3.4.3';
+import { makeDeck, rankLabel, cardHTML } from '../core/cards.js?v=3.4.3';
 
 const MIN_BET = 100;
 const EDGE = 0.96;

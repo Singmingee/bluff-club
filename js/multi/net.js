@@ -78,23 +78,67 @@ export function fbBase() {
 }
 
 // v3.4.2 #38373: exported so core/storage.js can reuse the same RTDB REST helper for the shared account credential record
-export async function fbRequest(method, path, body) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 5500);
-  try {
-    const res = await fetch(`${fbBase()}${path}.json`, {
-      method,
-      cache: 'no-store',
-      headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-      signal: ctrl.signal,
-    });
-    const txt = await res.text();
-    if (!res.ok) throw new Error('fb ' + res.status);
-    return txt ? JSON.parse(txt) : null;
-  } finally {
-    clearTimeout(timer);
+// v3.4.3 #38499: hardened — 12 s timeout · AbortController-less browsers fall back to Promise.race · GET retries 3× (350 ms · 900 ms)
+// · retries drop `cache: 'no-store'` and append a ?t= cache-buster (some Samsung Internet / in-app webviews fail the
+// no-store + CORS combination) · the real failure reason (err.name / err.message / HTTP status) is logged and attached
+// to the thrown error as `.reason` so callers never report a bare "network error".
+function _fbFailReason(e) {
+  if (!e) return 'unknown';
+  if (e.name === 'AbortError' || e.name === 'TimeoutError') return 'timeout';
+  if (e.name === 'HttpError') return 'http ' + e.status;
+  return (e.name || 'Error') + ': ' + (e.message || String(e));
+}
+const _fbSleep = (ms) => new Promise((r) => setTimeout(r, ms));
+export async function fbRequest(method, path, body, opts) {
+  const m = String(method || 'GET').toUpperCase();
+  const isGet = m === 'GET';
+  const o = opts || {};
+  const timeoutMs = Number(o.timeoutMs) > 0 ? Number(o.timeoutMs) : 12000;
+  const tries = isGet ? Math.max(1, Number(o.tries) || 3) : 1;
+  const retryDelays = [350, 900];
+  let lastReason = 'unknown';
+  for (let attempt = 0; attempt < tries; attempt++) {
+    // 1st attempt keeps the classic `cache: 'no-store'` request; retries omit it and add a ?t= cache-bust query
+    const useBust = attempt > 0;
+    const url = `${fbBase()}${path}.json${useBust ? (String(path).includes('?') ? '&' : '?') + 't=' + Date.now() : ''}`;
+    let ctrl = null;
+    let timer = null;
+    try {
+      const init = { method: m, headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined, body: body !== undefined ? JSON.stringify(body) : undefined };
+      if (!useBust) init.cache = 'no-store';
+      const hasAbort = typeof AbortController === 'function' && typeof AbortSignal !== 'undefined';
+      if (hasAbort) {
+        try { ctrl = new AbortController(); init.signal = ctrl.signal; } catch (_) { ctrl = null; delete init.signal; }
+      }
+      let res;
+      if (ctrl) {
+        timer = setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, timeoutMs);
+        res = await fetch(url, init);
+      } else {
+        // no AbortController (very old webview) → race the fetch against a timer; the late response is simply ignored
+        res = await Promise.race([
+          fetch(url, init),
+          new Promise((_, rej) => { timer = setTimeout(() => { const e = new Error('fb timeout'); e.name = 'TimeoutError'; rej(e); }, timeoutMs); }),
+        ]);
+      }
+      clearTimeout(timer); timer = null;
+      const txt = await res.text();
+      if (!res.ok) { const he = new Error('fb ' + res.status); he.name = 'HttpError'; he.status = res.status; throw he; }
+      if (!txt) return null;
+      try { return JSON.parse(txt); } catch (pe) { const je = new Error('bad json'); je.name = 'ParseError'; je.cause = pe; throw je; }
+    } catch (e) {
+      if (timer) clearTimeout(timer);
+      lastReason = _fbFailReason(e);
+      const hard4xx = e && e.name === 'HttpError' && e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429;
+      if (hard4xx || attempt >= tries - 1) break;
+      await _fbSleep(retryDelays[attempt] || 900);
+    }
   }
+  try { console.warn('[BLUFF CLUB] fbRequest failed:', m, path, '→', lastReason); } catch (_) {}
+  const err = new Error('fbRequest failed: ' + lastReason);
+  err.name = 'FbRequestError';
+  err.reason = lastReason;
+  throw err;
 }
 
 async function detectFirebase() {

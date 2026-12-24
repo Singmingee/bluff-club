@@ -1,10 +1,10 @@
 // BLUFF CLUB — display nickname editor modal (header pill / lobby profile chip / account modal).
 
-import { icon } from '../core/icons.js?v=3.4.2';
-import { esc } from '../core/util.js?v=3.4.2';
-import { openModal, toast } from '../core/ui.js?v=3.4.2';
-import { validateNickname, cleanNickname, NICKNAME_MAX } from '../core/storage.js?v=3.4.2';
-import { Net } from '../multi/net.js?v=3.4.2';
+import { icon } from '../core/icons.js?v=3.4.3';
+import { esc } from '../core/util.js?v=3.4.3';
+import { openModal, toast } from '../core/ui.js?v=3.4.3';
+import { validateNickname, cleanNickname, NICKNAME_MAX } from '../core/storage.js?v=3.4.3';
+import { Net } from '../multi/net.js?v=3.4.3';
 
 export const NICK_SUGGESTIONS = ['카드왕', '럭키가이', '블러퍼', '하이롤러', '올인장인', '스페이드'];
 

@@ -1,0 +1,187 @@
+{
+ "pass": 36,
+ "fail": 0,
+ "checks": [
+  {
+   "name": "version.json v==26",
+   "ok": true,
+   "detail": "26"
+  },
+  {
+   "name": "version.json label==v3.4.3",
+   "ok": true,
+   "detail": "v3.4.3"
+  },
+  {
+   "name": "version.json notes has bunker + mobile login",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "update.js APP_VERSION 26",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "update.js APP_LABEL v3.4.3",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "stale ?v=3.4.2 == 0",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "createOscillator == 0",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "index.html links css/v343.css?v=3.4.3",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "v342 css thumb ref bumped in shop.js",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "scene.js bunker rotY π/2 + scale 1.16",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "scene.js spotProps hidden for room themes",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "net.js fbRequest timeout 12000",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "net.js fbRequest GET tries 3 + retry delays 350/900",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "net.js Promise.race fallback (no AbortController)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "net.js cache-bust ?t= on retry",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "net.js failure console.warn + err.reason",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "storage.js ACCOUNT_AUTH.fetch returns reason + warns",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "bunker.glb: console/TV/PC/monitor meshes removed",
+   "ok": true,
+   "detail": "['MetalFloor_0', 'Wall_1', 'DoorsVents_2', 'WoodNPaper_6']"
+  },
+  {
+   "name": "bunker.glb keeps floor · wall · doors · map",
+   "ok": true,
+   "detail": "['MetalFloor_0', 'Wall_1', 'DoorsVents_2', 'WoodNPaper_6']"
+  },
+  {
+   "name": "auth gate modal visible on clean browser",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "ACCOUNT_AUTH.fetch(\"lso\") live RTDB → ok, record with salt+hash",
+   "ok": true,
+   "detail": "{\"ok\": true, \"reason\": null, \"hasRecord\": true, \"keys\": [\"createdAt\", \"hash\", \"nickname\", \"norm\", \"profile\", \"salt\", \"updatedAt\", \"username\"], \"hasHash\": true, \"hasSalt\": true, \"username\": \"lso\"}"
+  },
+  {
+   "name": "fbRequest GET retries 3× and succeeds on the 3rd",
+   "ok": true,
+   "detail": "{\"out\": {\"hello\": \"world\"}, \"calls\": [{\"url\": \"https://card-game-e5dc6-default-rtdb.firebaseio.com/bluffClub/accounts/__qa_retry_probe__.json\", \"cache\": \"no-store\", \"method\": \"GET\"}, {\"url\": \"https://card-game-e5dc6-default-rtdb.firebaseio.com/bluffClub/accounts/__qa_retry_probe__.json?t=1798117404320\", \"cache\": null, \"method\": \"GET\"}, {\"url\": \"https://card-game-e5dc6-default-rtdb.firebaseio.com/b"
+  },
+  {
+   "name": "retry drops cache no-store + adds ?t= cache-buster",
+   "ok": true,
+   "detail": "[{\"url\": \"https://card-game-e5dc6-default-rtdb.firebaseio.com/bluffClub/accounts/__qa_retry_probe__.json\", \"cache\": \"no-store\", \"method\": \"GET\"}, {\"url\": \"https://card-game-e5dc6-default-rtdb.firebaseio.com/bluffClub/accounts/__qa_retry_probe__.json?t=1798117404320\", \"cache\": null, \"method\": \"GET\"}, {\"url\": \"https://card-game-e5dc6-default-rtdb.firebaseio.com/bluffClub/accounts/__qa_retry_probe__."
+  },
+  {
+   "name": "fbRequest without AbortController → Promise.race timeout + reason",
+   "ok": true,
+   "detail": "{\"reason\": \"timeout\", \"name\": \"FbRequestError\", \"warns\": [\"[BLUFF CLUB] fbRequest failed: GET /accounts/__qa_timeout_probe__ → timeout\"]}"
+  },
+  {
+   "name": "color-scheme dark (app-wide)",
+   "ok": true,
+   "detail": "dark"
+  },
+  {
+   "name": "VIP auth modal dark gradient bg + light text",
+   "ok": true,
+   "detail": "radial-gradient(600px 280px at 50% 0%, rgba(201, 164, 90, 0.16), rgba(0, 0, 0, 0) 62%), linear-gradient(170deg, rgb(29, "
+  },
+  {
+   "name": "auth note = block flow (no vertical flex column)",
+   "ok": true,
+   "detail": "block"
+  },
+  {
+   "name": "auth note word-break keep-all",
+   "ok": true,
+   "detail": "keep-all"
+  },
+  {
+   "name": "auth note ≤ 2 lines on 360px phone",
+   "ok": true,
+   "detail": "2"
+  },
+  {
+   "name": "auth note high-contrast light text + gold bold",
+   "ok": true,
+   "detail": "rgb(242, 234, 216) / rgb(255, 225, 161)"
+  },
+  {
+   "name": "auth input padding-left 44px (phone)",
+   "ok": true,
+   "detail": "44px"
+  },
+  {
+   "name": "input icon never touches first character (iconRight ≤ textStart-8)",
+   "ok": true,
+   "detail": "47 vs 62"
+  },
+  {
+   "name": "auth input dark bg + white text",
+   "ok": true,
+   "detail": "rgb(12, 11, 9) rgb(255, 248, 232)"
+  },
+  {
+   "name": "captured v343_auth_mobile_360x780.png",
+   "ok": true,
+   "detail": "262552"
+  },
+  {
+   "name": "phone auth page console/page error 0",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "desktop/live test page error 0",
+   "ok": true,
+   "detail": "[]"
+  }
+ ],
+ "total": 36
+}
