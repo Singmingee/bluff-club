@@ -4,10 +4,10 @@
 // • 대결 신청: creates a private 1v1 room, sends /duels/{friend}/{me}; the recipient gets a crisp
 //   top banner with [수락]/[거절]; accepting joins the room and the host auto-starts the 3D table.
 
-import { icon } from '../core/icons.js?v=3.2.3';
-import { esc, fmt, timeHM } from '../core/util.js?v=3.2.3';
-import { openModal, toast } from '../core/ui.js?v=3.2.3';
-import { Net } from '../multi/net.js?v=3.2.3';
+import { icon } from '../core/icons.js?v=3.2.4';
+import { esc, fmt, timeHM } from '../core/util.js?v=3.2.4';
+import { openModal, toast } from '../core/ui.js?v=3.2.4';
+import { Net } from '../multi/net.js?v=3.2.4';
 import {
   socialMe,
   getFriends,
@@ -19,9 +19,9 @@ import {
   getDuelInvites,
   clearDuelInvite,
   cancelDuelInvite,
-} from '../core/social.js?v=3.2.3';
-import { getPresence, getOnline, subscribePresence, statusLabel, refreshPresenceNow } from '../core/presence.js?v=3.2.3';
-import { avatarInnerHTML } from '../core/identity.js?v=3.2.3';
+} from '../core/social.js?v=3.2.4';
+import { getPresence, getOnline, subscribePresence, statusLabel, refreshPresenceNow } from '../core/presence.js?v=3.2.4';
+import { avatarInnerHTML } from '../core/identity.js?v=3.2.4';
 
 // ---- shared cache so lobby/room buttons can show live friend state ----
 let friendsCache = {};

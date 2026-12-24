@@ -3,21 +3,21 @@
 // On your turn: shoot ANY living opponent OR yourself. Self + BLANK = extra turn.
 // 수갑 / 스틸칩 also pick which living opponent to target. Last survivor takes the ENTIRE pot.
 
-import { Net } from './net.js?v=3.2.3';
-import { createScope, esc, fmt, signed, clamp, randInt } from '../core/util.js?v=3.2.3';
-import { icon } from '../core/icons.js?v=3.2.3';
-import { RULES, toast } from '../core/ui.js?v=3.2.3';
-import { mpHeaderHTML, ensureAnte, settleOnce, leaveMp } from './common.js?v=3.2.3';
-import { createMpChat } from './chat.js?v=3.2.3';
-import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js?v=3.2.3';
-import { playItemMotionSfx } from '../game3d/item-motion.js?v=3.2.3';
-import { disposeHomeStage } from '../game3d/home.js?v=3.2.3';
-import { setPresenceStatus } from '../core/presence.js?v=3.2.3';
-import { logEvent } from '../core/social.js?v=3.2.3';
-import { recordMissionEvent } from '../core/missions.js?v=3.2.3';
-import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js?v=3.2.3';
-import { createEmotePicker, encodeEmote, parseEmote, emoteImgHTML, EMOTE_KR } from '../core/emotes.js?v=3.2.3';
-import { preloadSceneForMode } from '../game3d/scene.js?v=3.2.3';
+import { Net } from './net.js?v=3.2.4';
+import { createScope, esc, fmt, signed, clamp, randInt } from '../core/util.js?v=3.2.4';
+import { icon } from '../core/icons.js?v=3.2.4';
+import { RULES, toast } from '../core/ui.js?v=3.2.4';
+import { mpHeaderHTML, ensureAnte, settleOnce, leaveMp } from './common.js?v=3.2.4';
+import { createMpChat } from './chat.js?v=3.2.4';
+import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js?v=3.2.4';
+import { playItemMotionSfx } from '../game3d/item-motion.js?v=3.2.4';
+import { disposeHomeStage } from '../game3d/home.js?v=3.2.4';
+import { setPresenceStatus } from '../core/presence.js?v=3.2.4';
+import { logEvent } from '../core/social.js?v=3.2.4';
+import { recordMissionEvent } from '../core/missions.js?v=3.2.4';
+import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js?v=3.2.4';
+import { createEmotePicker, encodeEmote, parseEmote, emoteImgHTML, EMOTE_KR } from '../core/emotes.js?v=3.2.4';
+import { preloadSceneForMode } from '../game3d/scene.js?v=3.2.4';
 
 const ITEMS = {
   magnifier: { name: '돋보기', en: 'MAGNIFIER', icon: 'magnifier', short: '이번 탄 확인' },
@@ -384,7 +384,8 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
   const botSawSafe = (id) => host.peeked[id] === 'L' || (!host.peeked[id] && host.remaining.blank === 0);
   const botStealKeys = (botId, tid) => ITEM_KEYS.filter((k) => k !== 'steal'
     && (Number(host.items[tid] && host.items[tid][k]) || 0) > 0
-    && (k !== 'saw' || botSawSafe(botId)));
+    && (k !== 'saw' || botSawSafe(botId))
+    && !(k === 'cuffs' && host.cuffSkip && host.cuffSkip[tid]));
   function hostGrantItems(id, n) {
     if (!host.items[id] || !host.slots[id] || !living(id)) return;
     const it = host.items[id];
@@ -584,8 +585,11 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       if (!living(id)) continue;
       if (host.cuffSkip[id]) {
         host.cuffSkip[id] = false;
-        ev = { kind: 'skip', target: id, text: `재머! ${host.players[id].name}의 턴을 건너뜁니다.` };
+        // v3.2.4 (#37282): the skip is now a REAL event (seq + kind 'skip') that the caller publishes — previously
+        // it was only pushed to the log and no client ever announced that the jammer/skip fired.
+        ev = { seq: ++host.evSeq, kind: 'skip', target: id, text: `재머! ${host.players[id].name}의 턴을 건너뜁니다.` };
         host.log.unshift(ev.text);
+        host._skipEv = ev;
         continue;
       }
       return id;
@@ -919,7 +923,9 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
             host.log.unshift(`${p.name} 탈락!`);
             const alive = livingIds();
             if (alive.length <= 1) { hostEndRound(alive[0] || actorId); return; }
+            host._skipEv = null;
             host.turn = nextTurnAfter(actorId, actorId, 'B');
+            const skipEvPill = host._skipEv; host._skipEv = null;
             host.event = { seq: ++host.evSeq, kind: 'elim', target: actorId, text: `${p.name} 탈락!` };
             host.log.unshift(host.event.text);
             host.phase = 'anim';
@@ -927,6 +933,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
             host.event = { seq: ++host.evSeq, kind: 'pill', actor: actorId, outcome: 'hurt', hp: 0, dead: true, text: host.event.text };
             // publish the pill result first so every screen shows the pill, then the elim roll-call
             host.phase = 'play';
+            if (skipEvPill) host.event = skipEvPill;
             publish({ phase: 'play', turn: host.turn });
             maybeBot(1100);
           } else {
@@ -939,9 +946,11 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         const aliveOpps = opps.filter((x) => living(x) && Number(host.hp[x]) > 0);
         const tid = aliveOpps.includes(action.targetId) ? action.targetId : aliveOpps[0];
         if (!tid || !aliveOpps.length) return;
-        // v2.1: use the exact item the player tapped (stealKey), never random when a valid pick was sent
+        // v3.2.4 (#37282): use the exact item the player tapped (stealKey), never random when a valid pick was sent
         // v2.9 #34864: dealer-AI never steals a handsaw unless the front shell is certainly LIVE
-        const wanted = action.stealKey && action.stealKey !== 'steal' && host.items[tid] && host.items[tid][action.stealKey] > 0 ? action.stealKey : null;
+        // v3.2.4: a victim already waiting on a SKIP (cuffSkip) cannot be jammed again → its cuffs is not stealable
+        const cuffsBlocked = !!host.cuffSkip[tid];
+        const wanted = action.stealKey && action.stealKey !== 'steal' && !(action.stealKey === 'cuffs' && cuffsBlocked) && host.items[tid] && host.items[tid][action.stealKey] > 0 ? action.stealKey : null;
         let stolen = wanted;
         if (!stolen) {
           if (isBot) {
@@ -949,10 +958,13 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
             if (!bpool.length) { botScheduleNext(); return; }
             stolen = bpool[randBelow(bpool.length)];
           } else {
-            stolen = pickKey(host.items[tid]);
+            const hpool = ITEM_KEYS.filter((k) => k !== 'steal' && host.items[tid] && host.items[tid][k] > 0 && !(k === 'cuffs' && cuffsBlocked));
+            if (!hpool.length) return;
+            stolen = hpool[randBelow(hpool.length)];
           }
         }
         if (!stolen) return;
+        if (stolen === 'cuffs' && host.cuffSkip[tid]) return; // guard: never burn the chip on a SKIP-pending victim
         it.steal -= 1;
         hostRemoveSlot(actorId, 'steal');
         host.items[tid][stolen] -= 1;
@@ -1268,7 +1280,10 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         if (host.shells.length === 0) {
           const reloadEv = maybeReload(shooter);
           if (reloadEv) {
+            host._skipEv = null;
             host.turn = nextTurnAfter(shooter, target, shell);
+            const skipEv = host._skipEv; host._skipEv = null;
+            if (skipEv) { reloadEv.skipTarget = skipEv.target; reloadEv.skipText = skipEv.text; host.event = reloadEv; }
             publish({ phase: 'play', event: reloadEv, turn: host.turn });
             maybeBot();
             return;
@@ -1284,12 +1299,17 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
             }
           }
         }
+        host._skipEv = null;
         host.turn = nextTurnAfter(shooter, target, shell);
+        const skipEv = host._skipEv; host._skipEv = null;
         if (target === shooter && shell === 'B' && living(shooter)) {
           // v2.5: self-BLANK extra turn — two readable beats (turn notice + re-aim beat) before the shooter acts again
           host.event = { seq: ++host.evSeq, kind: 'turn', actor: shooter, target: shooter, text: `${shName} — 공탄! 추가 턴` };
           host.log.unshift(host.event.text);
           host.event = { seq: ++host.evSeq, kind: 'aim', actor: shooter, target: shooter, text: `${shName} — 추가 턴! 다시 조준…` };
+        } else if (skipEv) {
+          // v3.2.4 (#37282): announce the jammed/skipped turn on every screen
+          host.event = skipEv;
         }
         publish({ phase: 'play', event: host.event, turn: host.turn });
         maybeBot();
@@ -1741,7 +1761,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     if (k === 'phone' && st.shellsLeft < 1) return true;
     if (k === 'remote' && ((st.order || []).length < 3 || st.shellsLeft < 1)) return true;
     if (k === 'cuffs' && !opps.some((id) => !(st.cuffSkip && st.cuffSkip[id]))) return true;
-    if (k === 'steal' && !opps.some((id) => totalItems((st.items && st.items[id]) || {}) > 0)) return true;
+    if (k === 'steal' && !opps.some((id) => stealableOppKeys(st, id).length > 0)) return true;
     return false;
   }
 
@@ -1803,9 +1823,11 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     tryUseItem(key);
   }
 
+  // v3.2.4 (#37282): a victim already waiting on a SKIP (cuffSkip) cannot be jammed again (#35540) — its cuffs/jammer
+  // is excluded from steal targets so the steal chip is never consumed for an effect that cannot stack.
   function stealableOppKeys(st, id) {
     const inv = (st.items && st.items[id]) || {};
-    return ITEM_KEYS.filter((k) => k !== 'steal' && (inv[k] || 0) > 0);
+    return ITEM_KEYS.filter((k) => k !== 'steal' && (inv[k] || 0) > 0 && !(k === 'cuffs' && st.cuffSkip && st.cuffSkip[id]));
   }
 
   function enterStealPick() {
@@ -1844,6 +1866,12 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     const vo = visualOrder(st);
     const victim = vo[Number(m[1])];
     if (!victim || victim === pid) return;
+    // v3.2.4 (#37282): already SKIP-pending victim's cuffs/jammer cannot stack — explain instead of silently wasting the chip
+    if (key === 'cuffs' && st.cuffSkip && st.cuffSkip[victim]) {
+      try { audio.error(); } catch (_) {}
+      showSubtitle(`${playerName(st, victim)} — 이미 SKIP 대기 중 (수갑 중복 불가)`, 2100);
+      return;
+    }
     if (!stealMode.targets.includes(victim)) return;
     if (stealableOppKeys(st, victim).indexOf(key) < 0) return;
     stealMode = null;
@@ -2221,6 +2249,11 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       // v2.7 #33381/#33574: magazine reveal is driven ONLY by st.magNo increasing (once per real reload)
       audio.shellReload();
       audio.shellRack();
+      // v3.2.4 (#37282): a jammer skip consumed on this reload → announce it after the reveal beat
+      if (ev.skipTarget) {
+        const stxt = ev.skipText || `재머! ${nm(ev.skipTarget)}의 턴을 건너뜁니다.`;
+        setTimeout(() => { if (!scope.alive) return; try { audio.skip(); } catch (_) {} fx.shake('sm'); showSubtitle(stxt, 2300); }, 1500);
+      }
     } else if (ev.kind === 'round') {
       // v2.4 #30338 CRT I · II · ☠ round transition · v2.5 #32783/#32794 notice
       // v2.9 #34886: soft BGM duck under the cash-briefcase beat / DOUBLE OR NOTHING — never a hard cut

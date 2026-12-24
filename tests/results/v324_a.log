@@ -1,0 +1,18 @@
+V324_ONLY = ['A']
+== A. static source gate (v3.2.4) ==
+PASS version.json v=21 label v3.2.4 · update.js APP_VERSION 21 / APP_LABEL v3.2.4 :: (21, 'v3.2.4')
+PASS public version.json / WHATS_NEW never mention admin features :: []
+PASS WHATS_NEW mentions 수갑·재머 훔쳐 쓰기 수정 + 보급 상자 뚜껑 열림 수정 :: 
+  "수갑 · 재머 훔쳐 쓰기 수정 — 스틸칩으로 상대의 수갑(재머)을 훔쳐 쓸 때, 이미 턴 스킵 대기 중인 상대에게는 수갑이 겹쳐 적용되지
+PASS index.html: EVERY css/js ref carries ?v=3.2.4 :: ['css/v323.css?v=3.2.4', 'js/main.js?v=3.2.4']
+PASS every relative ES import under js/ carries ?v=3.2.4 (n=249) :: []
+PASS no stale ?v=3.2.3 module query left in js/ (incl. model/asset urls) :: []
+PASS grep createOscillator bluff-club/js/ = 0 :: 0
+PASS #37282 solo: stealableForPlayer() excludes dealer cuffs while B.cuffed + stealFromOpponent guard + useSteal pool filter
+PASS #37282 multi: stealableOppKeys excludes cuffSkip victim cuffs · host steal guard · rocket skip event published
+PASS #37321 crate: lid swings NEGATIVE about local X (authored keyframes) to −108°, latch-first 0.24 / lid 0.18 sequencing, 640 ms open
+PASS scene: _stealBlocked (cuffed/cuffSkip victim cuffs not a steal-pick target) + stealCand routing (blocked tap explains)
+PASS admin code SHA-256 only (regression)
+
+==== v3.2.4 QA SUMMARY ====
+PASS 12 FAIL 0

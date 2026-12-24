@@ -1,6 +1,6 @@
 // BLUFF CLUB v2.0 — CC BY 4.0 model credits (authors embedded in each Sketchfab GLB)
-import { openModal } from '../core/ui.js?v=3.2.3';
-import { esc } from '../core/util.js?v=3.2.3';
+import { openModal } from '../core/ui.js?v=3.2.4';
+import { esc } from '../core/util.js?v=3.2.4';
 
 export const CREDITS = [
   { file: 'room.glb', title: 'Interogation Room', author: 'denis_cliofas', handle: 'denis_cliofas', url: 'https://sketchfab.com/3d-models/interogation-room-6e9151ec29494469a74081ddc054d569' },

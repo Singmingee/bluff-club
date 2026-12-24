@@ -1,14 +1,14 @@
 // BLUFF CLUB — VIP SHOP view (#/shop): spend virtual chips on persistent cosmetics
 // + TODAY'S DEAL (오늘의 특가): deterministic daily rotation at 00:00 KST with 20~35% OFF + HH:MM:SS countdown.
 
-import { icon } from '../core/icons.js?v=3.2.3';
-import { esc, fmt, createScope, animateNumber, kstDay } from '../core/util.js?v=3.2.3';
-import { toast } from '../core/ui.js?v=3.2.3';
-import { SHOP, SHOP_CATS, shopItem, getDailyDeals, effectivePrice, msUntilKstMidnight, fmtCountdown, RARITY, itemskinEquippedId } from '../core/shop.js?v=3.2.3';
-import { disposeHomeStage } from '../game3d/home.js?v=3.2.3';
-import { openCodeModal } from './codes.js?v=3.2.3';
-import { emotePack, EMOTIONS, emoteSrc } from '../core/emotes.js?v=3.2.3';
-import { openItemPreview, SLOT_KR } from '../game3d/item-viewer.js?v=3.2.3';
+import { icon } from '../core/icons.js?v=3.2.4';
+import { esc, fmt, createScope, animateNumber, kstDay } from '../core/util.js?v=3.2.4';
+import { toast } from '../core/ui.js?v=3.2.4';
+import { SHOP, SHOP_CATS, shopItem, getDailyDeals, effectivePrice, msUntilKstMidnight, fmtCountdown, RARITY, itemskinEquippedId } from '../core/shop.js?v=3.2.4';
+import { disposeHomeStage } from '../game3d/home.js?v=3.2.4';
+import { openCodeModal } from './codes.js?v=3.2.4';
+import { emotePack, EMOTIONS, emoteSrc } from '../core/emotes.js?v=3.2.4';
+import { openItemPreview, SLOT_KR } from '../game3d/item-viewer.js?v=3.2.4';
 
 export function mountShop(root, ctx) {
   const { state, audio, fx } = ctx;
@@ -36,7 +36,7 @@ export function mountShop(root, ctx) {
       return `<div class="shop-prev thumb-prev"><div class="emote-pack-prev">${picks.map((e) => `<img src="${esc(emoteSrc(pk.id, e))}" alt="${esc(item.name)} 이모지" loading="lazy" draggable="false">`).join('')}</div></div>`;
     }
     if (cat === 'mask' || cat === 'gunmodel' || cat === 'cardskin' || cat === 'itemskin') {
-      return `<div class="shop-prev thumb-prev"><img class="shop-thumb" src="assets/shop/${cat}-${esc(item.id)}.png?v=3.2.3" alt="${esc(item.name)} 3D 스튜디오 렌더" loading="lazy" draggable="false"></div>
+      return `<div class="shop-prev thumb-prev"><img class="shop-thumb" src="assets/shop/${cat}-${esc(item.id)}.png?v=3.2.4" alt="${esc(item.name)} 3D 스튜디오 렌더" loading="lazy" draggable="false"></div>
       ${cat === 'itemskin' ? `<button type="button" class="itemskin-motion-btn" data-act="motion-preview" data-cat="itemskin" data-id="${esc(item.id)}">▶ 모션 미리보기</button>` : ''}`;
     }
     return `<div class="shop-prev title-prev"><span class="avatar-demo ring-${item.id}">${icon('crown', 16)}</span><span class="title-chip title-${item.id}">${esc(item.name)}</span></div>`;

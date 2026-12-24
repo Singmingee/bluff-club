@@ -7,16 +7,16 @@
 //   Clear R3 → DOUBLE OR NOTHING: bank the pot or double it (endless sets).
 // 8-item kit: 돋보기 · 음료 캔 · 수갑 · 쇠톱 · 충전팩 · 반전기 · 예언폰 · 스틸칩 (max 8 slots each side).
 
-import { createScope, esc, fmt, signed, shuffle, randInt, pick, clamp, pace, kstDay } from '../core/util.js?v=3.2.3';
-import { icon } from '../core/icons.js?v=3.2.3';
-import { RULES, toast } from '../core/ui.js?v=3.2.3';
-import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js?v=3.2.3';
-import { playItemMotionSfx } from '../game3d/item-motion.js?v=3.2.3';
-import { disposeHomeStage } from '../game3d/home.js?v=3.2.3';
-import { logEvent } from '../core/social.js?v=3.2.3';
-import { recordMissionEvent } from '../core/missions.js?v=3.2.3';
-import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js?v=3.2.3';
-import { todayChallenge, challengeById, challengeHp, challengeDamage, challengeItemBonus, challengePool, challengeLoads, pickChallengeItem, challengeGuaranteed, challengeItemCopies, claimDailyChallengeClear } from '../core/daily-challenge.js?v=3.2.3';
+import { createScope, esc, fmt, signed, shuffle, randInt, pick, clamp, pace, kstDay } from '../core/util.js?v=3.2.4';
+import { icon } from '../core/icons.js?v=3.2.4';
+import { RULES, toast } from '../core/ui.js?v=3.2.4';
+import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js?v=3.2.4';
+import { playItemMotionSfx } from '../game3d/item-motion.js?v=3.2.4';
+import { disposeHomeStage } from '../game3d/home.js?v=3.2.4';
+import { logEvent } from '../core/social.js?v=3.2.4';
+import { recordMissionEvent } from '../core/missions.js?v=3.2.4';
+import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js?v=3.2.4';
+import { todayChallenge, challengeById, challengeHp, challengeDamage, challengeItemBonus, challengePool, challengeLoads, pickChallengeItem, challengeGuaranteed, challengeItemCopies, claimDailyChallengeClear } from '../core/daily-challenge.js?v=3.2.4';
 
 // v2.9 #34796: VIP High Roller tables — entry stake 50,000 / 200,000 (winner takes all ×2.0 × difficulty)
 const ANTE_ALLOWED = [100, 250, 500, 1000, 50000, 200000];
@@ -902,7 +902,7 @@ export function mountBuckshot(root, ctx, query = {}) {
 
   function enterStealMode() {
     if (B.phase !== 'player' || B.busy || B.tension) return;
-    if (!stealableKeys(B.ditems).length) return;
+    if (!stealableForPlayer().length) return;
     clearItemSelection();
     B.stealMode = true;
     if (B.sceneReady && B.scene) {
@@ -918,7 +918,13 @@ export function mountBuckshot(root, ctx, query = {}) {
 
   function stealFromOpponent(key) {
     if (!B.stealMode) return;
-    if (!stealableKeys(B.ditems).includes(key)) return;
+    if (key === 'cuffs' && B.cuffed) {
+      // v3.2.4 (#37282): 이미 SKIP 대기 중인 딜러 — 수갑을 훔쳐도 효과가 겹치지 않는다. 스틸칩을 태우지 않고 모드 유지.
+      showSubtitle('SKIP 대기 — 이미 수갑이 걸린 대상이다. 다른 도구를 고르세요.', 2200);
+      try { audio.error(); } catch (_) {}
+      return;
+    }
+    if (!stealableForPlayer().includes(key)) return;
     B.stealMode = false;
     if (B.sceneReady && B.scene) {
       try { B.scene.setStealPick(false); } catch (_) {}
@@ -1197,6 +1203,11 @@ export function mountBuckshot(root, ctx, query = {}) {
   function stealableKeys(inv) {
     return ITEM_KEYS.filter((k) => k !== 'steal' && inv[k] > 0);
   }
+  // v3.2.4 (#37282): SKIP 대기 중인 딜러에게는 수갑을 중복으로 얹을 수 없다 (#35540) — 스틸칩 후보에서도 제외해
+  // 스틸칩이 '아무 일도 없이' 소모되고 상대 수갑만 사라지는 낭비를 막는다.
+  function stealableForPlayer() {
+    return stealableKeys(B.ditems).filter((k) => !(k === 'cuffs' && B.cuffed));
+  }
 
   // v2.9 #34864: is it safe for the dealer AI to take a saw right now (it will only ever fire it at the player)?
   function dealerSawSafe() {
@@ -1220,6 +1231,10 @@ export function mountBuckshot(root, ctx, query = {}) {
     let pool = keys;
     if (who === 'dealer') {
       pool = keys.filter((k) => (k !== 'saw' || dealerSawSafe()) && !(k === 'cuffs' && B.playerCuffed));
+      if (!pool.length) return false;
+    } else {
+      // v3.2.4 (#37282): 이미 수갑이 걸린 딜러의 수갑은 훔쳐도 적용되지 않으므로 후보에서 제외 (스틸칩 소모 방지)
+      pool = keys.filter((k) => !(k === 'cuffs' && B.cuffed));
       if (!pool.length) return false;
     }
     // v2.1: the player picks the exact opponent item to steal (dealer AI still picks its own best target)
@@ -1258,7 +1273,7 @@ export function mountBuckshot(root, ctx, query = {}) {
       if (B.hp.player >= B.maxHp) return false;
       if (healBlocked('player')) return false; // v2.9 #34908: R3 HP ≤ 2 → defib offline, no healing
     }
-    if (key === 'steal' && stealableKeys(B.ditems).length === 0) return false;
+    if (key === 'steal' && stealableForPlayer().length === 0) return false;
     return true;
   }
 
@@ -1271,7 +1286,10 @@ export function mountBuckshot(root, ctx, query = {}) {
       if (healBlocked('player')) return '제세동기 오프라인 · 회복 불가';
       if (B.hp.player >= B.maxHp) return 'HP가 이미 가득 참';
     }
-    if (key === 'steal' && stealableKeys(B.ditems).length === 0) return '훔칠 상대 도구 없음';
+    if (key === 'steal') {
+      if (stealableKeys(B.ditems).length === 0) return '훔칠 상대 도구 없음';
+      if (stealableForPlayer().length === 0) return 'SKIP 대기 — 상대가 이미 수갑 적용 중 (중복 불가)';
+    }
     return '';
   }
 

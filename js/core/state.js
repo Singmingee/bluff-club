@@ -12,12 +12,12 @@ import {
   BAILOUT_THRESHOLD,
   START_CHIPS,
   runStatsResetV21,
-} from './storage.js?v=3.2.3';
-import { shopItem, titleIdOf, titleTextOf, SHOP, SHOP_CATS, defaultShop, effectivePrice } from './shop.js?v=3.2.3';
-import { kstDay, fmt } from './util.js?v=3.2.3';
-import { verifyAdminCode, ADMIN_UNLOCK_KEY } from './admin-lock.js?v=3.2.3';
-import { queueLeaderboardSync } from './leaderboard.js?v=3.2.3';
-import { logEvent } from './social.js?v=3.2.3';
+} from './storage.js?v=3.2.4';
+import { shopItem, titleIdOf, titleTextOf, SHOP, SHOP_CATS, defaultShop, effectivePrice } from './shop.js?v=3.2.4';
+import { kstDay, fmt } from './util.js?v=3.2.4';
+import { verifyAdminCode, ADMIN_UNLOCK_KEY } from './admin-lock.js?v=3.2.4';
+import { queueLeaderboardSync } from './leaderboard.js?v=3.2.4';
+import { logEvent } from './social.js?v=3.2.4';
 
 export const GAME_META = {
   'lucky-wheel': { en: 'LUCKY WHEEL', kr: '골드 휠' },

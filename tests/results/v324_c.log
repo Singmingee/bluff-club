@@ -1,0 +1,19 @@
+V324_ONLY = ['C']
+== C. MULTI #37282 stolen cuffs/jammer → skip event ==
+PASS multi 2P room (host + AI) enters play with 3D scene ready
+PASS multi 2P qaHost applied (my turn · steal chip 1 · bot1 cuffs 1)
+PASS multi 2P: real 3D tap seat1 cuffs through 스틸칩 → cuffSkip[bot1]=true, chip & cuffs consumed, steal event item=cuffs :: {'ev': {'seq': 5, 'kind': 'steal', 'actor': 'u2f404a1f', 'target': 'bot1', 'item': 'cuffs', 'reload': None, 'text': '승민 스틸칩 → DEALER AI 1의 재머 훔쳐 즉시 사용!'}, 'cuffSkip': {'bot1': True, 'u2f404a1f': False}, 'clicked': True}
+PASS multi 2P: LIVE at bot1 (HP 4→3) → cuffSkip consumed → turn returns to me; v3.2.4 publishes skip event (kind=skip, target=bot1) + subtitle announces it :: {'ev': {'seq': 8, 'kind': 'skip', 'target': 'bot1', 'text': '재머! DEALER AI 1의 턴을 건너뜁니다.'}, 'sub': 'DEALER AI 1 — 재머로 턴 스킵 (SKIP)', 'turn': 'u2f404a1f'}
+PASS multi 2P: AI never got a turn (no AI action log after the shot) :: ['재머! DEALER AI 1의 턴을 건너뜁니다.', '승민 → DEALER AI 1: LIVE! 1 피해', '승민 → DEALER AI 1 조준…']
+PASS multi duplicate-block: all stealable targets SKIP-pending (only cuffs) → steal chip DISABLED :: {'disabled': True, 'title': '스틸칩 · 대상 도구 훔치기'}
+PASS multi duplicate-block: host rejects a forced steal of SKIP-pending cuffs (chip & cuffs & cuffSkip untouched) :: {'items': {'u2f404a1f': {'magnifier': 0, 'drink': 0, 'cuffs': 0, 'saw': 0, 'charge': 0, 'invert': 0, 'phone': 0, 'steal': 1, 'remote': 0, 'pill': 0}, 'bot1': {'magnifier': 0, 'drink': 0, 'cuffs': 1, 'saw': 0, 'charge': 0, 'invert': 0, 'phone': 0, 'steal': 0, 'remote': 0, 'pill': 0}}, 'cuffSkip': {'bot1': True, 'u2f404a1f': False}}
+PASS multi 2P flow: zero page/console errors :: []
+PASS multi 3P round-table room (host + 2 AI) enters play with 3D scene ready
+PASS multi 3P: ammo crate on lift R (isAmmo) + 3 seats :: {'seats': 3, 'isAmmo': True}
+PASS multi 3P qaHost applied (order [me, bot1, bot2] · steal 1 · bot1 cuffs 1) :: ['ue00a391e', 'bot1', 'bot2']
+PASS multi 3P: steal bot1 cuffs via 3D tap (seat1) → cuffSkip[bot1]=true :: {'bot1': True, 'bot2': False, 'ue00a391e': False}
+PASS multi 3P: shot at bot2 → next in order is bot1 → skip consumed (event kind=skip target=bot1) → turn passes to bot2 (never bot1) :: {'ev': {'seq': 6, 'kind': 'skip', 'target': 'bot1', 'text': '재머! DEALER AI 1의 턴을 건너뜁니다.'}, 'turn': 'bot2', 'hp': {'ue00a391e': 4, 'bot1': 4, 'bot2': 3}}
+PASS multi 3P flow: zero page/console errors :: []
+
+==== v3.2.4 QA SUMMARY ====
+PASS 14 FAIL 0

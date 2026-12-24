@@ -4,9 +4,9 @@
 
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
-import { shopItem } from '../core/shop.js?v=3.2.3';
-import { ItemMotionRig, itemMotionSpec, bakeSkinnedModel, preloadItemMotionSprites } from './item-motion.js?v=3.2.3';
-import { detectQuality, tierOf, nextLowerTier, applyDomTier } from './quality.js?v=3.2.3';
+import { shopItem } from '../core/shop.js?v=3.2.4';
+import { ItemMotionRig, itemMotionSpec, bakeSkinnedModel, preloadItemMotionSprites } from './item-motion.js?v=3.2.4';
+import { detectQuality, tierOf, nextLowerTier, applyDomTier } from './quality.js?v=3.2.4';
 
 const ASSET_BASE = new URL('../../assets/3d/', import.meta.url).href;
 const VFX_BASE = new URL('../../assets/vfx/', import.meta.url).href;
@@ -14,7 +14,7 @@ const MODEL_FILES = {
   dealer_mask: 'dealer_mask.glb',
   // v3.2.2 (#37210): supply crate → REAL Soviet weapons ammo crate (lil_bentley, CC BY 4.0, WebP 0.68 MB).
   // Authored nodes: body · lid (rear hinge) · locks (front latches) · carbines (inner rifles → hidden).
-  ammo_crate: '../models/soviet_ammo_crate.glb?v=3.2.3',
+  ammo_crate: '../models/soviet_ammo_crate.glb?v=3.2.4',
   dealer_hands: 'dealer_hands.glb',
   inverter: 'inverter.glb',
   steal_chip: 'steal_chip.glb',
@@ -1555,19 +1555,26 @@ export class BuckshotScene {
     }
   }
 
-  // v3.2.2 (#37210): authored hinge pose. e = 0 sealed … 1 flipped open.
-  //   lid   : rear-edge pivot, pure X rotation −90° → +90° (+180° = π, exactly the Sketchfab Scene keyframe end pose)
-  //   locks : two front latches flip UP (unclasp, −2.03 rad = the authored unlock keyframe) before the lid lifts
+  // v3.2.2 (#37210): authored hinge pose. e = 0 sealed … 1 fully open.
+  // v3.2.4 (#37321): the Sketchfab 'Scene' keyframes rotate BOTH nodes about their LOCAL +X axis in the NEGATIVE
+  // direction (lid → −180° over the rear hinge, latches → −100°..−137° flipping forward/up). Our old +π turned the lid
+  // the opposite way first — straight DOWN through the crate body and front wall — before landing on the same flipped
+  // pose. Now: latches unclasp first (front flap swings out/up), then the lid swings BACK over the rear hinge to 108°
+  // (standing wide open, leaning slightly behind the box — never clipping the body or the table).
   _poseAmmoCrate(L, e) {
-    const k = Math.max(0, Math.min(1, Number(e) || 0));
+    const t = Math.max(0, Math.min(1, Number(e) || 0));
     const q = this._qCrate || (this._qCrate = new THREE.Quaternion());
     const ax = this._axCrate || (this._axCrate = new THREE.Vector3(1, 0, 0));
+    const latchT = Math.min(1, t / 0.24); // 0 … 0.24 → front latches flip out first (~150 ms of the 640 ms)
+    const latchK = 1 - Math.pow(1 - latchT, 3);
+    const lidT = Math.max(0, Math.min(1, (t - 0.18) / 0.82)); // lid starts once the latches are free
+    const lidK = 1 - Math.pow(1 - lidT, 3);
     if (L.lid && L.lidQ0) {
-      q.setFromAxisAngle(ax, Math.PI * k);
+      q.setFromAxisAngle(ax, -1.885 * lidK); // −108° over the rear hinge (authored negative X direction)
       L.lid.quaternion.copy(L.lidQ0).multiply(q);
     }
     if (L.locks && L.locksQ0) {
-      q.setFromAxisAngle(ax, -2.03 * Math.min(1, k * 2.4));
+      q.setFromAxisAngle(ax, -2.03 * latchK); // unclasp forward/out (authored negative X unlock direction)
       L.locks.quaternion.copy(L.locksQ0).multiply(q);
     }
   }
@@ -3489,8 +3496,10 @@ export class BuckshotScene {
         if (this.onPickEmpty) { try { this.onPickEmpty(); } catch (_) {} }
         return;
       }
-      const stealOk = this.stealPick && key !== 'steal' && h.owner && h.owner !== 'player' && h.owner !== 'dealer' && h.owner !== 'crt' && h.owner !== 'gun' && h.owner !== 'crate';
-      if ((h.interactive && this.state && this.state.interactive) || stealOk) {
+      // v3.2.4 (#37282): in steal-pick mode an opponent prop still routes to onItem even when it is blocked
+      // (victim already SKIP-pending) so the game can explain why instead of silently cancelling the pick.
+      const stealCand = !!(this.stealPick && key !== 'steal' && h.owner && h.owner !== 'player' && h.owner !== 'dealer' && h.owner !== 'crt' && h.owner !== 'gun' && h.owner !== 'crate');
+      if ((h.interactive && this.state && this.state.interactive) || stealCand) {
         this.onItem(key, h.owner);
       } else if (this.onPickEmpty) {
         try { this.onPickEmpty(); } catch (_) {}
@@ -3534,6 +3543,21 @@ export class BuckshotScene {
     const ph = this.cratePhase;
     if (ph === 'incoming' || ph === 'waiting' || ph === 'opened') return true;
     return !!(this.state && this.state.crateBlock);
+  }
+
+  // v3.2.4 (#37282): a victim that is already waiting on a SKIP (cuffed / cuffSkip) cannot be cuffed a second time
+  // (#35540) — its cuffs/jammer is not a valid steal-pick target, so the steal chip is never wasted on it.
+  _stealBlocked(key, owner) {
+    if (key !== 'cuffs') return false;
+    const st = this.state || {};
+    if (this.mode === 'multi') {
+      const m = /^seat(\d+)$/.exec(String(owner || ''));
+      const seat = m && this.seats ? this.seats[Number(m[1])] : null;
+      const sid = seat && (seat.id || seat.name);
+      return !!(sid && st.cuffedBySeat && st.cuffedBySeat[sid]);
+    }
+    if (owner === 'opp' || owner === 'dealer') return !!st.cuffed;
+    return false;
   }
 
   _pickAt(nx, ny) {
@@ -3650,7 +3674,7 @@ export class BuckshotScene {
     this.hover = rec;
     const key = rec ? rec.tipKey : null;
     const canTap = !!(this.state && this.state.interactive);
-    const stealOk = !!(this.stealPick && rec && rec.tipKey !== 'steal' && rec.owner && rec.owner !== 'player' && rec.owner !== 'dealer' && rec.owner !== 'crt' && rec.owner !== 'gun' && rec.owner !== 'crate');
+    const stealOk = !!(this.stealPick && rec && rec.tipKey !== 'steal' && rec.owner && rec.owner !== 'player' && rec.owner !== 'dealer' && rec.owner !== 'crt' && rec.owner !== 'gun' && rec.owner !== 'crate' && !this._stealBlocked(rec.tipKey, rec.owner));
     const pointerKey = rec && (rec.interactive || rec.tipKey === 'shotgun') && canTap ? rec.tipKey : stealOk ? rec.tipKey : null;
     this.hoverKey = pointerKey;
     const el = this.renderer && this.renderer.domElement;
@@ -4543,8 +4567,9 @@ export class BuckshotScene {
     } else if (ph === 'waiting') {
       this._crateLidE = 0;
     } else if (ph === 'opened') {
-      const t = Math.min(1, (now - this.cratePhaseT0) / 340);
-      this._crateLidE = 1 - Math.pow(1 - t, 3);
+      // v3.2.4 (#37321): 640 ms slow-open — latches first, then the rear-hinge lid (see _poseAmmoCrate)
+      const t = Math.min(1, (now - this.cratePhaseT0) / 640);
+      this._crateLidE = t;
       if (t >= 1 && !this._crateOpenFired) {
         this._crateOpenFired = true;
         this._resolveCrateWaiters('open');
@@ -5307,7 +5332,7 @@ export class BuckshotScene {
     if (!this._briefcasePromise) {
       this._briefcasePromise = (async () => {
         try {
-          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.2.3');
+          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.2.4');
           if (this.destroyed) return null;
           const src = gltf.scene;
           src.updateMatrixWorld(true);

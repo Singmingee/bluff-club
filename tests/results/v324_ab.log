@@ -1,0 +1,36 @@
+V324_ONLY = ['A', 'B']
+== A. static source gate (v3.2.4) ==
+PASS version.json v=21 label v3.2.4 · update.js APP_VERSION 21 / APP_LABEL v3.2.4 :: (21, 'v3.2.4')
+PASS public version.json / WHATS_NEW never mention admin features :: []
+PASS WHATS_NEW mentions 수갑·재머 훔쳐 쓰기 수정 + 보급 상자 뚜껑 열림 수정 :: 
+  "수갑 · 재머 훔쳐 쓰기 수정 — 스틸칩으로 상대의 수갑(재머)을 훔쳐 쓸 때, 이미 턴 스킵 대기 중인 상대에게는 수갑이 겹쳐 적용되지
+PASS index.html: EVERY css/js ref carries ?v=3.2.4 :: ['css/v323.css?v=3.2.4', 'js/main.js?v=3.2.4']
+PASS every relative ES import under js/ carries ?v=3.2.4 (n=249) :: []
+PASS no stale ?v=3.2.3 module query left in js/ (incl. model/asset urls) :: []
+PASS grep createOscillator bluff-club/js/ = 0 :: 0
+PASS #37282 solo: stealableForPlayer() excludes dealer cuffs while B.cuffed + stealFromOpponent guard + useSteal pool filter
+PASS #37282 multi: stealableOppKeys excludes cuffSkip victim cuffs · host steal guard · rocket skip event published
+PASS #37321 crate: lid swings NEGATIVE about local X (authored keyframes) to −108°, latch-first 0.24 / lid 0.18 sequencing, 640 ms open
+PASS scene: _stealBlocked (cuffed/cuffSkip victim cuffs not a steal-pick target) + stealCand routing (blocked tap explains)
+PASS admin code SHA-256 only (regression)
+== B. SOLO #37282 stolen cuffs → turn skip ==
+PASS solo 3D scene ready (zero scene model errors) :: []
+PASS solo reaches R1 player turn after the first supply crate deal
+PASS B1 steal chip [사용] confirm text = 스틸칩 :: 스틸칩|상대 아이템 하나를 훔쳐 그 자리에서 즉시 사용한다.|사용|취소
+PASS B1 real 3D tap on dealer cuffs → stolen & used: cuffed=true · steal chip gone · dealer cuffs gone · magnifier untouched :: {'cuffed': True, 'items': {'magnifier': 0, 'drink': 0, 'cuffs': 0, 'saw': 0, 'charge': 0, 'invert': 0, 'phone': 0, 'steal': 0, 'pill': 0}, 'ditems': {'magnifier': 1, 'drink': 0, 'cuffs': 0, 'saw': 0, 'charge': 0, 'invert': 0, 'phone': 0, 'steal': 0, 'pill': 0}, 'dealerSlots': [None, 'magnifier', None, None, None, None, None, None]}
+PASS B1 log: "스틸칩: 딜러 수갑을(를) 훔쳐 즉시 사용!" + "수갑: 딜러의 다음 턴을 건너뜁니다!" :: ['수갑: 딜러의 다음 턴을 건너뜁니다!', '스틸칩: 딜러 수갑을(를) 훔쳐 즉시 사용!']
+PASS B1 LIVE at dealer → HP 4→3 → stolen cuffs skip the dealer turn → player keeps the turn (cuffed consumed) :: {'phase': 'player', 'turn': 'player', 'hp': {'player': 4, 'dealer': 3}, 'cuffed': False, 'log': ['수갑! 딜러의 턴을 건너뜁니다.', 'YOU → DEALER: LIVE! 1 피해', '수갑: 딜러의 다음 턴을 건너뜁니다!', '스틸칩: 딜러 수갑을(를) 훔쳐 즉시 사용!']}
+PASS B1 dealer never acted (no DEALER → shot, player HP untouched) :: ['수갑! 딜러의 턴을 건너뜁니다.', 'YOU → DEALER: LIVE! 1 피해', '수갑: 딜러의 다음 턴을 건너뜁니다!', '스틸칩: 딜러 수갑을(를) 훔쳐 즉시 사용!']
+PASS B2 steal cuffs on a 1-shell magazine → cuffed=true :: {'conf': '스틸칩|상대 아이템 하나를 훔쳐 그 자리에서 즉시 사용한다.|사용|취소', 'stealMode': True, 'clicked': True}
+PASS B2 last-shell LIVE → reload (crate deal) → stolen cuffs survive the reload and skip the dealer → player extra turn :: {'hp': {'player': 4, 'dealer': 3}, 'turn': 'player', 'log': ['수갑! 딜러의 턴을 건너뜁니다.', '탄창 장전: LIVE 3 · BLANK 1 (ROUND 1)', 'YOU → DEALER: LIVE! 1 피해', '수갑: 딜러의 다음 턴을 건너뜁니다!']}
+PASS B3 stolen cuffs + self-BLANK → extra turn kept, cuffs released with "수갑 해제 — 추가 턴과 함께 풀린다." (max-2-turn rule same as own cuffs) :: {'hp': {'player': 4, 'dealer': 4}, 'cuffed': False, 'log': ['수갑 해제 — 추가 턴과 함께 풀린다.', 'YOU → YOU: BLANK! 철컥', '수갑: 딜러의 다음 턴을 건너뜁니다!', '스틸칩: 딜러 수갑을(를) 훔쳐 즉시 사용!']}
+PASS B4a already cuffed & dealer only has cuffs → steal chip DISABLED with "SKIP 대기 — 상대가 이미 수갑 적용 중 (중복 불가)" reason :: {'disabled': True, 'title': '스틸칩 · 상대 도구 훔치기 — SKIP 대기 — 상대가 이미 수갑 적용 중 (중복 불가)'}
+PASS B4a tapping the disabled chip does nothing (no confirm panel, stealMode false, steal chip kept) :: {'stealMode': False, 'items': {'magnifier': 0, 'drink': 0, 'cuffs': 0, 'saw': 0, 'charge': 0, 'invert': 0, 'phone': 0, 'steal': 1, 'pill': 0}, 'ditems': {'magnifier': 0, 'drink': 0, 'cuffs': 1, 'saw': 0, 'charge': 0, 'invert': 0, 'phone': 0, 'steal': 0, 'pill': 0}}
+PASS B4b cuffed=true + dealer cuffs&magnifier: tapping the cuffs is blocked — no steal, stealMode kept, subtitle explains SKIP 대기, chip not consumed :: {'dbg': {'stealMode': True, 'items': {'magnifier': 0, 'drink': 0, 'cuffs': 0, 'saw': 0, 'charge': 0, 'invert': 0, 'phone': 0, 'steal': 1, 'pill': 0}, 'ditems': {'magnifier': 1, 'drink': 0, 'cuffs': 1, 'saw': 0, 'charge': 0, 'invert': 0, 'phone': 0, 'steal': 0, 'pill': 0}}, 'sub': {'txt': 'SKIP 대기 — 이미 수갑이 걸린 대상이다. 다른 도구를 고르세요.', 'show': True}}
+PASS B4b choosing another item (magnifier) in the same steal pick still works → peeked set, magnifier stolen, cuffs untouched :: {'peeked': 'L', 'items': {'magnifier': 0, 'drink': 0, 'cuffs': 0, 'saw': 0, 'charge': 0, 'invert': 0, 'phone': 0, 'steal': 0, 'pill': 0}, 'ditems': {'magnifier': 0, 'drink': 0, 'cuffs': 1, 'saw': 0, 'charge': 0, 'invert': 0, 'phone': 0, 'steal': 0, 'pill': 0}}
+FAIL B5 dealer steal chip → steals player cuffs → playerCuffed → "수갑! 내 턴을 건너뜁니다." (player turn skipped, dealer keeps acting) :: {'seen': ['딜러가 수갑을 사용했습니다 — 내 다음 턴을 건너뜁니다!', '수갑! 내 턴을 건너뜁니다.', '딜러 스틸칩: 내 수갑을(를) 훔쳐 즉시 사용!'], 'turn': 'player'}
+PASS B solo flow: zero page/console errors :: []
+
+==== v3.2.4 QA SUMMARY ====
+PASS 27 FAIL 1
+  FAILED: B5 dealer steal chip → steals player cuffs → playerCuffed → "수갑! 내 턴을 건너뜁니다." (player turn skipped, dealer keeps acting)

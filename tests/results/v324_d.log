@@ -1,0 +1,28 @@
+V324_ONLY = ['D']
+== D. #37321 ammo crate lid: latch-first → rear-hinge −108° in 640 ms ==
+PASS ammo crate parks on lift R (waiting, isAmmo) :: {'ph': 'waiting', 'isAmmo': True}
+PASS parked crate is sealed (lid 0° · locks 0°) :: {'lid': 0.03, 'locks': 0.03, 'lidSigned': 0, 'ph': 'waiting'}
+PASS tap → openCrate(): lid reaches 108° and latches 116° :: {'lid': 108, 'locks': 116.31, 'lidSigned': -108, 'ph': 'opened'}
+PASS lid swings the AUTHORED way: signed −108° about local X (backward over the rear hinge — NOT +π through the body) :: -108
+PASS open progress is time-based 640 ms: 0 ms→0 · 160 ms→0.25 · 320 ms→0.5 · 480 ms→0.75 · 640 ms→1.0 (clamped) :: {'0': 0, '64': 0.1, '160': 0.25, '320': 0.5, '480': 0.75, '640': 1, '1000': 1}
+   proof top 0 {'lid': 0.03, 'locks': 0.03, 'lidSigned': 0, 'ph': 'waiting'}
+   proof top 25 {'lid': 25.37, 'locks': 116.31, 'lidSigned': -25.37, 'ph': 'waiting'}
+   proof top 50 {'lid': 83.52, 'locks': 116.31, 'lidSigned': -83.52, 'ph': 'waiting'}
+   proof top 75 {'lid': 104.94, 'locks': 116.31, 'lidSigned': -104.94, 'ph': 'waiting'}
+   proof top 100 {'lid': 108, 'locks': 116.31, 'lidSigned': -108, 'ph': 'waiting'}
+   proof side 0 {'lid': 0.03, 'locks': 0.03, 'lidSigned': 0, 'ph': 'waiting'}
+   proof side 25 {'lid': 25.37, 'locks': 116.31, 'lidSigned': -25.37, 'ph': 'waiting'}
+   proof side 50 {'lid': 83.52, 'locks': 116.31, 'lidSigned': -83.52, 'ph': 'waiting'}
+   proof side 75 {'lid': 104.94, 'locks': 116.31, 'lidSigned': -104.94, 'ph': 'waiting'}
+   proof side 100 {'lid': 108, 'locks': 116.31, 'lidSigned': -108, 'ph': 'waiting'}
+   proof diag 0 {'lid': 0.03, 'locks': 0.03, 'lidSigned': 0, 'ph': 'waiting'}
+   proof diag 25 {'lid': 25.37, 'locks': 116.31, 'lidSigned': -25.37, 'ph': 'waiting'}
+   proof diag 50 {'lid': 83.52, 'locks': 116.31, 'lidSigned': -83.52, 'ph': 'waiting'}
+   proof diag 75 {'lid': 104.94, 'locks': 116.31, 'lidSigned': -104.94, 'ph': 'waiting'}
+   proof diag 100 {'lid': 108, 'locks': 116.31, 'lidSigned': -108, 'ph': 'waiting'}
+PASS latches unclasp FIRST: at 10% (64 ms) latches ≈93° open while the lid is still 0° (lid only starts at 18% = 115 ms) :: {'got': {'lid': 0.03, 'locks': 93.22, 'lidSigned': 0, 'ph': 'waiting'}, 'expectLocks': 93.2}
+PASS frozen proof poses 0/25/50/75/100% exact on top/side/diag (0° → 25.4° → 83.5° → 104.9° → 108°, locks 116.3°) :: {'proof': {'top_000': 0.03, 'top_025': 25.37, 'top_050': 83.52, 'top_075': 104.94, 'top_100': 108, 'side_000': 0.03, 'side_025': 25.37, 'side_050': 83.52, 'side_075': 104.94, 'side_100': 108, 'diag_000': 0.03, 'diag_025': 25.37, 'diag_050': 83.52, 'diag_075': 104.94, 'diag_100': 108}, 'lost': []}
+PASS crate flow: zero page/console errors :: []
+
+==== v3.2.4 QA SUMMARY ====
+PASS 8 FAIL 0
