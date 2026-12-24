@@ -1,12 +1,12 @@
 // BLUFF CLUB — MULTI game: INDIAN POKER (friend room, host-authoritative)
 // Host deals the forehead cards and sends each human only the cards they may see (everyone else's).
 
-import { Net } from './net.js?v=3.4.1';
-import { createScope, esc, fmt, signed, clamp, randInt, shuffle } from '../core/util.js?v=3.4.1';
-import { icon } from '../core/icons.js?v=3.4.1';
-import { RULES, toast } from '../core/ui.js?v=3.4.1';
-import { indianCardFaceHTML } from '../core/cards.js?v=3.4.1';
-import { mpHeaderHTML, settleOnce, leaveMp } from './common.js?v=3.4.1';
+import { Net } from './net.js?v=3.4.2';
+import { createScope, esc, fmt, signed, clamp, randInt, shuffle } from '../core/util.js?v=3.4.2';
+import { icon } from '../core/icons.js?v=3.4.2';
+import { RULES, toast } from '../core/ui.js?v=3.4.2';
+import { indianCardFaceHTML } from '../core/cards.js?v=3.4.2';
+import { mpHeaderHTML, settleOnce, leaveMp } from './common.js?v=3.4.2';
 
 const BOTS = [
   { name: 'BLUFF BARON', titleId: 'master', aggr: 0.72 },

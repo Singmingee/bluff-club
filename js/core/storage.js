@@ -6,7 +6,8 @@
 //   When enabled: profile is PUT under /bluffclub/accounts/<normalized-username>.json and
 //   pulled (newer updatedAt wins) on sign-in — no UI code needs to change.
 
-import { defaultShop, normalizeShop } from './shop.js?v=3.4.1';
+import { defaultShop, normalizeShop } from './shop.js?v=3.4.2';
+import { fbRequest } from '../multi/net.js?v=3.4.2';
 
 const ACC_KEY = 'bluffclub.accounts.v1';
 const SESSION_KEY = 'bluffclub.session.v1';
@@ -310,6 +311,51 @@ export function validatePin(p) {
 
 // ---------------- Cloud sync hook (Firebase Realtime Database REST) ----------------
 
+// v3.4.2 #38373: QA runs set __BLUFF_QA__.noCloudPush → never touch the shared cloud DB for accounts / profiles.
+export function cloudAllowed() {
+  try { if (globalThis.__BLUFF_QA__ && globalThis.__BLUFF_QA__.noCloudPush) return false; } catch (_) {}
+  return true;
+}
+
+// v3.4.2 #38373 — shared account credential record (cross-browser / cross-device login).
+// Stored at the same RTDB node as the cloud profile: bluffClub/accounts/{norm} = { username, norm, salt, hash,
+// nickname, createdAt, updatedAt, profile }. The PIN itself is NEVER stored — only the salted SHA-256 hash.
+export const ACCOUNT_AUTH = {
+  path(norm) { return `/accounts/${encodeURIComponent(norm)}`; },
+  // → { ok:true, record } | { ok:false } (network / DB unreachable)
+  async fetch(norm) {
+    if (!cloudAllowed()) return { ok: true, record: null, skipped: true };
+    try {
+      const rec = await fbRequest('GET', this.path(norm));
+      return { ok: true, record: rec && typeof rec === 'object' ? rec : null };
+    } catch (_) {
+      return { ok: false, record: null };
+    }
+  },
+  // PATCH = merge only the credential fields (never clobbers the cloud profile living in the same node)
+  async save(norm, rec) {
+    if (!cloudAllowed()) return false;
+    try {
+      await fbRequest('PATCH', this.path(norm), rec);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  },
+};
+
+function authRecordOf(acc) {
+  return {
+    username: acc.username,
+    norm: acc.norm,
+    salt: acc.salt,
+    hash: acc.hash,
+    nickname: (acc.profile && acc.profile.nickname) || acc.username,
+    createdAt: Number(acc.createdAt) || Date.now(),
+    updatedAt: Date.now(),
+  };
+}
+
 export const CLOUD_SYNC = {
   url: '',
   _timer: null,
@@ -320,18 +366,19 @@ export const CLOUD_SYNC = {
     this.url = String(url || '').replace(/\/+$/, '');
   },
   async push(identity, profile) {
-    if (!this.enabled() || !identity || !identity.norm) return;
+    if (!this.enabled() || !cloudAllowed() || !identity || !identity.norm) return;
     try {
       const payload = { username: identity.username, updatedAt: Date.now(), profile: Object.assign({}, profile, { updatedAt: Date.now() }) };
+      // v3.4.2 #38373: PATCH (not PUT) so the credential record (salt / hash) in the same node survives every profile sync
       await fetch(`${this.url}/bluffClub/accounts/${encodeURIComponent(identity.norm)}.json`, {
-        method: 'PUT',
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
     } catch (_) {}
   },
   schedulePush(identity, profile) {
-    if (!this.enabled() || !identity || !identity.norm) return;
+    if (!this.enabled() || !cloudAllowed() || !identity || !identity.norm) return;
     clearTimeout(this._timer);
     // Snapshot now so later mutations don't race the debounce.
     const snap = JSON.parse(JSON.stringify(profile));
@@ -340,7 +387,7 @@ export const CLOUD_SYNC = {
     }, 900);
   },
   async pull(identity) {
-    if (!this.enabled() || !identity || !identity.norm) return null;
+    if (!this.enabled() || !cloudAllowed() || !identity || !identity.norm) return null;
     try {
       const res = await fetch(`${this.url}/bluffClub/accounts/${encodeURIComponent(identity.norm)}.json`);
       if (!res.ok) return null;
@@ -379,7 +426,22 @@ export const Storage = {
     if (!sess || !sess.norm) return null;
     const acc = this.getAccount(sess.norm);
     if (!acc) return null;
+    // v3.4.2 #38373: existing device-only accounts get their salted hash record backfilled to the cloud DB (background)
+    try { this.syncAccountToCloud(acc).catch(() => {}); } catch (_) {}
     return this.identityFor(acc);
+  },
+
+  // v3.4.2 #38373: make sure the shared cloud credential record exists (backfill legacy local-only accounts).
+  // Never overwrites a record that already carries a credential.
+  async syncAccountToCloud(acc, force = false) {
+    if (!acc || !acc.norm || !acc.salt || !acc.hash) return false;
+    const chk = await ACCOUNT_AUTH.fetch(acc.norm);
+    if (!chk.ok) return false;
+    if (!force && chk.record && chk.record.hash && chk.record.salt) return false;
+    const okSaved = await ACCOUNT_AUTH.save(acc.norm, authRecordOf(acc));
+    // also seed the cloud profile so another browser gets chips / skins / themes right after logging in
+    if (okSaved && acc.profile) { try { await CLOUD_SYNC.push(this.identityFor(acc), acc.profile); } catch (_) {} }
+    return okSaved;
   },
 
   loadProfile(identity) {
@@ -428,6 +490,11 @@ export const Storage = {
     const norm = normUser(name);
     const accounts = this._accounts();
     if (accounts[norm]) return { ok: false, error: '이미 가입된 아이디입니다. 로그인해 주세요.' };
+    // v3.4.2 #38373: an account created on another browser/device lives in the shared credential record → block duplicates
+    const cloudChk = await ACCOUNT_AUTH.fetch(norm);
+    if (cloudChk.ok && cloudChk.record && cloudChk.record.hash && cloudChk.record.salt) {
+      return { ok: false, error: '이미 가입된 아이디입니다. 로그인해 주세요.' };
+    }
     const salt = randomSalt();
     const hash = await hashPin(pin, salt);
     const now = Date.now();
@@ -436,6 +503,8 @@ export const Storage = {
     this._saveAccounts(accounts);
     writeJSON(SESSION_KEY, { norm });
     const identity = this.identityFor(acc);
+    // credential record first (another browser can sign in at once), then the debounced cloud profile push
+    if (cloudChk.ok) { try { await ACCOUNT_AUTH.save(norm, authRecordOf(acc)); } catch (_) {} }
     CLOUD_SYNC.schedulePush(identity, acc.profile);
     return { ok: true, identity };
   },
@@ -445,23 +514,48 @@ export const Storage = {
     if (!norm) return { ok: false, error: '닉네임을 입력해 주세요.' };
     if (!pin) return { ok: false, error: '비밀번호(PIN)를 입력해 주세요.' };
     const accounts = this._accounts();
-    const acc = accounts[norm];
-    if (!acc) return { ok: false, error: '가입되지 않은 닉네임입니다. 회원가입해 주세요.' };
-    const hash = await hashPin(pin, acc.salt);
-    if (hash !== acc.hash) return { ok: false, error: '비밀번호(PIN)가 일치하지 않습니다.' };
+    let acc = accounts[norm];
+    let fromCloud = false;
+    if (!acc) {
+      // v3.4.2 #38373: not on this browser/device → look up the shared credential record (salt + SHA-256 hash)
+      const cloudChk = await ACCOUNT_AUTH.fetch(norm);
+      if (!cloudChk.ok) return { ok: false, error: '네트워크에 연결할 수 없어 로그인하지 못했어요. 잠시 후 다시 시도해 주세요.' };
+      const rec = cloudChk.record;
+      if (!rec || !rec.hash || !rec.salt) return { ok: false, error: '가입되지 않은 닉네임입니다. 회원가입해 주세요.' };
+      const cloudHash = await hashPin(pin, rec.salt);
+      if (cloudHash !== rec.hash) return { ok: false, error: '비밀번호(PIN)가 일치하지 않습니다.' };
+      const now = Date.now();
+      acc = {
+        username: rec.username || String(username).trim(),
+        norm,
+        salt: rec.salt,
+        hash: rec.hash,
+        createdAt: Number(rec.createdAt) || now,
+        updatedAt: now,
+        profile: null,
+      };
+      accounts[norm] = acc;
+      this._saveAccounts(accounts);
+      fromCloud = true;
+    } else {
+      const hash = await hashPin(pin, acc.salt);
+      if (hash !== acc.hash) return { ok: false, error: '비밀번호(PIN)가 일치하지 않습니다.' };
+    }
     writeJSON(SESSION_KEY, { norm });
     const identity = this.identityFor(acc);
-    // Optional cloud pull: newer remote profile wins.
+    // Cloud pull: on a new device take the cloud profile as-is (no local profile yet) — else the newer remote profile wins.
     try {
-      identity._localUpdatedAt = acc.profile ? acc.profile.updatedAt || 0 : 0;
+      identity._localUpdatedAt = fromCloud ? 0 : (acc.profile ? acc.profile.updatedAt || 0 : 0);
       const remote = await CLOUD_SYNC.pull(identity);
-      if (remote) {
-        acc.profile = mergeProfile(defaultProfile(acc.username), remote);
+      if (fromCloud || remote) {
+        acc.profile = mergeProfile(defaultProfile(acc.username), remote || acc.profile || null);
         acc.updatedAt = Date.now();
         this._saveAccounts(accounts);
       }
       delete identity._localUpdatedAt;
     } catch (_) {}
+    // v3.4.2 #38373: legacy local-only account → backfill its credential record so other browsers can sign in
+    if (!fromCloud) { try { this.syncAccountToCloud(acc).catch(() => {}); } catch (_) {} }
     return { ok: true, identity };
   },
 

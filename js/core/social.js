@@ -7,9 +7,9 @@
 // Presence lives in presence.js (bluffClub/presence/{id}).
 // This module is dependency-light (no state.js import) so state.js can call logEvent().
 
-import { fbBase } from '../multi/net.js?v=3.4.1';
-import { SHOP, SHOP_CATS } from './shop.js?v=3.4.1';
-import { Storage, ADMIN_USERNAME, hashPin, normUser, defaultProfile } from './storage.js?v=3.4.1';
+import { fbBase } from '../multi/net.js?v=3.4.2';
+import { SHOP, SHOP_CATS } from './shop.js?v=3.4.2';
+import { Storage, ADMIN_USERNAME, hashPin, normUser, defaultProfile } from './storage.js?v=3.4.2';
 
 const GUEST_ID_KEY = 'bluffclub.guestId.v1';
 const DIR_SYNC_KEY = 'bluffclub.dirSync.v1';
@@ -748,6 +748,8 @@ export async function restoreAccountByCode(codeRaw, newPin) {
   const accounts = Storage._accounts();
   accounts[norm] = { username, norm, salt, hash: pinHash, createdAt: (accounts[norm] && accounts[norm].createdAt) || now, updatedAt: now, profile: prof };
   Storage._saveAccounts(accounts);
+  // v3.4.2 #38373: recovery sets a NEW PIN → overwrite the shared credential record so the new PIN works on any browser
+  try { Storage.syncAccountToCloud(accounts[norm], true).catch(() => {}); } catch (_) {}
   // log in as the restored account
   const identity = Storage.identityFor(accounts[norm]);
   return { ok: true, identity, username, nickname: prof.nickname };

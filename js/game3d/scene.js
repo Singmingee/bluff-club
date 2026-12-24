@@ -4,9 +4,9 @@
 
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
-import { shopItem } from '../core/shop.js?v=3.4.1';
-import { ItemMotionRig, itemMotionSpec, bakeSkinnedModel, preloadItemMotionSprites } from './item-motion.js?v=3.4.1';
-import { detectQuality, tierOf, nextLowerTier, applyDomTier } from './quality.js?v=3.4.1';
+import { shopItem } from '../core/shop.js?v=3.4.2';
+import { ItemMotionRig, itemMotionSpec, bakeSkinnedModel, preloadItemMotionSprites } from './item-motion.js?v=3.4.2';
+import { detectQuality, tierOf, nextLowerTier, applyDomTier } from './quality.js?v=3.4.2';
 
 const ASSET_BASE = new URL('../../assets/3d/', import.meta.url).href;
 const VFX_BASE = new URL('../../assets/vfx/', import.meta.url).href;
@@ -14,11 +14,13 @@ const VFX_BASE = new URL('../../assets/vfx/', import.meta.url).href;
 const ROOM_ASSET_BASE = new URL('../../assets/rooms/', import.meta.url).href;
 export const ROOM_THEMES = {
   basement:    { id: 'basement', kr: '기본 지하실', en: 'BASEMENT', file: null },
+  // v3.4.2 (#38311): warehouse floor baked black + shredded gravel piles → concrete floor, rubble removed (tools/v342_room_fix.py)
   warehouse:   { id: 'warehouse', kr: '버려진 창고', en: 'ABANDONED WAREHOUSE', file: 'warehouse.glb', rotY: Math.PI / 2, scale: 0.52, oy: 0, oz: 0, em: 0.35 },
-  bunker:      { id: 'bunker', kr: '지하 벙커', en: 'UNDERGROUND BUNKER', file: 'bunker.glb', rotY: 0.8, scale: 0.46, oy: 0, oz: 0, em: 0.36 },
-  // v3.4 FINAL (#38054): wine_cellar is a barrel-vault tunnel — long axis along Z, lobby/play cameras inside the vault,
-  // homeCam keeps the lobby orbit low inside the tunnel so brick arches, wooden racks & stone floor fill the backdrop.
-  wine_cellar: { id: 'wine_cellar', kr: '와인 저장고', en: 'WINE CELLAR', file: 'wine_cellar.glb', rotY: Math.PI / 2, scale: 1.08, oy: -0.15, oz: 0.6, em: 0.32, homeCam: { y: 1.25, rad: 4.0, radP: 4.9, angAmp: 0.30, lookY: 0.5 } },
+  // v3.4.2 (#38311): bunker 0.46 → 0.58 so the map wall / TV stacks clear the table corner & console
+  bunker:      { id: 'bunker', kr: '지하 벙커', en: 'UNDERGROUND BUNKER', file: 'bunker.glb', rotY: 0.8, scale: 0.58, oy: 0, oz: 0, em: 0.36 },
+  // v3.4.2 (#38311): the two full-width wooden lintel beams that cut through the lobby / seated view were dropped from the
+  // GLB; the vault axis is squared to Z (rotY + 0.068), widened (1.22) and centred (oz 0) → open brick vault, door wall as backdrop
+  wine_cellar: { id: 'wine_cellar', kr: '와인 저장고', en: 'WINE CELLAR', file: 'wine_cellar.glb', rotY: Math.PI / 2 + 0.068, scale: 1.22, oy: -0.15, oz: 0, ox: 0.18, em: 0.32, homeCam: { y: 1.25, rad: 4.0, radP: 4.9, angAmp: 0.30, lookY: 0.5 } },
 };
 export const LIGHT_MOODS = {
   tungsten:    { id: 'tungsten', kr: '기본 텅스텐', en: 'TUNGSTEN', amb: ['#737f9c', '#1b130d', 0.56], warm: ['#ffd5a4', 62], cool: ['#8fb6ff', 36], rim: ['#ff9b70', 32], fog: '#05070a', bg: '#040507', dust: 0xffe2b5, exposure: 1.08 },
@@ -29,7 +31,7 @@ const MODEL_FILES = {
   dealer_mask: 'dealer_mask.glb',
   // v3.2.2 (#37210): supply crate → REAL Soviet weapons ammo crate (lil_bentley, CC BY 4.0, WebP 0.68 MB).
   // Authored nodes: body · lid (rear hinge) · locks (front latches) · carbines (inner rifles → hidden).
-  ammo_crate: '../models/soviet_ammo_crate.glb?v=3.4.1',
+  ammo_crate: '../models/soviet_ammo_crate.glb?v=3.4.2',
   dealer_hands: 'dealer_hands.glb',
   inverter: 'inverter.glb',
   steal_chip: 'steal_chip.glb',
@@ -1545,7 +1547,13 @@ export class BuckshotScene {
       // felt continues seamlessly on every GPU with no transparency, no sorting and no color mismatch.
       const slabSrc = this.slabR || this.slabL;
       let rackMat = null;
-      if (slabSrc && slabSrc.material) rackMat = Array.isArray(slabSrc.material) ? slabSrc.material[0] : slabSrc.material;
+      if (slabSrc && slabSrc.material) {
+        // v3.4.2 (#38311): own clone (never tint the slab) + tone match — the source texture's rack/tray texels are ~10%
+        // brighter than the surrounding felt, so the bare quad showed as a grey rectangle on the felt (all 4 room themes).
+        const baseMat = Array.isArray(slabSrc.material) ? slabSrc.material[0] : slabSrc.material;
+        rackMat = baseMat.clone();
+        rackMat.color.multiply(new THREE.Color(0.90, 0.82, 0.81));
+      }
       if (!rackMat) {
         const rt = this._slabMap ? this._slabMap.clone() : null;
         rackMat = mkCoverMat(0.74, 0.40);
@@ -4166,7 +4174,7 @@ export class BuckshotScene {
     if (this._roomThemeLoads[want]) return; // in flight → shown when resolved
     const cfg = ROOM_THEMES[want];
     const loader = new GLTFLoader();
-    this._roomThemeLoads[want] = loader.loadAsync(`${ROOM_ASSET_BASE}${cfg.file}?v=3.4.1`)
+    this._roomThemeLoads[want] = loader.loadAsync(`${ROOM_ASSET_BASE}${cfg.file}?v=3.4.2`)
       .then((g) => {
         if (this.destroyed) { try { disposeGroup(g.scene); } catch (_) {} return; }
         const grp = new THREE.Group();
@@ -5572,7 +5580,7 @@ export class BuckshotScene {
     if (!this._briefcasePromise) {
       this._briefcasePromise = (async () => {
         try {
-          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.4.1');
+          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.4.2');
           if (this.destroyed) return null;
           const src = gltf.scene;
           src.updateMatrixWorld(true);

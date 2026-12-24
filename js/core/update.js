@@ -1,11 +1,11 @@
 // BLUFF CLUB v2.2 — version.json update banner + What's New archive (public notes only, no admin features)
 // v2.2 #28375: NO full-screen auto popup on entry. A compact dismissible top banner announces a newer
 // version ("새 업데이트가 있어요 (v2.2) · [새로고침]"), and the patch notes open only on demand (banner link / ? rules modal).
-import { openModal } from './ui.js?v=3.4.1';
-import { icon } from './icons.js?v=3.4.1';
+import { openModal } from './ui.js?v=3.4.2';
+import { icon } from './icons.js?v=3.4.2';
 
-export const APP_VERSION = 24;
-export const APP_LABEL = 'v3.4.1';
+export const APP_VERSION = 25;
+export const APP_LABEL = 'v3.4.2';
 export const WHATS_NEW = [
   "🎰 일일 잭팟 777 — 3D 슬롯머신이 지하실에 들어왔습니다. 레버를 당기면 3개의 릴이 차례로 돌아 멈추고, 7·7·7(약 0.25%)을 비롯한 12종 조합(최대 300,000 CHIPS · 한정 칭호 · 스킨 교환권 · 무료 스핀 티켓 · 상점 10% 할인 쿠폰 · 미니게임 무료 패스)이 걸려 있습니다. 매일 00:00 KST 무료 스핀 1회, 추가 스핀은 10,000 CHIPS — 5연속 꽝이면 무료 스핀 티켓 1장을 드립니다. [당첨표 보기]에서 조합별 확률과 보상을 확인하세요",
   "🎨 칭호 카드 36종 · 3D 아바타 13종 — 모든 칭호에 실사 배너(512~1024px)가 깔리고, 퓨처리스틱 헬멧 · 배틀 드로이드 · 베네치안 마스크 · 키츠네 10종이 아바타에 새로 추가되었습니다. 프로필 꾸미기에서 바로 고를 수 있습니다",
@@ -13,6 +13,8 @@ export const WHATS_NEW = [
   "🏆 3D 도감 · 전리품 진열장 + 일일 특수 룰 20종 + 편의 설정 — 수집한 칭호 · 아바타 · 3D 스킨을 무대 위에서 드래그해 돌려볼 수 있습니다. 일일 챌린지 특수 룰이 10종에서 20종으로 늘고(실탄 폭주 · 수갑 금지 · 대탄창 10발 · 도구 1턴 1개 등), 설정에서 '보급 상자 자동 열기'를 켜면 상자가 도착하자마자 열립니다(기본 OFF). DOUBLE OR NOTHING 도전은 이제 1라운드로 돌아가지 않고 3라운드 규칙 그대로 이어집니다",
   "🧱 지하실 · 조명 테마 상점 — 상점에 THEME 카테고리가 추가되었습니다. 버려진 창고 · 지하 벙커 · 와인 저장고(각 1,000,000 CHIPS)와 냉광 형광등(80,000 CHIPS) · 블러드 문(120,000 CHIPS)을 해금하면 설정(SETTINGS)에서 바로 전환됩니다. 기본 지하실 · 기본 텅스텐은 무료입니다",
   "⚡ 성능 최적화 — 첫 화면과 화면 전환, 3D 메모리 정리를 개선했습니다",
+  "🏚️ 지하실 3공간 3D 시야·아티팩트 수정 — 버려진 창고의 SHELL RACK 뒤 회색 네모 패치와 검은 바닥·깨진 조각을 정리하고(콘크리트 바닥), 와인 저장고를 가로막던 나무 기둥·보를 걷어내 아치형 벽돌 저장고가 시원하게 보이도록 재배치했습니다. 지하 벙커는 지도 벽면과 테이블 사이에 여유 공간을 넓혔고, 상점 THEME 썸네일 3종도 새 화면으로 교체했습니다",
+  "🔐 다른 브라우저·기기에서도 로그인 — 계정 비밀번호(SHA-256 해시)가 공유 저장소에 안전하게 보관되어 iPhone·iPad·PC 어디서든 같은 아이디·비밀번호로 로그인하면 칩·스킨·테마·칭호·전적이 그대로 이어집니다",
 ];
 
 function shownKey() {

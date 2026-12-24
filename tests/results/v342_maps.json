@@ -1,0 +1,83 @@
+{
+ "warehouse_lobby": {
+  "file": "screenshots/v342/v342_warehouse_lobby.png",
+  "size": [
+   1024,
+   768
+  ],
+  "mean": 37.2,
+  "bytes": 436796
+ },
+ "warehouse_solo": {
+  "file": "screenshots/v342/v342_warehouse_solo.png",
+  "size": [
+   1024,
+   768
+  ],
+  "mean": 81.8,
+  "bytes": 1012742
+ },
+ "warehouse_seat": {
+  "file": "screenshots/v342/v342_warehouse_seat.png",
+  "size": [
+   1024,
+   768
+  ],
+  "mean": 45.1,
+  "bytes": 826935
+ },
+ "wine_cellar_lobby": {
+  "file": "screenshots/v342/v342_wine_cellar_lobby.png",
+  "size": [
+   1024,
+   768
+  ],
+  "mean": 39.5,
+  "bytes": 543380
+ },
+ "wine_cellar_solo": {
+  "file": "screenshots/v342/v342_wine_cellar_solo.png",
+  "size": [
+   1024,
+   768
+  ],
+  "mean": 82.3,
+  "bytes": 1023482
+ },
+ "wine_cellar_seat": {
+  "file": "screenshots/v342/v342_wine_cellar_seat.png",
+  "size": [
+   1024,
+   768
+  ],
+  "mean": 51.1,
+  "bytes": 826571
+ },
+ "bunker_lobby": {
+  "file": "screenshots/v342/v342_bunker_lobby.png",
+  "size": [
+   1024,
+   768
+  ],
+  "mean": 43.5,
+  "bytes": 504924
+ },
+ "bunker_solo": {
+  "file": "screenshots/v342/v342_bunker_solo.png",
+  "size": [
+   1024,
+   768
+  ],
+  "mean": 82.0,
+  "bytes": 1014121
+ },
+ "bunker_seat": {
+  "file": "screenshots/v342/v342_bunker_seat.png",
+  "size": [
+   1024,
+   768
+  ],
+  "mean": 44.4,
+  "bytes": 729906
+ }
+}

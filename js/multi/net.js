@@ -42,6 +42,8 @@ const N = {
   clockOffset: 0, // v2.7 #33368: server clock offset for synchronized fireAt
 };
 
+const fb = fbRequest;
+
 function rndHex(n) {
   try {
     const a = new Uint8Array(n);
@@ -75,7 +77,8 @@ export function fbBase() {
   return FB_BASE_DEFAULT;
 }
 
-async function fb(method, path, body) {
+// v3.4.2 #38373: exported so core/storage.js can reuse the same RTDB REST helper for the shared account credential record
+export async function fbRequest(method, path, body) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 5500);
   try {

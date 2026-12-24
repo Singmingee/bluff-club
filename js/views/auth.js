@@ -1,12 +1,12 @@
 // BLUFF CLUB — VIP login / sign-up / guest modals + account modal
 // Sign-up / Login / Guest all accept a display nickname (2~12자 · 한글/영문/숫자 · trim/guard).
 
-import { icon } from '../core/icons.js?v=3.4.1';
-import { esc, fmt, signed } from '../core/util.js?v=3.4.1';
-import { openModal, toast } from '../core/ui.js?v=3.4.1';
-import { Storage, validateNickname, cleanNickname, NICKNAME_MAX } from '../core/storage.js?v=3.4.1';
-import { NICK_SUGGESTIONS, randomNickname, openNicknameModal } from './nickname.js?v=3.4.1';
-import { createRecoveryCode, restoreAccountByCode } from '../core/social.js?v=3.4.1';
+import { icon } from '../core/icons.js?v=3.4.2';
+import { esc, fmt, signed } from '../core/util.js?v=3.4.2';
+import { openModal, toast } from '../core/ui.js?v=3.4.2';
+import { Storage, validateNickname, cleanNickname, NICKNAME_MAX } from '../core/storage.js?v=3.4.2';
+import { NICK_SUGGESTIONS, randomNickname, openNicknameModal } from './nickname.js?v=3.4.2';
+import { createRecoveryCode, restoreAccountByCode } from '../core/social.js?v=3.4.2';
 
 function autoNickFromUser(username) {
   return String(username || '').replace(/[^가-힣a-zA-Z0-9]/g, '').slice(0, NICKNAME_MAX);
@@ -56,7 +56,7 @@ export function openAuthModal(ctx, opts = {}) {
         </div>
 
         <p class="auth-err" id="authErr" role="alert" hidden></p>
-        <p class="auth-note">${icon('shield', 13)} 비밀번호는 이 기기에 <b>SHA-256 해시</b>로만 저장되고, 원문은 어디에도 보관하지 않아요. 로그인 상태는 자동 유지됩니다.</p>
+        <p class="auth-note">${icon('shield', 13)} 비밀번호는 <b>SHA-256 해시</b>로만 안전하게 저장돼요. 다른 브라우저·기기에서도 같은 아이디·비밀번호로 로그인할 수 있어요.</p>
         <button class="btn btn-gold btn-block btn-lg" type="submit" id="authSubmit">로그인</button>
       </form>
       <p class="auth-account-only">${icon('shield', 12)} v2.3 — 게스트 로그인은 종료되었습니다. 랭킹 · 친구 · 코드 · 실시간 접속자 · 칩 저장이 모두 이 계정에 영구 저장됩니다.</p>
@@ -346,7 +346,7 @@ export function openAccountModal(ctx) {
     audio.click();
     modal.close(true);
     if (ctx.openSettings) ctx.openSettings();
-    else import('./settings.js?v=3.4.1').then((m) => { try { m.openSettingsModal(ctx); } catch (_) {} }).catch(() => {});
+    else import('./settings.js?v=3.4.2').then((m) => { try { m.openSettingsModal(ctx); } catch (_) {} }).catch(() => {});
   });
   back.querySelector('#acctLogout').addEventListener('click', () => {
     audio.click();

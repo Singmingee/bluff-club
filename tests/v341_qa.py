@@ -143,7 +143,7 @@ if want('A'):
           'state.autoOpenCrate' in buck and 'state.autoOpenCrate' in mpjs and 'autoOpenCrate: false' in open(f'{ROOT}/js/core/storage.js', encoding='utf-8').read() and 'setAutoOpenCrate' in stjs)
     check('4 rooms × 3 moods: ROOM_THEMES(4) & LIGHT_MOODS(3) in scene.js · low-tier fallback to basement · room assets load guarded',
           "basement:" in sc and "warehouse:" in sc and "bunker:" in sc and "wine_cellar:" in sc and "tungsten:" in sc and "fluorescent:" in sc and "bloodmoon:" in sc and 'roomThemeFallback' in sc and "qualityProfile === 'low'" in sc)
-    check('v3.4 final #38054: wine_cellar lobby view recalibrated (vault axis along Z · scale 1.08 · oz 0.6 · per-room homeCam low inside the tunnel)', 'rotY: Math.PI / 2, scale: 1.08, oy: -0.15, oz: 0.6' in sc and 'homeCam: { y: 1.25, rad: 4.0' in sc and 'hc.angAmp' in sc and 'const hc = (this.roomThemeActive' in sc)
+    check('v3.4 final #38054: wine_cellar lobby view recalibrated (vault axis along Z · scale 1.08 · oz 0.6 · per-room homeCam low inside the tunnel)', 'rotY: Math.PI / 2 + 0.068, scale: 1.22, oy: -0.15, oz: 0, ox: 0.18' in sc and 'homeCam: { y: 1.25, rad: 4.0' in sc and 'hc.angAmp' in sc and 'const hc = (this.roomThemeActive' in sc)
     check('daily special rules 20 + 10 new counter-balance functions + 12 new limited titles in shop.js',
           all(k in open(f'{ROOT}/js/core/daily-challenge.js', encoding='utf-8').read() for k in ['live_flood', 'no_cuffs', 'mega_mag10', 'one_tool_turn', 'low_hp_fury', 'blind_one', 'saw_festival', 'no_steal', 'double_drink', 'crit_reversal', 'challengeLiveBonus', 'challengeTurnChipMult']))
     check('v3.4 phone micro-fixes in css/v34.css (YOU label spacing + item ×N badge moved to icon corner)',
