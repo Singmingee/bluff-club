@@ -26,3 +26,35 @@ html[data-gfx="low"] .home-stage-root ~ .home-content * {
   .shop-card-foot { flex-wrap: wrap; row-gap: 4px; }
   .shop-card-foot .shop-btn { flex: 1 1 100%; justify-content: center; }
 }
+
+/* v3.3 #37772 — 상점 카드 배지 레이아웃: 좌상단 배지(할인 · 한정)는 플로우 컨테이너로 묶어 절대 서로 겹치지 않고,
+   우상단(EQUIPPED / OWNED)과도 자리를 나눠 쓴다 (iPad 1024×768 · PC · 폰 공통) */
+.shop-prev-wrap > .shop-tags {
+  position: absolute; top: 5px; left: 5px; right: 68px;
+  display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px;
+  z-index: 2; pointer-events: none;
+}
+.shop-tags > .shop-deal-tag,
+.shop-tags > .shop-rar,
+.shop-tags > .shop-limit-tag {
+  position: static; top: auto; left: auto; right: auto; bottom: auto; margin: 0;
+}
+.shop-prev-wrap > .shop-tag-br { position: absolute; top: 5px; right: 5px; z-index: 2; }
+
+/* v3.3 #37794 — TITLE & AVATAR FRAME 24종(일반 10 + 룰렛 4 + 챌린지 10): 전용 그리드 규칙(.g24)이 없어
+   iPad 1024×768 에서 1열 거대 바로 무너지던 문제 복구. 4열 그리드 + 폰에서는 2열. */
+.shop-grid.g24 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.shop-grid.g24 .shop-card { padding: 8px 10px 9px; }
+.shop-grid.g24 .shop-prev { min-height: 64px; }
+.shop-grid.g24 .shop-name { font-size: 12.5px; }
+.shop-grid.g24 .shop-card-foot { margin-top: 4px; }
+@media (max-width: 720px) {
+  .shop-grid.g24 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .shop-grid.g24 .shop-card { padding: 6px 7px 8px; }
+  .shop-grid.g24 .shop-prev { min-height: 56px; }
+  .shop-grid.g24 .shop-name { font-size: 11.5px; }
+}
+/* 안전망: 앞으로 항목 수가 바뀌어 g숫자 규칙이 없어도 한 줄 거대 바가 아니라 4열 그리드로 떨어지게 */
+.shop-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* v3.3 #37794 — 칭호 카드: 좌상단 배지 줄이 아바타 링을 가리지 않도록 그만큼 아래로 비켜 배치 */
+.shop-section[data-cat="title"] .shop-prev-wrap:has(> .shop-tags) { height: auto; min-height: 100px; padding: 24px 0 6px; }

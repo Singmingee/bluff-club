@@ -8,7 +8,7 @@
 // v2.5 #31687/#31698 price order: title < CRT < shotgun finish < new 3D masks / shotgun models.
 // Daily deals (KST 00:00 rotation, 20~35% OFF) are derived automatically from every priced item below.
 
-import { kstDay } from './util.js?v=3.2.4';
+import { kstDay } from './util.js?v=3.3';
 
 // v2.6 #33050: 3D skins first (SHOTGUN MODEL · MASK SKIN · CARD SKIN), TITLE & AVATAR FRAME moved to the very bottom
 // v3.0: ITEM SKIN — 11 real 3D item skins (돋보기 · 쇠톱 · 예언폰 · 구급함 · 재머 · 음료 캔 · 수갑 · 스틸칩 · 약 · 반전기 · 리모트)
@@ -113,7 +113,7 @@ export const SHOP = {
       { id: 'gas_clown', name: '방독면 — 매드클라운', en: 'GAS MASK MADCLOWN', price: 150000, rarity: 'rare', file: 'mask_gas_clown.glb' },
       { id: 'oni_metallic', name: '메탈릭 오니', en: 'METALLIC ONI', price: 240000, rarity: 'rare', file: 'mask_oni_metallic.glb' },
       { id: 'oni_samurai', name: '사무라이 오니', en: 'SAMURAI ONI', price: 380000, rarity: 'epic', file: 'mask_oni_samurai.glb' },
-      { id: 'hannya', name: '한냐 스컬 — 네온 뿔', en: 'HANNYA SKULL NEON', price: 1200000, rarity: 'mythic', file: 'mask_hannya.glb' },
+      { id: 'hannya', name: '한냐 스컬 — 네온 뿔', en: 'HANNYA SKULL NEON', price: 1850000, rarity: 'mythic', file: 'mask_hannya.glb' },
     ],
   },
   gunmodel: {

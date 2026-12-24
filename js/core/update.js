@@ -1,14 +1,16 @@
 // BLUFF CLUB v2.2 — version.json update banner + What's New archive (public notes only, no admin features)
 // v2.2 #28375: NO full-screen auto popup on entry. A compact dismissible top banner announces a newer
 // version ("새 업데이트가 있어요 (v2.2) · [새로고침]"), and the patch notes open only on demand (banner link / ? rules modal).
-import { openModal } from './ui.js?v=3.2.4';
-import { icon } from './icons.js?v=3.2.4';
+import { openModal } from './ui.js?v=3.3';
+import { icon } from './icons.js?v=3.3';
 
-export const APP_VERSION = 21;
-export const APP_LABEL = 'v3.2.4';
+export const APP_VERSION = 22;
+export const APP_LABEL = 'v3.3';
 export const WHATS_NEW = [
-  "수갑 · 재머 훔쳐 쓰기 수정 — 스틸칩으로 상대의 수갑(재머)을 훔쳐 쓸 때, 이미 턴 스킵 대기 중인 상대에게는 수갑이 겹쳐 적용되지 않아 스틸칩만 헛되이 사라지던 문제를 고쳤습니다. 이제 그런 상대의 수갑은 훔칠 수 없도록 막고 안내를 띄우며, 훔친 수갑·재머로 상대의 턴이 실제로 건너뛰어질 때(멀티 포함) 화면에 '턴 스킵' 안내가 표시됩니다",
-  "보급 상자 뚜껑 열림 수정 — 소련군 탄약 상자가 열릴 때 앞쪽 걸쇠가 먼저 풀린 뒤 뚜껑이 뒤쪽 힌지를 축으로 부드럽게(약 0.64초) 뒤로 젖혀집니다. 뚜껑이 상자 속으로 꺾이던 문제를 고쳤습니다",
+  "📱 핸드폰 전용 UI — 작은 화면에서 엄지로 편하게: 슬림 상단바(로고·칩 잔액·음소거·계정)와 하단 탭 바(홈 · 플레이 · 상점 · 미니게임 · 더보기)를 새로 넣었습니다. '더보기' 시트에서 랭크 · 친구 · 은행 ATM · 오늘의 미션 · 특수 룰 · 출석 룰렛 · 코드 입력 · 프로필 · 내 계정 · 버그 제보 · 게임 방법 · 크레딧까지 한 번에 열립니다 (3D 테이블 게임 중에는 자동 숨김)",
+  "🎲 3D 테이블 · 멀티도 핸드폰에 맞게 — 세로 화면에서는 카메라가 조금 물러나 CRT 모니터 · 테이블 · 양옆 도구 칸이 좌우로 잘리지 않고 모두 들어오고, 하단에 큼직한 도구 칩과 SHOOT DEALER / SHOOT SELF 버튼을 배치했습니다. 멀티는 상단 한 줄에 2~4인 HP · 탈락 · SKIP 칩을 고정 표시하고 채팅은 아래에서 올라오는 드로어로 넓게 사용합니다",
+  "🛍️ 상점 · 미니게임 · 서약서 — 상점은 가로 스와이프 카테고리 탭과 2열 카드, [모션 미리보기]는 더 커진 3D 뷰어로 열립니다. 하이로우 · 러시안 룰렛 · 출석 룰렛 · 은행 · 랭크 · 친구 · 내 계정까지 바텀시트와 16px 입력창, 44px 이상 버튼으로 손가락에 맞췄습니다 (아이패드 · PC 화면은 그대로)",
+  "💀 3라운드 CRT 해골 그래픽 개선 — 최후의 라운드 시작 배너와 점수판의 해골 심볼을 더 정교한 인광체 스타일로 다시 그렸습니다 (음영 · 균열 · 날카로운 치열 · 은은한 스캔라인)",
 ];
 
 function shownKey() {
@@ -22,7 +24,7 @@ export function showWhatsNew() {
   const rows = WHATS_NEW.map((n, i) => `<li class="wn-item"><span class="wn-num en tabular">${String(i + 1).padStart(2, '0')}</span><span>${n}</span></li>`).join('');
   openModal({
     title: `WHAT'S NEW <span class="modal-kr">${APP_LABEL} 업데이트</span>`,
-    sub: 'BUCKSHOT ROULETTE v3.2.4 — 수갑·재머 훔쳐 쓰기 수정 · 보급 상자 뚜껑 열림 수정',
+    sub: 'BUCKSHOT ROULETTE v3.3 — 핸드폰 전용 UI · 하단 탭 바 · 3D 테이블 세로 카메라/엄지 HUD',
     html: `<div class="wn-card">
       <div class="wn-hero"><b class="en">BUCKSHOT ROULETTE 3D</b><span>마지막 한 발이 당신의 차례입니다.</span></div>
       <ol class="wn-list">${rows}</ol>

@@ -1,6 +1,6 @@
 // BLUFF CLUB v2.0 — living 3D basement backdrop for Home & Setup screens.
 // The stage/scene is reused between Home ↔ Setup so navigating never rebuilds WebGL from scratch.
-import { BuckshotScene } from './scene.js?v=3.2.4';
+import { BuckshotScene } from './scene.js?v=3.3';
 
 let shared = null; // { stageEl, canvasHost, scene, readyPromise }
 

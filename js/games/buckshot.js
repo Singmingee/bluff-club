@@ -7,16 +7,16 @@
 //   Clear R3 → DOUBLE OR NOTHING: bank the pot or double it (endless sets).
 // 8-item kit: 돋보기 · 음료 캔 · 수갑 · 쇠톱 · 충전팩 · 반전기 · 예언폰 · 스틸칩 (max 8 slots each side).
 
-import { createScope, esc, fmt, signed, shuffle, randInt, pick, clamp, pace, kstDay } from '../core/util.js?v=3.2.4';
-import { icon } from '../core/icons.js?v=3.2.4';
-import { RULES, toast } from '../core/ui.js?v=3.2.4';
-import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js?v=3.2.4';
-import { playItemMotionSfx } from '../game3d/item-motion.js?v=3.2.4';
-import { disposeHomeStage } from '../game3d/home.js?v=3.2.4';
-import { logEvent } from '../core/social.js?v=3.2.4';
-import { recordMissionEvent } from '../core/missions.js?v=3.2.4';
-import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js?v=3.2.4';
-import { todayChallenge, challengeById, challengeHp, challengeDamage, challengeItemBonus, challengePool, challengeLoads, pickChallengeItem, challengeGuaranteed, challengeItemCopies, claimDailyChallengeClear } from '../core/daily-challenge.js?v=3.2.4';
+import { createScope, esc, fmt, signed, shuffle, randInt, pick, clamp, pace, kstDay } from '../core/util.js?v=3.3';
+import { icon } from '../core/icons.js?v=3.3';
+import { RULES, toast } from '../core/ui.js?v=3.3';
+import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js?v=3.3';
+import { playItemMotionSfx } from '../game3d/item-motion.js?v=3.3';
+import { disposeHomeStage } from '../game3d/home.js?v=3.3';
+import { logEvent } from '../core/social.js?v=3.3';
+import { recordMissionEvent } from '../core/missions.js?v=3.3';
+import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js?v=3.3';
+import { todayChallenge, challengeById, challengeHp, challengeDamage, challengeItemBonus, challengePool, challengeLoads, pickChallengeItem, challengeGuaranteed, challengeItemCopies, claimDailyChallengeClear } from '../core/daily-challenge.js?v=3.3';
 
 // v2.9 #34796: VIP High Roller tables — entry stake 50,000 / 200,000 (winner takes all ×2.0 × difficulty)
 const ANTE_ALLOWED = [100, 250, 500, 1000, 50000, 200000];
@@ -1398,6 +1398,9 @@ export function mountBuckshot(root, ctx, query = {}) {
   //   hard ×1.5  · 의도적 실수 3% · magnifier/phone 선판독 → 남은 탄 확률 추론 → invert+saw 콤보 → 확정 LIVE에 cuffs·saw·조준
   //   hardcore ×2.5 · 의도적 실수 0% · 예언폰 인덱스 + 반전기 패리티 + drink 배출 반영 추론 · 킬각(상대 HP ≤ 2) saw/cuffs 최우선 연타 · 스틸칩 우선순위
   const MISTAKE_P = { easy: 0.32, normal: 0.20, hard: 0.03, hardcore: 0 };
+  // v3.3 internal: high-stakes table brain level (never surfaced in UI / notes)
+  //   0 = GENERAL (original logic, byte-for-byte behaviour) · 1 = 50K table · 2 = 200K table
+  const tierBrainLevel = () => (B.tier === 'high' ? 2 : B.tier === 'vip' ? 1 : 0);
   function dealerFrontKnown(o) {
     if (B.dpeek === 'L' || B.dpeek === 'B') return B.dpeek;
     if (o.live === 0 && o.total > 0) return 'B';
@@ -1405,6 +1408,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     // 예언폰 추론: 미래 위치(idx)의 탄이 알려졌을 때, 그 밖의 미지 탄이 모두 같은 종류뿐이면 앞 탄은 확정
     const dp = B.dpredict;
     if (dp && (B.diff === 'hard' || B.diff === 'hardcore')) {
+      if (tierBrainLevel() && dp.idx === 0) return dp.type; // exact index read on the high-stakes tables
       const liveEx = o.live - (dp.type === 'L' ? 1 : 0);
       const blankEx = o.blank - (dp.type === 'B' ? 1 : 0);
       if (liveEx <= 0) return 'B';
@@ -1417,19 +1421,77 @@ export function mountBuckshot(root, ctx, query = {}) {
     const keys = stealableKeys(B.items);
     if (!keys.length) return null;
     const hc = B.diff === 'hardcore';
+    const lv = tierBrainLevel();
     const pref = [];
-    if (B.hp.dealer < B.maxHp && !healBlocked('dealer')) pref.push('charge');
-    if (front === 'L') pref.push('saw', 'cuffs');
-    if (front === 'B') pref.push('invert');
-    if (!front) pref.push('magnifier', 'phone');
-    if (hc) pref.push('saw', 'cuffs', 'invert');
-    pref.push('cuffs', 'invert', 'drink', 'magnifier', 'phone', 'pill');
+    if (lv >= 1) {
+      // v3.3 internal: cuffs → saw → medkit → magnifier → inverter → phone → drink (guards below still apply)
+      pref.push('cuffs', 'saw', 'charge', 'magnifier', 'invert', 'phone', 'drink', 'pill');
+      if (lv >= 2 && B.hp.dealer <= 2 && !healBlocked('dealer')) pref.unshift('charge');
+    } else {
+      if (B.hp.dealer < B.maxHp && !healBlocked('dealer')) pref.push('charge');
+      if (front === 'L') pref.push('saw', 'cuffs');
+      if (front === 'B') pref.push('invert');
+      if (!front) pref.push('magnifier', 'phone');
+      if (hc) pref.push('saw', 'cuffs', 'invert');
+      pref.push('cuffs', 'invert', 'drink', 'magnifier', 'phone', 'pill');
+    }
     for (const k of pref) {
       if (!keys.includes(k)) continue;
       if (k === 'saw' && !dealerSawSafe()) continue;
       if (k === 'cuffs' && B.playerCuffed) continue; // #35540: already SKIP-pending target is never re-cuffed
+      if (k === 'charge' && (B.hp.dealer >= B.maxHp || healBlocked('dealer'))) continue;
       return k;
     }
+    return null;
+  }
+  // v3.3 internal: high-stakes table decision layer (50K → lv 1 · 200K → lv 2). Returns an item plan or null
+  // (null → the caller falls through to the shooting choice, which also uses the tier thresholds).
+  function dealerTierPlan(o, d, lv, rnd, out) {
+    const curDmg = B.dsawed ? 2 : 1;
+    const front = out.front;
+    const pHp = B.hp.player, dHp = B.hp.dealer, maxHp = B.maxHp;
+    // 1) heal timing — charge first; pill only as a crisis gamble (hp ≤ 2) and never against the R3 ≤2 heal lock
+    if (d.charge > 0 && dHp < maxHp && !healBlocked('dealer')) return Object.assign(out, { action: 'item', key: 'charge' });
+    if (d.pill > 0 && !healBlocked('dealer') && dHp >= 2 && dHp < maxHp) {
+      if (lv >= 2 ? dHp <= 2 : (dHp <= 2 || d.charge === 0)) return Object.assign(out, { action: 'item', key: 'pill' });
+    }
+    // 2) steal chip — tier priority (saw-safe / already-cuffed guards live inside dealerStealPick)
+    if (d.steal > 0) {
+      const pickSteal = dealerStealPick(front);
+      if (pickSteal) return Object.assign(out, { action: 'item', key: 'steal', stealKey: pickSteal });
+    }
+    // 3) information first — magnifier on an unknown shell, phone to pin an exact index
+    if (d.magnifier > 0 && !front && o.live > 0 && o.blank > 0) return Object.assign(out, { action: 'item', key: 'magnifier' });
+    if (d.phone > 0 && !front && !B.dpredict && o.total > 1) return Object.assign(out, { action: 'item', key: 'phone' });
+    if (front === 'L') {
+      // confirmed LIVE — saw whenever it changes the damage math, cuffs when another turn is still needed
+      if (d.saw > 0 && !B.dsawed) {
+        const lethalWithSaw = pHp > curDmg;
+        const leavesKillRange = pHp > curDmg + 1;
+        if (lethalWithSaw || (lv >= 2 && leavesKillRange)) return Object.assign(out, { action: 'item', key: 'saw' });
+      }
+      if (d.cuffs > 0 && !B.playerCuffed && pHp > (B.dsawed ? 2 : 1)) return Object.assign(out, { action: 'item', key: 'cuffs' });
+      return Object.assign(out, { action: 'shoot', target: 'player' });
+    }
+    if (front === 'B') {
+      // confirmed BLANK — never a saw here. inverter only when the flip buys a kill line or a real EV swing
+      const sawReady = d.saw > 0 || B.dsawed;
+      const killAfterFlip = sawReady ? pHp <= 2 : pHp <= 1;
+      const pressureFlip = lv >= 2 && pHp <= 2;
+      const evFlip = lv >= 2 && o.blank > o.live;
+      if (d.invert > 0 && (killAfterFlip || pressureFlip || evFlip)) return Object.assign(out, { action: 'item', key: 'invert' });
+      if (d.drink > 0 && o.total > 1) return Object.assign(out, { action: 'item', key: 'drink' });
+      return Object.assign(out, { action: 'shoot', target: 'dealer' });
+    }
+    // unknown front — tuned probability gates
+    if (lv >= 2) {
+      if (d.cuffs > 0 && !B.playerCuffed && pHp > curDmg && o.p >= 0.45) return Object.assign(out, { action: 'item', key: 'cuffs' });
+      if (d.saw > 0 && !B.dsawed && pHp > curDmg && o.p >= 0.62) return Object.assign(out, { action: 'item', key: 'saw' });
+    } else {
+      if (d.cuffs > 0 && !B.playerCuffed && pHp > curDmg && o.p >= 0.5) return Object.assign(out, { action: 'item', key: 'cuffs' });
+      if (d.saw > 0 && !B.dsawed && pHp > curDmg && o.p >= 0.68) return Object.assign(out, { action: 'item', key: 'saw' });
+    }
+    void rnd;
     return null;
   }
   function dealerDecide({ rnd = Math.random } = {}) {
@@ -1437,13 +1499,18 @@ export function mountBuckshot(root, ctx, query = {}) {
     const d = B.ditems;
     const diff = B.diff || 'normal';
     const easy = diff === 'easy', normal = diff === 'normal', hard = diff === 'hard', hardcore = diff === 'hardcore';
+    const lv = tierBrainLevel();
     const mp = MISTAKE_P[diff] === undefined ? 0.2 : MISTAKE_P[diff];
-    const madeMistake = hardcore ? false : (rnd() < mp); // 하드코어: 의도적 실수 0%
+    const madeMistake = lv >= 2 ? false : lv === 1 ? (rnd() < 0.01) : (hardcore ? false : (rnd() < mp)); // 하드코어: 의도적 실수 0%
     const out = { diff, madeMistake, action: null, key: null, target: null, stealKey: null, front: dealerFrontKnown(o) };
     const skipItems = madeMistake;
     const front = out.front;
     const k2 = B.dpeek;
     if (!skipItems) {
+      if (lv >= 1) {
+        const tp = dealerTierPlan(o, d, lv, rnd, out);
+        if (tp) return tp;
+      } else {
       const canHeal = d.charge > 0 && B.hp.dealer < B.maxHp && !healBlocked('dealer');
       const comboGate = normal ? rnd() < 0.85 : true;
       // 1) 회복 최우선 (R3 HP ≤ 2 차단 규칙 유지)
@@ -1489,6 +1556,7 @@ export function mountBuckshot(root, ctx, query = {}) {
         if (d.invert > 0 && k2 === 'B' && rnd() < 0.8) return Object.assign(out, { action: 'item', key: 'invert' });
         if (d.phone > 0 && !k2 && o.total > 1 && !B.dpredict && rnd() < (easy ? 0.4 : 0.85)) return Object.assign(out, { action: 'item', key: 'phone' });
       }
+      }
     }
     const knownNow = B.dpeek;
     const frontNow = dealerFrontKnown(o);
@@ -1497,7 +1565,23 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (frontNow === 'L') target = 'player';
     else if (frontNow === 'B') target = 'dealer';
     else if (madeMistake) target = rnd() < 0.5 ? 'player' : 'dealer';
-    else if (hardcore) {
+    else if (lv >= 2) {
+      // v3.3 internal: 200K table — ruthless EV: pressure from ≥50%, pounce on any lethal chance, gamble only when cornered
+      const curDmg2 = B.dsawed ? 2 : 1;
+      target = p >= 0.5 ? 'player' : 'dealer';
+      if (B.hp.player <= curDmg2 && p >= 0.34) target = 'player';
+      if (B.hp.player <= 2 && p >= 0.42) target = 'player';
+      if (B.playerCuffed && p >= 0.4) target = 'player';
+      if (B.hp.dealer === 1 && p < 0.66) target = 'dealer';
+      if (B.hp.dealer === 1 && B.hp.player <= curDmg2) target = p >= 0.38 ? 'player' : 'dealer';
+    } else if (lv === 1) {
+      // v3.3 internal: 50K table — hard plus: slightly sharper thresholds, never reckless
+      const curDmg2 = B.dsawed ? 2 : 1;
+      target = p >= 0.5 ? 'player' : 'dealer';
+      if (B.hp.player <= curDmg2 && p >= 0.36) target = 'player';
+      if (B.hp.player <= 2 && p >= 0.42) target = 'player';
+      if (B.hp.dealer === 1 && p < 0.62) target = 'dealer';
+    } else if (hardcore) {
       const curDmg = B.dsawed ? 2 : 1;
       target = p >= 0.5 ? 'player' : 'dealer';
       if (B.hp.player <= curDmg && p >= 0.34) target = 'player'; // 킬각이면 낮은 확률도 노린다
@@ -2610,7 +2694,7 @@ export function mountBuckshot(root, ctx, query = {}) {
   function updateScene() {
     const promptEl = root.querySelector('#bs3dPrompt');
     if (promptEl) {
-      promptEl.classList.toggle('show', !!(B.sceneReady && !B.sceneFallback && B.phase === 'player' && !B.busy && !B.tension && B.shells.length > 0 && !B.aimSelect && !B.selectedItem && !B.stealMode && !B.victoryHold && !B.casePrompt && !B.caseOpened && !(B.scene && B.scene.caseReveal)));
+      promptEl.classList.toggle('show', !!(B.sceneReady && !B.sceneFallback && B.phase === 'player' && !B.busy && !B.tension && B.shells.length > 0 && !B.aimSelect && !B.selectedItem && !B.stealMode && !B.victoryHold && !B.casePrompt && !B.caseOpened && !B.offer && !(B.scene && B.scene.caseReveal)));
     }
     syncBottomBars();
     const cancelEl = root.querySelector('#bs3dCancel');
@@ -2900,6 +2984,8 @@ export function mountBuckshot(root, ctx, query = {}) {
     },
     qaCrateOpen() { if (B.scene && B.scene.openCrate) return B.scene.openCrate(); return false; },
     qaShowCrateHint() { B.crateWaiting = true; showCrateHint(); return true; },
+    // v3.3 QA-only: open the 8/8 supply-crate replace/skip panel (phone thumb-panel layout check)
+    qaOffer(key) { offerSwap(key || 'magnifier'); return true; },
     // QA-only: force deterministic state (hp / next shell / items / blackout) for visual E2E checks
     qaState(patch) {
       patch = patch || {};
@@ -2983,6 +3069,19 @@ export function mountBuckshot(root, ctx, query = {}) {
       let m = 0;
       try { for (let i = 0; i < n; i++) { const plan = dealerDecide(); if (plan.madeMistake) m += 1; } } finally { B.diff = old; }
       return { diff, n, mistakes: m, rate: m / n };
+    },
+    // v3.3 QA-only: drive the dealer brain under a given table tier (normal / vip / high) without touching the UI
+    qaDealerPlanTier(tier, opts = {}) {
+      const ot = B.tier;
+      B.tier = tier || 'normal';
+      try { return dealerDecide({ rnd: opts.rnd === undefined ? (() => 0.99) : (() => opts.rnd) }); } finally { B.tier = ot; }
+    },
+    qaDealerTierRate(tier, diff, n = 4000) {
+      const ot = B.tier, od = B.diff;
+      B.tier = tier || 'normal'; B.diff = diff || B.diff;
+      let m = 0;
+      try { for (let i = 0; i < n; i++) { const plan = dealerDecide(); if (plan.madeMistake) m += 1; } } finally { B.tier = ot; B.diff = od; }
+      return { tier, diff, n, mistakes: m, rate: m / n };
     },
     // v2.9 QA-only helpers (#34864 / #34908 / #34930 regressions)
     qaPool() { return getRoundCfg(B.round).pool.slice(); },

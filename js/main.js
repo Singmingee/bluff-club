@@ -1,39 +1,44 @@
 // BLUFF CLUB — app entry: topbar, hash router, shared context, cosmetics
 
-import { state } from './core/state.js?v=3.2.4';
-import { audio } from './core/audio.js?v=3.2.4';
-import { fx } from './core/fx.js?v=3.2.4';
-import { icon } from './core/icons.js?v=3.2.4';
-import { $, esc, fmt, parseHash, animateNumber } from './core/util.js?v=3.2.4';
-import { openRules, confirmDialog, toast, closeModal } from './core/ui.js?v=3.2.4';
-import { setLeaderboardAdapter, getLeaderboardAdapter } from './core/leaderboard.js?v=3.2.4';
-import { CLOUD_SYNC } from './core/storage.js?v=3.2.4';
-import { mountLobby } from './views/lobby.js?v=3.2.4';
-import { mountPlay } from './views/play.js?v=3.2.4';
-import { mountRank } from './views/rank.js?v=3.2.4';
-import { mountShop } from './views/shop.js?v=3.2.4';
-import { mountRoulette } from './views/roulette.js?v=3.2.4';
-import { mountMinigames } from './views/minigames.js?v=3.2.4';
-import { mountBank } from './views/bank.js?v=3.2.4';
-import { openAuthModal, openAccountModal } from './views/auth.js?v=3.2.4';
-import { openNicknameModal } from './views/nickname.js?v=3.2.4';
-import { openProfileModal } from './views/profile.js?v=3.2.4';
-import { avatarHTML } from './core/identity.js?v=3.2.4';
-import { openAdminConsole } from './views/admin.js?v=3.2.4';
-import { loadNotice } from './core/notice.js?v=3.2.4';
-import { getDailyDeals, effectivePrice, msUntilKstMidnight, shopItem } from './core/shop.js?v=3.2.4';
-import { fetchLeaderboard, submitLeaderboard, isRankedPlayer, resetCloudLeaderboardV21 } from './core/leaderboard.js?v=3.2.4';
-import { mountBuckshot } from './games/buckshot.js?v=3.2.4';
-import { Net } from './multi/net.js?v=3.2.4';
-import { mountMultiLobby } from './multi/lobby.js?v=3.2.4';
-import { mountMpBuckshot } from './multi/mp-buckshot.js?v=3.2.4';
-import { openCreditsModal } from './game3d/credits.js?v=3.2.4';
-import { stopHeartbeatTension } from './core/heartbeat-tense.js?v=3.2.4';
-import { startUpdateWatch, showWhatsNew } from './core/update.js?v=3.2.4';
-import { setSocialMe, guestUserId, syncDirectory, socialMe } from './core/social.js?v=3.2.4';
-import { initPresence, refreshPresenceNow, updatePresenceBadges, presenceBadgeHTML, subscribePresence, setPresenceStatus } from './core/presence.js?v=3.2.4';
-import { startSocialWatcher, bindDuelBanner } from './views/friends.js?v=3.2.4';
-import { loadNotice as loadGlobalNotice, subscribeNotice as subscribeGlobalNotice, cachedNotice as cachedGlobalNotice } from './core/notice.js?v=3.2.4';
+import { state } from './core/state.js?v=3.3';
+import { audio } from './core/audio.js?v=3.3';
+import { fx } from './core/fx.js?v=3.3';
+import { icon } from './core/icons.js?v=3.3';
+import { $, esc, fmt, parseHash, animateNumber } from './core/util.js?v=3.3';
+import { openRules, confirmDialog, toast, closeModal } from './core/ui.js?v=3.3';
+import { setLeaderboardAdapter, getLeaderboardAdapter } from './core/leaderboard.js?v=3.3';
+import { CLOUD_SYNC } from './core/storage.js?v=3.3';
+import { mountLobby } from './views/lobby.js?v=3.3';
+import { mountPlay } from './views/play.js?v=3.3';
+import { mountRank } from './views/rank.js?v=3.3';
+import { mountShop } from './views/shop.js?v=3.3';
+import { mountRoulette } from './views/roulette.js?v=3.3';
+import { mountMinigames } from './views/minigames.js?v=3.3';
+import { mountBank } from './views/bank.js?v=3.3';
+import { openAuthModal, openAccountModal } from './views/auth.js?v=3.3';
+import { openNicknameModal } from './views/nickname.js?v=3.3';
+import { openProfileModal } from './views/profile.js?v=3.3';
+import { avatarHTML } from './core/identity.js?v=3.3';
+import { openAdminConsole } from './views/admin.js?v=3.3';
+import { loadNotice } from './core/notice.js?v=3.3';
+import { getDailyDeals, effectivePrice, msUntilKstMidnight, shopItem } from './core/shop.js?v=3.3';
+import { fetchLeaderboard, submitLeaderboard, isRankedPlayer, resetCloudLeaderboardV21 } from './core/leaderboard.js?v=3.3';
+import { mountBuckshot } from './games/buckshot.js?v=3.3';
+import { Net } from './multi/net.js?v=3.3';
+import { mountMultiLobby } from './multi/lobby.js?v=3.3';
+import { mountMpBuckshot } from './multi/mp-buckshot.js?v=3.3';
+import { openCreditsModal } from './game3d/credits.js?v=3.3';
+import { stopHeartbeatTension } from './core/heartbeat-tense.js?v=3.3';
+import { startUpdateWatch, showWhatsNew } from './core/update.js?v=3.3';
+import { setSocialMe, guestUserId, syncDirectory, socialMe } from './core/social.js?v=3.3';
+import { initPresence, refreshPresenceNow, updatePresenceBadges, presenceBadgeHTML, subscribePresence, setPresenceStatus } from './core/presence.js?v=3.3';
+import { startSocialWatcher, bindDuelBanner, openFriendsModal } from './views/friends.js?v=3.3';
+import { loadNotice as loadGlobalNotice, subscribeNotice as subscribeGlobalNotice, cachedNotice as cachedGlobalNotice } from './core/notice.js?v=3.3';
+import { openMissionsModal } from './core/missions.js?v=3.3';
+import { openCodeModal } from './views/codes.js?v=3.3';
+import { openBugReportModal } from './views/bugreport.js?v=3.3';
+import { todayChallenge } from './core/daily-challenge.js?v=3.3';
+import { initPhoneUI, syncPhoneChrome } from './core/mobile.js?v=3.3';
 
 // QA hook: tests may set window.__BLUFF_QA__.speed = 0.2 to shorten AI/reveal delays.
 globalThis.__BLUFF_QA__ = globalThis.__BLUFF_QA__ || { speed: 1 };
@@ -169,6 +174,7 @@ function renderRoute() {
   }
   window.__bluff.currentView = currentView;
   try { renderGlobalNotice(cachedGlobalNotice()); } catch (_) {}
+  try { syncPhoneChrome(); } catch (_) {}
 }
 
 function applyCosmetics() {
@@ -440,7 +446,26 @@ function boot() {
       history.replaceState(null, '', location.pathname + location.search + '#/lobby');
     } catch (_) {}
   }
+  // v3.3 📱 phone-only UI shell: bottom thumb tab bar + "더보기" sheet (iPad/PC unaffected)
+  try {
+    initPhoneUI({
+      go,
+      state: () => state,
+      audio,
+      challenge: () => todayChallenge(),
+      openFriends: () => openFriendsModal(makeCtx()),
+      openMissions: () => openMissionsModal(makeCtx()),
+      openCode: () => openCodeModal(makeCtx()),
+      openProfile: () => openProfileModal(makeCtx()),
+      openAccount: () => openAccountModal(makeCtx()),
+      openBugReport: () => openBugReportModal(makeCtx()),
+      openRules: () => openRules('buckshot'),
+      openCredits: () => openCreditsModal(),
+      openAdmin: () => openAdminConsole(makeCtx()),
+    });
+  } catch (e) { console.error(e); }
   renderRoute();
+  try { syncPhoneChrome(); } catch (_) {}
   startUpdateWatch();
   // v2.2 #28375: NO automatic full-screen What's New popup — the compact top banner announces a new
   // version instead, and the patch notes live behind the banner link / ? rules modal.

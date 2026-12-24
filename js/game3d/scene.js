@@ -4,9 +4,9 @@
 
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
-import { shopItem } from '../core/shop.js?v=3.2.4';
-import { ItemMotionRig, itemMotionSpec, bakeSkinnedModel, preloadItemMotionSprites } from './item-motion.js?v=3.2.4';
-import { detectQuality, tierOf, nextLowerTier, applyDomTier } from './quality.js?v=3.2.4';
+import { shopItem } from '../core/shop.js?v=3.3';
+import { ItemMotionRig, itemMotionSpec, bakeSkinnedModel, preloadItemMotionSprites } from './item-motion.js?v=3.3';
+import { detectQuality, tierOf, nextLowerTier, applyDomTier } from './quality.js?v=3.3';
 
 const ASSET_BASE = new URL('../../assets/3d/', import.meta.url).href;
 const VFX_BASE = new URL('../../assets/vfx/', import.meta.url).href;
@@ -14,7 +14,7 @@ const MODEL_FILES = {
   dealer_mask: 'dealer_mask.glb',
   // v3.2.2 (#37210): supply crate → REAL Soviet weapons ammo crate (lil_bentley, CC BY 4.0, WebP 0.68 MB).
   // Authored nodes: body · lid (rear hinge) · locks (front latches) · carbines (inner rifles → hidden).
-  ammo_crate: '../models/soviet_ammo_crate.glb?v=3.2.4',
+  ammo_crate: '../models/soviet_ammo_crate.glb?v=3.3',
   dealer_hands: 'dealer_hands.glb',
   inverter: 'inverter.glb',
   steal_chip: 'steal_chip.glb',
@@ -179,49 +179,127 @@ export const PROP_TIPS = {
 };
 
 // v2.7 #33252: canvas-drawn skull glyph (replaces the Unicode ☠ emoji on CRT/scoreboard)
-// v3.1 #35762 (IMG_1162): sharp angular CRT phosphor silhouette — straight faceted cranium, slanted eye sockets,
-// slit nose, cracked temple and jagged teeth. Reads as a hard phosphor glyph next to the I / II round numerals
-// in both states: lit (glow) and unlit (flat dim phosphor).
+// v3.3 (#37466): full anatomical phosphor redraw — wide faceted cranium, temple / cheekbone shading + scanline hatching,
+// torn slanted eye sockets with a faint red phosphor ember, inverted-heart nasal aperture, cracks across brow & cheek,
+// a sharp fanged upper row + short lower teeth, inner rim highlight, subtle RGB split and phosphor bloom.
+// Reads as one hard CRT glyph next to the I / II numerals in both states: lit (glow) and unlit (flat dim phosphor).
+const SKULL_OUTLINE = [
+  [-12, -47.4], [-22.4, -45.8], [-32.6, -41.2], [-40.6, -33.2], [-45.8, -22], [-47.6, -10], [-46.6, 3.4], [-42.4, 12.2],
+  [-33.6, 15.2], [-27.4, 19.4], [-24.6, 28.4], [-20, 37.4], [-12.6, 44], [-6, 47.2],
+  [6, 47.2], [12.6, 44], [20, 37.4], [24.6, 28.4], [27.4, 19.4], [33.6, 15.2], [42.4, 12.2],
+  [46.6, 3.4], [47.6, -10], [45.8, -22], [40.6, -33.2], [32.6, -41.2], [22.4, -45.8], [12, -47.4],
+];
+const SKULL_SOCKET_L = [[-41.4, -14.6], [-37.4, -24.4], [-13.4, -23.6], [-9.4, -11.4], [-9.6, 0.4], [-15.2, 5.6], [-19.4, -1.6], [-23.2, 4.4], [-28.6, 2.4], [-35.4, -3.4], [-40.4, -8.2]];
+function skullPath(g, pts, sx = 1, sy = 1) {
+  g.beginPath();
+  g.moveTo(pts[0][0] * sx, pts[0][1] * sy);
+  for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0] * sx, pts[i][1] * sy);
+  g.closePath();
+}
 function drawSkull(g, x, y, s, color, glow, hole) {
   const ink = hole || '#050906';
+  const big = s >= 70;
   g.save();
   g.translate(x, y);
   g.scale(s / 100, s / 100);
+  // 1) faint RGB split ghosts (lit, medium+ size) — CRT chromatic aberration
+  if (glow && big) {
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    g.globalAlpha = 0.26;
+    g.fillStyle = '#ff2e43'; g.save(); g.translate(-1.7, 0.5); skullPath(g, SKULL_OUTLINE); g.fill(); g.restore();
+    g.fillStyle = '#22e6ff'; g.save(); g.translate(1.7, -0.5); skullPath(g, SKULL_OUTLINE); g.fill(); g.restore();
+    g.restore();
+  }
+  // 2) main phosphor silhouette
   g.fillStyle = color;
-  if (glow) { g.shadowColor = glow; g.shadowBlur = 18; }
+  if (glow) { g.shadowColor = glow; g.shadowBlur = 20; }
   else { g.shadowBlur = 0; g.shadowColor = 'rgba(0,0,0,0)'; }
-  g.beginPath();
-  g.moveTo(-19, -47); g.lineTo(19, -47); g.lineTo(34, -40); g.lineTo(43, -24);
-  g.lineTo(45, -4); g.lineTo(40, 11); g.lineTo(31, 16); g.lineTo(28, 27);
-  g.lineTo(24, 39); g.lineTo(15, 46); g.lineTo(-15, 46); g.lineTo(-24, 39);
-  g.lineTo(-28, 27); g.lineTo(-31, 16); g.lineTo(-40, 11); g.lineTo(-45, -4);
-  g.lineTo(-43, -24); g.lineTo(-34, -40); g.closePath();
+  skullPath(g, SKULL_OUTLINE);
   g.fill();
   g.shadowBlur = 0;
+  // 3) inside the silhouette: facet shading, hatching, inner rim highlight, scanlines
+  g.save();
+  skullPath(g, SKULL_OUTLINE); g.clip();
+  // temple shade wedges (both sides) — pushes the cranium back, leaves the brow ridge forward
+  g.fillStyle = ink; g.globalAlpha = 0.42;
+  g.beginPath(); g.moveTo(-48, -30); g.lineTo(-33, -22); g.lineTo(-36, -9); g.lineTo(-48, -4); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(48, -30); g.lineTo(33, -22); g.lineTo(36, -9); g.lineTo(48, -4); g.closePath(); g.fill();
+  // zygomatic hollow (under the sockets)
+  g.globalAlpha = 0.36;
+  g.beginPath(); g.moveTo(-40, 6); g.lineTo(-22, 10); g.lineTo(-19, 16); g.lineTo(-34, 17); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(40, 6); g.lineTo(22, 10); g.lineTo(19, 16); g.lineTo(34, 17); g.closePath(); g.fill();
+  // fine scanline hatching inside the skull (phosphor raster)
+  g.globalAlpha = 0.20;
+  for (let yy = -47; yy < 48; yy += 3.4) g.fillRect(-50, yy, 100, 1.05);
+  // diagonal hatch marks on the temples (engraved feel)
+  g.globalAlpha = 0.42; g.strokeStyle = ink; g.lineWidth = 1.3; g.lineCap = 'round';
+  for (let i = 0; i < 5; i++) {
+    const o = -42 + i * 2.6;
+    g.beginPath(); g.moveTo(o, -27); g.lineTo(o + 8, -14); g.stroke();
+    g.beginPath(); g.moveTo(-o, -27); g.lineTo(-o - 8, -14); g.stroke();
+  }
+  // inner rim highlight (double rim) — light caught on the bone edge
+  g.globalAlpha = glow ? 0.34 : 0.15; g.strokeStyle = '#ffffff'; g.lineWidth = 3.2; g.lineJoin = 'miter';
+  skullPath(g, SKULL_OUTLINE); g.stroke();
+  g.restore();
+  g.globalAlpha = 1;
+  // 4) cavities in ink
   g.fillStyle = ink;
-  // slanted angular eye sockets (inner corners drop toward the nose — hard dead stare)
+  // — torn eye sockets (mirror of each other)
+  skullPath(g, SKULL_SOCKET_L); g.fill();
+  g.save(); g.scale(-1, 1); skullPath(g, SKULL_SOCKET_L); g.fill(); g.restore();
+  // — brow ridge highlight hairline (the socket top itself is the deep brow shadow)
+  g.strokeStyle = glow ? 'rgba(255,255,255,0.34)' : 'rgba(255,255,255,0.14)'; g.lineWidth = 1.5; g.lineJoin = 'miter'; g.lineCap = 'butt';
+  g.beginPath(); g.moveTo(-41.8, -19.4); g.lineTo(-37.4, -27.6); g.lineTo(-13.2, -26.8); g.lineTo(-8.2, -14.2); g.stroke();
+  g.beginPath(); g.moveTo(41.8, -19.4); g.lineTo(37.4, -27.6); g.lineTo(13.2, -26.8); g.lineTo(8.2, -14.2); g.stroke();
+  // — nasal bridge ridge (light hairline between the sockets)
+  g.beginPath(); g.moveTo(0, -26.4); g.lineTo(0, -14.8); g.stroke();
+  g.fillStyle = ink;
+  // — inverted-heart nasal aperture
   g.beginPath();
-  g.moveTo(-35, -17); g.lineTo(-10, -7); g.lineTo(-12, 9); g.lineTo(-25, 6); g.lineTo(-33, -3); g.closePath();
-  g.fill();
+  g.moveTo(0, -14.5);
+  g.quadraticCurveTo(-2.4, -5.5, -8.6, 4.6);
+  g.quadraticCurveTo(-5.4, 11.2, -1.4, 7.6);
+  g.lineTo(0, 10.8);
+  g.lineTo(1.4, 7.6);
+  g.quadraticCurveTo(5.4, 11.2, 8.6, 4.6);
+  g.quadraticCurveTo(2.4, -5.5, 0, -14.5);
+  g.closePath(); g.fill();
+  // — mouth cavity
   g.beginPath();
-  g.moveTo(35, -17); g.lineTo(10, -7); g.lineTo(12, 9); g.lineTo(25, 6); g.lineTo(33, -3); g.closePath();
-  g.fill();
-  // sharp nasal slit (inverted dagger)
-  g.beginPath();
-  g.moveTo(0, -8); g.lineTo(-6, 9); g.lineTo(-1.2, 6.5); g.lineTo(0, 10); g.lineTo(1.2, 6.5); g.lineTo(6, 9); g.closePath();
-  g.fill();
-  // cheek hollows
-  g.beginPath(); g.moveTo(-39, 8); g.lineTo(-30, 10); g.lineTo(-33, 13); g.closePath(); g.fill();
-  g.beginPath(); g.moveTo(39, 8); g.lineTo(30, 10); g.lineTo(33, 13); g.closePath(); g.fill();
-  // teeth: bite line + jagged vertical cuts straight through the jaw edge
-  g.fillRect(-19, 21, 38, 2.6);
-  for (const tx of [-15, -7.5, 0, 7.5, 15]) g.fillRect(tx - 1.4, 23.6, 2.8, 24);
-  // hairline cracks on the cranium
-  g.strokeStyle = ink;
-  g.lineWidth = 2.2;
-  g.lineJoin = 'miter';
-  g.beginPath(); g.moveTo(-7, -47); g.lineTo(-11, -37); g.lineTo(-7, -31); g.lineTo(-10, -23); g.stroke();
-  g.beginPath(); g.moveTo(21, -43); g.lineTo(17, -34); g.lineTo(21, -28); g.stroke();
+  g.moveTo(-21, 25.2); g.lineTo(21, 25.2); g.lineTo(18.4, 37);
+  g.quadraticCurveTo(0, 43.4, -18.4, 37); g.closePath(); g.fill();
+  // — jaw-seat line under the lower teeth
+  g.beginPath(); g.moveTo(-17, 43.4); g.quadraticCurveTo(0, 46.6, 17, 43.4); g.strokeStyle = ink; g.lineWidth = 1.8; g.stroke();
+  // — cracks: forehead + right cheekbone
+  g.strokeStyle = ink; g.lineWidth = 2.1; g.lineJoin = 'miter'; g.lineCap = 'butt';
+  g.beginPath(); g.moveTo(-9, -47); g.lineTo(-13.4, -39.5); g.lineTo(-7.6, -34.4); g.lineTo(-11.8, -28.4); g.lineTo(-6.6, -23.2); g.stroke();
+  g.beginPath(); g.moveTo(-8.4, -38.6); g.lineTo(-16, -36.2); g.stroke();
+  g.beginPath(); g.moveTo(29.4, 8.4); g.lineTo(25.2, 13.6); g.lineTo(29.8, 17.6); g.stroke();
+  g.beginPath(); g.moveTo(43.5, -34.5); g.lineTo(39.4, -28.4); g.lineTo(42.6, -23.4); g.stroke();
+  // 5) teeth — one sharp tapered upper row in phosphor with ordered gaps (canines longest)
+  g.fillStyle = color;
+  const tooth = (cx, wide, top, tip) => { g.beginPath(); g.moveTo(cx - wide, top); g.lineTo(cx + wide, top); g.lineTo(cx + wide * 0.34, tip); g.lineTo(cx - wide * 0.34, tip); g.closePath(); g.fill(); };
+  const upper = [[-15.8, 3.2, 36.2], [-8, 3.5, 40.6], [0, 3.4, 38.4], [8, 3.5, 40.6], [15.8, 3.2, 36.2]];
+  for (const t of upper) tooth(t[0], t[1], 23.6, t[2]);
+  // 6) lit state only: a faint red phosphor ember pooling at the bottom of each hollow socket
+  if (glow) {
+    const ember = (mirror) => {
+      g.save();
+      if (mirror) g.scale(-1, 1);
+      skullPath(g, SKULL_SOCKET_L); g.clip();
+      const rg = g.createLinearGradient(0, -26, 0, 7);
+      rg.addColorStop(0, 'rgba(255,70,82,0)');
+      rg.addColorStop(0.45, 'rgba(255,70,82,0.10)');
+      rg.addColorStop(0.78, 'rgba(255,84,86,0.36)');
+      rg.addColorStop(1, 'rgba(255,116,100,0.78)');
+      g.fillStyle = rg;
+      g.fillRect(-46, -30, 46, 42);
+      g.restore();
+    };
+    ember(false); ember(true);
+  }
   g.restore();
 }
 
@@ -3712,11 +3790,11 @@ export class BuckshotScene {
     // portrait phones: pull the camera back & tilt down slightly to keep the table in frame
     const portrait = aspect < 0.82;
     const narrow = aspect < 0.58;
-    // iconic IMG_1070 low seated 1st-person wide-angle framing
-    this.camera.fov = narrow ? 68 : portrait ? 64 : 60;
+    // iconic IMG_1070 low seated 1st-person wide-angle framing (v3.3 narrow: wider FOV for phone portrait)
+    this.camera.fov = narrow ? 82 : portrait ? 64 : 60;
     this.camera.updateProjectionMatrix();
-    this.camBase.set(0, narrow ? 1.75 : portrait ? 1.55 : 1.35, narrow ? 4.9 : portrait ? 4.1 : 3.35);
-    this.camLookTarget.set(0, narrow ? 0.48 : 0.55, narrow ? -0.1 : -0.35);
+    this.camBase.set(0, narrow ? 1.78 : portrait ? 1.55 : 1.35, narrow ? 5.2 : portrait ? 4.1 : 3.35);
+    this.camLookTarget.set(0, narrow ? 0.40 : 0.55, narrow ? -0.1 : -0.35);
     this.fitSig = `${w}x${h}`;
   }
 
@@ -5332,7 +5410,7 @@ export class BuckshotScene {
     if (!this._briefcasePromise) {
       this._briefcasePromise = (async () => {
         try {
-          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.2.4');
+          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.3');
           if (this.destroyed) return null;
           const src = gltf.scene;
           src.updateMatrixWorld(true);
@@ -5645,15 +5723,18 @@ export class BuckshotScene {
       const hoverItem = !!this.selectedItemKey;
       const inspect = (hoverItem || now < (this.inspectHoldUntil || 0)) && this.pickables && this.pickables.length > 0;
       if (inspect) {
-        this.camBase.set(0, narrow ? 2.55 : 2.35, narrow ? 4.0 : 2.85);
-        this.camLookTarget.set(0, 0.04, narrow ? 0.12 : 0.2);
-        wantFov = narrow ? 66 : 56;
+        this.camBase.set(0, narrow ? 2.55 : 2.35, narrow ? 4.2 : 2.85);
+        this.camLookTarget.set(0, 0.04, narrow ? 0.14 : 0.2);
+        wantFov = narrow ? 80 : 56;
       } else {
         // v2.3 #30095: seated EYE-LEVEL across the table (level horizon, zero roll, x=0) — portrait table fills the frame
         // #30127: pulled slightly back (low eye-level, roll 0) so ALL 8 player slots (YOU L/R) + front rim stay in frame
-        this.camBase.set(0, narrow ? 1.22 : portrait ? 1.05 : 0.92, narrow ? 4.05 : portrait ? 3.28 : 2.62);
-        this.camLookTarget.set(0, narrow ? 0.45 : 0.41, narrow ? -0.26 : -0.36);
-        wantFov = narrow ? 72 : portrait ? 68 : 66;
+        // v3.3 📱 phone portrait (narrow aspect < 0.58 — iPad 0.79 / desktop never take this branch):
+        // pulled back + wider FOV so the CRT monitor, dealer hands/items, YOU L·R slots, SUPPLY·YOU crate and the
+        // shotgun all fit inside 360~430px without side clipping (and are easier to tap).
+        this.camBase.set(0, narrow ? 1.30 : portrait ? 1.05 : 0.92, narrow ? 4.55 : portrait ? 3.28 : 2.62);
+        this.camLookTarget.set(0, narrow ? 0.32 : 0.41, narrow ? -0.22 : -0.36);
+        wantFov = narrow ? 82 : portrait ? 68 : 66;
       }
     }
     if (this._qaCam) {

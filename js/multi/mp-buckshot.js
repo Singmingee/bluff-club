@@ -3,21 +3,22 @@
 // On your turn: shoot ANY living opponent OR yourself. Self + BLANK = extra turn.
 // 수갑 / 스틸칩 also pick which living opponent to target. Last survivor takes the ENTIRE pot.
 
-import { Net } from './net.js?v=3.2.4';
-import { createScope, esc, fmt, signed, clamp, randInt } from '../core/util.js?v=3.2.4';
-import { icon } from '../core/icons.js?v=3.2.4';
-import { RULES, toast } from '../core/ui.js?v=3.2.4';
-import { mpHeaderHTML, ensureAnte, settleOnce, leaveMp } from './common.js?v=3.2.4';
-import { createMpChat } from './chat.js?v=3.2.4';
-import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js?v=3.2.4';
-import { playItemMotionSfx } from '../game3d/item-motion.js?v=3.2.4';
-import { disposeHomeStage } from '../game3d/home.js?v=3.2.4';
-import { setPresenceStatus } from '../core/presence.js?v=3.2.4';
-import { logEvent } from '../core/social.js?v=3.2.4';
-import { recordMissionEvent } from '../core/missions.js?v=3.2.4';
-import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js?v=3.2.4';
-import { createEmotePicker, encodeEmote, parseEmote, emoteImgHTML, EMOTE_KR } from '../core/emotes.js?v=3.2.4';
-import { preloadSceneForMode } from '../game3d/scene.js?v=3.2.4';
+import { Net } from './net.js?v=3.3';
+import { createScope, esc, fmt, signed, clamp, randInt } from '../core/util.js?v=3.3';
+import { icon } from '../core/icons.js?v=3.3';
+import { RULES, toast } from '../core/ui.js?v=3.3';
+import { mpHeaderHTML, ensureAnte, settleOnce, leaveMp } from './common.js?v=3.3';
+import { createMpChat } from './chat.js?v=3.3';
+import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js?v=3.3';
+import { playItemMotionSfx } from '../game3d/item-motion.js?v=3.3';
+import { disposeHomeStage } from '../game3d/home.js?v=3.3';
+import { setPresenceStatus } from '../core/presence.js?v=3.3';
+import { logEvent } from '../core/social.js?v=3.3';
+import { recordMissionEvent } from '../core/missions.js?v=3.3';
+import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js?v=3.3';
+import { createEmotePicker, encodeEmote, parseEmote, emoteImgHTML, EMOTE_KR } from '../core/emotes.js?v=3.3';
+import { preloadSceneForMode } from '../game3d/scene.js?v=3.3';
+import { isPhoneUI } from '../core/mobile.js?v=3.3';
 
 const ITEMS = {
   magnifier: { name: '돋보기', en: 'MAGNIFIER', icon: 'magnifier', short: '이번 탄 확인' },
@@ -642,6 +643,11 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
 
   // v2.9.1 #35091: multiplayer bot brain — normal 방 = hard(확률 계산·아이템 최적화, 3% 실수) · 하드코어 방 = hardcore
   // (의도적 실수 0% · 예언폰 인덱스 추론 · 킬각 saw/cuffs 연타 · 스틸칩 우선순위). known BLANK → 쇠톱 금지 유지.
+  // v3.3 internal: high-stakes room brain level (0 = standard room · 1 = 50K room · 2 = 200K room) — never surfaced in UI
+  const botTierLv = () => {
+    const a = Number((host.current && host.current.ante) || ante) || 250;
+    return a >= 200000 ? 2 : a >= 50000 ? 1 : 0;
+  };
   const botFrontKnown = (botId) => {
     if (host.peeked[botId] === 'L' || host.peeked[botId] === 'B') return host.peeked[botId];
     const o = { live: host.remaining.live, blank: host.remaining.blank };
@@ -649,6 +655,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     if (o.blank === 0) return 'L';
     const pr = host.pred[botId];
     if (pr) {
+      if (botTierLv() >= 1 && pr.idx === 0) return pr.type; // exact index read on high-stakes rooms
       const liveEx = o.live - (pr.type === 'L' ? 1 : 0);
       const blankEx = o.blank - (pr.type === 'B' ? 1 : 0);
       if (liveEx <= 0) return 'B';
@@ -658,17 +665,24 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
   };
   const botStealPick = (botId, tid, front, keys) => {
     if (!keys.length) return null;
+    const lv = botTierLv();
     const pref = [];
-    if (host.hp[botId] < host.maxHp && !hostHealBlocked(botId)) pref.push('charge');
-    if (front === 'L') pref.push('saw', 'cuffs');
-    if (front === 'B') pref.push('invert');
-    if (!front) pref.push('magnifier', 'phone');
-    if (host.hardcoreMode) pref.push('saw', 'cuffs', 'invert');
-    pref.push('cuffs', 'invert', 'drink', 'magnifier', 'phone', 'pill');
+    if (lv >= 1) {
+      pref.push('cuffs', 'saw', 'charge', 'magnifier', 'invert', 'phone', 'drink', 'pill');
+      if (lv >= 2 && host.hp[botId] <= 2 && !hostHealBlocked(botId)) pref.unshift('charge');
+    } else {
+      if (host.hp[botId] < host.maxHp && !hostHealBlocked(botId)) pref.push('charge');
+      if (front === 'L') pref.push('saw', 'cuffs');
+      if (front === 'B') pref.push('invert');
+      if (!front) pref.push('magnifier', 'phone');
+      if (host.hardcoreMode) pref.push('saw', 'cuffs', 'invert');
+      pref.push('cuffs', 'invert', 'drink', 'magnifier', 'phone', 'pill');
+    }
     for (let k = 0; k < pref.length; k++) {
       const kk = pref[k];
       if (!keys.includes(kk)) continue;
       if (kk === 'saw' && !botSawSafe(botId)) continue;
+      if (kk === 'charge' && (host.hp[botId] >= host.maxHp || hostHealBlocked(botId))) continue;
       if (kk === 'cuffs' && host.cuffSkip && host.cuffSkip[tid]) continue; // #35540: already SKIP-pending target
       return kk;
     }
@@ -731,12 +745,15 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       doAct({ type: 'shoot', target: 'opp', targetId: lowHpOpp }); return finish();
     }
     // 8) front unknown
-    if (!hc && !dryRun && Math.random() < 0.03) { doAct({ type: 'shoot', target: randBelow(2) ? 'self' : 'opp', targetId: lowHpOpp }); return finish(); }
+    const blv = botTierLv();
+    if (!hc && blv === 0 && !dryRun && Math.random() < 0.03) { doAct({ type: 'shoot', target: randBelow(2) ? 'self' : 'opp', targetId: lowHpOpp }); return finish(); }
     if (p >= 0.5) {
       if (it.cuffs > 0 && cuffTarget && host.hp[cuffTarget] > 1) { doAct({ type: 'item', item: 'cuffs', targetId: cuffTarget }); return finish(); }
-      if (hc && it.saw > 0 && !host.sawed[botId] && p >= 0.75 && host.hp[lowHpOpp] > 1) { doAct({ type: 'item', item: 'saw' }); return finish(); }
+      if (hc && it.saw > 0 && !host.sawed[botId] && p >= (blv >= 2 ? 0.62 : 0.75) && host.hp[lowHpOpp] > 1) { doAct({ type: 'item', item: 'saw' }); return finish(); }
       doAct({ type: 'shoot', target: 'opp', targetId: lowHpOpp }); return finish();
     }
+    if (blv >= 2 && p >= 0.45) { doAct({ type: 'shoot', target: 'opp', targetId: lowHpOpp }); return finish(); }
+    if (blv >= 1 && it.cuffs > 0 && cuffTarget && p >= 0.5 && host.hp[cuffTarget] > 1) { doAct({ type: 'item', item: 'cuffs', targetId: cuffTarget }); return finish(); }
     doAct({ type: 'shoot', target: 'self' }); return finish();
   }
 
@@ -2501,6 +2518,14 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     return st.players[id] ? st.players[id].name : '?';
   }
 
+  // v3.3 📱 phone-only compact roster — 2~4P HP/탈락/SKIP 칩을 상단 한 줄에 고정 표시(3D 좌석 라벨 대체)
+  function phoneRosterHTML(st) {
+    if (!isPhoneUI()) return '';
+    const vo = visualOrder(st);
+    const ids = vo && vo.length ? vo : Object.keys(st.players || {});
+    return `<div class="bs3d-seats phone-roster" id="mpPhoneRoster">${ids.map((id) => seatCardHTML(st, id)).join('')}</div>`;
+  }
+
   function seatCardHTML(st, id) {
     const p = st.players[id] || { name: '?' };
     const hp = st.hp[id] || 0;
@@ -2702,6 +2727,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
           </div>
         </div>
       </div>
+      ${phoneRosterHTML(st)}
 
       ${spectating ? `<div class="bs3d-bottom mp-spec-log"><div class="bs-log">${(st.log || []).slice(0, 3).map((l, i) => `<span class="bs-logline ${i === 0 ? 'fresh' : ''}">${esc(l)}</span>`).join('')}</div></div>` : `<div class="bs3d-bottom">
         <div class="bs-items bs3d-items mp-items">${itemsHTML}</div>
