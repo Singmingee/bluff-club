@@ -1,6 +1,6 @@
 // BLUFF CLUB v2.0 — CC BY 4.0 model credits (authors embedded in each Sketchfab GLB)
-import { openModal } from '../core/ui.js?v=3.5';
-import { esc } from '../core/util.js?v=3.5';
+import { openModal } from '../core/ui.js?v=3.5.1';
+import { esc } from '../core/util.js?v=3.5.1';
 
 export const CREDITS = [
   { file: 'room.glb', title: 'Interogation Room', author: 'denis_cliofas', handle: 'denis_cliofas', url: 'https://sketchfab.com/3d-models/interogation-room-6e9151ec29494469a74081ddc054d569' },
@@ -73,6 +73,11 @@ export const CREDITS = [
   // v3.2.1 additions — high-resolution CC0 CARD SKIN backs (512×716 WebP): BdRGames vector SVG deck backs · Cethiel Dark Cosmic card backs
   { file: 'assets/cards/hd/classic/back.webp · assets/cards/hd/fantasy/back.webp', title: 'BdRGames — Playing cards back vector svg (Design 3 · blue / red rosette)', author: 'BdRGames — Playing cards back vector svg (CC0)', handle: 'bdrgames', url: 'https://opengameart.org/content/playing-cards-back-vector-svg', license: 'CC0' },
   { file: 'assets/cards/hd/anime/back.webp · assets/cards/hd/cyberpunk/back.webp', title: 'Cethiel — Fantasy Card - Dark Cosmic (card back 0 / 1)', author: 'Cethiel — Fantasy Card - Dark Cosmic (CC0)', handle: 'cethiel', url: 'https://opengameart.org/content/fantasy-card-dark-cosmic', license: 'CC0' },
+  // v3.5.1 additions — razor-sharp CARD SKIN fronts (512×716 WebP): public-domain vector deck + CC0 paper/sakura textures
+  { file: 'assets/cards/hd/*/<rank>_of_<suit>.webp', title: 'Vector Playing Cards — 52-card lossless SVG deck (Byron Knoll 원본 · notpeter 배포) → 512×716 벡터 렌더 카드 앞면', author: 'notpeter / Byron Knoll — Vector-Playing-Cards (Public Domain)', handle: 'notpeter', url: 'https://github.com/notpeter/Vector-Playing-Cards', license: 'Public Domain' },
+  { file: 'assets/cards/hd/fantasy/*.webp (paper texture)', title: 'Old Parchment Paper — 빈티지 양피지 카드 종이 질감', author: 'Downdate — Old Parchment Paper (CC0)', handle: 'downdate', url: 'https://opengameart.org/content/old-parchment-paper', license: 'CC0' },
+  { file: 'assets/cards/hd/anime/*.webp (paper texture)', title: 'Cherry blossom against blue sky (Unsplash → Wikimedia Commons) — 애니 파스텔 벚꽃 카드 종이 질감', author: 'Unsplash contributor (Wikimedia Commons)', handle: 'wikimedia', url: 'https://commons.wikimedia.org/wiki/File:Cherry_blossom_against_blue_sky_(Unsplash).jpg', license: 'CC0' },
+  { file: 'assets/cards/hd/cyberpunk/*.webp (paper texture)', title: 'Cethiel — Fantasy Card - Dark Cosmic (cosmic_back_0) — 다크 사이버 카드 성운 질감', author: 'Cethiel — Fantasy Card - Dark Cosmic (CC0)', handle: 'cethiel', url: 'https://opengameart.org/content/fantasy-card-dark-cosmic', license: 'CC0' },
   // v3.4 additions — DAILY JACKPOT 777 slot machine + 3 basement room themes + 13 rendered 3D avatars (Sketchfab CC BY 4.0, WebP 경량화) · 36 title banners (CC0) · 15 jackpot SFX (CC0)
   { file: 'assets/3d/slot_machine.glb', title: 'Vintage Slot Machine (1024px WebP 경량화)', author: 'doomsentinel', handle: 'doomsentinel', url: 'https://sketchfab.com/3d-models/vintage-slot-machine-d8b3751f503d4b70ac7dc4a3e4b55bb2', license: 'CC BY 4.0' },
   { file: 'assets/rooms/warehouse.glb', title: 'Abandoned Warehouse - Interior Scene (데시메이션 · 512px WebP 경량화)', author: 'Aurélien Martel', handle: 'aurelien_martel', url: 'https://sketchfab.com/3d-models/abandoned-warehouse-interior-scene-1d5285f2e0fd4211a27c8042496d5959', license: 'CC BY 4.0' },
@@ -105,7 +110,7 @@ export function openCreditsModal() {
       <p class="cr-note">BUCKSHOT ROULETTE의 3D 테이블은 아래 아티스트의 Sketchfab 모델을 <b>CC BY 4.0</b> 라이선스로 사용하며, 원본 모델·텍스처를 웹용으로 최적화했습니다. 각 아티스트의 원본 페이지에서 라이선스 전문을 확인할 수 있습니다.</p>
       <ul class="cr-list">${rows}</ul>
       <div class="cr-sfx"><b>VFX · FOLEY AUDIO</b> <span>발사 연기는 Kenney <b>smokeParticleAssets</b> (CC0) · 탄화 섬광은 leftshoe18 <b>muzzleFlash0</b> (CC0) 스프라이트를 WebP로 변환해 사용했습니다. 효과음은 CC0 퍼블릭 도메인 실녹음 팩(샷건 · 유리 · 금속 · 도구 · 수갑 · 쇠톱 · 심박 · 전기 충격)만 사용하며(신스는 파일 로드 실패 시 비상 용도로만), <code>assets/sfx/</code>에 ffmpeg 라우드니스 정규화 후 보관합니다. v2.9 돈·칩 정산음은 Spring Spring <b>Purchasing Sound Effect</b> · StarNinjas <b>12 Coin Sound Effects</b> · Kenney <b>Casino Audio</b> (모두 OpenGameArt CC0)의 실녹음을 ffmpeg <code>loudnorm</code> 후 탑재했습니다.</span></div>
-      <p class="cr-foot">BUCKSHOT ROULETTE v3.0 · 100% 가상 칩 전용 아케이드 · 실제 화폐·결제·환전 없음<br><small>테이블 모델(br_table.glb)은 CC BY-NC 4.0 — 비영리 개인 프로젝트에서만 사용합니다. v3.0 ITEM SKIN 11종은 Sketchfab CC BY 4.0(경찰 수갑 1종 CC BY-SA 4.0)을 WebP 경량화해 사용했고, 모션 스파크·플레어 스프라이트는 Kenney Particle Pack(CC0)입니다.<br>v3.2.1 CARD SKIN 4종 카드 뒷면은 OpenGameArt CC0 — <b>BdRGames</b> Playing cards back vector svg(클래식·빈티지 로제트) · <b>Cethiel</b> Fantasy Card - Dark Cosmic(애니·다크 사이버)를 512×716 WebP로 렌더링해 사용했습니다.<br>v3.2.2 보급 상자는 <b>lil_bentley</b>의 Soviet Weapons Ammo Crate Box Animated(CC BY 4.0)를 WebP 경량화(0.68 MB)해 사용했고, 안쪽 소총(carbines)은 숨김 처리했습니다.</small></p>
+      <p class="cr-foot">BUCKSHOT ROULETTE v3.0 · 100% 가상 칩 전용 아케이드 · 실제 화폐·결제·환전 없음<br><small>테이블 모델(br_table.glb)은 CC BY-NC 4.0 — 비영리 개인 프로젝트에서만 사용합니다. v3.0 ITEM SKIN 11종은 Sketchfab CC BY 4.0(경찰 수갑 1종 CC BY-SA 4.0)을 WebP 경량화해 사용했고, 모션 스파크·플레어 스프라이트는 Kenney Particle Pack(CC0)입니다.<br>v3.2.1 CARD SKIN 4종 카드 뒷면은 OpenGameArt CC0 — <b>BdRGames</b> Playing cards back vector svg(클래식·빈티지 로제트) · <b>Cethiel</b> Fantasy Card - Dark Cosmic(애니·다크 사이버)를 512×716 WebP로 렌더링해 사용했습니다.<br>v3.5.1 CARD SKIN 카드 앞면은 퍼블릭 도메인 벡터 덱 <b>Vector-Playing-Cards</b>(notpeter · Byron Knoll) 52장을 512×716으로 렌더링하고, 빈티지 양피지는 <b>Downdate</b> Old Parchment Paper(CC0), 애니는 Wikimedia Commons <b>Cherry blossom against blue sky</b>(CC0), 다크 사이버는 <b>Cethiel</b> Dark Cosmic(CC0) 질감 위에 테마 색·테두리·문양을 합성했습니다.<br>v3.2.2 보급 상자는 <b>lil_bentley</b>의 Soviet Weapons Ammo Crate Box Animated(CC BY 4.0)를 WebP 경량화(0.68 MB)해 사용했고, 안쪽 소총(carbines)은 숨김 처리했습니다.</small></p>
     </div>`,
     panelCls: 'modal-credits',
     actions: [{ label: '닫기', cls: 'btn-gold' }],

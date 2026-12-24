@@ -2,13 +2,13 @@
 // Opened from the topbar nickname/avatar. Edit nickname, one-line status, avatar (device upload → 128×128
 // compressed data URL, or one of 10 CC0 skull emblems) and equip owned title / avatar frame.
 
-import { icon } from '../core/icons.js?v=3.5';
-import { esc } from '../core/util.js?v=3.5';
-import { openModal, toast } from '../core/ui.js?v=3.5';
-import { validateNickname, cleanNickname, NICKNAME_MAX } from '../core/storage.js?v=3.5';
-import { SKULL_AVATARS, AVATARS_3D, skullUrl, avatar3dUrl, avatarHTML } from '../core/identity.js?v=3.5';
-import { SHOP, shopItem, titleBannerUrl } from '../core/shop.js?v=3.5';
-import { Net } from '../multi/net.js?v=3.5';
+import { icon } from '../core/icons.js?v=3.5.1';
+import { esc, fmt } from '../core/util.js?v=3.5.1';
+import { openModal, toast } from '../core/ui.js?v=3.5.1';
+import { validateNickname, cleanNickname, NICKNAME_MAX } from '../core/storage.js?v=3.5.1';
+import { SKULL_AVATARS, AVATARS_3D, skullUrl, avatar3dUrl, avatarHTML } from '../core/identity.js?v=3.5.1';
+import { SHOP, shopItem, titleBannerUrl } from '../core/shop.js?v=3.5.1';
+import { Net } from '../multi/net.js?v=3.5.1';
 
 // Center-square crop → 128×128 → WebP (q0.85) / JPEG fallback. Returns a compact data URL for RTDB.
 export function compressAvatarFile(file) {
@@ -53,6 +53,10 @@ export function openProfileModal(ctx) {
   let draftTitle = (prof.shop.equipped && prof.shop.equipped.title) || 'rookie';
 
   const ownedTitles = (prof.shop.owned.title || []).filter((id) => shopItem('title', id));
+  // v3.5.1 (#39067/#39084): 3D avatars are shop unlocks now — unowned ones show a lock + price here
+  const ownedAv3d = new Set((prof.shop && prof.shop.owned && prof.shop.owned.avatar) || []);
+  const avOwned = (id) => ownedAv3d.has(id) || !!(draftAvatar && draftAvatar.type === '3d' && draftAvatar.id === id);
+  const avPrice = (id) => { const it = shopItem('avatar', id); return it ? Number(it.price) || 0 : 0; };
 
   function previewDataURL() {
     if (draftAvatar && draftAvatar.type === 'upload' && draftImg) return draftImg;
@@ -82,13 +86,22 @@ export function openProfileModal(ctx) {
 
       <div class="prof-sec">
         <span class="wv-label en">01 · PROFILE PHOTO / 프로필 사진</span>
-        <div class="prof-av3d-head en">3D RENDERED AVATARS · ${AVATARS_3D.length} <small>신규 3D 아바타 13종</small></div>
-        <div class="prof-av-grid prof-av-grid-3d" id="profAv3dGrid">
-          ${AVATARS_3D.map((a) => `<button type="button" class="prof-av-opt ${draftAvatar && draftAvatar.type === '3d' && draftAvatar.id === a.id ? 'active' : ''}" data-av="3d" data-av-id="${esc(a.id)}" title="${esc(a.name)}">
-            <img src="${esc(avatar3dUrl(a.id))}" alt="${esc(a.name)}" draggable="false" loading="lazy">
-            <small>${esc(a.name)}</small>
-          </button>`).join('')}
+        <div class="prof-av3d-head en">3D RENDERED AVATARS · ${AVATARS_3D.length} <small>상점 해금 · 기본(첫 글자)은 무료</small>
+          <button type="button" class="prof-av-shop-btn" id="profAvShopBtn">${icon('shop', 12)} <span>상점에서 해금</span></button>
         </div>
+        <div class="prof-av-grid prof-av-grid-3d" id="profAv3dGrid">
+          ${AVATARS_3D.map((a) => {
+            const owned = avOwned(a.id);
+            const price = avPrice(a.id);
+            const act = draftAvatar && draftAvatar.type === '3d' && draftAvatar.id === a.id;
+            return `<button type="button" class="prof-av-opt ${act ? 'active' : ''} ${owned ? '' : 'locked'}" data-av="3d" data-av-id="${esc(a.id)}" ${owned ? '' : `data-locked="1" data-price="${price}"`} title="${esc(a.name)}${owned ? '' : ` · 잠김 — ${fmt(price)} CHIPS (상점 AVATAR 탭)`}">
+            <img src="${esc(avatar3dUrl(a.id))}" alt="${esc(a.name)}" draggable="false" loading="lazy">
+            ${owned ? '' : `<span class="prof-av-lock">${icon('lock', 11)} <b class="tabular">${fmt(price)}</b></span>`}
+            <small>${esc(a.name)}</small>
+          </button>`;
+          }).join('')}
+        </div>
+        <p class="prof-av-lock-note" id="profAvLockNote" hidden></p>
         <div class="prof-av3d-head en">SKULL ICONS · ${SKULL_AVATARS.length} <small>해골 아바타</small></div>
         <div class="prof-av-grid" id="profSkullGrid">
           <button type="button" class="prof-av-opt ${!draftAvatar ? 'active' : ''}" data-av="none" title="기본 (닉네임 첫 글자)">
@@ -206,11 +219,32 @@ export function openProfileModal(ctx) {
     if (box) box.className = `av-ring ring-${draftTitle} prof-av-xl`;
   }
 
+  const lockNote = back.querySelector('#profAvLockNote');
+  function goShopAvatar() {
+    audio.click();
+    try { modal.close(); } catch (_) {}
+    try { ctx.go('#/shop?cat=avatar'); } catch (_) { location.hash = '#/shop?cat=avatar'; }
+  }
   back.addEventListener('click', async (e) => {
+    // v3.5.1: 상점 AVATAR 바로가기 (헤더 버튼 · 잠금 안내 버튼)
+    if (e.target.closest('#profAvShopBtn') || e.target.closest('#profAvLockGo')) { goShopAvatar(); return; }
     const avBtn = e.target.closest('.prof-av-opt');
     if (avBtn) {
+      const lockedId = avBtn.getAttribute('data-av-id');
+      if (avBtn.getAttribute('data-locked') === '1' && !(draftAvatar && draftAvatar.type === '3d' && draftAvatar.id === lockedId)) {
+        // v3.5.1 (#39067): locked 3D avatar → keep the current photo, show lock + price + shop shortcut
+        audio.error();
+        const it = shopItem('avatar', lockedId);
+        const price = avPrice(lockedId);
+        if (lockNote) {
+          lockNote.hidden = false;
+          lockNote.innerHTML = `${icon('lock', 12)} <b>${esc(it ? it.name : lockedId)}</b> 잠김 · <b class="tabular">${fmt(price)}</b> CHIPS — 상점 <b>AVATAR</b> 탭에서 해금하세요. <button type="button" class="prof-av-goto" id="profAvLockGo">상점에서 보기 ${icon('arrowRight', 11)}</button>`;
+        }
+        return;
+      }
       audio.click();
       const kind = avBtn.getAttribute('data-av');
+      if (lockNote) lockNote.hidden = true;
       if (kind === 'none') draftAvatar = null;
       else if (kind === 'skull') draftAvatar = { type: 'skull', id: avBtn.getAttribute('data-av-id') };
       else if (kind === '3d') draftAvatar = { type: '3d', id: avBtn.getAttribute('data-av-id') };

@@ -7,16 +7,16 @@
 //   Clear R3 → DOUBLE OR NOTHING: bank the pot or double it (endless sets).
 // 8-item kit: 돋보기 · 음료 캔 · 수갑 · 쇠톱 · 충전팩 · 반전기 · 예언폰 · 스틸칩 (max 8 slots each side).
 
-import { createScope, esc, fmt, signed, shuffle, randInt, pick, clamp, pace, kstDay } from '../core/util.js?v=3.5';
-import { icon } from '../core/icons.js?v=3.5';
-import { RULES, toast } from '../core/ui.js?v=3.5';
-import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js?v=3.5';
-import { playItemMotionSfx } from '../game3d/item-motion.js?v=3.5';
-import { disposeHomeStage } from '../game3d/home.js?v=3.5';
-import { logEvent } from '../core/social.js?v=3.5';
-import { recordMissionEvent } from '../core/missions.js?v=3.5';
-import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js?v=3.5';
-import { todayChallenge, challengeById, challengeHp, challengeDamage, challengeItemBonus, challengePool, challengeLoads, pickChallengeItem, challengeGuaranteed, challengeItemCopies, claimDailyChallengeClear, challengeLiveBonus, challengeTurnChipMult } from '../core/daily-challenge.js?v=3.5';
+import { createScope, esc, fmt, signed, shuffle, randInt, pick, clamp, pace, kstDay } from '../core/util.js?v=3.5.1';
+import { icon } from '../core/icons.js?v=3.5.1';
+import { RULES, toast } from '../core/ui.js?v=3.5.1';
+import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js?v=3.5.1';
+import { playItemMotionSfx } from '../game3d/item-motion.js?v=3.5.1';
+import { disposeHomeStage } from '../game3d/home.js?v=3.5.1';
+import { logEvent } from '../core/social.js?v=3.5.1';
+import { recordMissionEvent } from '../core/missions.js?v=3.5.1';
+import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js?v=3.5.1';
+import { todayChallenge, challengeById, challengeHp, challengeDamage, challengeItemBonus, challengePool, challengeLoads, pickChallengeItem, challengeGuaranteed, challengeItemCopies, claimDailyChallengeClear, challengeLiveBonus, challengeTurnChipMult } from '../core/daily-challenge.js?v=3.5.1';
 
 // v2.9 #34796: VIP High Roller tables — entry stake 50,000 / 200,000 (winner takes all ×2.0 × difficulty)
 const ANTE_ALLOWED = [100, 250, 500, 1000, 50000, 200000];
@@ -2317,15 +2317,22 @@ export function mountBuckshot(root, ctx, query = {}) {
     const liveCaps = Array.from({ length: dr.live }, () => capsuleHTML(masked ? null : 'L')).join('');
     const blankCaps = Array.from({ length: dr.blank }, () => capsuleHTML(masked ? null : 'B')).join('');
     const peekType = B.peeked;
+    // v3.5.1 (#39142): on normal/hard (counts known) an unpeeked chamber is NOT a scary "? · 미확인" —
+    // say plainly what it is and how to check it (magnifier). "? · 미확인" stays only while the counts are masked
+    // (hardcore / inverter / blind challenge), where the chamber genuinely is unknown.
+    const magLeft = Number(B.items && B.items.magnifier) || 0;
+    const peekTxt = peekType === 'L' ? 'LIVE · 실탄!' : peekType === 'B' ? 'BLANK · 공포탄!'
+      : masked ? '? · 미확인'
+      : (magLeft > 0 ? `${icon('magnifier', 11)} 미확인 · 돋보기로 확인` : '미확인 · 다음 탄');
     const predLen = dShells;
     const predHTML = B.prediction
       ? `<span class="bs-pred">${icon('phone', 11)} ${B.prediction.idx === 0 ? '바로 다음 탄' : `앞으로 ${B.prediction.idx + 1}번째 탄`}… <b>${B.prediction.type === 'L' ? '실탄' : '공탄'}</b></span>`
       : '';
     return `<div class="bs-nextwrap">
         <span class="bs-next-label en">NEXT CHAMBER · 다음 탄</span>
-        <div class="bs-next ${peekType === 'L' ? 'live' : peekType === 'B' ? 'blank' : ''}${peekType ? ' peek-glow' : ''}">
+        <div class="bs-next ${peekType === 'L' ? 'live' : peekType === 'B' ? 'blank' : ''}${peekType ? ' peek-glow' : ''}${!peekType && !masked ? ' next-open' : ''}">
           ${capsuleHTML(peekType)}
-          <b class="bs-next-txt">${peekType === 'L' ? 'LIVE · 실탄!' : peekType === 'B' ? 'BLANK · 공포탄!' : '? · 미확인'}</b>
+          <b class="bs-next-txt">${peekTxt}</b>
         </div>
         ${predHTML}
       </div>
@@ -2856,6 +2863,7 @@ export function mountBuckshot(root, ctx, query = {}) {
         ${B.blackout.player ? `<span class="bs-blackout-badge">${icon('shield', 12)} BLACKOUT</span>` : ''}
       </div>
       </div>
+      ${(B.taunt || (B.phase === 'dealer' && B.dealerThink)) ? `<div class="bs3d-dealer-toast" id="bsDealerToast">${B.taunt ? `<span class="bs-taunt">“${esc(B.taunt)}”</span>` : ''}${B.phase === 'dealer' && B.dealerThink ? '<span class="bs-think">THINKING<i>.</i><i>.</i><i>.</i></span>' : ''}</div>` : ''}
 
       <div class="bs3d-bottom">
         <div class="bs-items bs3d-items">${ITEM_KEYS.map(itemBtn).join('')}</div>
@@ -3079,6 +3087,9 @@ export function mountBuckshot(root, ctx, query = {}) {
       if (patch.aimSelect !== undefined) B.aimSelect = !!patch.aimSelect;
       if (patch.log) B.log = patch.log.slice();
       if (patch.stats) B.stats = Object.assign(B.stats, patch.stats);
+      // v3.5.1 QA-only: freeze a dealer THINKING + taunt state for the phone HUD overlap check (#39153)
+      if (patch.taunt !== undefined) B.taunt = patch.taunt || null;
+      if (patch.dealerThink !== undefined) B.dealerThink = !!patch.dealerThink;
       renderArena();
     },
     // QA-only: exercise the VFX fire path (noise/smoke/sparks/ejected shells) n times and clear spent shells

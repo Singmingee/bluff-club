@@ -1,0 +1,291 @@
+{
+ "pass": 57,
+ "fail": 0,
+ "checks": [
+  {
+   "name": "A1 version.json v==30 label==v3.5.1 + new public notes (avatar shop · HD cards · phone HUD · dealer bubble · warehouse crate)",
+   "ok": true,
+   "detail": "(30, 'v3.5.1')"
+  },
+  {
+   "name": "A2 update.js APP_VERSION 30 / APP_LABEL v3.5.1 + WHATS_NEW mirrors new notes",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "A3 public notes: no admin-only words (ADMIN badge fix described without admin wording)",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "A4 stale ?v=<3.5.1 == 0 · ?v=3.5.1 in all 54 files · createOscillator == 0",
+   "ok": true,
+   "detail": "{'stale': [], 'qv351': 54, 'osc': []}"
+  },
+  {
+   "name": "A5 index.html loads css/v351.css?v=3.5.1 after v35.css + js/main.js?v=3.5.1",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "A6 SHOP.avatar: 13 items · prices within 40,000~200,000 · 4 rarity tiers (common 40k / rare 80k / epic 140k / mythic 200k) · AVATAR in SHOP_CATS",
+   "ok": true,
+   "detail": "{'n': 13, 'prices': [40000, 40000, 40000, 40000, 80000, 80000, 80000, 80000, 140000, 140000, 140000, 200000, 200000], 'rar': ['common', 'epic', 'mythic', 'rare']}"
+  },
+  {
+   "name": "A7 state.js: avatar buy/equip/reset + ownership gate + worn-avatar migration + voucher pool + admin grant skip",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "A8 shop view: AVATAR preview (real 512 avatar webp) · equipped = profile.avatar·3d · reset default = no 3D avatar · ?cat= focus scroll",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "A9 profile.js: locked 3D avatar = lock + price + profAvLockNote + #profAvLockGo / #profAvShopBtn → #/shop?cat=avatar",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "A10 buckshot.js: next-chamber plain hint (masked → ? · 미확인) + phone dealer toast layer; mp parity",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "A11 css/v351.css: ADMIN chip tucked inside phone acct button · round text nowrap · dealer toast · g13 grid · profile lock styles",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "A12 scene.js: room-aware crate camera (warehouse seated override)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "A13 credits.js: Vector-Playing-Cards (PD) · Old Parchment Paper (CC0) · Cherry blossom (CC0) · Cethiel Dark Cosmic",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "B1 CARD SKIN fronts: 4 themes × 52 = 208 files · every one 512×716 WebP (backs untouched)",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "B2 razor-sharp: Laplacian variance of every theme front ≥ 1.8× the old blurry atlas extract (classic · fantasy · anime · cyberpunk)",
+   "ok": true,
+   "detail": "{'classic/Ace_of_Spades.webp': [2563.5, 3.0, 862.46], 'classic/7_of_Hearts.webp': [661.6, 4.8, 137.57], 'classic/Queen_of_Diamonds.webp': [3968.9, 6.2, 639.61], 'fantasy/Ace_of_Spades.webp': [1166.0, 3.5, 333.41], 'fantasy/7_of_Hearts.webp': [429.3, 3.7, 117.32], 'fantasy/Queen_of_Diamonds.webp': [932.5, 4.3, 218.05], 'anime/Ace_of_Spades.webp': [1454.9, 3.3, 445.1], 'anime/7_of_Hearts.webp': [472.1, 4.9, 96.22], 'anime/Queen_of_Diamonds.webp': [1221.8, 5.4, 225.59], 'cyberpunk/Ace_of_Spades.webp': [1297.7, 2.9, 440.15], 'cyberpunk/7_of_Hearts.webp': [849.4, 3.7, 228.41], 'cyberpunk/Queen_of_D"
+  },
+  {
+   "name": "B3 upright orientation (flip 0): every card carries its rank index in the TOP-LEFT corner and the top-right is clean (52 classic + 12 themed samples)",
+   "ok": true,
+   "detail": "{'classic/Ace_of_Spades.webp': [0.255, 0.0], 'classic/Ace_of_Hearts.webp': [0.346, 0.0], 'classic/Ace_of_Diamonds.webp': [0.248, 0.0], 'classic/Ace_of_Clubs.webp': [0.296, 0.0], 'classic/2_of_Spades.webp': [0.235, 0.0], 'classic/2_of_Hearts.webp': [0.328, 0.0], 'classic/2_of_Diamonds.webp': [0.231, 0.0], 'classic/2_of_Clubs.webp': [0.277, 0.0]}"
+  },
+  {
+   "name": "B4 4 themes clearly distinct: classic neutral white · fantasy warm parchment (R>B+12) · anime pastel pink bright · dark cyber obsidian (mean<95)",
+   "ok": true,
+   "detail": "{'classic': [211.2, 211.2, 211.2], 'fantasy': [173.3, 156.1, 121.7], 'anime': [194.2, 179.9, 190.0], 'cyberpunk': [41.6, 74.8, 89.2]}"
+  },
+  {
+   "name": "B5 shop CARD SKIN thumbnails 4종 rebuilt from the new HD fronts (768×432 · classic thumb sharper than the old one)",
+   "ok": true,
+   "detail": "{'thumbs': {'classic': [(768, 432), 242477], 'vintage': [(768, 432), 317561], 'anime': [(768, 432), 312172], 'cyberpunk': [(768, 432), 280388]}, 'lap_new': 5376.7, 'lap_old': 2229.1}"
+  },
+  {
+   "name": "C1 migration: a profile already wearing a 3D avatar keeps it + the worn avatar is granted into shop.owned.avatar (header avatar renders the same image)",
+   "ok": true,
+   "detail": "{'avatar': {'type': '3d', 'id': 'av_kitsune_03'}, 'ownedAv': ['av_kitsune_02', 'av_kitsune_03'], 'topSrc': 'assets/avatars/av_kitsune_03.webp?v=3.5.1', 'avUrl': {'type': '3d', 'id': 'av_kitsune_03'}}"
+  },
+  {
+   "name": "C2 shop AVATAR section: 13 cards · header AVATAR 아바타 스킨 · owned count 2/13 · rarity badges 4종 (일반/희귀/초희귀/신화) · prices 40,000 ~ 200,000",
+   "ok": true,
+   "detail": "{'n': 13, 'count': '2/13 보유', 'rar': ['일반', '일반', '일반', '일반', '희귀', '희귀', '희귀', '희귀', '초희귀', '초희귀', '초희귀', '신화', '신화'], 'prices': ['', '', '40000', '40000', '80000', '80000', '80000', '80000', '140000', '140000', '140000', '200000', '200000']}"
+  },
+  {
+   "name": "C3 buy AVATAR av_kitsune_04 from the shop: chips −40,000 (today's deal price if any) · owned.avatar gains it · button flips to [장착하기] · Storage.saveProfile + CLOUD_SYNC.schedulePush fired",
+   "ok": true,
+   "detail": "{'before': {'chips': 9276050, 'price': 40000}, 'after': {'chips': 9236050, 'owned': ['av_kitsune_02', 'av_kitsune_03', 'av_kitsune_04'], 'btn': '장착하기', 'eq': {'type': '3d', 'id': 'av_kitsune_03'}, 'sync': {'save': 1, 'push': 1}, 'price': None}}"
+  },
+  {
+   "name": "C4 equip AVATAR → profile.avatar = { type:3d, id:av_kitsune_04 } · card EQUIPPED · header avatar shows it · [기본으로 되돌리기] enabled",
+   "ok": true,
+   "detail": "{'avatar': {'type': '3d', 'id': 'av_kitsune_04'}, 'equippedCard': True, 'eqTag': 'EQUIPPED', 'reset': {'dis': False, 'txt': '기본으로 되돌리기'}, 'top': 'assets/avatars/av_kitsune_04.webp?v=3.5.1', 'sync': {'save': 2, 'push': 2}}"
+  },
+  {
+   "name": "C5 [기본으로 되돌리기] (AVATAR) → profile.avatar = null (기본 닉네임 첫 글자) · button disabled [기본 장착 중] · header shows the initial again · synced",
+   "ok": true,
+   "detail": "{'avatar': None, 'reset': {'dis': True, 'txt': '기본 장착 중'}, 'hasImg': False, 'initial': '승', 'sync': {'save': 3, 'push': 3}}"
+  },
+  {
+   "name": "C6 ownership gate: setAvatar/equipItem refuse an unowned 3D avatar (av_mech_droid) and an owned one (av_kitsune_04) equips",
+   "ok": true,
+   "detail": "{'r1': None, 'r2': False, 'r3': {'type': '3d', 'id': 'av_kitsune_04'}, 'avatar': {'type': '3d', 'id': 'av_kitsune_04'}}"
+  },
+  {
+   "name": "C7 [기본으로 되돌리기] never wipes an uploaded or skull profile photo — it only clears a 3D avatar",
+   "ok": true,
+   "detail": "{'up': {'type': 'upload'}, 'rr': False, 'keep': {'type': 'upload'}, 'skull': {'type': 'skull', 'id': 'skull_03'}, 'rr2': False, 'keep2': {'type': 'skull', 'id': 'skull_03'}}"
+  },
+  {
+   "name": "C8 insufficient chips: unowned AVATAR buy button disabled [칩 부족]",
+   "ok": true,
+   "detail": "{'dis': True, 'txt': '칩 부족\\n200,000'}"
+  },
+  {
+   "name": "C9 after reload: bought avatar stays owned · avatar state persisted (Storage round-trip)",
+   "ok": true,
+   "detail": "{'owned': ['av_kitsune_02', 'av_kitsune_03', 'av_kitsune_04'], 'avatar': {'type': '3d', 'id': 'av_kitsune_04'}}"
+  },
+  {
+   "name": "C10 오늘의 특가 pool includes AVATAR items (deterministic daily rotation finds avatar deals with real discounts)",
+   "ok": true,
+   "detail": "{'found': [{'day': '2026-12-26', 'id': 'av_kitsune_02', 'pct': 25, 'price': 30000}, {'day': '2026-12-28', 'id': 'av_kitsune_07', 'pct': 28, 'price': 100800}, {'day': '2026-12-31', 'id': 'av_kitsune_03', 'pct': 26, 'price': 29600}], 'n': 7}"
+  },
+  {
+   "name": "C11 avatar shop flow: no errors",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "C12 screenshot v351_shop_avatars_1024.png (AVATAR section · 13 cards · EQUIPPED + prices + rarity badges)",
+   "ok": true,
+   "detail": "{'size': 218514, 'errs': []}"
+  },
+  {
+   "name": "C13 screenshot v351_shop_cardskin_hd_1024.png (4 rebuilt CARD SKIN thumbnails loaded 768×432)",
+   "ok": true,
+   "detail": "[{'src': 'assets/shop/cardskin-classic.png?v=3.5.1', 'w': 768, 'h': 432}, {'src': 'assets/shop/cardskin-vintage.png?v=3.5.1', 'w': 768, 'h': 432}, {'src': 'assets/shop/cardskin-anime.png?v=3.5.1', 'w': 768, 'h': 432}, {'src': 'assets/shop/cardskin-cyberpunk.png?v=3.5.1', 'w': 768, 'h': 432}]"
+  },
+  {
+   "name": "D1 profile photo picker: 13 3D avatars · 12 locked (lock + price 40,000~200,000) · 1 owned selectable · [상점에서 해금] button present",
+   "ok": true,
+   "detail": "{'n': 13, 'locked': 12, 'lockTxt': ['200,000', '140,000', '80,000', '40,000'], 'lockPrice': [40000, 40000, 40000, 80000, 80000, 80000, 80000, 140000, 140000, 140000, 200000, 200000], 'shopBtn': True, 'active': 0}"
+  },
+  {
+   "name": "D2 clicking a locked avatar keeps the current photo · shows lock note with name + 200,000 CHIPS + [상점에서 보기] button",
+   "ok": true,
+   "detail": "{'hidden': False, 'txt': '배틀 드로이드 잠김 · 200,000 CHIPS — 상점 AVATAR 탭에서 해금하세요. 상점에서 보기', 'previewImg': False, 'go': True, 'active': 0}"
+  },
+  {
+   "name": "D3 clicking an OWNED avatar selects it and updates the preview (lock note hides)",
+   "ok": true,
+   "detail": "{'active': 1, 'src': 'assets/avatars/av_kitsune_02.webp?v=3.5.1', 'noteHidden': True}"
+  },
+  {
+   "name": "D4 [상점에서 보기] closes the profile modal and lands on #/shop?cat=avatar with the AVATAR section focused",
+   "ok": true,
+   "detail": "{'hash': '#/shop?cat=avatar', 'shop': True, 'sec': True, 'focus': True, 'modal': False}"
+  },
+  {
+   "name": "D5 profile picker flow: no errors",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "D6 phone 390×844 profile modal: lock note fits inside the modal (no horizontal overflow)",
+   "ok": true,
+   "detail": "{'sw': 390, 'vw': 390, 'noteIn': True, 'txt': '퓨처리스틱 헬멧\\n잠김 ·\\n200,000\\nCHIPS — 상점\\nAVATAR\\n탭에서 해금하세요.\\n상점에서 보기'}"
+  },
+  {
+   "name": "E1 phone: ADMIN badge sits INSIDE the 44px round account button (gold corner dot · no overflow outside the border) · topbar no h-scroll",
+   "ok": true,
+   "detail": "{'btn': {'x': 288, 'y': 1.5, 'r': 332, 'b': 45.5}, 'chip': {'x': 315, 'y': 9.5, 'r': 324, 'b': 18.5, 'w': 9, 'h': 9}, 'inside': True, 'overflow': 'hidden', 'sw': 390, 'vw': 390}"
+  },
+  {
+   "name": "E2 phone: \"ROUND 1/3 · 보통 ×1\" stays on ONE line (×1 no longer drops to a second row)",
+   "ok": true,
+   "detail": "{'txt': 'ROUND 1/3 · 보통 ×1', 'lines': 1, 'h': 11.9, 'rbW': 202.8, 'vw': 390}"
+  },
+  {
+   "name": "E3 phone normal difficulty (counts visible): next chamber is NOT \"? · 미확인\" — shows a plain hint [🔍 미확인 · 돋보기로 확인] with the magnifier held",
+   "ok": true,
+   "detail": "{'txt': '미확인 · 돋보기로 확인', 'w': 148}"
+  },
+  {
+   "name": "E4 masked (hardcore) → \"? · 미확인\" · peeked LIVE → \"LIVE · 실탄!\" (chamber badge states all meaningful)",
+   "ok": true,
+   "detail": "{'hc': '? · 미확인', 'live': 'LIVE · 실탄!'}"
+  },
+  {
+   "name": "E5 phone normal: left ROUND/POT + chamber boxes and the DEALER card never intersect",
+   "ok": true,
+   "detail": "{'round': {'x': 6, 'y': 96, 'r': 208.8, 'b': 141.5, 'w': 202.8, 'h': 45.5, 'vis': True}, 'chamber': {'x': 6, 'y': 144.5, 'r': 168, 'b': 180.5, 'w': 162, 'h': 36, 'vis': True}, 'dealer': {'x': 247.4, 'y': 96, 'r': 384, 'b': 135, 'w': 136.6, 'h': 39, 'vis': True}, 'ovRL': 0, 'ovCL': 0}"
+  },
+  {
+   "name": "E6 screenshot v351_phone_solo_390x844.png captured",
+   "ok": true,
+   "detail": "213494"
+  },
+  {
+   "name": "E7 phone normal HUD: no errors",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "F1 phone dealer THINKING + taunt: in-card bubble hidden → shown in the separate 1-line toast layer (taunt text + THINKING… · nowrap · single row ≤ 30px)",
+   "ok": true,
+   "detail": "{'toast': True, 'vis': 'flex', 'taunt': '“한 번 더 기회를 줬어야지. 다음 탄은 네 몫이다.”', 'think': 'THINKING...', 'inCardHidden': True, 'nowrap': 'nowrap', 'h': 20.4, 'th': 32.4}"
+  },
+  {
+   "name": "F2 overlap 0px: toast vs ROUND/POT/chamber/DEALER card/YOU card/item rail · DEALER card vs ROUND/chamber/meta box (fixed width)",
+   "ok": true,
+   "detail": "{'ov': {'toast×roundbar': 0, 'toast×pot': 0, 'toast×chamber': 0, 'toast×dealer': 0, 'toast×player': 0, 'toast×bottom': 0, 'dealer×roundbar': 0, 'dealer×chamber': 0, 'dealer×meta': 0}, 'dealerW': 136.6, 'toast': {'x': 11.703125, 'y': 611.625, 'r': 378.296875, 'b': 644, 'w': 366.59375, 'h': 32.375, 'vis': True}}"
+  },
+  {
+   "name": "F3 screenshot v351_phone_dealer_thinking_390x844.png captured",
+   "ok": true,
+   "detail": "218640"
+  },
+  {
+   "name": "F4 dealer turn phone: no errors",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "F5 landscape phone 844×390: toast visible and 0px overlap with ROUND/chamber/DEALER card/item rail · DEALER card clear of meta box",
+   "ok": true,
+   "detail": "{'ok': True, 'ov': {'t×round': 0, 't×chamber': 0, 't×dealer': 0, 't×bottom': 0, 'dealer×meta': 0}, 'vis': 'flex'}"
+  },
+  {
+   "name": "G1 Hi-Low CardStage: the live card face texture of all 4 CARD SKIN themes is the shipped 512×716 HD webp (mean abs pixel diff ≤ 6 · 512×716)",
+   "ok": true,
+   "detail": "{'classic': {'card': '2_of_spades', 'mad': 0, 'url': 'assets/cards/hd/classic/2_of_Spades.webp?v=3.5.1'}, 'vintage': {'card': '3_of_clubs', 'mad': 0, 'url': 'assets/cards/hd/fantasy/3_of_Clubs.webp?v=3.5.1'}, 'anime': {'card': '3_of_spades', 'mad': 0, 'url': 'assets/cards/hd/anime/3_of_Spades.webp?v=3.5.1'}, 'cyberpunk': {'card': '4_of_spades', 'mad': 0, 'url': 'assets/cards/hd/cyberpunk/4_of_Spades.webp?v=3.5.1'}}"
+  },
+  {
+   "name": "G2 in-game Hi-Low card texture: 512×716 canvas · real ink drawing present for every theme",
+   "ok": true,
+   "detail": "{'classic': {'inkFrac': 0.086, 'samples': 6917}, 'vintage': {'inkFrac': 0.167, 'samples': 6917}, 'anime': {'inkFrac': 0.118, 'samples': 6917}, 'cyberpunk': {'inkFrac': 0.827, 'samples': 6917}}"
+  },
+  {
+   "name": "G3 Hi-Low card flow: no errors",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "H1 v351_jackpot_skull_closeup.png recaptured properly bright (v3.5 saved an all-black frame) — 7 · diamond · skull reel closeup",
+   "ok": true,
+   "detail": "{'mean': 73.0, 'tries': 1, 'size': 608225}"
+  },
+  {
+   "name": "H2 jackpot view: no errors",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "H3 warehouse + fluorescent supply crate view is bright now (crateActive · room-aware seated camera camBase y 0.92 z 2.62 · warehouse + fluorescent active · mean lum ≥ 24)",
+   "ok": true,
+   "detail": "{'state': {'crate': 'incoming', 'crateActive': True, 'room': 'warehouse', 'mood': 'fluorescent', 'cam': [0, 0.92, 2.62], 'fov': 66}, 'waiting': True, 'mean': 32.7}"
+  },
+  {
+   "name": "H4 warehouse crate view: no errors",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "H5 basement + tungsten keeps the elevated v3.5 crate overview camera (camBase y 2.35 z 2.85 · crateActive branch intact)",
+   "ok": true,
+   "detail": "{'active': True, 'base': [0, 2.35, 2.85]}"
+  }
+ ]
+}

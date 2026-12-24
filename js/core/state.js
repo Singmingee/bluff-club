@@ -13,13 +13,13 @@ import {
   BAILOUT_THRESHOLD,
   START_CHIPS,
   runStatsResetV21,
-} from './storage.js?v=3.5';
-import { shopItem, titleIdOf, titleTextOf, SHOP, SHOP_CATS, defaultShop, effectivePrice, themeItemKind, themeOwnedByShop } from './shop.js?v=3.5';
-import { AVATAR_3D_IDS } from './identity.js?v=3.5';
-import { kstDay, fmt } from './util.js?v=3.5';
-import { verifyAdminCode, ADMIN_UNLOCK_KEY } from './admin-lock.js?v=3.5';
-import { queueLeaderboardSync } from './leaderboard.js?v=3.5';
-import { logEvent } from './social.js?v=3.5';
+} from './storage.js?v=3.5.1';
+import { shopItem, titleIdOf, titleTextOf, SHOP, SHOP_CATS, defaultShop, effectivePrice, themeItemKind, themeOwnedByShop, avatarItem, avatarOwnedByShop } from './shop.js?v=3.5.1';
+import { AVATAR_3D_IDS } from './identity.js?v=3.5.1';
+import { kstDay, fmt } from './util.js?v=3.5.1';
+import { verifyAdminCode, ADMIN_UNLOCK_KEY } from './admin-lock.js?v=3.5.1';
+import { queueLeaderboardSync } from './leaderboard.js?v=3.5.1';
+import { logEvent } from './social.js?v=3.5.1';
 
 export const GAME_META = {
   'lucky-wheel': { en: 'LUCKY WHEEL', kr: '골드 휠' },
@@ -60,10 +60,30 @@ class State {
       this.identity = Object.assign({}, GUEST_IDENTITY);
       this.profile = Storage.loadProfile(null);
     }
+    this._migrateAvatarOwnership();
     this.profile.bestChips = Math.max(this.profile.bestChips || 0, this.profile.chips || 0);
     globalThis.__BLUFF_PACE__ = this.pace;
     this.booted = true;
     return this;
+  }
+
+  // v3.5.1 (#39067): 3D avatars moved from free → shop unlocks. Anyone already wearing one keeps it:
+  // the equipped avatar is granted to shop.owned.avatar once (never breaks an existing profile photo).
+  _migrateAvatarOwnership() {
+    try {
+      const p = this.profile;
+      const av = p && p.avatar;
+      if (!av || av.type !== '3d' || !AVATAR_3D_IDS.includes(String(av.id || ''))) return false;
+      const it = avatarItem(av.id);
+      if (!it) return false;
+      const shop = p.shop || (p.shop = defaultShop());
+      if (!Array.isArray(shop.owned.avatar)) shop.owned.avatar = [];
+      if (shop.owned.avatar.includes(av.id)) return false;
+      shop.owned.avatar.push(av.id);
+      p.updatedAt = Date.now();
+      try { Storage.saveProfile(this.identity, p); } catch (_) {}
+      return true;
+    } catch (_) { return false; }
   }
 
   // v3.4.4 #38572/#38581: cross-browser / cross-tab live profile sync.
@@ -91,6 +111,7 @@ class State {
     const merged = Storage.adoptCloudProfile(identity, res.profile, res.updatedAt);
     if (!merged) return false;
     this.profile = Storage.loadProfile(this.identity);
+    this._migrateAvatarOwnership();
     this.profile.bestChips = Math.max(this.profile.bestChips || 0, this.profile.chips || 0);
     globalThis.__BLUFF_PACE__ = this.pace;
     this.emit();
@@ -474,7 +495,7 @@ class State {
     const shop = this.profile.shop;
     if (!shop) return { ok: false };
     if ((Number(this.jackpotState.tickets.skin) || 0) <= 0) return { ok: false, reason: 'no_voucher' };
-    const cats = ['mask', 'gunmodel', 'finish', 'crt', 'cardskin', 'itemskin', 'emote'];
+    const cats = ['mask', 'gunmodel', 'finish', 'crt', 'cardskin', 'avatar', 'itemskin', 'emote'];
     const pool = [];
     for (const c of cats) {
       for (const it of SHOP[c].items) {
@@ -547,6 +568,11 @@ class State {
     this.emit();
     return t;
   }
+  // v3.5.1 (#39067/#39084): 3D avatar ownership helpers (shop AVATAR category)
+  avatarOwned(id) {
+    const p = this.profile;
+    return avatarOwnedByShop(p && p.shop, id);
+  }
   setAvatar(av) {
     if (!av) {
       this.profile.avatar = null;
@@ -558,7 +584,8 @@ class State {
     if (av.type === 'skull' && /^skull_(0[1-9]|10)$/.test(String(av.id || ''))) {
       this.profile.avatar = { type: 'skull', id: av.id };
       this.profile.avatarImg = '';
-    } else if (av.type === '3d' && AVATAR_3D_IDS.includes(String(av.id || ''))) {
+    } else if (av.type === '3d' && AVATAR_3D_IDS.includes(String(av.id || '')) && this.avatarOwned(av.id)) {
+      // v3.5.1 (#39067): network 3D avatars must be unlocked in the shop (worn-before-migration is auto-granted)
       this.profile.avatar = { type: '3d', id: av.id };
       this.profile.avatarImg = '';
     } else if (av.type === 'upload' && typeof av.img === 'string' && av.img.startsWith('data:image/') && av.img.length <= 90000) {
@@ -705,6 +732,7 @@ class State {
       const owned = new Set(shop.owned[cat] || []);
       for (const id of ids) if (!owned.has(id)) added += 1;
       shop.owned[cat] = ids.slice();
+      if (cat === 'avatar' || cat === 'theme') continue;
       if (!shop.equipped[cat] || !ids.includes(shop.equipped[cat])) shop.equipped[cat] = ids[0];
     }
     this.save();
@@ -822,6 +850,16 @@ class State {
       this.emit();
       return true;
     }
+    // v3.5.1 AVATAR: equip = profile.avatar { type:'3d', id } (validated by shop.owned.avatar)
+    if (cat === 'avatar') {
+      const it = avatarItem(id);
+      if (!it || !shop.owned.avatar || !shop.owned.avatar.includes(id)) return false;
+      this.profile.avatar = { type: '3d', id };
+      this.profile.avatarImg = '';
+      this.save();
+      this.emit();
+      return true;
+    }
     // v3.4.1 THEME: equip = set settings.roomTheme / settings.lightMood (validated by ownership)
     if (cat === 'theme') {
       const it = shopItem('theme', id);
@@ -858,6 +896,9 @@ class State {
     } else if (cat === 'theme') {
       if (this.settings.roomTheme !== 'basement') { this.settings.roomTheme = 'basement'; changed = true; }
       if (this.settings.lightMood !== 'tungsten') { this.settings.lightMood = 'tungsten'; changed = true; }
+    } else if (cat === 'avatar') {
+      // v3.5.1: only a 3D avatar is cleared → 기본(닉네임 첫 글자). Uploaded / skull photos stay untouched.
+      if (this.profile.avatar && this.profile.avatar.type === '3d') { this.profile.avatar = null; this.profile.avatarImg = ''; changed = true; }
     } else {
       const def = { title: 'rookie', crt: 'emerald', finish: 'gunmetal', gunmodel: 'base', cardskin: 'classic', emote: 'basic' }[cat];
       if (!def) return false;
@@ -876,6 +917,7 @@ class State {
     this.isAdminUnlocked = false;
     try { sessionStorage.removeItem(ADMIN_UNLOCK_KEY); } catch (_) {}
     this.profile = Storage.loadProfile(identity);
+    this._migrateAvatarOwnership();
     this.profile.bestChips = Math.max(this.profile.bestChips || 0, this.profile.chips || 0);
     globalThis.__BLUFF_PACE__ = this.pace;
     this.emit();

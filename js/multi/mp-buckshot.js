@@ -3,22 +3,22 @@
 // On your turn: shoot ANY living opponent OR yourself. Self + BLANK = extra turn.
 // 수갑 / 스틸칩 also pick which living opponent to target. Last survivor takes the ENTIRE pot.
 
-import { Net } from './net.js?v=3.5';
-import { createScope, esc, fmt, signed, clamp, randInt } from '../core/util.js?v=3.5';
-import { icon } from '../core/icons.js?v=3.5';
-import { RULES, toast } from '../core/ui.js?v=3.5';
-import { mpHeaderHTML, ensureAnte, settleOnce, leaveMp } from './common.js?v=3.5';
-import { createMpChat } from './chat.js?v=3.5';
-import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js?v=3.5';
-import { playItemMotionSfx } from '../game3d/item-motion.js?v=3.5';
-import { disposeHomeStage } from '../game3d/home.js?v=3.5';
-import { setPresenceStatus } from '../core/presence.js?v=3.5';
-import { logEvent } from '../core/social.js?v=3.5';
-import { recordMissionEvent } from '../core/missions.js?v=3.5';
-import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js?v=3.5';
-import { createEmotePicker, encodeEmote, parseEmote, emoteImgHTML, EMOTE_KR } from '../core/emotes.js?v=3.5';
-import { preloadSceneForMode } from '../game3d/scene.js?v=3.5';
-import { isPhoneUI } from '../core/mobile.js?v=3.5';
+import { Net } from './net.js?v=3.5.1';
+import { createScope, esc, fmt, signed, clamp, randInt } from '../core/util.js?v=3.5.1';
+import { icon } from '../core/icons.js?v=3.5.1';
+import { RULES, toast } from '../core/ui.js?v=3.5.1';
+import { mpHeaderHTML, ensureAnte, settleOnce, leaveMp } from './common.js?v=3.5.1';
+import { createMpChat } from './chat.js?v=3.5.1';
+import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js?v=3.5.1';
+import { playItemMotionSfx } from '../game3d/item-motion.js?v=3.5.1';
+import { disposeHomeStage } from '../game3d/home.js?v=3.5.1';
+import { setPresenceStatus } from '../core/presence.js?v=3.5.1';
+import { logEvent } from '../core/social.js?v=3.5.1';
+import { recordMissionEvent } from '../core/missions.js?v=3.5.1';
+import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js?v=3.5.1';
+import { createEmotePicker, encodeEmote, parseEmote, emoteImgHTML, EMOTE_KR } from '../core/emotes.js?v=3.5.1';
+import { preloadSceneForMode } from '../game3d/scene.js?v=3.5.1';
+import { isPhoneUI } from '../core/mobile.js?v=3.5.1';
 
 const ITEMS = {
   magnifier: { name: '돋보기', en: 'MAGNIFIER', icon: 'magnifier', short: '이번 탄 확인' },
@@ -2751,7 +2751,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
               <span class="bs-next-label en">NEXT CHAMBER · 다음 탄</span>
               <div class="bs-next ${myPeek === 'L' ? 'live' : myPeek === 'B' ? 'blank' : ''}${myPeek ? ' peek-glow' : ''}">
                 <span class="capsule ${myPeek === 'L' ? 'live' : myPeek === 'B' ? 'blank' : 'unknown'}"><i></i>${myPeek ? '' : '<b>?</b>'}</span>
-                <b class="bs-next-txt">${myPeek === 'L' ? 'LIVE · 실탄!' : myPeek === 'B' ? 'BLANK · 공포탄!' : '? · 미확인'}</b>
+                <b class="bs-next-txt">${myPeek === 'L' ? 'LIVE · 실탄!' : myPeek === 'B' ? 'BLANK · 공포탄!' : hideCounts ? '? · 미확인' : `${icon('magnifier', 11)} 미확인 · 돋보기로 확인`}</b>
               </div>
               ${myPred ? `<span class="bs-pred">${icon('phone', 11)} ${myPred.idx === 0 ? '바로 다음 탄' : `앞으로 ${myPred.idx + 1}번째 탄`}… <b>${myPred.type === 'L' ? '실탄' : '공탄'}</b></span>` : ''}
             </div>

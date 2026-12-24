@@ -1,11 +1,11 @@
 // BLUFF CLUB v2.2 — public 버그 제보 box (#28079): dark glass modal on the main lobby.
 // Category + description + auto device info + optional screenshot (downscaled) → Firebase /bluffClub/bugReports.
 
-import { icon } from '../core/icons.js?v=3.5';
-import { esc } from '../core/util.js?v=3.5';
-import { openModal, toast } from '../core/ui.js?v=3.5';
-import { submitBugReport, socialMe } from '../core/social.js?v=3.5';
-import { APP_LABEL } from '../core/update.js?v=3.5';
+import { icon } from '../core/icons.js?v=3.5.1';
+import { esc } from '../core/util.js?v=3.5.1';
+import { openModal, toast } from '../core/ui.js?v=3.5.1';
+import { submitBugReport, socialMe } from '../core/social.js?v=3.5.1';
+import { APP_LABEL } from '../core/update.js?v=3.5.1';
 
 const CATS = [
   { id: 'bug', kr: '버그 · 오류', en: 'BUG' },

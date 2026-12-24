@@ -6,8 +6,8 @@
 //   When enabled: profile is PUT under /bluffclub/accounts/<normalized-username>.json and
 //   pulled (newer updatedAt wins) on sign-in — no UI code needs to change.
 
-import { defaultShop, normalizeShop } from './shop.js?v=3.5';
-import { fbRequest } from '../multi/net.js?v=3.5';
+import { defaultShop, normalizeShop } from './shop.js?v=3.5.1';
+import { fbRequest } from '../multi/net.js?v=3.5.1';
 
 const ACC_KEY = 'bluffclub.accounts.v1';
 const SESSION_KEY = 'bluffclub.session.v1';

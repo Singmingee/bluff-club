@@ -1,7 +1,7 @@
 // BLUFF CLUB v3.2 #36281/#36771 — MY HP === 1 suspense: low CC0 heartbeat loop + a very subtle red edge vignette breathing.
 // Solo + multiplayer. Variant: fast when the remaining opponent(s) are also at 1 HP, slow when only I am at 1 HP.
 // Single loop, fade in/out, hard stop on heal (HP >= 2), round/game end, death, or leaving the screen.
-import { audio } from './audio.js?v=3.5';
+import { audio } from './audio.js?v=3.5.1';
 
 let hbActive = false;
 let hbFast = false;

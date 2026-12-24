@@ -2,10 +2,10 @@
 // 1v1 or 3-player. You see everyone's forehead card except your own. CHECK / BET / RAISE / CALL / FOLD.
 // Folding a 10 costs a penalty (one bet unit added to the pot).
 
-import { createScope, clamp, esc, fmt, signed, shuffle, randInt, pick } from '../core/util.js?v=3.5';
-import { icon } from '../core/icons.js?v=3.5';
-import { RULES, toast } from '../core/ui.js?v=3.5';
-import { indianCardFaceHTML } from '../core/cards.js?v=3.5';
+import { createScope, clamp, esc, fmt, signed, shuffle, randInt, pick } from '../core/util.js?v=3.5.1';
+import { icon } from '../core/icons.js?v=3.5.1';
+import { RULES, toast } from '../core/ui.js?v=3.5.1';
+import { indianCardFaceHTML } from '../core/cards.js?v=3.5.1';
 
 const BOTS = [
   { name: 'BLUFF BARON', kr: '블러프 남작', mark: 'BB', aggr: 0.72, style: 'baron' },

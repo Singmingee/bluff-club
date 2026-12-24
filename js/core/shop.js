@@ -8,11 +8,12 @@
 // v2.5 #31687/#31698 price order: title < CRT < shotgun finish < new 3D masks / shotgun models.
 // Daily deals (KST 00:00 rotation, 20~35% OFF) are derived automatically from every priced item below.
 
-import { kstDay } from './util.js?v=3.5';
+import { kstDay } from './util.js?v=3.5.1';
 
 // v2.6 #33050: 3D skins first (SHOTGUN MODEL · MASK SKIN · CARD SKIN), TITLE & AVATAR FRAME moved to the very bottom
 // v3.0: ITEM SKIN — 11 real 3D item skins (돋보기 · 쇠톱 · 예언폰 · 구급함 · 재머 · 음료 캔 · 수갑 · 스틸칩 · 약 · 반전기 · 리모트)
-export const SHOP_CATS = ['itemskin', 'gunmodel', 'mask', 'cardskin', 'emote', 'finish', 'crt', 'theme', 'title'];
+// v3.5.1 (#39067/#39084): AVATAR — 13 3D-rendered profile avatars sold by rarity tier (40,000 ~ 200,000 chips)
+export const SHOP_CATS = ['itemskin', 'gunmodel', 'mask', 'cardskin', 'avatar', 'emote', 'finish', 'crt', 'theme', 'title'];
 // v3.4.1 #38177/#38194 — basement room & lighting mood themes sold in the shop (THEME category).
 // Free defaults: basement (room) & tungsten (mood) — always owned, never sold.
 export const THEME_DEFAULTS = { room: 'basement', mood: 'tungsten' };
@@ -174,6 +175,29 @@ export const SHOP = {
       { id: 'skull', name: '창백한 해골 팩', en: 'PALE SKULL · MONSTER_02', price: 75000, rarity: 'epic', pack: 'monster_02' },
     ],
   },
+  // v3.5.1 (#39067/#39084): 3D PROFILE AVATARS — 13 rendered avatars (previously free) are unlocked in the shop by rarity.
+  // 기본(닉네임 첫 글자) 아바타는 무료이며, 해금한 아바타는 프로필 꾸미기에서 장착합니다.
+  avatar: {
+    cat: 'avatar',
+    en: 'AVATAR',
+    kr: '아바타 스킨',
+    desc: '프로필 사진으로 쓰는 3D 렌더 아바타 13종. 기본(닉네임 첫 글자)은 무료이며, 해금한 아바타는 프로필 꾸미기에서 바로 장착됩니다.',
+    items: [
+      { id: 'av_kitsune_02', name: '키츠네 02 · 은', en: 'KITSUNE 02', price: 40000, rarity: 'common', file: 'avatars/av_kitsune_02.webp' },
+      { id: 'av_kitsune_03', name: '키츠네 03 · 청', en: 'KITSUNE 03', price: 40000, rarity: 'common', file: 'avatars/av_kitsune_03.webp' },
+      { id: 'av_kitsune_04', name: '키츠네 04 · 적', en: 'KITSUNE 04', price: 40000, rarity: 'common', file: 'avatars/av_kitsune_04.webp' },
+      { id: 'av_kitsune_05', name: '키츠네 05 · 백', en: 'KITSUNE 05', price: 40000, rarity: 'common', file: 'avatars/av_kitsune_05.webp' },
+      { id: 'av_kitsune_01', name: '키츠네 01 · 금', en: 'KITSUNE 01', price: 80000, rarity: 'rare', file: 'avatars/av_kitsune_01.webp' },
+      { id: 'av_kitsune_06', name: '키츠네 06 · 흑', en: 'KITSUNE 06', price: 80000, rarity: 'rare', file: 'avatars/av_kitsune_06.webp' },
+      { id: 'av_kitsune_09', name: '키츠네 09 · 진홍', en: 'KITSUNE 09', price: 80000, rarity: 'rare', file: 'avatars/av_kitsune_09.webp' },
+      { id: 'av_kitsune_10', name: '키츠네 10 · 설화', en: 'KITSUNE 10', price: 80000, rarity: 'rare', file: 'avatars/av_kitsune_10.webp' },
+      { id: 'av_kitsune_07', name: '키츠네 07 · 호박', en: 'KITSUNE 07', price: 140000, rarity: 'epic', file: 'avatars/av_kitsune_07.webp' },
+      { id: 'av_kitsune_08', name: '키츠네 08 · 자청', en: 'KITSUNE 08', price: 140000, rarity: 'epic', file: 'avatars/av_kitsune_08.webp' },
+      { id: 'av_venetian_mask', name: '베네치안 마스크', en: 'VENETIAN MASK', price: 140000, rarity: 'epic', file: 'avatars/av_venetian_mask.webp' },
+      { id: 'av_futuristic_helmet', name: '퓨처리스틱 헬멧', en: 'FUTURISTIC HELMET', price: 200000, rarity: 'mythic', file: 'avatars/av_futuristic_helmet.webp' },
+      { id: 'av_mech_droid', name: '배틀 드로이드', en: 'BATTLE DROID', price: 200000, rarity: 'mythic', file: 'avatars/av_mech_droid.webp' },
+    ],
+  },
   cardskin: {
     cat: 'cardskin',
     en: 'CARD SKIN',
@@ -197,6 +221,7 @@ export function defaultShop() {
       mask: [],
       gunmodel: ['base'],
       cardskin: ['classic'],
+      avatar: [],
       emote: ['basic'],
       itemskin: [],
       theme: [],
@@ -247,6 +272,8 @@ export function normalizeShop(saved) {
     }
     // v3.4.1: theme has TWO slots (room + mood) stored in profile.settings → no single equipped[cat] value
     if (cat === 'theme') continue;
+    // v3.5.1: avatar equip state lives in profile.avatar ({ type:'3d', id }) — not in shop.equipped
+    if (cat === 'avatar') continue;
     const eq = saved.equipped && saved.equipped[cat];
     if (cat === 'mask') {
       base.equipped[cat] = eq && shopItem(cat, eq) && base.owned[cat].includes(eq) ? eq : null;
@@ -339,6 +366,22 @@ export function cardThemeOf(profile) {
   const id = profile && profile.shop && profile.shop.equipped && profile.shop.equipped.cardskin;
   const it = id && shopItem('cardskin', id);
   return it ? it.theme : 'simple';
+}
+
+// v3.5.1 AVATAR helpers — 3D profile avatars unlocked in the shop (profile.avatar = equip state)
+export function avatarItem(id) {
+  return SHOP.avatar.items.find((i) => i.id === id) || null;
+}
+export function avatarOwnedByShop(shop, id) {
+  return !!(shop && shop.owned && Array.isArray(shop.owned.avatar) && shop.owned.avatar.includes(id));
+}
+export function avatarPriceOf(id) {
+  const it = avatarItem(id);
+  return it ? Number(it.price) || 0 : 0;
+}
+export function avatarEquippedId(profile) {
+  const av = profile && profile.avatar;
+  return av && av.type === '3d' && avatarItem(av.id) ? av.id : null;
 }
 
 // ---------------- Daily Deals (오늘의 특가) — deterministic rotation at 00:00 KST ----------------

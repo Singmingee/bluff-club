@@ -1,13 +1,13 @@
 // BLUFF CLUB v2.5 — side mini-games hub (#31518/#31560): Hi-Low (3D cards, 4 themes) + Russian Roulette (Colt Python .357)
 // Combined daily quota: 30 plays / day (00:00 KST reset) — shared across both games.
 
-import { icon } from '../core/icons.js?v=3.5';
-import { esc, fmt, createScope } from '../core/util.js?v=3.5';
-import { toast, confirmDialog } from '../core/ui.js?v=3.5';
-import { CardStage, RevolverStage } from '../game3d/mini3d.js?v=3.5';
-import { disposeHomeStage } from '../game3d/home.js?v=3.5';
-import { freshDeck, hiloMult, cardName, cardLabel, RANK_LABEL, SUIT_SYMBOL } from '../core/rewards.js?v=3.5';
-import { cardThemeOf, SHOP } from '../core/shop.js?v=3.5';
+import { icon } from '../core/icons.js?v=3.5.1';
+import { esc, fmt, createScope } from '../core/util.js?v=3.5.1';
+import { toast, confirmDialog } from '../core/ui.js?v=3.5.1';
+import { CardStage, RevolverStage } from '../game3d/mini3d.js?v=3.5.1';
+import { disposeHomeStage } from '../game3d/home.js?v=3.5.1';
+import { freshDeck, hiloMult, cardName, cardLabel, RANK_LABEL, SUIT_SYMBOL } from '../core/rewards.js?v=3.5.1';
+import { cardThemeOf, SHOP } from '../core/shop.js?v=3.5.1';
 
 const BETS = [500, 1000, 2500, 5000];
 

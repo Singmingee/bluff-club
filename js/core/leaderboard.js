@@ -4,8 +4,8 @@
 // - Test / bot / dummy accounts are filtered out everywhere.
 // - If fewer than 2 real players exist, the UI shows a sleek VIP empty-rank prompt.
 
-import { Storage } from './storage.js?v=3.5';
-import { fbBase } from '../multi/net.js?v=3.5';
+import { Storage } from './storage.js?v=3.5.1';
+import { fbBase } from '../multi/net.js?v=3.5.1';
 
 export const EMPTY_RANK_MSG = '아직 친구 기록이 없어요 — 첫 1위를 지켜 보세요!';
 const IGNORE_NORM = /^(test|tester|bot|dummy|fake|qa|sample|house|guest|guest_)/i;

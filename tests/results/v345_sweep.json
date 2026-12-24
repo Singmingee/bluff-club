@@ -8,9 +8,9 @@
    "detail": "{'ov': {'sw': 1024, 'vw': 1024, 'over': False}, 'errs': []}"
   },
   {
-   "name": "[T1024] shop: all sections render (itemskin,gunmodel,mask,cardskin,emote,finish,crt,theme,title) · THEME 5 thumbs 640×400 · CARD SKIN present · no overflow",
+   "name": "[T1024] shop: all sections render (itemskin,gunmodel,mask,cardskin,avatar,emote,finish,crt,theme,title) · THEME 5 thumbs 640×400 · CARD SKIN present · no overflow",
    "ok": true,
-   "detail": "{'cats': ['itemskin', 'gunmodel', 'mask', 'cardskin', 'emote', 'finish', 'crt', 'theme', 'title'], 'themeOk': True, 'ov': {'sw': 1024, 'vw': 1024, 'over': False}, 'err': 0}"
+   "detail": "{'cats': ['itemskin', 'gunmodel', 'mask', 'cardskin', 'avatar', 'emote', 'finish', 'crt', 'theme', 'title'], 'themeOk': True, 'ov': {'sw': 1024, 'vw': 1024, 'over': False}, 'err': 0}"
   },
   {
    "name": "[T1024] jackpot 777: spin plays (muted seed → 0 sound but flow ok) · leaving mid-spin disposes scene + clears audio · no overflow",
@@ -48,9 +48,9 @@
    "detail": "{'ov': {'sw': 390, 'vw': 390, 'over': False}, 'errs': []}"
   },
   {
-   "name": "[P390] shop: all sections render (itemskin,gunmodel,mask,cardskin,emote,finish,crt,theme,title) · THEME 5 thumbs 640×400 · CARD SKIN present · no overflow",
+   "name": "[P390] shop: all sections render (itemskin,gunmodel,mask,cardskin,avatar,emote,finish,crt,theme,title) · THEME 5 thumbs 640×400 · CARD SKIN present · no overflow",
    "ok": true,
-   "detail": "{'cats': ['itemskin', 'gunmodel', 'mask', 'cardskin', 'emote', 'finish', 'crt', 'theme', 'title'], 'themeOk': True, 'ov': {'sw': 390, 'vw': 390, 'over': False}, 'err': 0}"
+   "detail": "{'cats': ['itemskin', 'gunmodel', 'mask', 'cardskin', 'avatar', 'emote', 'finish', 'crt', 'theme', 'title'], 'themeOk': True, 'ov': {'sw': 390, 'vw': 390, 'over': False}, 'err': 0}"
   },
   {
    "name": "[P390] jackpot 777: spin plays (muted seed → 0 sound but flow ok) · leaving mid-spin disposes scene + clears audio · no overflow",
@@ -85,7 +85,7 @@
   {
    "name": "[MP] multiplayer lobby mounts · host creates 2P room (4-char code) · guest joins waiting room",
    "ok": true,
-   "detail": "{'code': 'HB7L', 'joined': True}"
+   "detail": "{'code': 'F7TM', 'joined': True}"
   },
   {
    "name": "[MP] 2P game starts on both clients (phase play · 2 players)",
@@ -115,6 +115,7 @@
      "gunmodel",
      "mask",
      "cardskin",
+     "avatar",
      "emote",
      "finish",
      "crt",
@@ -227,6 +228,7 @@
      "gunmodel",
      "mask",
      "cardskin",
+     "avatar",
      "emote",
      "finish",
      "crt",

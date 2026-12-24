@@ -4,9 +4,9 @@
 
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
-import { shopItem } from '../core/shop.js?v=3.5';
-import { ItemMotionRig, itemMotionSpec, bakeSkinnedModel, preloadItemMotionSprites } from './item-motion.js?v=3.5';
-import { detectQuality, tierOf, nextLowerTier, applyDomTier } from './quality.js?v=3.5';
+import { shopItem } from '../core/shop.js?v=3.5.1';
+import { ItemMotionRig, itemMotionSpec, bakeSkinnedModel, preloadItemMotionSprites } from './item-motion.js?v=3.5.1';
+import { detectQuality, tierOf, nextLowerTier, applyDomTier } from './quality.js?v=3.5.1';
 
 const ASSET_BASE = new URL('../../assets/3d/', import.meta.url).href;
 const VFX_BASE = new URL('../../assets/vfx/', import.meta.url).href;
@@ -15,7 +15,13 @@ const ROOM_ASSET_BASE = new URL('../../assets/rooms/', import.meta.url).href;
 export const ROOM_THEMES = {
   basement:    { id: 'basement', kr: '기본 지하실', en: 'BASEMENT', file: null },
   // v3.4.2 (#38311): warehouse floor baked black + shredded gravel piles → concrete floor, rubble removed (tools/v342_room_fix.py)
-  warehouse:   { id: 'warehouse', kr: '버려진 창고', en: 'ABANDONED WAREHOUSE', file: 'warehouse.glb', rotY: Math.PI / 2, scale: 0.52, oy: 0, oz: 0, em: 0.35 },
+  // v3.5.1 (#39153-followup): the warehouse roof truss crosses the default crate-phase camera (z 2.85 · y 2.35) → the
+  // crate waiting screen went almost black. Room-specific crate camera stays under the beam and frames both crates.
+  // v3.5.1 (#39153-followup): the warehouse roof truss sits right in front of the elevated crate-phase overview
+  // (z 2.85 · y 2.35) → the crate waiting screen rendered almost black. In the warehouse the crate phase therefore
+  // keeps the proven bright seated eye-level camera (frames both the near YOU crate and the far DEALER crate).
+  warehouse:   { id: 'warehouse', kr: '버려진 창고', en: 'ABANDONED WAREHOUSE', file: 'warehouse.glb', rotY: Math.PI / 2, scale: 0.52, oy: 0, oz: 0, em: 0.35,
+                 crateCam: { seated: true } },
   // v3.4.3 (#38462): bunker hall squared to the screen axis (rotY π/2) → the +x wall becomes the backdrop behind the
   // dealer (armoured doors · poster · world map right); console desk / TV racks / wall monitors cut from the GLB
   // (tools/v343_bunker_fix.py) → dealer chin + YOU-L slots fully clear, map wall stays as atmosphere
@@ -33,7 +39,7 @@ const MODEL_FILES = {
   dealer_mask: 'dealer_mask.glb',
   // v3.2.2 (#37210): supply crate → REAL Soviet weapons ammo crate (lil_bentley, CC BY 4.0, WebP 0.68 MB).
   // Authored nodes: body · lid (rear hinge) · locks (front latches) · carbines (inner rifles → hidden).
-  ammo_crate: '../models/soviet_ammo_crate.glb?v=3.5',
+  ammo_crate: '../models/soviet_ammo_crate.glb?v=3.5.1',
   dealer_hands: 'dealer_hands.glb',
   inverter: 'inverter.glb',
   steal_chip: 'steal_chip.glb',
@@ -4183,7 +4189,7 @@ export class BuckshotScene {
     if (this._roomThemeLoads[want]) return; // in flight → shown when resolved
     const cfg = ROOM_THEMES[want];
     const loader = new GLTFLoader();
-    this._roomThemeLoads[want] = loader.loadAsync(`${ROOM_ASSET_BASE}${cfg.file}?v=3.5`)
+    this._roomThemeLoads[want] = loader.loadAsync(`${ROOM_ASSET_BASE}${cfg.file}?v=3.5.1`)
       .then((g) => {
         if (this.destroyed) { try { disposeGroup(g.scene); } catch (_) {} return; }
         const grp = new THREE.Group();
@@ -5610,7 +5616,7 @@ export class BuckshotScene {
     if (!this._briefcasePromise) {
       this._briefcasePromise = (async () => {
         try {
-          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.5');
+          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.5.1');
           if (this.destroyed) return null;
           const src = gltf.scene;
           src.updateMatrixWorld(true);
@@ -5900,12 +5906,23 @@ export class BuckshotScene {
     } else if (isPlay && st.crateActive) {
       // v3.1 #36493: solo 보급 상자는 플레이어 앞 SUPPLY · YOU 박스(z≈1.31)에 안착 → 그 상자를 내려다보도록 카메라를 맞춘다
       // v3.5 (#38908): 이제 딜러 쪽 보급 상자(DEALER · z≈−1.3)도 함께 열리므로 두 상자 + 양쪽 아이템 칸이
-      // 한 화면에 모두 들어오는 전체 구도로 내려다본다. (기존 v2.2 #28573 inspect 오버뷰 거리·각도 계열 —
-      // 지하 4공간 × 2조명(warehouse+fluorescent 포함)에서 모두 밝게 검증된 위치. z≥2.95는 warehouse+fluorescent의
-      // 천장 등기구와 겹쳐 화면이 어두워진다)
-      this.camBase.set(0, narrow ? 2.6 : 2.35, narrow ? 3.6 : 2.85);
-      this.camLookTarget.set(0, 0.04, narrow ? 0.12 : 0.2);
-      wantFov = 56;
+      // 한 화면에 모두 들어오는 전체 구도로 내려다본다.
+      // v3.5.1: room themes can override this camera (warehouse roof truss blocked the default overview → dark screen).
+      const crateRoom = ROOM_THEMES[this.roomThemeActive || 'basement'];
+      const cc = crateRoom && crateRoom.crateCam;
+      if (cc && cc.seated) {
+        this.camBase.set(0, narrow ? 1.30 : portrait ? 1.05 : 0.92, narrow ? 4.55 : portrait ? 3.28 : 2.62);
+        this.camLookTarget.set(0, narrow ? 0.32 : 0.41, narrow ? -0.22 : -0.36);
+        wantFov = narrow ? 82 : portrait ? 68 : 66;
+      } else if (cc) {
+        this.camBase.set(0, narrow ? (cc.ny || cc.y) : cc.y, narrow ? (cc.nz || cc.z) : cc.z);
+        this.camLookTarget.set(0, narrow ? (cc.nly || cc.ly) : cc.ly, narrow ? (cc.nlz || cc.lz) : cc.lz);
+        wantFov = narrow ? (cc.nfov || cc.fov) : cc.fov;
+      } else {
+        this.camBase.set(0, narrow ? 2.6 : 2.35, narrow ? 3.6 : 2.85);
+        this.camLookTarget.set(0, 0.04, narrow ? 0.12 : 0.2);
+        wantFov = 56;
+      }
     } else if (isPlay && st.aim && st.aim !== 'self') {
       // eye-level 1st-person aim toward the Dealer / opponent (v2.2 #28613: self-shot keeps seated camera)
       const target = this._aimTgt || (this._aimTgt = new THREE.Vector3());

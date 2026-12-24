@@ -1,0 +1,281 @@
+{
+ "pass": 55,
+ "fail": 0,
+ "checks": [
+  {
+   "name": "version.json v==30",
+   "ok": true,
+   "detail": "30"
+  },
+  {
+   "name": "version.json label==v3.5.1",
+   "ok": true,
+   "detail": "v3.5.1"
+  },
+  {
+   "name": "version.json notes has chip sync hotfix",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "update.js APP_VERSION 30",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "update.js APP_LABEL v3.5.1",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "stale ?v=<=3.4.3 == 0",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "createOscillator == 0",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "index.html loads js/main.js?v=3.5.1 + css/v343.css?v=3.5.1",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "CLOUD_SYNC.push uses fbRequest PATCH /accounts/",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "CLOUD_SYNC.pull uses fbRequest GET /accounts/ with ?t=/retry (fbRequest handles it)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "CLOUD_SYNC no raw fetch() left in push/pull",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "CLOUD_SYNC.pull returns { ok, profile, updatedAt } (ok:false on network fail)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "CLOUD_SYNC busy() guards _timer + _pushing",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "CLOUD_SYNC push blocked while acc.cloudPending",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "login uses cloudRec.profile immediately (no discard)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "login sets cloudPending when cloud profile unread (never default-overwrite)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "login adopts newer cloud profile for existing local account",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "login pushes newer local profile (pullOk && localAt > remoteAt)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "saveProfile strictly increasing updatedAt + skips push while cloudPending",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "syncAccountToCloud never overwrites existing cloud profile",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Storage.adoptCloudProfile + clearCloudPending exist",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "state.js imports CLOUD_SYNC + pullCloudProfile()",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "state.pullCloudProfile guards busy() before & after pull, updatedAt compare, emit()",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "main.js boot pull + visibilitychange 5000 ms debounce",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "main.js visibilitychange checks visible + isLoggedIn",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "live: app booted (clean context)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "LIVE lso: ACCOUNT_AUTH.fetch record carries profile.chips (>10,000)",
+   "ok": true,
+   "detail": "{\"ok\": true, \"reason\": null, \"hasProfile\": true, \"authChips\": 253224, \"profileUpdatedAt\": 1798121772192, \"pullOk\": true, \"pullChips\": 253224, \"pullAt\": 1798121772192, \"afterChips\": 253224, \"nonGet\": [], \"blockedWrites\": 2}"
+  },
+  {
+   "name": "LIVE lso: CLOUD_SYNC.pull (fbRequest) returns the same chips",
+   "ok": true,
+   "detail": "{\"ok\": true, \"reason\": null, \"hasProfile\": true, \"authChips\": 253224, \"profileUpdatedAt\": 1798121772192, \"pullOk\": true, \"pullChips\": 253224, \"pullAt\": 1798121772192, \"afterChips\": 253224, \"nonGet\": [], \"blockedWrites\": 2}"
+  },
+  {
+   "name": "LIVE lso: read-only — zero non-GET requests to /accounts/, chips unchanged after",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "live: no page/console errors",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "mock A booted",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "① A signup → buy title heart (60,000 → 40,000) + equip + status",
+   "ok": true,
+   "detail": "{\"ok\": true, \"bought\": true, \"chips\": 40000, \"ninfo\": {\"id\": \"heart\", \"text\": \"강심장\"}, \"nick\": \"QAA\", \"norm\": \"qa_sync_a\"}"
+  },
+  {
+   "name": "① mock DB: PATCH stored credentials + profile 40,000 + owned/equipped title heart + status",
+   "ok": true,
+   "detail": "{\"chips\": 40000, \"owned\": [\"rookie\", \"heart\"], \"equipped\": \"heart\", \"status\": \"크로스싱크\"}"
+  },
+  {
+   "name": "① mock DB: PATCH (merge) kept credential fields — never PUT",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "mock B booted (clean localStorage)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "② fresh B login → chips 40,000 immediately (rec.profile used)",
+   "ok": true,
+   "detail": "{\"ok\": true, \"chips\": 40000, \"nick\": \"QAA\", \"status\": \"크로스싱크\", \"ownedTitle\": [\"rookie\", \"heart\"], \"equippedTitle\": \"heart\", \"titleText\": {\"id\": \"heart\", \"text\": \"강심장\"}, \"acctGets\": 1, \"cloudPending\": false}"
+  },
+  {
+   "name": "② fresh B login → title owned/equipped heart + status 크로스싱크 + title text",
+   "ok": true,
+   "detail": "{\"id\": \"heart\", \"text\": \"강심장\"}"
+  },
+  {
+   "name": "② fresh B login → single account GET (no redundant pull), cloudPending cleared",
+   "ok": true,
+   "detail": "1"
+  },
+  {
+   "name": "② header chip pill shows 40,000",
+   "ok": true,
+   "detail": "40,000"
+  },
+  {
+   "name": "③ B → 77,777 pushed via PATCH",
+   "ok": true,
+   "detail": "77777"
+  },
+  {
+   "name": "④ A still 40,000 at 2 s (5 s debounce respected)",
+   "ok": true,
+   "detail": "40000"
+  },
+  {
+   "name": "④ A visibilitychange → pullCloudProfile adopts 77,777",
+   "ok": true,
+   "detail": "77777"
+  },
+  {
+   "name": "④ A header chip pill animated to 77,777",
+   "ok": true,
+   "detail": "77,777"
+  },
+  {
+   "name": "⑤ A → 88,888 pushed",
+   "ok": true,
+   "detail": "88888"
+  },
+  {
+   "name": "⑤ B reload → boot pullCloudProfile → 88,888",
+   "ok": true,
+   "detail": "88888"
+  },
+  {
+   "name": "⑤ B header chip pill after boot pull → 88,888",
+   "ok": true,
+   "detail": "88,888"
+  },
+  {
+   "name": "mock C booted (clean localStorage)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "⑥ C login with unreadable cloud profile → local default, cloudPending=true, account GETs = 1 auth + 3 pull retries",
+   "ok": true,
+   "detail": "{\"ok\": true, \"chips\": 10000, \"cloudPending\": true, \"acctGets\": 4, \"profileUpdatedAt\": 0, \"afterSaveChips\": 10000, \"accountPushes\": 0}"
+  },
+  {
+   "name": "⑥ C save() while cloudPending → ZERO account PATCH/PUT (server 88,888 untouched)",
+   "ok": true,
+   "detail": "{\"pushes\": 0, \"srv\": 88888}"
+  },
+  {
+   "name": "⑥ network restored → pullCloudProfile adopts server 88,888, cloudPending cleared",
+   "ok": true,
+   "detail": "{\"adopted\": true, \"chips\": 88888, \"cloudPending\": false, \"pushed\": 99999}"
+  },
+  {
+   "name": "⑥ after unblock, C save → 99,999 pushed to server",
+   "ok": true,
+   "detail": "99999"
+  },
+  {
+   "name": "⑦ A: save() → busy() true → pullCloudProfile skipped, chips stay 123,456",
+   "ok": true,
+   "detail": "{\"busyNow\": true, \"pulled\": false, \"after\": 123456}"
+  },
+  {
+   "name": "⑦ A: 123,456 pushed after debounce",
+   "ok": true,
+   "detail": "123456"
+  },
+  {
+   "name": "⑧ older server snapshot (updatedAt 1) → pullCloudProfile false, 123,456 kept",
+   "ok": true,
+   "detail": "{\"r\": false, \"chips\": 123456}"
+  },
+  {
+   "name": "mock A/B/C: no page/console errors",
+   "ok": true,
+   "detail": "[]"
+  }
+ ]
+}

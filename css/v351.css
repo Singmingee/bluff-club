@@ -1,0 +1,120 @@
+/* ============================================================
+   BUCKSHOT ROULETTE v3.5.1 — AVATAR SHOP · HD CARD FACES · PHONE HUD LEGIBILITY
+   ============================================================ */
+
+/* ---------- 1. AVATAR (아바타 스킨) shop category ---------- */
+.shop-grid.g13 { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.shop-grid.g13 .shop-card { padding: 8px 10px 9px; }
+.shop-grid.g13 .shop-prev { min-height: 64px; }
+.shop-grid.g13 .shop-name { font-size: 12.5px; }
+.shop-grid.g13 .shop-card-foot { margin-top: 4px; }
+.shop-prev.thumb-prev .shop-thumb.avatar-thumb {
+  object-fit: contain; object-position: 50% 50%; padding: 2px; box-sizing: border-box; background: #050607;
+}
+.deal-prev .shop-prev.thumb-prev .shop-thumb.avatar-thumb { padding: 2px; }
+.shop-section[data-cat="avatar"] .shop-prev-wrap { background: radial-gradient(120% 100% at 50% 30%, rgba(242, 196, 109, 0.10), rgba(0, 0, 0, 0.42) 62%); }
+.shop-section.sec-focus { animation: v351SecFocus 1.6s ease-out 1; }
+@keyframes v351SecFocus {
+  0% { box-shadow: 0 0 0 1px rgba(242, 196, 109, 0.85), 0 0 34px -6px rgba(242, 196, 109, 0.55); }
+  100% { box-shadow: 0 0 0 1px rgba(242, 196, 109, 0), 0 0 0 0 rgba(242, 196, 109, 0); }
+}
+@media (max-width: 760px) {
+  .shop-grid.g13 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .shop-grid.g13 .shop-prev { min-height: 56px; }
+}
+@media (min-width: 761px) and (max-width: 1024px) {
+  .shop-grid.g13 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* ---------- 2. PROFILE PHOTO picker — locked 3D avatars (lock + price + shop shortcut) ---------- */
+.prof-av3d-head { flex-wrap: wrap; }
+.prof-av-shop-btn {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 4px;
+  height: 26px; padding: 0 9px; border-radius: 999px; cursor: pointer; flex: none;
+  border: 1px solid rgba(242, 196, 109, 0.55);
+  background: linear-gradient(180deg, rgba(64, 46, 18, 0.85), rgba(24, 18, 9, 0.92));
+  color: var(--gold-bright); font-family: var(--font-kr); font-size: 11px; font-weight: 800; letter-spacing: -0.01em;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 225, 160, 0.14);
+}
+.prof-av-shop-btn:hover { border-color: var(--gold); background: linear-gradient(180deg, rgba(92, 66, 24, 0.92), rgba(34, 25, 11, 0.96)); }
+.prof-av-shop-btn .ic { width: 12px; height: 12px; }
+.prof-av-opt.locked { position: relative; opacity: 1; }
+.prof-av-opt.locked img { filter: grayscale(0.55) brightness(0.62); border-color: rgba(255, 255, 255, 0.16); }
+.prof-av-opt.locked small { color: #8b95a3; }
+.prof-av-lock {
+  position: absolute; left: 50%; top: 34px; transform: translate(-50%, -50%);
+  display: inline-flex; align-items: center; gap: 2px; padding: 2px 5px; border-radius: 999px;
+  background: rgba(6, 7, 10, 0.86); border: 1px solid rgba(242, 196, 109, 0.55);
+  color: #ffe1a1; font-size: 9.5px; line-height: 1; white-space: nowrap; pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+.prof-av-lock .ic { width: 10px; height: 10px; }
+.prof-av-lock b { font-weight: 800; letter-spacing: 0; }
+.prof-av-lock-note {
+  margin: 8px 0 0; padding: 8px 10px; border-radius: 10px;
+  border: 1px solid rgba(242, 196, 109, 0.38); background: rgba(40, 29, 11, 0.72);
+  color: #f4e6c6; font-size: 11.5px; line-height: 1.5;
+  display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+}
+.prof-av-lock-note[hidden] { display: none; }
+.prof-av-lock-note b { color: #ffe1a1; }
+.prof-av-goto {
+  display: inline-flex; align-items: center; gap: 3px; margin-left: auto;
+  height: 26px; padding: 0 9px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(255, 225, 161, 0.7); background: linear-gradient(180deg, #ffe6b0, #f2c46d 55%, #c9954a);
+  color: #1a1305; font-size: 11px; font-weight: 900; white-space: nowrap;
+}
+.prof-av-goto .ic { width: 11px; height: 11px; }
+
+/* ---------- 3. PHONE SOLO HUD — ADMIN badge stays inside · ROUND line one row · next-chamber hint ---------- */
+/* (1) #39142: operator ADMIN chip overflowed the 44px round account button → tuck it inside as a gold corner dot */
+html.is-phone #acctBtn { position: relative; overflow: hidden; }
+html.is-phone #acctBtn .admin-chip {
+  position: absolute; top: 7px; right: 7px; width: 9px; height: 9px; padding: 0; margin: 0;
+  border-radius: 50%; font-size: 0; line-height: 0; letter-spacing: 0; overflow: hidden; text-indent: -99px;
+  background: linear-gradient(180deg, #ffe9b8, #f2c46d);
+  box-shadow: 0 0 0 1.5px rgba(8, 9, 11, 0.95), 0 0 8px rgba(255, 220, 140, 0.95);
+}
+/* (2) ROUND 1/3 · 보통 ×1 must never wrap ("×1" alone on a second line) */
+html.is-phone .bs3d .bs-roundpips { flex-wrap: nowrap; gap: 2px; min-width: 0; }
+html.is-phone .bs3d .bs-roundpips .bs-rpip { width: 18px; height: 18px; font-size: 9px; flex: none; }
+html.is-phone .bs3d .bs-roundpips i { width: 5px; flex: none; }
+html.is-phone .bs3d .bs-roundtxt {
+  margin-left: 3px; font-size: 9.5px; letter-spacing: 0.02em; white-space: nowrap; flex: none;
+}
+html.is-phone .bs3d .bs-roundbar { flex-wrap: wrap; }
+/* (3) next-chamber "미확인 · 돋보기로 확인" line — icon trim */
+.bs3d-chamber .bs-next-txt .ic { width: 11px; height: 11px; vertical-align: -2px; margin-right: 1px; }
+.bs3d-chamber .bs-next.next-open { border-color: rgba(185, 155, 98, 0.45); }
+.bs3d-chamber .bs-next.next-open .bs-next-txt { color: #e9dfcc; font-family: var(--font-kr); font-size: 10px; font-weight: 700; }
+html.is-phone .bs3d-chamber .bs-next.next-open .bs-next-txt { font-size: 10.5px; }
+
+/* ---------- 4. #39153 PHONE dealer THINKING / taunt → separate 1-line toast layer (never covers ROUND / POT) ---------- */
+.bs3d-dealer-toast { display: none; }
+html.is-phone .bs3d .bs3d-sides > .bs3d-dealer { max-width: min(46vw, 210px); }
+html.is-phone .bs3d .bs3d-sides > .bs3d-player { max-width: min(46vw, 210px); }
+html.is-phone .bs3d .bs3d-dealer > .bs-taunt,
+html.is-phone .bs3d .bs3d-dealer > .bs-think { display: none !important; }
+html.is-phone .bs3d .bs3d-dealer-toast {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  position: absolute; left: 50%; transform: translateX(-50%);
+  bottom: calc(var(--phud-h) + 70px); z-index: 8;
+  max-width: 94vw; padding: 5px 12px; border-radius: 999px; pointer-events: none;
+  background: rgba(6, 8, 10, 0.88); border: 1px solid rgba(242, 196, 109, 0.42);
+  box-shadow: 0 8px 22px -12px #000; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  white-space: nowrap; overflow: hidden;
+}
+html.is-phone .bs3d .bs3d-dealer-toast .bs-taunt {
+  display: inline-block; font-size: 11.5px; line-height: 1.25; color: #ffd9a8;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 64vw; margin: 0;
+  animation: v351ToastIn 0.24s ease-out;
+}
+html.is-phone .bs3d .bs3d-dealer-toast .bs-think { font-size: 9.5px; flex: none; }
+html.is-phone .bs3d .bs3d-dealer-toast .bs-think i { font-style: normal; animation: dotBlink 1s infinite; }
+@keyframes v351ToastIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (max-height: 460px) and (orientation: landscape) {
+  /* landscape phone: the left meta column is tall (chamber wraps) and the bottom sits right above the rail →
+     pin the dealer toast in the free top-centre strip (between the ROUND column and the DEALER card) */
+  html.is-phone .bs3d .bs3d-dealer-toast { top: 8px; bottom: auto; padding: 4px 10px; }
+  html.is-phone .bs3d .bs3d-dealer-toast .bs-taunt { font-size: 10.5px; max-width: 52vw; }
+}
