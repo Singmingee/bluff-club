@@ -13,13 +13,13 @@ import {
   BAILOUT_THRESHOLD,
   START_CHIPS,
   runStatsResetV21,
-} from './storage.js?v=3.4.5';
-import { shopItem, titleIdOf, titleTextOf, SHOP, SHOP_CATS, defaultShop, effectivePrice, themeItemKind, themeOwnedByShop } from './shop.js?v=3.4.5';
-import { AVATAR_3D_IDS } from './identity.js?v=3.4.5';
-import { kstDay, fmt } from './util.js?v=3.4.5';
-import { verifyAdminCode, ADMIN_UNLOCK_KEY } from './admin-lock.js?v=3.4.5';
-import { queueLeaderboardSync } from './leaderboard.js?v=3.4.5';
-import { logEvent } from './social.js?v=3.4.5';
+} from './storage.js?v=3.5';
+import { shopItem, titleIdOf, titleTextOf, SHOP, SHOP_CATS, defaultShop, effectivePrice, themeItemKind, themeOwnedByShop } from './shop.js?v=3.5';
+import { AVATAR_3D_IDS } from './identity.js?v=3.5';
+import { kstDay, fmt } from './util.js?v=3.5';
+import { verifyAdminCode, ADMIN_UNLOCK_KEY } from './admin-lock.js?v=3.5';
+import { queueLeaderboardSync } from './leaderboard.js?v=3.5';
+import { logEvent } from './social.js?v=3.5';
 
 export const GAME_META = {
   'lucky-wheel': { en: 'LUCKY WHEEL', kr: '골드 휠' },
@@ -158,7 +158,62 @@ class State {
     return (v === 'tungsten' || this.themeOwned(v)) ? v : 'tungsten';
   }
   get jackpotState() {
-    return this.profile.jackpot || (this.profile.jackpot = { lastFree: null, tickets: { spin: 0, skin: 0, discount: 0, minigame: 0 }, lossStreak: 0, totalSpins: 0, bestWin: 0, lastResult: null });
+    return this.profile.jackpot || (this.profile.jackpot = { lastFree: null, tickets: { spin: 0, skin: 0, discount: 0, minigame: 0 }, lossStreak: 0, totalSpins: 0, totalBet: 0, totalWin: 0, bestWin: 0, lastResult: null });
+  }
+  // v3.5 (#38965): lifetime combat stats (샷건 명중 · 자공탄 성공 · 도구별 사용 횟수) — solo + multi
+  get combat() {
+    let c = this.profile.combat;
+    if (!c || typeof c !== 'object') c = this.profile.combat = { shots: 0, hits: 0, selfShots: 0, selfBlanks: 0, itemUses: {} };
+    if (!c.itemUses || typeof c.itemUses !== 'object') c.itemUses = {};
+    return c;
+  }
+  recordCombat(ev = {}) {
+    const c = this.combat;
+    const n = (v) => Math.max(0, Math.round(Number(v) || 0));
+    let touched = false;
+    if (ev.shots) { c.shots = (Number(c.shots) || 0) + n(ev.shots); touched = true; }
+    if (ev.hits) { c.hits = (Number(c.hits) || 0) + n(ev.hits); touched = true; }
+    if (ev.selfShots) { c.selfShots = (Number(c.selfShots) || 0) + n(ev.selfShots); touched = true; }
+    if (ev.selfBlanks) { c.selfBlanks = (Number(c.selfBlanks) || 0) + n(ev.selfBlanks); touched = true; }
+    if (ev.item) { c.itemUses[ev.item] = (Number(c.itemUses[ev.item]) || 0) + n(ev.itemCount || 1); touched = true; }
+    if (touched) { try { this.save(); } catch (_) {} }
+    return c;
+  }
+  // v3.5 (#38965): 전적 리포트 snapshot — cumulative W/L/winrate, best streak, shotgun accuracy, self-blank rate,
+  // tool usage ranking and JACKPOT 777 spin/bet/payout ROI. Legacy profiles without these fields start safely at 0.
+  statsReport() {
+    const st = this.profile.stats || {};
+    let played = 0, wins = 0, losses = 0;
+    for (const k of Object.keys(st)) {
+      if (k === 'jackpot') continue; // slot machine has its own section below
+      const s = st[k] || {};
+      played += Math.max(0, Number(s.played) || 0);
+      wins += Math.max(0, Number(s.wins) || 0);
+      losses += Math.max(0, Number(s.losses) || 0);
+    }
+    if (!played && !wins && !losses) {
+      const me = this.profile.lbMe || {};
+      played = Math.max(0, Number(me.played) || 0);
+      wins = Math.max(0, Number(me.wins) || 0);
+      losses = Math.max(0, played - wins);
+    }
+    const decided = wins + losses;
+    const winRate = decided > 0 ? Math.round((wins / decided) * 1000) / 10 : 0;
+    const c = this.combat;
+    const shots = Math.max(0, Number(c.shots) || 0), hits = Math.max(0, Number(c.hits) || 0);
+    const selfShots = Math.max(0, Number(c.selfShots) || 0), selfBlanks = Math.max(0, Number(c.selfBlanks) || 0);
+    const accuracy = shots > 0 ? Math.min(100, Math.round((hits / shots) * 1000) / 10) : 0;
+    const selfRate = selfShots > 0 ? Math.min(100, Math.round((selfBlanks / selfShots) * 1000) / 10) : 0;
+    const items = Object.keys(c.itemUses || {})
+      .map((k) => ({ key: k, count: Math.max(0, Math.round(Number(c.itemUses[k]) || 0)) }))
+      .filter((x) => x.count > 0)
+      .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
+    const jp = this.jackpotState;
+    const spins = Math.max(0, Math.round(Number(jp.totalSpins) || 0));
+    const bet = Math.max(0, Math.round(Number(jp.totalBet) || 0));
+    const won = Math.max(0, Math.round(Number(jp.totalWin) || 0));
+    const jackpot = { spins, bet, won, net: won - bet, roi: bet > 0 ? Math.round((won / bet) * 1000) / 10 : 0 };
+    return { played, wins, losses, winRate, bestStreak: Math.max(0, Math.round(Number(this.profile.bestStreak) || 0)), shots, hits, accuracy, selfShots, selfBlanks, selfRate, items, jackpot };
   }
   get bank() { return Math.max(0, Math.round(Number(this.profile.bank) || 0)); }
   get bankLog() { return Array.isArray(this.profile.bankLog) ? this.profile.bankLog : []; }
@@ -390,14 +445,19 @@ class State {
     return true;
   }
   // v3.4 — settle one jackpot spin (bet already deducted by caller OR pass bet here): delta = win - bet
-  jackpotResolve({ bet = 0, win = 0, note = '', tier = null } = {}) {
+  // v3.5 (#38965): `stake` = chips actually spent on this spin (paid spins = SPIN_COST, free/ticket = 0) — counted in
+  // jp.totalBet for the stats report without altering the chip delta (price was already taken by state.take).
+  jackpotResolve({ bet = 0, stake = null, win = 0, note = '', tier = null } = {}) {
     const b = Math.max(0, Math.round(Number(bet) || 0));
     const w = Math.max(0, Math.round(Number(win) || 0));
+    const stk = Math.max(0, Math.round(Number(stake === null ? bet : stake) || 0));
     const delta = w - b;
     this.profile.chips = Math.max(0, (this.profile.chips || 0) + delta);
     this.profile.bestChips = Math.max(this.profile.bestChips || 0, this.profile.chips);
     const jp = this.jackpotState;
     jp.totalSpins = (Number(jp.totalSpins) || 0) + 1;
+    jp.totalBet = Math.max(0, Math.round(Number(jp.totalBet) || 0)) + stk;
+    jp.totalWin = Math.max(0, Math.round(Number(jp.totalWin) || 0)) + w;
     if (w > (Number(jp.bestWin) || 0)) jp.bestWin = w;
     const st = this.profile.stats;
     const s = st['jackpot'] || (st['jackpot'] = { played: 0, wins: 0, losses: 0, best: 0 });
@@ -677,6 +737,7 @@ class State {
     this.profile.lbMe = { net: 0, wins: 0, played: 0 };
     this.profile.streak = 0;
     this.profile.bestStreak = 0;
+    this.profile.combat = { shots: 0, hits: 0, selfShots: 0, selfBlanks: 0, itemUses: {} };
     this.save();
     this.emit();
     return true;
@@ -775,6 +836,34 @@ class State {
     if (!item) return false;
     if (!shop.owned[cat].includes(id)) return false;
     shop.equipped[cat] = id;
+    this.save();
+    this.emit();
+    return true;
+  }
+
+  // v3.5 (#38938): one-click "기본으로 되돌리기" for every shop category — itemskin (clear all slot skins),
+  // mask (remove), theme (basement + tungsten), and every single-equip category → its free default item.
+  resetCategoryDefault(cat) {
+    const shop = this.profile.shop;
+    if (!shop || !shop.owned || !shop.owned[cat]) return false;
+    let changed = false;
+    if (cat === 'itemskin') {
+      const map = shop.equipped.itemskin && typeof shop.equipped.itemskin === 'object' ? shop.equipped.itemskin : {};
+      for (const slot of Object.keys(map)) {
+        if (map[slot]) { delete map[slot]; changed = true; }
+      }
+      shop.equipped.itemskin = map;
+    } else if (cat === 'mask') {
+      if (shop.equipped.mask) { shop.equipped.mask = null; changed = true; }
+    } else if (cat === 'theme') {
+      if (this.settings.roomTheme !== 'basement') { this.settings.roomTheme = 'basement'; changed = true; }
+      if (this.settings.lightMood !== 'tungsten') { this.settings.lightMood = 'tungsten'; changed = true; }
+    } else {
+      const def = { title: 'rookie', crt: 'emerald', finish: 'gunmetal', gunmodel: 'base', cardskin: 'classic', emote: 'basic' }[cat];
+      if (!def) return false;
+      if (shop.equipped[cat] !== def) { shop.equipped[cat] = def; changed = true; }
+    }
+    if (!changed) return false;
     this.save();
     this.emit();
     return true;

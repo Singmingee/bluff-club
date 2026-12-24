@@ -1,0 +1,136 @@
+/* ============================================================
+   BUCKSHOT ROULETTE v3.5 — DEALER CRATE · EMOTE PREVIEWS · SHOP RESET · BATTLE REPORT
+   ============================================================ */
+
+/* ---------- 1. EMOTE PACK preview — one crisp composite image per pack (640×240) ---------- */
+.shop-prev.emote-prev .emote-thumb.emote-thumb {
+  object-fit: contain;
+  object-position: 50% 50%;
+  background: #06070a;
+  padding: 0;
+}
+.deal-prev .shop-prev.emote-prev .emote-thumb { padding: 0; }
+
+/* ---------- 2. SHOP section header: owned count + one-click "기본으로 되돌리기" ---------- */
+.shop-sec-meta { display: flex; align-items: center; gap: 6px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+.shop-reset-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 26px; padding: 0 9px; border-radius: 999px;
+  font-family: var(--font-kr); font-size: 11px; font-weight: 800; letter-spacing: -0.01em;
+  white-space: nowrap; cursor: pointer; flex: none;
+  border: 1px solid rgba(242, 196, 109, 0.5);
+  background: linear-gradient(180deg, rgba(64, 46, 18, 0.82), rgba(24, 18, 9, 0.9));
+  color: var(--gold-bright);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 225, 160, 0.14);
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.shop-reset-btn .ic { flex: none; }
+.shop-reset-btn.can-reset:hover { border-color: var(--gold); background: linear-gradient(180deg, rgba(92, 66, 24, 0.9), rgba(34, 25, 11, 0.95)); }
+.shop-reset-btn.can-reset:active { transform: scale(0.96); }
+.shop-reset-btn.is-default,
+.shop-reset-btn:disabled {
+  cursor: default; opacity: 0.72;
+  border-color: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--dim);
+  box-shadow: none;
+}
+.shop-section[data-cat="itemskin"] .shop-reset-btn.can-reset,
+.shop-section[data-cat="theme"] .shop-reset-btn.can-reset {
+  border-color: rgba(255, 225, 161, 0.75);
+  box-shadow: 0 0 0 1px rgba(242, 196, 109, 0.2), 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+/* ---------- 3. MY VIP ACCOUNT — 다크 골드 전적 리포트 ---------- */
+.acct-report {
+  margin: 2px 0 10px;
+  padding: 11px 11px 12px;
+  border-radius: 13px;
+  border: 1px solid rgba(242, 196, 109, 0.34);
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgba(242, 196, 109, 0.12), rgba(242, 196, 109, 0) 55%),
+    linear-gradient(180deg, rgba(24, 20, 13, 0.96), rgba(11, 10, 14, 0.97));
+  box-shadow: inset 0 1px 0 rgba(255, 225, 160, 0.12), 0 10px 26px -18px rgba(0, 0, 0, 0.9);
+}
+.acct-rep-head { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; margin-bottom: 8px; }
+.acct-rep-head b.en { font-family: var(--font-en); font-size: 12.5px; letter-spacing: 0.16em; color: var(--gold-bright); }
+.acct-rep-head span { font-size: 12.5px; font-weight: 800; color: #f0e4c8; }
+.acct-rep-head small { margin-left: auto; font-size: 10px; color: var(--dim); font-weight: 700; }
+.acct-rep-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.acct-rep-cell {
+  min-width: 0; padding: 8px 7px 7px; border-radius: 10px; text-align: center;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.015));
+}
+.acct-rep-cell > span { display: block; font-size: 9.5px; font-weight: 700; color: var(--dim); letter-spacing: 0.01em; }
+.acct-rep-cell > b { display: block; margin: 3px 0 2px; font-size: 15px; font-weight: 900; color: #fff0cc; line-height: 1.15; overflow-wrap: anywhere; }
+.acct-rep-cell > b em { font-style: normal; }
+.acct-rep-cell > b em.win { color: var(--gold-bright); }
+.acct-rep-cell > b em.loss { color: #ff8a8d; }
+.acct-rep-cell > small { display: block; font-size: 9.5px; color: var(--muted); line-height: 1.35; overflow-wrap: anywhere; }
+.acct-rep-cell > small strong { color: var(--gold-bright); }
+
+.acct-rep-block { margin-top: 9px; padding-top: 9px; border-top: 1px solid rgba(242, 196, 109, 0.16); }
+.acct-rep-sub { display: flex; align-items: baseline; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+.acct-rep-sub b { font-family: var(--font-en); font-size: 11.5px; letter-spacing: 0.14em; color: var(--gold); }
+.acct-rep-sub span { font-size: 11.5px; font-weight: 800; color: #efe2c2; }
+.acct-rep-sub small { margin-left: auto; font-size: 9.5px; color: var(--dim); font-weight: 700; }
+
+.acct-rep-top { display: flex; flex-direction: column; gap: 5px; }
+.acct-rep-rank {
+  display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; grid-template-areas: "no tool cnt" "bar bar bar";
+  align-items: center; column-gap: 7px; row-gap: 4px;
+  padding: 6px 8px 7px; border-radius: 9px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.acct-rep-rank .rep-no {
+  grid-area: no; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 6px;
+  font-style: normal; font-size: 11px; font-weight: 900; color: #1a1206;
+  background: linear-gradient(180deg, #ffe6b0, #f2c46d 55%, #c9954a);
+}
+.acct-rep-rank.r2 .rep-no { background: linear-gradient(180deg, #e8ecf2, #b8c0cc 55%, #7f8896); }
+.acct-rep-rank.r3 .rep-no { background: linear-gradient(180deg, #f3c79a, #c98b55 55%, #8a5a30); }
+.acct-rep-rank .rep-tool { grid-area: tool; min-width: 0; display: flex; align-items: baseline; gap: 6px; overflow: hidden; }
+.acct-rep-rank .rep-tool b { font-size: 12.5px; color: #fff1d2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acct-rep-rank .rep-tool small { font-size: 8.5px; letter-spacing: 0.1em; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acct-rep-rank .rep-cnt { grid-area: cnt; font-size: 12.5px; font-weight: 900; color: var(--gold-bright); white-space: nowrap; }
+.acct-rep-rank .rep-bar { grid-area: bar; display: block; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
+.acct-rep-rank .rep-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #b8863b, #ffe1a1); }
+.acct-rep-rest { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.rep-chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.03);
+  font-size: 10px; color: var(--muted);
+}
+.rep-chip b { font-weight: 700; color: #e8dcc0; }
+.rep-chip i { font-style: normal; font-weight: 800; color: var(--gold-bright); }
+.acct-rep-empty { margin: 2px 0 0; padding: 9px 8px; border-radius: 9px; border: 1px dashed rgba(255, 255, 255, 0.12); font-size: 11px; color: var(--dim); text-align: center; }
+
+.acct-rep-jp { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.acct-jp-cell {
+  min-width: 0; padding: 7px 6px; border-radius: 9px; text-align: center;
+  border: 1px solid rgba(242, 196, 109, 0.2);
+  background: linear-gradient(180deg, rgba(56, 40, 15, 0.42), rgba(16, 13, 18, 0.7));
+}
+.acct-jp-cell span { display: block; font-size: 9.5px; font-weight: 700; color: var(--dim); }
+.acct-jp-cell b { display: block; margin-top: 3px; font-size: 13.5px; font-weight: 900; color: #ffeec4; overflow-wrap: anywhere; }
+.acct-jp-cell b em { font-style: normal; font-size: 11px; color: var(--gold); margin-left: 2px; }
+.acct-jp-cell.net.pos b { color: #ffe1a1; }
+.acct-jp-cell.net.neg b { color: #ff8a8d; }
+
+@media (max-width: 760px) {
+  .acct-rep-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .acct-rep-jp { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* iPad portrait 768×1024: THEME 5-card row (4 cols in 761–900 per v341.css) clipped the 1,000,000 price button by ~15 px → 2 cols */
+@media (min-width: 761px) and (max-width: 860px) {
+  .shop-section[data-cat="theme"] .shop-grid.g5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .shop-sec-head { flex-wrap: wrap; }
+  .shop-sec-meta { justify-content: flex-start; }
+  .acct-rep-cell > b { font-size: 13.5px; }
+}
+/* phone: keep shop header comfortable with the reset pill */
+html.is-phone .shop-reset-btn { height: 30px; padding: 0 10px; font-size: 11.5px; }

@@ -2,8 +2,8 @@
 // Avatar (uploaded 128×128 or one of 10 CC0 skull emblems) + title chip + status line,
 // rendered consistently across topbar, lobby ranking, presence list, multiplayer rooms, chat.
 
-import { esc } from './util.js?v=3.4.5';
-import { SHOP, titleTextOf } from './shop.js?v=3.4.5';
+import { esc } from './util.js?v=3.5';
+import { SHOP, titleTextOf } from './shop.js?v=3.5';
 
 export const SKULL_AVATARS = Array.from({ length: 10 }, (_, i) => `skull_${String(i + 1).padStart(2, '0')}`);
 
@@ -29,7 +29,7 @@ export function skullUrl(id) {
   return `assets/avatars/${id}.webp`;
 }
 export function avatar3dUrl(id) {
-  return `assets/avatars/${id}.webp?v=3.4.5`;
+  return `assets/avatars/${id}.webp?v=3.5`;
 }
 
 // Resolve the avatar image URL (or '' when the default initial avatar is shown).

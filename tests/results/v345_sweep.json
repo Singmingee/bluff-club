@@ -75,7 +75,7 @@
   {
    "name": "[P390] solo table: enters · 3D scene ready · SHELL RACK reveal starts · returns to lobby · no overflow",
    "ok": true,
-   "detail": "{'ready': True, 'reveal': {'active': True, 'racked': False, 'loaded': 0}, 'dbg': {'phase': 'reload', 'shells': 3, 'scene': True}, 'ov': {'sw': 390, 'vw': 390, 'over': False}}"
+   "detail": "{'ready': True, 'reveal': {'active': True, 'racked': False, 'loaded': 0}, 'dbg': {'phase': 'reload', 'shells': 4, 'scene': True}, 'ov': {'sw': 390, 'vw': 390, 'over': False}}"
   },
   {
    "name": "[P390] sweep TOTAL: 0 console errors · 0 page errors · 0 unhandled rejections",
@@ -85,7 +85,7 @@
   {
    "name": "[MP] multiplayer lobby mounts · host creates 2P room (4-char code) · guest joins waiting room",
    "ok": true,
-   "detail": "{'code': 'FFVW', 'joined': True}"
+   "detail": "{'code': 'HB7L', 'joined': True}"
   },
   {
    "name": "[MP] 2P game starts on both clients (phase play · 2 players)",
@@ -313,7 +313,7 @@
     },
     "dbg": {
      "phase": "reload",
-     "shells": 3,
+     "shells": 4,
      "scene": true
     },
     "ov": {

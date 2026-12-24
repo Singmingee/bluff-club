@@ -6,8 +6,8 @@
 //   When enabled: profile is PUT under /bluffclub/accounts/<normalized-username>.json and
 //   pulled (newer updatedAt wins) on sign-in — no UI code needs to change.
 
-import { defaultShop, normalizeShop } from './shop.js?v=3.4.5';
-import { fbRequest } from '../multi/net.js?v=3.4.5';
+import { defaultShop, normalizeShop } from './shop.js?v=3.5';
+import { fbRequest } from '../multi/net.js?v=3.5';
 
 const ACC_KEY = 'bluffclub.accounts.v1';
 const SESSION_KEY = 'bluffclub.session.v1';
@@ -87,7 +87,10 @@ export function defaultProfile(name) {
     // v3.4 — settings (supply crate auto-open OFF by default · room theme · light mood)
     settings: { autoOpenCrate: false, roomTheme: 'basement', lightMood: 'tungsten' },
     // v3.4 — DAILY JACKPOT 777 state (free daily spin 00:00 KST · tickets · 5-loss ceiling streak)
-    jackpot: { lastFree: null, tickets: { spin: 0, skin: 0, discount: 0, minigame: 0 }, lossStreak: 0, totalSpins: 0, bestWin: 0, lastResult: null },
+    // v3.5 (#38965): totalBet / totalWin → 잭팟 777 통계 (총 투입 · 총 회수 · 순수익 · 회수율)
+    jackpot: { lastFree: null, tickets: { spin: 0, skin: 0, discount: 0, minigame: 0 }, lossStreak: 0, totalSpins: 0, totalBet: 0, totalWin: 0, bestWin: 0, lastResult: null },
+    // v3.5 (#38965): 전적 리포트용 누적 전투 기록 (샷건 명중 · 자공탄 성공 · 도구별 사용 횟수)
+    combat: { shots: 0, hits: 0, selfShots: 0, selfBlanks: 0, itemUses: {} },
     updatedAt: Date.now(),
   };
 }
@@ -161,8 +164,27 @@ function mergeProfile(base, saved) {
       },
       lossStreak: Math.max(0, Math.round(Number(jp.lossStreak) || 0)),
       totalSpins: Math.max(0, Math.round(Number(jp.totalSpins) || 0)),
+      totalBet: Math.max(0, Math.round(Number(jp.totalBet) || 0)),
+      totalWin: Math.max(0, Math.round(Number(jp.totalWin) || 0)),
       bestWin: Math.max(0, Math.round(Number(jp.bestWin) || 0)),
       lastResult: jp.lastResult && typeof jp.lastResult === 'object' ? jp.lastResult : null,
+    };
+  }
+  {
+    // v3.5 (#38965): combat stats — missing fields safely start from 0 (legacy profiles pay nothing)
+    const cb = out.combat && typeof out.combat === 'object' ? out.combat : {};
+    const uses = cb.itemUses && typeof cb.itemUses === 'object' ? cb.itemUses : {};
+    const cleanUses = {};
+    for (const k of Object.keys(uses)) {
+      const v = Math.max(0, Math.round(Number(uses[k]) || 0));
+      if (v > 0 && /^[a-z]+$/.test(k)) cleanUses[k] = v;
+    }
+    out.combat = {
+      shots: Math.max(0, Math.round(Number(cb.shots) || 0)),
+      hits: Math.max(0, Math.round(Number(cb.hits) || 0)),
+      selfShots: Math.max(0, Math.round(Number(cb.selfShots) || 0)),
+      selfBlanks: Math.max(0, Math.round(Number(cb.selfBlanks) || 0)),
+      itemUses: cleanUses,
     };
   }
   return out;

@@ -7,16 +7,16 @@
 //   Clear R3 → DOUBLE OR NOTHING: bank the pot or double it (endless sets).
 // 8-item kit: 돋보기 · 음료 캔 · 수갑 · 쇠톱 · 충전팩 · 반전기 · 예언폰 · 스틸칩 (max 8 slots each side).
 
-import { createScope, esc, fmt, signed, shuffle, randInt, pick, clamp, pace, kstDay } from '../core/util.js?v=3.4.5';
-import { icon } from '../core/icons.js?v=3.4.5';
-import { RULES, toast } from '../core/ui.js?v=3.4.5';
-import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js?v=3.4.5';
-import { playItemMotionSfx } from '../game3d/item-motion.js?v=3.4.5';
-import { disposeHomeStage } from '../game3d/home.js?v=3.4.5';
-import { logEvent } from '../core/social.js?v=3.4.5';
-import { recordMissionEvent } from '../core/missions.js?v=3.4.5';
-import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js?v=3.4.5';
-import { todayChallenge, challengeById, challengeHp, challengeDamage, challengeItemBonus, challengePool, challengeLoads, pickChallengeItem, challengeGuaranteed, challengeItemCopies, claimDailyChallengeClear, challengeLiveBonus, challengeTurnChipMult } from '../core/daily-challenge.js?v=3.4.5';
+import { createScope, esc, fmt, signed, shuffle, randInt, pick, clamp, pace, kstDay } from '../core/util.js?v=3.5';
+import { icon } from '../core/icons.js?v=3.5';
+import { RULES, toast } from '../core/ui.js?v=3.5';
+import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js?v=3.5';
+import { playItemMotionSfx } from '../game3d/item-motion.js?v=3.5';
+import { disposeHomeStage } from '../game3d/home.js?v=3.5';
+import { logEvent } from '../core/social.js?v=3.5';
+import { recordMissionEvent } from '../core/missions.js?v=3.5';
+import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js?v=3.5';
+import { todayChallenge, challengeById, challengeHp, challengeDamage, challengeItemBonus, challengePool, challengeLoads, pickChallengeItem, challengeGuaranteed, challengeItemCopies, claimDailyChallengeClear, challengeLiveBonus, challengeTurnChipMult } from '../core/daily-challenge.js?v=3.5';
 
 // v2.9 #34796: VIP High Roller tables — entry stake 50,000 / 200,000 (winner takes all ×2.0 × difficulty)
 const ANTE_ALLOWED = [100, 250, 500, 1000, 50000, 200000];
@@ -998,6 +998,8 @@ export function mountBuckshot(root, ctx, query = {}) {
       if (si >= 0) slots[si] = null;
     }
     const isP = who === 'player';
+    // v3.5 (#38965): 전적 리포트 — 도구별 사용 횟수 (실제 사용된 아이템만 기록 · 훔쳐 쓴 아이템 포함)
+    if (isP) { try { state.recordCombat({ item: key }); } catch (_) {} }
     B.toolsThisTurn = (B.toolsThisTurn || 0) + 1; // v3.4 ONE TOOL / TURN
     B.flash = { who, key, seq: ++B.evSeq };
     // v3.0: pulse only the user's own tray prop, and trigger the 1st-person item motion rig for the player
@@ -1274,7 +1276,11 @@ export function mountBuckshot(root, ctx, query = {}) {
     const vsi = victimSlots.indexOf(stolen);
     if (vsi >= 0) victimSlots[vsi] = null;
     B.log.unshift(`${who === 'player' ? '스틸칩' : '딜러 스틸칩'}: ${victim === 'player' ? '내' : '딜러'} ${ITEMS[stolen].name}을(를) 훔쳐 즉시 사용!`);
-    if (who === 'player') recordMissionEvent(state, 'steal_use', { mode: 'solo' });
+    if (who === 'player') {
+      recordMissionEvent(state, 'steal_use', { mode: 'solo' });
+      // v3.5 (#38965): 전적 리포트 — 도구별 사용 횟수 (스틸칩)
+      try { state.recordCombat({ item: 'steal' }); } catch (_) {}
+    }
     showSubtitle(`스틸칩 — ${ITEMS[stolen].name}을(를) 훔쳐 사용한다.`, 2300);
     audio.steal();
     audio.chipCascade();
@@ -1747,6 +1753,17 @@ export function mountBuckshot(root, ctx, query = {}) {
     else B.dsawed = false;
     B.stats.shots += 1;
     B.stats.ejected += 1;
+    // v3.5 (#38965): 전적 리포트 — 샷건 명중(상대 향한 실탄) · 자공탄 성공(자기 향한 공탄) 누적 (솔로·멀티 공통)
+    if (shooter === 'player') {
+      try {
+        state.recordCombat({
+          shots: 1,
+          hits: (shell === 'L' && target === 'dealer') ? 1 : 0,
+          selfShots: target === 'player' ? 1 : 0,
+          selfBlanks: (target === 'player' && shell === 'B') ? 1 : 0,
+        });
+      } catch (_) {}
+    }
     B.remaining[shell === 'L' ? 'live' : 'blank'] -= 1;
     B.peeked = null;
     B.dpeek = null;

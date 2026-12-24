@@ -6,15 +6,15 @@
 
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
-import { icon } from '../core/icons.js?v=3.4.5';
-import { esc, fmt, createScope, animateNumber } from '../core/util.js?v=3.4.5';
-import { openModal, toast } from '../core/ui.js?v=3.4.5';
-import { detectQuality, secondaryDprCap } from '../game3d/quality.js?v=3.4.5';
-import { shopItem } from '../core/shop.js?v=3.4.5';
+import { icon } from '../core/icons.js?v=3.5';
+import { esc, fmt, createScope, animateNumber } from '../core/util.js?v=3.5';
+import { openModal, toast } from '../core/ui.js?v=3.5';
+import { detectQuality, secondaryDprCap } from '../game3d/quality.js?v=3.5';
+import { shopItem } from '../core/shop.js?v=3.5';
 import {
   SPIN_COST, LOSS_CEILING, SYMBOLS, SYMBOL_IDS, PAYTABLE, TIER_BY_ID,
   spinReels, evaluateReels, paytableWithOdds, fmtProb, expectedReturn, evPercent, applyTierBonus, tierProbability,
-} from '../core/jackpot.js?v=3.4.5';
+} from '../core/jackpot.js?v=3.5';
 
 const SLOT_URL = new URL('../../assets/3d/slot_machine.glb', import.meta.url).href;
 const MODEL_SCALE = 2.35 / 774.95; // normalized machine height 2.35 m
@@ -244,62 +244,151 @@ function _symDiamond(g, cx, cy, S) {
   g.restore();
 }
 
+// v3.5 (#39042) — SKULL cell redrawn: sharp, heavy underground-buckshot skull — angular cranium & cheekbones,
+// long tapered jaw, deep angular eye sockets (faint abyss ember glow, no round cartoon eyes), inverted-triangle
+// nasal bone, fine hairline cracks and antique brass / ivory metal shading. (3072×512 strip unchanged)
 function _symSkull(g, cx, cy, S) {
   const r = S * 0.245;
   const skull = () => {
     g.beginPath();
-    g.moveTo(cx - r * 1.02, cy - r * 0.10);
-    g.bezierCurveTo(cx - r * 1.10, cy - r * 1.02, cx + r * 1.10, cy - r * 1.02, cx + r * 1.02, cy - r * 0.10);
-    g.bezierCurveTo(cx + r * 1.00, cy + r * 0.26, cx + r * 0.74, cy + r * 0.34, cx + r * 0.66, cy + r * 0.52);
-    g.lineTo(cx + r * 0.60, cy + r * 0.86);
-    g.quadraticCurveTo(cx, cy + r * 1.04, cx - r * 0.60, cy + r * 0.86);
-    g.lineTo(cx - r * 0.66, cy + r * 0.52);
-    g.bezierCurveTo(cx - r * 0.74, cy + r * 0.34, cx - r * 1.00, cy + r * 0.26, cx - r * 1.02, cy - r * 0.10);
+    g.moveTo(cx - r * 0.90, cy - r * 0.26);        // left temple
+    g.lineTo(cx - r * 0.78, cy - r * 0.82);        // left cranium corner
+    g.lineTo(cx - r * 0.28, cy - r * 1.05);
+    g.lineTo(cx + r * 0.28, cy - r * 1.05);
+    g.lineTo(cx + r * 0.78, cy - r * 0.82);
+    g.lineTo(cx + r * 0.90, cy - r * 0.26);
+    g.lineTo(cx + r * 0.83, cy + r * 0.02);        // temple → cheekbone
+    g.lineTo(cx + r * 1.00, cy + r * 0.25);        // right zygomatic spike (각진 광대뼈)
+    g.lineTo(cx + r * 0.68, cy + r * 0.43);
+    g.lineTo(cx + r * 0.57, cy + r * 0.86);        // long tapered jaw
+    g.lineTo(cx + r * 0.44, cy + r * 1.09);
+    g.lineTo(cx - r * 0.44, cy + r * 1.09);
+    g.lineTo(cx - r * 0.57, cy + r * 0.86);
+    g.lineTo(cx - r * 0.68, cy + r * 0.43);
+    g.lineTo(cx - r * 1.00, cy + r * 0.25);
+    g.lineTo(cx - r * 0.83, cy + r * 0.02);
     g.closePath();
   };
   g.save();
-  g.shadowColor = 'rgba(255,205,110,0.5)'; g.shadowBlur = S * 0.07;
+  g.shadowColor = 'rgba(255,198,104,0.45)'; g.shadowBlur = S * 0.075;
   skull();
-  g.fillStyle = _lg(g, cx - r, cy - r, cx + r, cy + r, [[0, '#f6ecd2'], [0.30, '#d8c79c'], [0.62, '#9d8a62'], [0.85, '#5d4f34'], [1, '#2a2318']]);
+  g.fillStyle = _lg(g, cx - r, cy - r, cx + r, cy + r, [[0, '#f4e7c5'], [0.24, '#dcc796'], [0.50, '#ab8e58'], [0.76, '#715a32'], [1, '#33260f']]);
   g.fill();
   g.shadowBlur = 0;
-  skull(); g.lineWidth = S * 0.028; g.strokeStyle = '#120f0a'; g.stroke();
-  skull(); g.lineWidth = S * 0.010; g.strokeStyle = 'rgba(255,236,180,0.40)'; g.stroke();
-  // brass patina highlight + fine cracks
+  skull(); g.lineWidth = S * 0.030; g.strokeStyle = '#0d0b07'; g.stroke();
+  skull(); g.lineWidth = S * 0.010; g.strokeStyle = 'rgba(255,236,180,0.42)'; g.stroke();
+
+  // ---- inside the bone: antique metal shading, ridges, cracks, sockets ----
   g.save(); skull(); g.clip();
-  g.fillStyle = _rg(g, cx - r * 0.30, cy - r * 0.45, r * 0.05, r * 0.95, [[0, 'rgba(255,246,215,0.55)'], [0.5, 'rgba(255,230,170,0.10)'], [1, 'rgba(0,0,0,0)']]);
+  // top-left ivory sheen · bottom antique brass shadow
+  g.fillStyle = _rg(g, cx - r * 0.34, cy - r * 0.58, r * 0.05, r * 1.0, [[0, 'rgba(255,248,220,0.44)'], [0.45, 'rgba(255,231,172,0.10)'], [1, 'rgba(0,0,0,0)']]);
   g.fillRect(cx - r * 1.2, cy - r * 1.2, r * 2.4, r * 2.4);
-  g.strokeStyle = 'rgba(20,15,8,0.65)'; g.lineWidth = S * 0.008; g.lineCap = 'round';
-  g.beginPath(); g.moveTo(cx + r * 0.28, cy - r * 0.88); g.lineTo(cx + r * 0.42, cy - r * 0.62); g.lineTo(cx + r * 0.34, cy - r * 0.46); g.lineTo(cx + r * 0.47, cy - r * 0.34); g.stroke();
-  g.beginPath(); g.moveTo(cx - r * 0.66, cy - r * 0.48); g.lineTo(cx - r * 0.50, cy - r * 0.36); g.stroke();
-  g.restore();
-  // eye sockets — deep black with ember glow
+  g.fillStyle = _lg(g, 0, cy + r * 0.30, 0, cy + r * 1.10, [[0, 'rgba(0,0,0,0)'], [0.55, 'rgba(28,18,6,0.34)'], [1, 'rgba(12,8,2,0.72)']]);
+  g.fillRect(cx - r * 1.2, cy + r * 0.30, r * 2.4, r * 0.9);
+  // brushed steel-ivory band across the forehead
+  g.fillStyle = _lg(g, 0, cy - r * 0.86, 0, cy - r * 0.30, [[0, 'rgba(255,252,238,0.34)'], [0.5, 'rgba(255,244,214,0.06)'], [1, 'rgba(0,0,0,0)']]);
+  g.beginPath(); g.moveTo(cx - r * 0.72, cy - r * 0.86); g.lineTo(cx + r * 0.72, cy - r * 0.86); g.lineTo(cx + r * 0.80, cy - r * 0.34); g.lineTo(cx - r * 0.80, cy - r * 0.34); g.closePath(); g.fill();
+  // brow ridge — hard angular shelf over both sockets
+  g.strokeStyle = 'rgba(22,15,6,0.72)'; g.lineWidth = S * 0.014; g.lineJoin = 'miter'; g.lineCap = 'butt';
+  g.beginPath();
+  g.moveTo(cx - r * 0.80, cy - r * 0.30); g.lineTo(cx - r * 0.34, cy - r * 0.40); g.lineTo(cx - r * 0.06, cy - r * 0.24);
+  g.moveTo(cx + r * 0.80, cy - r * 0.30); g.lineTo(cx + r * 0.34, cy - r * 0.40); g.lineTo(cx + r * 0.06, cy - r * 0.24);
+  g.stroke();
+  g.strokeStyle = 'rgba(255,240,198,0.34)'; g.lineWidth = S * 0.007;
+  g.beginPath();
+  g.moveTo(cx - r * 0.78, cy - r * 0.36); g.lineTo(cx - r * 0.34, cy - r * 0.46); g.lineTo(cx - r * 0.07, cy - r * 0.30);
+  g.moveTo(cx + r * 0.78, cy - r * 0.36); g.lineTo(cx + r * 0.34, cy - r * 0.46); g.lineTo(cx + r * 0.07, cy - r * 0.30);
+  g.stroke();
+  // cheekbone ridge lines + hollow shading under each socket
   for (const sx of [-1, 1]) {
-    const ex = cx + sx * r * 0.43, ey = cy - r * 0.08;
-    g.fillStyle = '#07060a';
-    g.beginPath(); g.ellipse(ex, ey, r * 0.33, r * 0.38, sx * 0.20, 0, Math.PI * 2); g.fill();
-    g.fillStyle = _rg(g, ex, ey + r * 0.04, r * 0.02, r * 0.34, [[0, 'rgba(255,150,60,0.85)'], [0.45, 'rgba(200,70,20,0.35)'], [1, 'rgba(0,0,0,0)']]);
-    g.beginPath(); g.ellipse(ex, ey, r * 0.33, r * 0.38, sx * 0.20, 0, Math.PI * 2); g.fill();
-    g.fillStyle = 'rgba(255,170,80,0.95)';
-    g.beginPath(); g.arc(ex + sx * r * 0.02, ey + r * 0.05, r * 0.075, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = 'rgba(255,225,160,0.35)'; g.lineWidth = S * 0.008;
-    g.beginPath(); g.ellipse(ex, ey, r * 0.33, r * 0.38, sx * 0.20, Math.PI * 1.05, Math.PI * 1.85); g.stroke();
+    g.fillStyle = _lg(g, cx + sx * r * 0.30, cy, cx + sx * r * 1.0, cy + r * 0.34, [[0, 'rgba(0,0,0,0)'], [0.6, 'rgba(18,12,4,0.34)'], [1, 'rgba(10,7,2,0.60)']]);
+    g.beginPath(); g.moveTo(cx + sx * r * 0.24, cy + r * 0.02); g.lineTo(cx + sx * r * 0.98, cy + r * 0.24); g.lineTo(cx + sx * r * 0.66, cy + r * 0.42); g.lineTo(cx + sx * r * 0.34, cy + r * 0.26); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(255,236,188,0.30)'; g.lineWidth = S * 0.007;
+    g.beginPath(); g.moveTo(cx + sx * r * 0.88, cy + r * 0.16); g.lineTo(cx + sx * r * 1.00, cy + r * 0.25); g.lineTo(cx + sx * r * 0.68, cy + r * 0.42); g.stroke();
   }
-  // nose cavity
-  g.fillStyle = '#07060a';
-  g.beginPath(); g.moveTo(cx, cy + r * 0.16); g.lineTo(cx - r * 0.15, cy + r * 0.44); g.quadraticCurveTo(cx, cy + r * 0.38, cx + r * 0.15, cy + r * 0.44); g.closePath(); g.fill();
-  // teeth
-  g.save();
-  g.strokeStyle = '#0a0806'; g.lineWidth = S * 0.010;
-  g.fillStyle = _lg(g, 0, cy + r * 0.56, 0, cy + r * 0.96, [[0, '#efe2bd'], [0.6, '#b5a274'], [1, '#5f5136']]);
-  _rr(g, cx - r * 0.54, cy + r * 0.56, r * 1.08, r * 0.36, r * 0.10); g.fill(); g.stroke();
+  // hairline cracks across the cranium and cheek
+  g.strokeStyle = 'rgba(24,16,7,0.72)'; g.lineWidth = S * 0.008; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(cx + r * 0.30, cy - r * 0.98); g.lineTo(cx + r * 0.44, cy - r * 0.68); g.lineTo(cx + r * 0.33, cy - r * 0.52); g.lineTo(cx + r * 0.47, cy - r * 0.36); g.lineTo(cx + r * 0.42, cy - r * 0.26); g.stroke();
+  g.beginPath(); g.moveTo(cx + r * 0.47, cy - r * 0.36); g.lineTo(cx + r * 0.60, cy - r * 0.40); g.stroke();
+  g.beginPath(); g.moveTo(cx - r * 0.58, cy - r * 0.94); g.lineTo(cx - r * 0.48, cy - r * 0.72); g.lineTo(cx - r * 0.56, cy - r * 0.60); g.stroke();
+  g.beginPath(); g.moveTo(cx - r * 0.84, cy - r * 0.06); g.lineTo(cx - r * 0.70, cy + r * 0.04); g.lineTo(cx - r * 0.74, cy + r * 0.22); g.stroke();
+  g.beginPath(); g.moveTo(cx + r * 0.10, cy - r * 1.0); g.lineTo(cx + r * 0.06, cy - r * 0.86); g.stroke();
+  g.restore();
+
+  // ---- deep angular eye sockets (어두운 눈구멍 · 은은한 심연 글로우) ----
+  for (const sx of [-1, 1]) {
+    const ex = cx + sx * r * 0.40, ey = cy - r * 0.14;
+    const socket = () => {
+      g.beginPath();
+      g.moveTo(ex + sx * r * 0.40, ey - r * 0.36);   // outer top corner — high
+      g.lineTo(ex - sx * r * 0.30, ey - r * 0.20);   // inner top corner — low (angry slant)
+      g.lineTo(ex - sx * r * 0.24, ey + r * 0.30);   // inner bottom — deep
+      g.lineTo(ex + sx * r * 0.38, ey + r * 0.10);   // outer bottom
+      g.closePath();
+    };
+    socket(); g.fillStyle = '#050408'; g.fill();
+    // faint abyss ember deep inside the socket (not a round glowing eyeball)
+    g.save(); socket(); g.clip();
+    g.fillStyle = _rg(g, ex - sx * r * 0.02, ey + r * 0.20, r * 0.02, r * 0.36, [[0, 'rgba(255,138,52,0.50)'], [0.42, 'rgba(160,52,14,0.22)'], [1, 'rgba(0,0,0,0)']]);
+    g.fillRect(ex - r * 0.6, ey - r * 0.5, r * 1.2, r * 1.1);
+    g.restore();
+    socket(); g.lineWidth = S * 0.012; g.strokeStyle = 'rgba(8,6,4,0.9)'; g.stroke();
+    // bone rim catch-light along the upper socket edge
+    g.strokeStyle = 'rgba(255,238,192,0.42)'; g.lineWidth = S * 0.007;
+    g.beginPath(); g.moveTo(ex + sx * r * 0.39, ey - r * 0.34); g.lineTo(ex - sx * r * 0.29, ey - r * 0.19); g.stroke();
+  }
+
+  // ---- inverted-triangle nasal bone (역삼각형 코뼈) ----
+  g.beginPath();
+  g.moveTo(cx, cy + r * 0.08);
+  g.lineTo(cx + r * 0.19, cy + r * 0.52);
+  g.lineTo(cx + r * 0.06, cy + r * 0.60);
+  g.lineTo(cx, cy + r * 0.49);
+  g.lineTo(cx - r * 0.06, cy + r * 0.60);
+  g.lineTo(cx - r * 0.19, cy + r * 0.52);
+  g.closePath();
+  g.fillStyle = '#060509'; g.fill();
+  g.strokeStyle = 'rgba(255,236,190,0.34)'; g.lineWidth = S * 0.007;
+  g.beginPath(); g.moveTo(cx + r * 0.02, cy + r * 0.10); g.lineTo(cx + r * 0.18, cy + r * 0.50); g.stroke();
+
+  // ---- long jaw: dark maxilla gap + tapered row of narrow teeth ----
+  g.fillStyle = 'rgba(8,5,3,0.88)';
+  g.beginPath(); g.moveTo(cx - r * 0.50, cy + r * 0.62); g.lineTo(cx + r * 0.50, cy + r * 0.62); g.lineTo(cx + r * 0.46, cy + r * 0.72); g.lineTo(cx - r * 0.46, cy + r * 0.72); g.closePath(); g.fill();
+  const teeth = () => {
+    g.beginPath();
+    g.moveTo(cx - r * 0.46, cy + r * 0.70);
+    g.lineTo(cx + r * 0.46, cy + r * 0.70);
+    g.lineTo(cx + r * 0.40, cy + r * 1.02);
+    g.lineTo(cx - r * 0.40, cy + r * 1.02);
+    g.closePath();
+  };
+  teeth();
+  g.fillStyle = _lg(g, 0, cy + r * 0.70, 0, cy + r * 1.02, [[0, '#f3e6c0'], [0.42, '#cbb584'], [0.78, '#917a4a'], [1, '#544428']]);
+  g.fill();
+  g.strokeStyle = '#0a0705'; g.lineWidth = S * 0.012; teeth(); g.stroke();
+  g.save(); teeth(); g.clip();
+  // individual narrow teeth gaps, fanning slightly with the tapered jaw
+  g.strokeStyle = 'rgba(10,7,4,0.92)'; g.lineWidth = S * 0.010; g.lineCap = 'butt';
   for (let k = -2; k <= 2; k++) {
-    g.beginPath(); g.moveTo(cx + k * r * 0.19 - r * 0.095, cy + r * 0.56); g.lineTo(cx + k * r * 0.19 - r * 0.095, cy + r * 0.92); g.stroke();
+    const xt = cx + k * r * 0.155;
+    const xb = cx + k * r * 0.135;
+    g.beginPath(); g.moveTo(xt, cy + r * 0.68); g.lineTo(xb, cy + r * 1.04); g.stroke();
   }
-  g.beginPath(); g.moveTo(cx - r * 0.54, cy + r * 0.74); g.lineTo(cx + r * 0.54, cy + r * 0.74); g.stroke();
+  // tooth highlights + bite shadow
+  g.strokeStyle = 'rgba(255,248,224,0.42)'; g.lineWidth = S * 0.005;
+  for (let k = -2; k <= 1; k++) {
+    const xt = cx + k * r * 0.155 + r * 0.11;
+    const xb = cx + k * r * 0.135 + r * 0.10;
+    g.beginPath(); g.moveTo(xt, cy + r * 0.73); g.lineTo(xb, cy + r * 0.98); g.stroke();
+  }
+  g.fillStyle = _lg(g, 0, cy + r * 0.70, 0, cy + r * 0.80, [[0, 'rgba(0,0,0,0.55)'], [1, 'rgba(0,0,0,0)']]);
+  g.fillRect(cx - r * 0.5, cy + r * 0.70, r, r * 0.12);
   g.restore();
-  g.restore();
+  // chin plate shadow line
+  g.strokeStyle = 'rgba(22,15,7,0.55)'; g.lineWidth = S * 0.008;
+  g.beginPath(); g.moveTo(cx - r * 0.41, cy + r * 1.04); g.lineTo(cx + r * 0.41, cy + r * 1.04); g.stroke();
 }
+
 
 function _symBar(g, cx, cy, S) {
   const w = S * 0.62, h = S * 0.36, rx = cx - w / 2, ry = cy - h / 2;
@@ -1093,7 +1182,8 @@ export function mountJackpot(root, ctx) {
     if (source !== 'replay') {
       const win = tier.chips || 0;
       try {
-        state.jackpotResolve({ bet: 0, win, note: `JACKPOT 777 · ${tier.en}${win ? ` +${fmt(win)} CHIPS` : ''}` });
+        // v3.5 (#38965): `stake` = chips actually paid for this spin (paid = 10,000 · free/ticket = 0) → 잭팟 777 통계
+        state.jackpotResolve({ bet: 0, stake: paid, win, note: `JACKPOT 777 · ${tier.en}${win ? ` +${fmt(win)} CHIPS` : ''}` });
       } catch (_) {}
       const bonus = applyTierBonus(state, tier);
       extras = Object.assign(extras, bonus);

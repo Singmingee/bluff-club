@@ -4,9 +4,9 @@
 
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
-import { shopItem } from '../core/shop.js?v=3.4.5';
-import { ItemMotionRig, itemMotionSpec, bakeSkinnedModel, preloadItemMotionSprites } from './item-motion.js?v=3.4.5';
-import { detectQuality, tierOf, nextLowerTier, applyDomTier } from './quality.js?v=3.4.5';
+import { shopItem } from '../core/shop.js?v=3.5';
+import { ItemMotionRig, itemMotionSpec, bakeSkinnedModel, preloadItemMotionSprites } from './item-motion.js?v=3.5';
+import { detectQuality, tierOf, nextLowerTier, applyDomTier } from './quality.js?v=3.5';
 
 const ASSET_BASE = new URL('../../assets/3d/', import.meta.url).href;
 const VFX_BASE = new URL('../../assets/vfx/', import.meta.url).href;
@@ -33,7 +33,7 @@ const MODEL_FILES = {
   dealer_mask: 'dealer_mask.glb',
   // v3.2.2 (#37210): supply crate → REAL Soviet weapons ammo crate (lil_bentley, CC BY 4.0, WebP 0.68 MB).
   // Authored nodes: body · lid (rear hinge) · locks (front latches) · carbines (inner rifles → hidden).
-  ammo_crate: '../models/soviet_ammo_crate.glb?v=3.4.5',
+  ammo_crate: '../models/soviet_ammo_crate.glb?v=3.5',
   dealer_hands: 'dealer_hands.glb',
   inverter: 'inverter.glb',
   steal_chip: 'steal_chip.glb',
@@ -4183,7 +4183,7 @@ export class BuckshotScene {
     if (this._roomThemeLoads[want]) return; // in flight → shown when resolved
     const cfg = ROOM_THEMES[want];
     const loader = new GLTFLoader();
-    this._roomThemeLoads[want] = loader.loadAsync(`${ROOM_ASSET_BASE}${cfg.file}?v=3.4.5`)
+    this._roomThemeLoads[want] = loader.loadAsync(`${ROOM_ASSET_BASE}${cfg.file}?v=3.5`)
       .then((g) => {
         if (this.destroyed) { try { disposeGroup(g.scene); } catch (_) {} return; }
         const grp = new THREE.Group();
@@ -4753,6 +4753,10 @@ export class BuckshotScene {
     this._crateLidE = 0;
     this._crateOpenFired = false;
     this._crateWaiters = [];
+    // v3.5 (#38908): the DEALER-side supply crate (lift L · same shared soviet_ammo_crate.glb — 0 extra bytes) also
+    // rises for the round item grant and opens itself automatically (−108° rear-hinge lid, no click needed).
+    this._dealerCrateLidE = 0;
+    this._dealerCrateT0 = null;
     if (R) {
       R.t = 0;
       R.lift.position.y = R.down;
@@ -4760,10 +4764,15 @@ export class BuckshotScene {
       else if (R.lid) R.lid.rotation.x = 0;
       R.grp.visible = true;
     }
-    // dealer-side lift only rises with the shell reveal, not with the player's supply crate
-    if (this.lifts && this.lifts.L) {
-      // leave L to the reveal timeline
+    // v3.5 (#38908): dealer crate starts from the pit too — same elevator beat as the player's crate
+    const L = this.lifts && this.lifts.L;
+    if (L && L.isAmmo) {
+      L.t = 0;
+      L.lift.position.y = L.down;
+      this._poseAmmoCrate(L, 0);
+      L.grp.visible = true;
     }
+    // dealer-side lift no longer waits for the shell reveal only — it rides along with the supply crate now
   }
   // resolves true once the crate has stopped at the table centre (ready to be tapped), false if cancelled
   waitCrateArrive() {
@@ -4810,37 +4819,49 @@ export class BuckshotScene {
   // opens the lid → retreats down into the pit). Phase mirrors lift R progress (driven in the main lift block).
   _updateCrate() {
     const R = this.lifts && this.lifts.R;
+    const L = this.lifts && this.lifts.L;
     const now = performance.now();
     const ph = this.cratePhase;
+    // v3.5 (#38908): dealer crate auto-open — 640 ms latch-then-lid swing (−108°) that starts on its own once the
+    // elevators have arrived; independent of the player's 보급 상자 자동 열기 toggle (no tap wait ever).
+    const dealerOpenT = this._dealerCrateT0 === null || this._dealerCrateT0 === undefined ? 0 : Math.max(0, Math.min(1, (now - this._dealerCrateT0) / 640));
     if (ph === 'incoming') {
       const rt = R ? R.t : 1;
       this.crateT = rt;
+      this._dealerCrateLidE = 0;
       if (rt >= 0.995) {
         this.cratePhase = 'waiting';
         this.cratePhaseT0 = now;
         this._crateLidE = 0;
+        this._dealerCrateT0 = now + 80; // soft beat after arrival → dealer lid unclasps & swings back
         this._resolveCrateWaiters('arrive');
       }
     } else if (ph === 'waiting') {
       this._crateLidE = 0;
+      this._dealerCrateLidE = dealerOpenT;
     } else if (ph === 'opened') {
       // v3.2.4 (#37321): 640 ms slow-open — latches first, then the rear-hinge lid (see _poseAmmoCrate)
       const t = Math.min(1, (now - this.cratePhaseT0) / 640);
       this._crateLidE = t;
+      this._dealerCrateLidE = dealerOpenT;
       if (t >= 1 && !this._crateOpenFired) {
         this._crateOpenFired = true;
         this._resolveCrateWaiters('open');
       }
     } else if (ph === 'leaving') {
       this._crateLidE = Math.max(0, (this._crateLidE || 0) - 0.06);
+      this._dealerCrateLidE = Math.max(0, (this._dealerCrateLidE || 0) - 0.06);
       if (!R || R.t <= 0.004) {
         this.cratePhase = 'hidden';
         this._crateLidE = 0;
+        this._dealerCrateLidE = 0;
+        this._dealerCrateT0 = null;
         if (R) {
           if (R.isAmmo) this._poseAmmoCrate(R, 0);
           else if (R.lid) R.lid.rotation.x = 0;
           R.grp.visible = !R.hiddenAtRest;
         }
+        if (L && L.isAmmo) this._poseAmmoCrate(L, 0);
       }
     }
   }
@@ -5589,7 +5610,7 @@ export class BuckshotScene {
     if (!this._briefcasePromise) {
       this._briefcasePromise = (async () => {
         try {
-          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.4.5');
+          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.5');
           if (this.destroyed) return null;
           const src = gltf.scene;
           src.updateMatrixWorld(true);
@@ -5878,9 +5899,13 @@ export class BuckshotScene {
       }
     } else if (isPlay && st.crateActive) {
       // v3.1 #36493: solo 보급 상자는 플레이어 앞 SUPPLY · YOU 박스(z≈1.31)에 안착 → 그 상자를 내려다보도록 카메라를 맞춘다
-      this.camBase.set(0, narrow ? 2.0 : 1.95, narrow ? 3.45 : 3.15);
-      this.camLookTarget.set(0, 0.06, narrow ? 1.16 : 1.22);
-      wantFov = narrow ? 56 : 52;
+      // v3.5 (#38908): 이제 딜러 쪽 보급 상자(DEALER · z≈−1.3)도 함께 열리므로 두 상자 + 양쪽 아이템 칸이
+      // 한 화면에 모두 들어오는 전체 구도로 내려다본다. (기존 v2.2 #28573 inspect 오버뷰 거리·각도 계열 —
+      // 지하 4공간 × 2조명(warehouse+fluorescent 포함)에서 모두 밝게 검증된 위치. z≥2.95는 warehouse+fluorescent의
+      // 천장 등기구와 겹쳐 화면이 어두워진다)
+      this.camBase.set(0, narrow ? 2.6 : 2.35, narrow ? 3.6 : 2.85);
+      this.camLookTarget.set(0, 0.04, narrow ? 0.12 : 0.2);
+      wantFov = 56;
     } else if (isPlay && st.aim && st.aim !== 'self') {
       // eye-level 1st-person aim toward the Dealer / opponent (v2.2 #28613: self-shot keeps seated camera)
       const target = this._aimTgt || (this._aimTgt = new THREE.Vector3());
@@ -6184,12 +6209,14 @@ export class BuckshotScene {
       for (const side of ['L', 'R']) {
         const L = this.lifts[side];
         if (!L) continue;
-        // v3.2 #36590: the SUPPLY · YOU crate rises on lift R only; the dealer-side lift rises with the shell reveal
-        const up = this.mode !== 'home' && (side === 'R' ? (revealActive || crateLiftOn) : revealActive);
+        // v3.2 #36590: the SUPPLY · YOU crate rides lift R; the dealer-side lift rises with the shell reveal.
+        // v3.5 (#38908): from now on the DEALER-side lift (L) ALSO rises with the supply crate phase so the dealer
+        // receives round items from its own auto-opening crate (same shared ammo-crate model, no extra memory).
+        const up = this.mode !== 'home' && (revealActive || crateLiftOn);
         const prev = L.t;
         let rate = up ? 2.4 : 2.0;
         // QA / speed: crate elevator rise is time-based friendly (0.55s normal, scaled by __BLUFF_QA__.speed)
-        if (side === 'R' && this.cratePhase === 'incoming') {
+        if (this.cratePhase === 'incoming') {
           const qa = globalThis.__BLUFF_QA__;
           const qs = qa && typeof qa.speed === 'number' ? Math.max(0.05, qa.speed) : 1;
           rate = 1 / Math.max(0.05, 0.62 * qs); // reach t=1 in ~0.62 s (scaled by QA speed)
@@ -6200,14 +6227,16 @@ export class BuckshotScene {
         const shudder = running ? Math.sin(L.t * Math.PI * 7) * 0.004 : 0;
         L.lift.position.y = L.down + (L.up - L.down) * e + shudder;
         const crateOwnsR = side === 'R' && crateLiftOn;
+        const crateOwnsL = side === 'L' && crateLiftOn;
+        const ownLidE = crateOwnsR ? (this._crateLidE || 0) : crateOwnsL ? (this._dealerCrateLidE || 0) : Math.max(0, Math.min(1, (L.t - 0.55) / 0.45));
         if (L.lid) {
-          // v3.2.2 (#37210): Soviet ammo crate → authored hinges (latch unclasp → 180° lid) instead of the old plate
-          if (L.isAmmo) this._poseAmmoCrate(L, crateOwnsR ? (this._crateLidE || 0) : Math.max(0, Math.min(1, (L.t - 0.55) / 0.45)));
+          // v3.2.2 (#37210): Soviet ammo crate → authored hinges (latch unclasp → −108° lid) instead of the old plate
+          if (L.isAmmo) this._poseAmmoCrate(L, ownLidE);
           else if (crateOwnsR) L.lid.rotation.x = -1.45 * (this._crateLidE || 0);
           else L.lid.rotation.x = -1.45 * Math.max(0, Math.min(1, (L.t - 0.55) / 0.45));
         }
         if (L.glow) {
-          const lidOpenFrac = crateOwnsR ? (this._crateLidE || 0) : (L.lid ? Math.max(0, Math.min(1, (L.t - 0.55) / 0.45)) : 0);
+          const lidOpenFrac = ownLidE;
           L.glow.material.opacity = (side === 'R' && crateOwnsR) ? L.t * (0.16 + Math.sin(this.time * 5) * 0.04) * (1 - lidOpenFrac) : L.t * (0.5 + Math.sin(this.time * 5) * 0.12) * (1 - lidOpenFrac);
         }
         if (L.light) L.light.intensity = L.t * 2.0;
@@ -6851,6 +6880,26 @@ export class BuckshotScene {
     try {
       out.mem = { geometries: this.renderer.info.memory.geometries, textures: this.renderer.info.memory.textures, children: this.scene ? this.scene.children.length : -1,
         calls: this.renderer.info.render.calls };
+    } catch (_) {}
+    // v3.5 (#38908): supply-crate elevator state for QA — player crate (R) + dealer crate (L)
+    try {
+      const lidAngle = (L, q0) => {
+        if (!L || !L.lid || !q0) return null;
+        try { return +L.lid.quaternion.angleTo(q0).toFixed(3); } catch (_) { return null; }
+      };
+      const R = this.lifts && this.lifts.R, L = this.lifts && this.lifts.L;
+      const lbox = (lift) => {
+        if (!lift || !lift.box) return null;
+        try {
+          const b = new THREE.Box3().setFromObject(lift.box);
+          return { minX: +b.min.x.toFixed(3), maxX: +b.max.x.toFixed(3), minY: +b.min.y.toFixed(3), maxY: +b.max.y.toFixed(3), minZ: +b.min.z.toFixed(3), maxZ: +b.max.z.toFixed(3) };
+        } catch (_) { return null; }
+      };
+      out.crate = {
+        phase: this.cratePhase,
+        R: R ? { t: +R.t.toFixed(3), y: +R.lift.position.y.toFixed(3), lidE: +Number(this._crateLidE || 0).toFixed(3), lidAngle: lidAngle(R, R.lidQ0), isAmmo: !!R.isAmmo, visible: !!R.grp.visible, box: lbox(R) } : null,
+        L: L ? { t: +L.t.toFixed(3), y: +L.lift.position.y.toFixed(3), lidE: +Number(this._dealerCrateLidE || 0).toFixed(3), lidAngle: lidAngle(L, L.lidQ0), isAmmo: !!L.isAmmo, visible: !!L.grp.visible, box: lbox(L) } : null,
+      };
     } catch (_) {}
     try {
       const bm = this._briefcaseModel;

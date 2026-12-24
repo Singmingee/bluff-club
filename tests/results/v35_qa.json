@@ -1,0 +1,351 @@
+{
+ "pass": 69,
+ "fail": 0,
+ "checks": [
+  {
+   "name": "A1 version.json v==29 label==v3.5 + public notes (dealer crate · emote · MORE · reset · report · lever · skull)",
+   "ok": true,
+   "detail": "(29, 'v3.5')"
+  },
+  {
+   "name": "A2 update.js APP_VERSION 29 / APP_LABEL v3.5 + WHATS_NEW mirrors new notes",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "A3 public notes: no admin-only feature words",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "A4 stale ?v=<3.5 == 0 · ?v=3.5 present everywhere (54 files)",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "A5 createOscillator == 0 (no synth)",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "A6 index.html loads css/v35.css?v=3.5 + js/main.js?v=3.5",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "A7 emote preview composites exist (emote-basic/devil/skull.png · 640×240 · >12 KB)",
+   "ok": true,
+   "detail": "{'basic': 21062, 'devil': 18857, 'skull': 22139}"
+  },
+  {
+   "name": "A8 emote previews are 640×240 crisp composites served HTTP 200",
+   "ok": true,
+   "detail": "{'basic': (640, 240), 'devil': (640, 240), 'skull': (640, 240)}"
+  },
+  {
+   "name": "A9 slot_machine.glb: static brown lever 166 triangles removed (degenerate) · 1394 live triangles remain",
+   "ok": true,
+   "detail": "{'triangles': 1560, 'removed_lever_degenerate': 166, 'live': 1394}"
+  },
+  {
+   "name": "A10 scene.js: dealer lift L rides the crate phase + auto-open (−108°) timing + qaInfo crate",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "A11 state.js: resetCategoryDefault + recordCombat + statsReport + jackpot totalBet/totalWin (stake)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "A12 storage.js: combat + jackpot totalBet/totalWin defaults & normalization (missing → 0)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "A13 shop view: emote composite src + reset button per category (데이터 data-act=reset-default)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "A14 css: v35.css (reset btn · acct-report 다크골드) + mobile.css html:not(.is-phone) phone chrome hard guard + mobile.js display none",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "A15 combat hooks: solo shot (resolveShot) + item (applyItemEffect/useSteal) · multi playEvent shot + item · jackpot stake",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "A16 account modal renders #acctReport (BATTLE REPORT · TOP 3 · JACKPOT 777) with statsReport()",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "A17 jackpot.js skull redraw: angular cranium/cheekbone path + abyss glow + cracks (v3.5 #39042)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "B1 solo supply crate arrives: phase waiting · lift R (YOU) & lift L (DEALER) both risen · both are the shared soviet ammo crate",
+   "ok": true,
+   "detail": "{'phase': 'waiting', 'R': {'t': 1, 'y': 0.115, 'lidE': 0, 'lidAngle': 0.001, 'isAmmo': True, 'visible': True, 'box': {'minX': -0.173, 'maxX': 0.177, 'minY': 0.136, 'maxY': 0.261, 'minZ': 1.209, 'maxZ': 1.411}}, 'L': {'t': 1, 'y': 0.018, 'lidE': 0, 'lidAngle': 0.001, 'isAmmo': True, 'visible': True, 'box': {'minX': -0.148, 'maxX': 0.152, 'minY': 0.039, 'maxY': 0.146, 'minZ': -1.397, 'maxZ': -1.223}}}"
+  },
+  {
+   "name": "B2 autoOpen OFF: player crate stays sealed (R.lidE == 0) while parked waiting for the tap",
+   "ok": true,
+   "detail": "{'t': 1, 'y': 0.115, 'lidE': 0, 'lidAngle': 0.001, 'isAmmo': True, 'visible': True, 'box': {'minX': -0.173, 'maxX': 0.177, 'minY': 0.136, 'maxY': 0.261, 'minZ': 1.209, 'maxZ': 1.411}}"
+  },
+  {
+   "name": "B3 dealer crate AUTO-OPENS with no click (−108° rear-hinge lid ≈ 1.885 rad) while the player crate is still sealed",
+   "ok": true,
+   "detail": "{'L': {'t': 1, 'y': 0.018, 'lidE': 1, 'lidAngle': 1.885, 'isAmmo': True, 'visible': True, 'box': {'minX': -0.148, 'maxX': 0.152, 'minY': 0.039, 'maxY': 0.284, 'minZ': -1.471, 'maxZ': -1.195}}, 'R': {'t': 1, 'y': 0.115, 'lidE': 0, 'lidAngle': 0.001, 'isAmmo': True, 'visible': True, 'box': {'minX': -0.173, 'maxX': 0.177, 'minY': 0.136, 'maxY': 0.261, 'minZ': 1.209, 'maxZ': 1.411}}}"
+  },
+  {
+   "name": "B3b crate-phase camera frames BOTH supply crates on screen (near YOU + far DEALER projected inside the viewport)",
+   "ok": true,
+   "detail": "{'near': {'x': 0, 'y': -0.46}, 'far': {'x': -0.0, 'y': 0.44}, 'fov': 56}"
+  },
+  {
+   "name": "B5 low/any profile: dealer crate reuses the shared ammo-crate geometry / materials / textures (identical UUID sets → 0 extra GPU memory)",
+   "ok": true,
+   "detail": "{'rG': 4, 'lG': 4, 'rM': 1, 'lM': 1, 'rT': 1, 'lT': 1, 'shareG': True, 'shareM': True, 'shareT': True, 'mem': {'geometries': 182, 'textures': 95, 'children': 52, 'calls': 69}}"
+  },
+  {
+   "name": "B7 dealer received its round items from the dealer crate → dealer slots filled (≥1) · ditems tally matches slots (no clipping/lost item)",
+   "ok": true,
+   "detail": "{'dealerSlots': ['steal', 'drink', None, None, None, None, None, None], 'ditems': {'magnifier': 0, 'drink': 1, 'cuffs': 0, 'saw': 0, 'charge': 0, 'invert': 0, 'phone': 0, 'steal': 1, 'pill': 0}}"
+  },
+  {
+   "name": "B8 after dealing: both crates retreat (phase hidden · lifts sunk t<0.05 · lids reset to closed)",
+   "ok": true,
+   "detail": "{'phase': 'hidden', 'R': {'t': 0, 'y': -0.435, 'lidE': 0, 'lidAngle': 0.001, 'isAmmo': True, 'visible': False, 'box': {'minX': -0.173, 'maxX': 0.177, 'minY': -0.414, 'maxY': -0.289, 'minZ': 1.209, 'maxZ': 1.411}}, 'L': {'t': 0, 'y': -0.3, 'lidE': 0, 'lidAngle': 0.001, 'isAmmo': True, 'visible': True, 'box': {'minX': -0.148, 'maxX': 0.152, 'minY': -0.279, 'maxY': -0.172, 'minZ': -1.397, 'maxZ': -1.223}}}"
+  },
+  {
+   "name": "B6a tap opens the player crate: lid swings to −108° (1.885 rad) · dealer crate lid stays wide open (−108°)",
+   "ok": true,
+   "detail": "{'poll': {'R': 1.885, 'L': 1.885}, 'logStates': 6, 'firstLog': {'phase': 'hidden', 'R': 1.885, 'L': 1.885}}"
+  },
+  {
+   "name": "B6b dealing starts from the opened crates (drawing · drawShown ≥ 1) while the dealer crate lid is wide open (−108°)",
+   "ok": true,
+   "detail": "{'dealingStates': 5, 'first': {'phase': 'opened', 'drawing': True, 'drawShown': 1, 'gamePhase': 'draw'}}"
+  },
+  {
+   "name": "B9 timeline: L opens during phase waiting while R stays sealed (click-free) · during opened both lids = 1 · timeline recorded without errors",
+   "ok": true,
+   "detail": "{'n': 29, 'waitL': True, 'openBoth': True}"
+  },
+  {
+   "name": "B4 screenshot v35_dealer_crate_open_1024.png (dealer crate wide open + player crate sealed · hint visible)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "B10 crate runtime (tablet): no page/console errors · no unhandled rejections",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "C1 autoOpen ON: both the player crate and the dealer crate open automatically (−108° each) — toggle has no conflict",
+   "ok": true,
+   "detail": "{'phase': 'opened', 'R': {'t': 1, 'y': 0.115, 'lidE': 1, 'lidAngle': 1.885, 'isAmmo': True, 'visible': True, 'box': {'minX': -0.173, 'maxX': 0.177, 'minY': 0.136, 'maxY': 0.421, 'minZ': 1.122, 'maxZ': 1.444}}, 'L': {'t': 1, 'y': 0.018, 'lidE': 1, 'lidAngle': 1.885, 'isAmmo': True, 'visible': True, 'box': {'minX': -0.148, 'maxX': 0.152, 'minY': 0.039, 'maxY': 0.284, 'minZ': -1.471, 'maxZ': -1.195}}}"
+  },
+  {
+   "name": "C2 autoOpen ON: dealer items delivered to dealer slots · player items delivered (both sides get items)",
+   "ok": true,
+   "detail": "{'dealerSlots': ['cuffs', 'invert', None, None, None, None, None, None], 'itemSlots': ['pill', 'cuffs', None, None, None, None, None, None]}"
+  },
+  {
+   "name": "C3 autoOpen ON (tablet): no errors",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "C4 phone 390×844: dealer crate rises & auto-opens while the player crate waits for the tap",
+   "ok": true,
+   "detail": "{'L': {'t': 1, 'y': 0.018, 'lidE': 1, 'lidAngle': 1.885, 'isAmmo': True, 'visible': True, 'box': {'minX': -0.148, 'maxX': 0.152, 'minY': 0.039, 'maxY': 0.284, 'minZ': -1.471, 'maxZ': -1.195}}, 'R': {'t': 1, 'y': 0.115, 'lidE': 0, 'lidAngle': 0.001, 'isAmmo': True, 'visible': True, 'box': {'minX': -0.173, 'maxX': 0.177, 'minY': 0.136, 'maxY': 0.261, 'minZ': 1.209, 'maxZ': 1.411}}}"
+  },
+  {
+   "name": "C5 screenshot v35_dealer_crate_open_390.png (phone dealer crate wide open + player crate sealed)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "C6 phone crate: no errors",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "D1 EMOTE PACK: 3 card previews are the new 640×240 composites (naturalWidth 640 · complete · rendered wide)",
+   "ok": true,
+   "detail": "[{'src': 'assets/shop/emote-basic.png?v=3.5', 'nw': 640, 'nh': 240, 'complete': True, 'w': 297, 'h': 82}, {'src': 'assets/shop/emote-devil.png?v=3.5', 'nw': 640, 'nh': 240, 'complete': True, 'w': 297, 'h': 82}, {'src': 'assets/shop/emote-skull.png?v=3.5', 'nw': 640, 'nh': 240, 'complete': True, 'w': 297, 'h': 82}]"
+  },
+  {
+   "name": "D2 shop: zero broken <img> across the whole page (complete && naturalWidth == 0 → 0)",
+   "ok": true,
+   "detail": "{'broken': [], 'total': 81}"
+  },
+  {
+   "name": "D3 iPad 1024×768 shop: phone MORE drawer hidden (display none · height 0) · #phoneNav hidden · no html.is-phone · no horizontal overflow",
+   "ok": true,
+   "detail": "{'html': '', 'more': 'none', 'vis': 'hidden', 'mh': 0, 'nav': 'none', 'docH': 5610, 'vw': 1024, 'sw': 1024}"
+  },
+  {
+   "name": "D4 shop bottom (after scrolling to the end): no stray \"MORE 더보기 · 모든 메뉴\" bar anywhere in the viewport",
+   "ok": true,
+   "detail": "{'h': 0, 'y': 0, 'vh': 768, 'moreTextVisible': False}"
+  },
+  {
+   "name": "D5 screenshot v35_shop_emote_pack_ipad_1024.png",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "D6 shop tablet: no errors",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "D7 iPad portrait 768×1024: html has no is-phone · MORE drawer display none · height 0 · no overflow",
+   "ok": true,
+   "detail": "{'html': '', 'more': 'none', 'mh': 0, 'sw': 768, 'vw': 768}"
+  },
+  {
+   "name": "D8 phone 390×844: html.is-phone · bottom nav visible · tapping 더보기 opens the MORE sheet (phone UI intact)",
+   "ok": true,
+   "detail": "{'before': {'html': 'is-phone is-phone-portrait', 'nav': 'flex', 'moreBefore': 'none', 'isPhone': True}, 'after': {'more': 'flex', 'open': True, 'h': 844, 'head': 'MORE\\n더보기 · 모든 메뉴'}}"
+  },
+  {
+   "name": "D9 shop phone: no errors",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "E1 every shop category (9/9 · incl. ITEM SKIN · THEME · MASK · TITLE & FRAME) has a one-click [기본으로 되돌리기] while non-default",
+   "ok": true,
+   "detail": "[{'cat': 'itemskin', 'txt': '기본으로 되돌리기', 'dis': False}, {'cat': 'gunmodel', 'txt': '기본으로 되돌리기', 'dis': False}, {'cat': 'mask', 'txt': '기본으로 되돌리기', 'dis': False}, {'cat': 'cardskin', 'txt': '기본으로 되돌리기', 'dis': False}, {'cat': 'emote', 'txt': '기본으로 되돌리기', 'dis': False}, {'cat': 'finish', 'txt': '기본으로 되돌리기', 'dis': False}, {'cat': 'crt', 'txt': '기본으로 되돌리기', 'dis': False}, {'cat': 'theme', 'txt': '기본으로 되돌리기', 'dis': False}, {'cat': 'title', 'txt': '기본으로 되돌리기', 'dis': False}]"
+  },
+  {
+   "name": "E2 ITEM SKIN [기본으로 되돌리기] → all slot skins unequipped (기본 아이템) · button flips to disabled [기본 장착 중] · 0 equipped cards · Storage.saveProfile + CLOUD_SYNC.schedulePush fired",
+   "ok": true,
+   "detail": "{'eq': {}, 'btn': {'txt': '기본 장착 중', 'dis': True}, 'equippedCards': 0, 'toast': '아이템 스킨을 모두 기본 아이템으로 되돌렸습니다.', 'sync': {'save': 1, 'push': 1}}"
+  },
+  {
+   "name": "E3 screenshot v35_shop_itemskin_reset_default.png",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "E4 remaining categories reset to their free defaults: SHOTGUN MODEL base · CARD classic · EMOTE basic · FINISH gunmetal · CRT emerald · TITLE rookie · MASK removed · THEME basement + tungsten",
+   "ok": true,
+   "detail": "{'equipped': {'title': 'rookie', 'crt': 'emerald', 'finish': 'gunmetal', 'mask': None, 'gunmodel': 'base', 'cardskin': 'classic', 'emote': 'basic', 'itemskin': {}}, 'room': 'basement', 'mood': 'tungsten', 'rest': {'gunmodel': {'txt': '기본 장착 중', 'dis': True}, 'mask': {'txt': '기본 장착 중', 'dis': True}, 'cardskin': {'txt': '기본 장착 중', 'dis': True}, 'emote': {'txt': '기본 장착 중', 'dis': True}, 'finish': {'txt': '기본 장착 중', 'dis': True}, 'crt': {'txt': '기본 장착 중', 'dis': True}, 'theme': {'txt': '기본 장착 중', 'dis': True}, 'title': {'txt': '기본 장착 중', 'dis': True}}}"
+  },
+  {
+   "name": "E5 reset writes through Storage (updatedAt bumped · saveProfile/schedulePush counters increased) → cloud sync queued",
+   "ok": true,
+   "detail": "{'save': 9, 'push': 9}"
+  },
+  {
+   "name": "E6 after reload: all defaults persisted (equipped defaults + basement/tungsten) · every reset button shows disabled 기본 장착 중",
+   "ok": true,
+   "detail": "{'equipped': {'title': 'rookie', 'crt': 'emerald', 'finish': 'gunmetal', 'mask': None, 'gunmodel': 'base', 'cardskin': 'classic', 'emote': 'basic', 'itemskin': {}}, 'room': 'basement', 'mood': 'tungsten', 'btns': [{'c': 'itemskin', 'd': True}, {'c': 'gunmodel', 'd': True}, {'c': 'mask', 'd': True}, {'c': 'cardskin', 'd': True}, {'c': 'emote', 'd': True}, {'c': 'finish', 'd': True}, {'c': 'crt', 'd': True}, {'c': 'theme', 'd': True}, {'c': 'title', 'd': True}]}"
+  },
+  {
+   "name": "E7 reset flow: no errors",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "F1 MY VIP ACCOUNT opens with the dark-gold BATTLE REPORT section (#acctReport · 전적 리포트)",
+   "ok": true,
+   "detail": "{'h': 401, 'w': 380}"
+  },
+  {
+   "name": "F2 cumulative W/L/winrate + best streak across games (buckshot 24-17 + hi-lo 5-4 → 29승 21패 · 승률 58% · 50판 · 잭팟 제외) · 최고 7연승",
+   "ok": true,
+   "detail": "BATTLE REPORT | 전적 리포트 | 누적 기록 · 자동 동기화 | 누적 전적 | 29승 21패 | 승률 58% · 50판 | 최고 연승 | 7연승 | 현재 3연승 | 샷건 명중률 | 47.7% | 41 / 86발 | 자공탄 성공률 | 68.4% | 13 / 19회 | TOP 3 | 가장 많이 쓴 도구 | 7종 기록 | 1 | 돋보기 | MAGNIFIER | 14회 | 2 | 쇠톱 | HANDSAW | 9회 | 3 | 음료 캔 | DRINK CAN | 6"
+  },
+  {
+   "name": "F3 shotgun accuracy 47.7% (41 / 86발) · self-blank success 68.4% (13 / 19회)",
+   "ok": true,
+   "detail": "BATTLE REPORT | 전적 리포트 | 누적 기록 · 자동 동기화 | 누적 전적 | 29승 21패 | 승률 58% · 50판 | 최고 연승 | 7연승 | 현재 3연승 | 샷건 명중률 | 47.7% | 41 / 86발 | 자공탄 성공률 | 68.4% | 13 / 19회 | TOP 3 | 가장 많이 쓴 도구 | 7종 기록 | 1 | 돋보기 | MAGNIFIER | 14회 | 2 | 쇠톱 | HANDSAW | 9회 | 3 | 음료 캔 | DRINK CAN | 6회 | 수갑 · 재머 | ×4 | 예언폰 | ×2 | 유효기간 지난 약 | ×1 | 스틸칩 | ×1 | JACKPOT 777 | 잭팟 통계 | 투입 · 회수 칩 기준 | 총 스핀 | 23회 | 총 투입 칩 | 130,000 | 총 회수 칩 | 185,000 | 순수익 · 회수율 | +5"
+  },
+  {
+   "name": "F4 most-used tools TOP 3 in order (1 돋보기 14회 · 2 쇠톱 9회 · 3 음료 캔 6회) + every remaining tool count (수갑·재머 ×4 · 예언폰 ×2 · 유효기간 지난 약 ×1 · 스틸칩 ×1)",
+   "ok": true,
+   "detail": "BATTLE REPORT | 전적 리포트 | 누적 기록 · 자동 동기화 | 누적 전적 | 29승 21패 | 승률 58% · 50판 | 최고 연승 | 7연승 | 현재 3연승 | 샷건 명중률 | 47.7% | 41 / 86발 | 자공탄 성공률 | 68.4% | 13 / 19회 | TOP 3 | 가장 많이 쓴 도구 | 7종 기록 | 1 | 돋보기 | MAGNIFIER | 14회 | 2 | 쇠톱 | HANDSAW | 9회 | 3 | 음료 캔 | DRINK CAN | 6회 | 수갑 · 재머 | ×4 | 예언폰 | ×2 | 유효기간 지난 약 | ×1 | 스틸칩 | ×1 | JACKPOT 777 | 잭팟 통계 | 투입 · 회수 칩 기준 | 총 스핀 | 23회 | 총 투입 칩 | 130,000 | 총 회수 칩 | 185,000 | 순수익 · 회수율 | +55,000 142.3%"
+  },
+  {
+   "name": "F5 JACKPOT 777 stats: 총 스핀 23회 · 총 투입 130,000 · 총 회수 185,000 · 순수익 +55,000 · 회수율 142.3%",
+   "ok": true,
+   "detail": " | TOP 3 | 가장 많이 쓴 도구 | 7종 기록 | 1 | 돋보기 | MAGNIFIER | 14회 | 2 | 쇠톱 | HANDSAW | 9회 | 3 | 음료 캔 | DRINK CAN | 6회 | 수갑 · 재머 | ×4 | 예언폰 | ×2 | 유효기간 지난 약 | ×1 | 스틸칩 | ×1 | JACKPOT 777 | 잭팟 통계 | 투입 · 회수 칩 기준 | 총 스핀 | 23회 | 총 투입 칩 | 130,000 | 총 회수 칩 | 185,000 | 순수익 · 회수율 | +55,000 142.3%"
+  },
+  {
+   "name": "F6 battle report fits inside the modal · modal fits the 1024×768 viewport · no horizontal overflow",
+   "ok": true,
+   "detail": "{'inside': True, 'sw': 1024, 'vw': 1024, 'mBot': 752, 'vh': 768}"
+  },
+  {
+   "name": "F7 screenshot v35_stats_report_1024.png",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "F8 recordCombat accumulates live (shots+1 · hits+1 · selfShots+1 · selfBlanks+1 · saw 9→10)",
+   "ok": true,
+   "detail": "{'b': {'shots': 86, 'hits': 41, 'selfShots': 19, 'selfBlanks': 13, 'saw': 9}, 'a': {'shots': 87, 'hits': 42, 'selfShots': 20, 'selfBlanks': 14, 'saw': 10}}"
+  },
+  {
+   "name": "F9 jackpotResolve stake: paid spin adds totalBet +10,000 (chips untouched on a loss) · free/ticket stake 0 → bet unchanged · win adds totalWin +50,000 (+chips) · totalSpins +1 each",
+   "ok": true,
+   "detail": "{'j0': {'spins': 23, 'bet': 130000, 'win': 185000}, 'j1': {'spins': 24, 'bet': 140000, 'win': 185000}, 'j2': {'spins': 25, 'bet': 140000, 'win': 235000}, 'c0': 9276050, 'c1': 9276050, 'c2': 9326050}"
+  },
+  {
+   "name": "F10 legacy profile (missing combat + 잭팟 totalBet/totalWin): report starts safely from 0 (no throw) · W/L still from stats",
+   "ok": true,
+   "detail": "{'shots': 0, 'hits': 0, 'accuracy': 0, 'selfRate': 0, 'items': 0, 'jp': {'spins': 25, 'bet': 0, 'won': 0, 'net': 0, 'roi': 0}, 'wins': 29, 'losses': 21}"
+  },
+  {
+   "name": "F11 after reload: combat shot/saw counters and 잭팟 totals persisted (Storage round-trip · schedulePush on every save)",
+   "ok": true,
+   "detail": "{'shots': 87, 'hits': 42, 'saw': 10, 'jp': {'spins': 25, 'bet': 140000, 'won': 235000, 'net': 95000, 'roi': 167.9}}"
+  },
+  {
+   "name": "F12 battle report: no errors",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "G1 slot_machine.glb runtime: 1394 live triangles · ZERO triangles in the old static lever zone (x>0.60 & y>1.00 · machine right edge maxX ≤ 0.58) → only ONE lever remains",
+   "ok": true,
+   "detail": "{'live': 1394, 'inLever': 0, 'maxX': 0.564, 'maxY': 2.374}"
+  },
+  {
+   "name": "G2 screenshot v35_jackpot_single_lever_1024.png",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "G3 articulated steel lever still pulls and springs back (max angle > 0.15 rad → settles at 0)",
+   "ok": true,
+   "detail": "{'peak': 0.242, 'back': True}"
+  },
+  {
+   "name": "G4 screenshot v35_jackpot_skull_closeup.png",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "G5 reel texture still 3072×512 (6×512 cells · skull redraw at the same resolution)",
+   "ok": true,
+   "detail": "{'w': 3072, 'h': 512}"
+  },
+  {
+   "name": "G6 jackpot: no errors",
+   "ok": true,
+   "detail": "[]"
+  }
+ ]
+}

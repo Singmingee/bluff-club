@@ -14,7 +14,7 @@
 //   phone portrait : (max-width: 540px)
 //   phone landscape: (max-height: 460px) and (orientation: landscape)
 
-import { icon } from './icons.js?v=3.4.5';
+import { icon } from './icons.js?v=3.5';
 
 const MQ_PORTRAIT = '(max-width: 540px)';
 const MQ_LAND = '(max-height: 460px) and (orientation: landscape)';
@@ -293,6 +293,13 @@ export function syncPhoneChrome() {
   document.body.classList.toggle('phone-nav-on', navOn);
   document.body.classList.toggle('phone-in-game', phone && isGame);
   if (navEl) navEl.hidden = !navOn;
+  // v3.5 (#38927): the MORE drawer DOM exists on every device — keep it display:none (and hidden) whenever this is not
+  // the phone UI, so iPad / desktop never shows the stray "MORE 더보기 · 모든 메뉴" bar at the bottom of a page.
+  if (moreBack) {
+    moreBack.hidden = !phone;
+    try { moreBack.style.display = phone ? '' : 'none'; } catch (_) {}
+    moreBack.setAttribute('aria-hidden', phone && moreOpen ? 'false' : 'true');
+  }
   if (!phone && moreOpen) closeMore();
   if (phone) syncShopTabs(phone, path);
   syncTabs();

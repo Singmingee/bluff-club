@@ -816,3 +816,19 @@ html.is-phone .emote-picker-panel { max-width: calc(100vw - 16px); }
   html.is-phone .rl-canvas-wrap { height: 100%; min-height: 200px; }
   html.is-phone .room-seats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ==========================================================================
+   v3.5 (#38927) — PHONE-ONLY CHROME HARD GUARD (iPad 1024×768 / 768×1024 / desktop)
+   --------------------------------------------------------------------------
+   mobile.js appends #phoneNav / #phoneMore (the "MORE 더보기 · 모든 메뉴" drawer) to <body> on EVERY
+   device at boot. Previously they were only styled inside the phone media query above, so on iPad the
+   un-styled #phoneMore leaked as a static block at the bottom of the shop page. These un-scoped rules
+   hide all phone-only chrome whenever <html> is not stamped `is-phone` (the class is set by mobile.js
+   from the exact phone media queries: ≤540px portrait · ≤460px landscape).
+   ========================================================================== */
+html:not(.is-phone) #phoneNav,
+html:not(.is-phone) #phoneMore,
+html:not(.is-phone) .phone-nav,
+html:not(.is-phone) .pm-back,
+html:not(.is-phone) #phoneShopTabs,
+html:not(.is-phone) .phone-shop-tabs { display: none !important; visibility: hidden !important; }

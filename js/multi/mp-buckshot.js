@@ -3,22 +3,22 @@
 // On your turn: shoot ANY living opponent OR yourself. Self + BLANK = extra turn.
 // 수갑 / 스틸칩 also pick which living opponent to target. Last survivor takes the ENTIRE pot.
 
-import { Net } from './net.js?v=3.4.5';
-import { createScope, esc, fmt, signed, clamp, randInt } from '../core/util.js?v=3.4.5';
-import { icon } from '../core/icons.js?v=3.4.5';
-import { RULES, toast } from '../core/ui.js?v=3.4.5';
-import { mpHeaderHTML, ensureAnte, settleOnce, leaveMp } from './common.js?v=3.4.5';
-import { createMpChat } from './chat.js?v=3.4.5';
-import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js?v=3.4.5';
-import { playItemMotionSfx } from '../game3d/item-motion.js?v=3.4.5';
-import { disposeHomeStage } from '../game3d/home.js?v=3.4.5';
-import { setPresenceStatus } from '../core/presence.js?v=3.4.5';
-import { logEvent } from '../core/social.js?v=3.4.5';
-import { recordMissionEvent } from '../core/missions.js?v=3.4.5';
-import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js?v=3.4.5';
-import { createEmotePicker, encodeEmote, parseEmote, emoteImgHTML, EMOTE_KR } from '../core/emotes.js?v=3.4.5';
-import { preloadSceneForMode } from '../game3d/scene.js?v=3.4.5';
-import { isPhoneUI } from '../core/mobile.js?v=3.4.5';
+import { Net } from './net.js?v=3.5';
+import { createScope, esc, fmt, signed, clamp, randInt } from '../core/util.js?v=3.5';
+import { icon } from '../core/icons.js?v=3.5';
+import { RULES, toast } from '../core/ui.js?v=3.5';
+import { mpHeaderHTML, ensureAnte, settleOnce, leaveMp } from './common.js?v=3.5';
+import { createMpChat } from './chat.js?v=3.5';
+import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js?v=3.5';
+import { playItemMotionSfx } from '../game3d/item-motion.js?v=3.5';
+import { disposeHomeStage } from '../game3d/home.js?v=3.5';
+import { setPresenceStatus } from '../core/presence.js?v=3.5';
+import { logEvent } from '../core/social.js?v=3.5';
+import { recordMissionEvent } from '../core/missions.js?v=3.5';
+import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js?v=3.5';
+import { createEmotePicker, encodeEmote, parseEmote, emoteImgHTML, EMOTE_KR } from '../core/emotes.js?v=3.5';
+import { preloadSceneForMode } from '../game3d/scene.js?v=3.5';
+import { isPhoneUI } from '../core/mobile.js?v=3.5';
 
 const ITEMS = {
   magnifier: { name: '돋보기', en: 'MAGNIFIER', icon: 'magnifier', short: '이번 탄 확인' },
@@ -2224,10 +2224,32 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     const nm = (id) => (st.players[id] ? st.players[id].name : '?');
     const fxSeat = (id, kind = null) => { try { if (scene && scene.itemFx) scene.itemFx(kind, seatOwner(st, id)); } catch (_) {} };
     const ownerA = seatOwner(st, ev.actor);
+    // v3.5 (#38965): 전적 리포트 — 멀티에서 내가 쓴 도구 이벤트 누적 (actor === 내 좌석 pid)
+    try {
+      if (ev.actor === pid) {
+        const ITEM_EV_MAP = { item: 'magnifier', eject: 'drink', cuff: 'cuffs', saw: 'saw', heal: 'charge', invert: 'invert', phone: 'phone', remote: 'remote', pill: 'pill' };
+        if (ITEM_EV_MAP[ev.kind]) state.recordCombat({ item: ITEM_EV_MAP[ev.kind] });
+        if (ev.kind === 'steal') {
+          state.recordCombat({ item: 'steal' });
+          if (ev.item) state.recordCombat({ item: ev.item });
+        }
+      }
+    } catch (_) {}
     if (ev.kind === 'live' || ev.kind === 'blank') {
       // v2.9 mission hooks (#34796)
       if (ev.kind === 'live' && ev.shooter === pid && ev.sawed && (st.hp[ev.target] || 0) <= 0) recordMissionEvent(state, 'saw_kill', { mode: 'multi' });
       if (ev.kind === 'blank' && ev.shooter === pid && ev.target === pid) recordMissionEvent(state, 'self_blank', { mode: 'multi' });
+      // v3.5 (#38965): 전적 리포트 — 샷건 명중(상대 향한 실탄) · 자공탄 성공(자기 향한 공탄) 누적
+      if (ev.shooter === pid) {
+        try {
+          state.recordCombat({
+            shots: 1,
+            hits: (ev.kind === 'live' && ev.target !== pid) ? 1 : 0,
+            selfShots: ev.target === pid ? 1 : 0,
+            selfBlanks: (ev.target === pid && ev.kind === 'blank') ? 1 : 0,
+          });
+        } catch (_) {}
+      }
       // v2.1: brief suspense beat, then 3D CC0 sprite muzzle flash + gunsmoke + recoil
       try { if (scene && scene.clearSpentShells) scene.clearSpentShells(); } catch (_) {}
       const targetArg = ev.target === pid ? 'self' : seatVisualId(st, ev.target);

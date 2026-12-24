@@ -1,12 +1,12 @@
 // BLUFF CLUB — VIP login / sign-up / guest modals + account modal
 // Sign-up / Login / Guest all accept a display nickname (2~12자 · 한글/영문/숫자 · trim/guard).
 
-import { icon } from '../core/icons.js?v=3.4.5';
-import { esc, fmt, signed } from '../core/util.js?v=3.4.5';
-import { openModal, toast } from '../core/ui.js?v=3.4.5';
-import { Storage, validateNickname, cleanNickname, NICKNAME_MAX } from '../core/storage.js?v=3.4.5';
-import { NICK_SUGGESTIONS, randomNickname, openNicknameModal } from './nickname.js?v=3.4.5';
-import { createRecoveryCode, restoreAccountByCode } from '../core/social.js?v=3.4.5';
+import { icon } from '../core/icons.js?v=3.5';
+import { esc, fmt, signed } from '../core/util.js?v=3.5';
+import { openModal, toast } from '../core/ui.js?v=3.5';
+import { Storage, validateNickname, cleanNickname, NICKNAME_MAX } from '../core/storage.js?v=3.5';
+import { NICK_SUGGESTIONS, randomNickname, openNicknameModal } from './nickname.js?v=3.5';
+import { createRecoveryCode, restoreAccountByCode } from '../core/social.js?v=3.5';
 
 function autoNickFromUser(username) {
   return String(username || '').replace(/[^가-힣a-zA-Z0-9]/g, '').slice(0, NICKNAME_MAX);
@@ -291,6 +291,26 @@ export function openAccountModal(ctx) {
   const { state, audio, fx } = ctx;
   const me = state.lbMe;
   const initial = (state.username || state.nickname || '?').slice(0, 1).toUpperCase();
+  // v3.5 (#38965): 다크 골드 전적 리포트 — 누적 승/패/승률 · 최고 연승 · 샷건 명중/자공탄 성공률 · 도구 TOP 3 · 잭팟 777 통계
+  const rep = state.statsReport();
+  const TOOL_KR = { magnifier: '돋보기', drink: '음료 캔', cuffs: '수갑 · 재머', saw: '쇠톱', charge: '구급함', invert: '반전기', phone: '예언폰', steal: '스틸칩', pill: '유효기간 지난 약', remote: '리모트' };
+  const TOOL_EN = { magnifier: 'MAGNIFIER', drink: 'DRINK CAN', cuffs: 'CUFFS · JAMMER', saw: 'HANDSAW', charge: 'MEDKIT', invert: 'INVERTER', phone: 'ORACLE PHONE', steal: 'STEAL CHIP', pill: 'MEDICINE', remote: 'REMOTE' };
+  const toolName = (k) => TOOL_KR[k] || k;
+  const top3 = rep.items.slice(0, 3);
+  const maxUse = top3.length ? Math.max(1, top3[0].count) : 1;
+  const restTools = rep.items.slice(3);
+  const top3HTML = top3.length
+    ? `<div class="acct-rep-top">${top3.map((it, i) => `<div class="acct-rep-rank r${i + 1}" data-tool="${esc(it.key)}">
+        <i class="rep-no en tabular">${i + 1}</i>
+        <span class="rep-tool"><b>${esc(toolName(it.key))}</b><small class="en">${esc(TOOL_EN[it.key] || it.key)}</small></span>
+        <b class="rep-cnt tabular">${fmt(it.count)}회</b>
+        <span class="rep-bar"><i style="width:${Math.max(8, Math.round((it.count / maxUse) * 100))}%"></i></span>
+      </div>`).join('')}</div>`
+    : `<p class="acct-rep-empty">아직 도구 사용 기록이 없습니다 — 한 판 플레이하면 여기에 쌓입니다.</p>`;
+  const restHTML = restTools.length
+    ? `<div class="acct-rep-rest">${restTools.map((it) => `<span class="rep-chip" data-tool="${esc(it.key)}"><b>${esc(toolName(it.key))}</b><i class="tabular">×${fmt(it.count)}</i></span>`).join('')}</div>`
+    : '';
+  const jp = rep.jackpot;
   const html = `
     <div class="acct-card ${state.isAdmin ? 'admin' : ''}">
       <div class="acct-avatar">${esc(initial)}</div>
@@ -305,6 +325,29 @@ export function openAccountModal(ctx) {
       <div class="acct-stat"><span>플레이</span><b class="tabular">${me.played}판</b></div>
       <div class="acct-stat"><span>최고 연승</span><b class="tabular">${state.bestStreak}</b></div>
     </div>
+    <section class="acct-report" id="acctReport" aria-label="전적 리포트">
+      <div class="acct-rep-head"><b class="en">BATTLE REPORT</b><span>전적 리포트</span><small>누적 기록 · 자동 동기화</small></div>
+      <div class="acct-rep-grid">
+        <div class="acct-rep-cell"><span>누적 전적</span><b class="tabular"><em class="win">${rep.wins}승</em> <em class="loss">${rep.losses}패</em></b><small>승률 <strong class="tabular">${rep.winRate}%</strong> · ${fmt(rep.played)}판</small></div>
+        <div class="acct-rep-cell"><span>최고 연승</span><b class="tabular">${rep.bestStreak}연승</b><small>현재 ${state.streak}연승</small></div>
+        <div class="acct-rep-cell"><span>샷건 명중률</span><b class="tabular">${rep.accuracy}%</b><small class="tabular">${fmt(rep.hits)} / ${fmt(rep.shots)}발</small></div>
+        <div class="acct-rep-cell"><span>자공탄 성공률</span><b class="tabular">${rep.selfRate}%</b><small class="tabular">${fmt(rep.selfBlanks)} / ${fmt(rep.selfShots)}회</small></div>
+      </div>
+      <div class="acct-rep-block">
+        <div class="acct-rep-sub"><b>TOP 3</b><span>가장 많이 쓴 도구</span><small class="tabular">${rep.items.length}종 기록</small></div>
+        ${top3HTML}
+        ${restHTML}
+      </div>
+      <div class="acct-rep-block jp">
+        <div class="acct-rep-sub"><b>JACKPOT 777</b><span>잭팟 통계</span><small>투입 · 회수 칩 기준</small></div>
+        <div class="acct-rep-jp">
+          <div class="acct-jp-cell"><span>총 스핀</span><b class="tabular">${fmt(jp.spins)}회</b></div>
+          <div class="acct-jp-cell"><span>총 투입 칩</span><b class="tabular">${fmt(jp.bet)}</b></div>
+          <div class="acct-jp-cell"><span>총 회수 칩</span><b class="tabular">${fmt(jp.won)}</b></div>
+          <div class="acct-jp-cell net ${jp.net >= 0 ? 'pos' : 'neg'}"><span>순수익 · 회수율</span><b class="tabular">${signed(jp.net)} <em>${jp.roi}%</em></b></div>
+        </div>
+      </div>
+    </section>
     ${state.isAdminAccount ? (state.isAdmin ? `
     <div class="acct-admin-lock" id="acctAdminBox">
       <span class="admin-flag">${icon('shield', 12)} 관리자 잠금 해제됨</span>
@@ -346,7 +389,7 @@ export function openAccountModal(ctx) {
     audio.click();
     modal.close(true);
     if (ctx.openSettings) ctx.openSettings();
-    else import('./settings.js?v=3.4.5').then((m) => { try { m.openSettingsModal(ctx); } catch (_) {} }).catch(() => {});
+    else import('./settings.js?v=3.5').then((m) => { try { m.openSettingsModal(ctx); } catch (_) {} }).catch(() => {});
   });
   back.querySelector('#acctLogout').addEventListener('click', () => {
     audio.click();
