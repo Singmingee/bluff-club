@@ -4,8 +4,8 @@
 // • Everyone polls /presence.json every ~4s; a record counts as ONLINE while lastSeen is fresh (< 65s).
 // • Status: 'lobby' (로비) | 'room' (대기실) | 'game' (게임 중).
 
-import { fbGet, fbPut, fbDelete, socialMe } from './social.js?v=3.4.4';
-import { fbBase } from '../multi/net.js?v=3.4.4';
+import { fbGet, fbPut, fbDelete, socialMe } from './social.js?v=3.4.5';
+import { fbBase } from '../multi/net.js?v=3.4.5';
 
 const HEARTBEAT_MS = 20000;
 const STALE_MS = 65000;

@@ -1,13 +1,13 @@
 // BLUFF CLUB — MULTI turn-based survival battles: HI-LO LIVE and RUSSIAN ROULETTE LIVE
 // Host-authoritative: host owns the secret deck / cylinder; clients see public counts + events.
 
-import { Net } from './net.js?v=3.4.4';
-import { state } from '../core/state.js?v=3.4.4';
-import { createScope, esc, fmt, signed, clamp, randInt, shuffle } from '../core/util.js?v=3.4.4';
-import { icon } from '../core/icons.js?v=3.4.4';
-import { RULES } from '../core/ui.js?v=3.4.4';
-import { mpHeaderHTML, ensureAnte, settleOnce, leaveMp } from './common.js?v=3.4.4';
-import { makeDeck, rankLabel, cardHTML } from '../core/cards.js?v=3.4.4';
+import { Net } from './net.js?v=3.4.5';
+import { state } from '../core/state.js?v=3.4.5';
+import { createScope, esc, fmt, signed, clamp, randInt, shuffle } from '../core/util.js?v=3.4.5';
+import { icon } from '../core/icons.js?v=3.4.5';
+import { RULES } from '../core/ui.js?v=3.4.5';
+import { mpHeaderHTML, ensureAnte, settleOnce, leaveMp } from './common.js?v=3.4.5';
+import { makeDeck, rankLabel, cardHTML } from '../core/cards.js?v=3.4.5';
 
 function badges(st, pid, extra = '') {
   return st.order

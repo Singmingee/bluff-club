@@ -1,11 +1,11 @@
 // BLUFF CLUB — RANK & RECORDS hub (#/rank): real-players leaderboard + full recent history.
 
-import { icon } from '../core/icons.js?v=3.4.4';
-import { esc, fmt, signed, timeHM, createScope } from '../core/util.js?v=3.4.4';
-import { fetchLeaderboard, EMPTY_RANK_MSG } from '../core/leaderboard.js?v=3.4.4';
-import { GAME_META } from '../core/state.js?v=3.4.4';
-import { disposeHomeStage } from '../game3d/home.js?v=3.4.4';
-import { addFriendById } from './friends.js?v=3.4.4';
+import { icon } from '../core/icons.js?v=3.4.5';
+import { esc, fmt, signed, timeHM, createScope } from '../core/util.js?v=3.4.5';
+import { fetchLeaderboard, EMPTY_RANK_MSG } from '../core/leaderboard.js?v=3.4.5';
+import { GAME_META } from '../core/state.js?v=3.4.5';
+import { disposeHomeStage } from '../game3d/home.js?v=3.4.5';
+import { addFriendById } from './friends.js?v=3.4.5';
 
 const GAME_ICON = {
   'lucky-wheel': 'wheel',

@@ -3,22 +3,22 @@
 // On your turn: shoot ANY living opponent OR yourself. Self + BLANK = extra turn.
 // 수갑 / 스틸칩 also pick which living opponent to target. Last survivor takes the ENTIRE pot.
 
-import { Net } from './net.js?v=3.4.4';
-import { createScope, esc, fmt, signed, clamp, randInt } from '../core/util.js?v=3.4.4';
-import { icon } from '../core/icons.js?v=3.4.4';
-import { RULES, toast } from '../core/ui.js?v=3.4.4';
-import { mpHeaderHTML, ensureAnte, settleOnce, leaveMp } from './common.js?v=3.4.4';
-import { createMpChat } from './chat.js?v=3.4.4';
-import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js?v=3.4.4';
-import { playItemMotionSfx } from '../game3d/item-motion.js?v=3.4.4';
-import { disposeHomeStage } from '../game3d/home.js?v=3.4.4';
-import { setPresenceStatus } from '../core/presence.js?v=3.4.4';
-import { logEvent } from '../core/social.js?v=3.4.4';
-import { recordMissionEvent } from '../core/missions.js?v=3.4.4';
-import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js?v=3.4.4';
-import { createEmotePicker, encodeEmote, parseEmote, emoteImgHTML, EMOTE_KR } from '../core/emotes.js?v=3.4.4';
-import { preloadSceneForMode } from '../game3d/scene.js?v=3.4.4';
-import { isPhoneUI } from '../core/mobile.js?v=3.4.4';
+import { Net } from './net.js?v=3.4.5';
+import { createScope, esc, fmt, signed, clamp, randInt } from '../core/util.js?v=3.4.5';
+import { icon } from '../core/icons.js?v=3.4.5';
+import { RULES, toast } from '../core/ui.js?v=3.4.5';
+import { mpHeaderHTML, ensureAnte, settleOnce, leaveMp } from './common.js?v=3.4.5';
+import { createMpChat } from './chat.js?v=3.4.5';
+import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js?v=3.4.5';
+import { playItemMotionSfx } from '../game3d/item-motion.js?v=3.4.5';
+import { disposeHomeStage } from '../game3d/home.js?v=3.4.5';
+import { setPresenceStatus } from '../core/presence.js?v=3.4.5';
+import { logEvent } from '../core/social.js?v=3.4.5';
+import { recordMissionEvent } from '../core/missions.js?v=3.4.5';
+import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js?v=3.4.5';
+import { createEmotePicker, encodeEmote, parseEmote, emoteImgHTML, EMOTE_KR } from '../core/emotes.js?v=3.4.5';
+import { preloadSceneForMode } from '../game3d/scene.js?v=3.4.5';
+import { isPhoneUI } from '../core/mobile.js?v=3.4.5';
 
 const ITEMS = {
   magnifier: { name: '돋보기', en: 'MAGNIFIER', icon: 'magnifier', short: '이번 탄 확인' },

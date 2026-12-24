@@ -6,15 +6,15 @@
 
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
-import { icon } from '../core/icons.js?v=3.4.4';
-import { esc, fmt, createScope, animateNumber } from '../core/util.js?v=3.4.4';
-import { openModal, toast } from '../core/ui.js?v=3.4.4';
-import { detectQuality, secondaryDprCap } from '../game3d/quality.js?v=3.4.4';
-import { shopItem } from '../core/shop.js?v=3.4.4';
+import { icon } from '../core/icons.js?v=3.4.5';
+import { esc, fmt, createScope, animateNumber } from '../core/util.js?v=3.4.5';
+import { openModal, toast } from '../core/ui.js?v=3.4.5';
+import { detectQuality, secondaryDprCap } from '../game3d/quality.js?v=3.4.5';
+import { shopItem } from '../core/shop.js?v=3.4.5';
 import {
   SPIN_COST, LOSS_CEILING, SYMBOLS, SYMBOL_IDS, PAYTABLE, TIER_BY_ID,
   spinReels, evaluateReels, paytableWithOdds, fmtProb, expectedReturn, evPercent, applyTierBonus, tierProbability,
-} from '../core/jackpot.js?v=3.4.4';
+} from '../core/jackpot.js?v=3.4.5';
 
 const SLOT_URL = new URL('../../assets/3d/slot_machine.glb', import.meta.url).href;
 const MODEL_SCALE = 2.35 / 774.95; // normalized machine height 2.35 m
@@ -32,6 +32,20 @@ const FRAME_W = 0.615;
 const FRAME_H = 0.34;
 const LEVER_PIVOT = { x: 0.60, y: MACHINE_Y + 0.03, z: 0.24 };
 
+// v3.4.5 (#38790): reel timeline locked to the user-supplied jackpot track (slot_jackpot_user.mp3 · 5.25 s · burst peak 3.90 s).
+// lever → reel 1 (1.78 s) → reel 2 (2.63 s) → reel 3 lands ON the 3.90 s burst → result modal ≈4.1 s under the payout fanfare (ends 5.25 s).
+// Loss: the jingle is faded out just before 3.90 s so the jackpot burst never plays on a non-winning spin.
+const SPIN_SYNC = {
+  r0: { delay: 0.18, dur: 1.60 }, // stop 1.78 s
+  r1: { delay: 0.28, dur: 2.35 }, // stop 2.63 s
+  r2: { delay: 0.40, dur: 3.50 }, // stop 3.90 s == audio burst peak
+  burstAt: 3.90,
+  lossFadeAtMs: 3640, // fade starts 0.26 s before the burst → silent by 3.90 s
+  lossFade: 0.26,
+  userVol: 0.62,
+};
+export const JACKPOT_SPIN_SYNC = SPIN_SYNC; // QA hook
+
 const SYM_STYLE = {
   seven:   { bg1: '#3a0707', bg2: '#160202', fg: '#ff3b30', accent: '#ffd56b', face: '#ff2d23', edge: '#ffd56b' },
   diamond: { bg1: '#062a3a', bg2: '#02101a', fg: '#66e6ff', accent: '#c9f7ff', face: '#39c9f2', edge: '#cfeeff' },
@@ -41,98 +55,372 @@ const SYM_STYLE = {
   chip:    { bg1: '#0b2d1c', bg2: '#03120b', fg: '#5cf2a2', accent: '#d2ffe4', face: '#39d988', edge: '#d2ffe4' },
 };
 
-/* ------------------------------------------------------------------ symbol strip texture (6 cells) */
-function drawSymbolCell(g, id, x, y, S) {
-  const st = SYM_STYLE[id] || SYM_STYLE.seven;
-  const grd = g.createLinearGradient(x, y, x, y + S);
-  grd.addColorStop(0, st.bg1); grd.addColorStop(1, st.bg2);
-  g.fillStyle = grd; g.fillRect(x, y, S, S);
-  // cell frame
-  g.strokeStyle = 'rgba(255,255,255,0.10)'; g.lineWidth = Math.max(2, S * 0.018);
-  g.strokeRect(x + S * 0.045, y + S * 0.045, S * 0.91, S * 0.91);
-  g.strokeStyle = 'rgba(0,0,0,0.65)'; g.lineWidth = Math.max(3, S * 0.03);
-  g.strokeRect(x + S * 0.01, y + S * 0.01, S * 0.98, S * 0.98);
+/* ------------------------------------------------------------------ symbol strip texture (6 cells · v3.4.5 hi-res remaster) */
+// v3.4.5 (#38851): reels redrawn at 2× (512 px cells · 3072×512 strip) as dark vintage-metal casino emblems —
+// brushed ivory-steel strip, cylinder bevel shading, brass separators, corner rivets and 6 embossed symbols.
+const REEL_CELL = 512;
+
+function _rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+function _lg(g, x0, y0, x1, y1, stops) {
+  const gr = g.createLinearGradient(x0, y0, x1, y1);
+  for (const s of stops) gr.addColorStop(s[0], s[1]);
+  return gr;
+}
+function _rg(g, cx, cy, r0, r1, stops) {
+  const gr = g.createRadialGradient(cx, cy, r0, cx, cy, r1);
+  for (const s of stops) gr.addColorStop(s[0], s[1]);
+  return gr;
+}
+function _star4(g, cx, cy, r, col) {
+  g.save(); g.fillStyle = col;
+  g.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
+    const rad = i % 2 === 0 ? r : r * 0.22;
+    const px = cx + Math.cos(a) * rad, py = cy + Math.sin(a) * rad;
+    if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+  }
+  g.closePath(); g.fill(); g.restore();
+}
+function _rivet(g, px, py, r) {
+  g.fillStyle = _rg(g, px - r * 0.3, py - r * 0.3, r * 0.1, r * 1.3, [[0, '#fff2cc'], [0.45, '#b28b48'], [1, '#2a1d0a']]);
+  g.beginPath(); g.arc(px, py, r, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = 'rgba(0,0,0,0.55)'; g.lineWidth = Math.max(1, r * 0.2); g.stroke();
+}
+
+function _reelBackdrop(g, x, y, S) {
   const cx = x + S / 2, cy = y + S / 2;
   g.save();
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  if (id === 'seven') {
-    g.shadowColor = '#ff5a3a'; g.shadowBlur = S * 0.12;
-    const fs = S * 0.72;
-    g.font = `900 ${fs}px "Arial Black", Impact, sans-serif`;
-    const grad = g.createLinearGradient(0, cy - fs / 2, 0, cy + fs / 2);
-    grad.addColorStop(0, '#fff3c4'); grad.addColorStop(0.42, '#ffcf4a'); grad.addColorStop(0.55, '#ff5a2a'); grad.addColorStop(1, '#a30f08');
-    g.lineWidth = S * 0.035; g.strokeStyle = '#2a0402'; g.strokeText('7', cx, cy + S * 0.03);
-    g.fillStyle = grad; g.fillText('7', cx, cy + S * 0.03);
-    g.shadowBlur = 0;
-  } else if (id === 'diamond') {
-    g.shadowColor = '#5ce4ff'; g.shadowBlur = S * 0.10;
-    const R = S * 0.33;
-    const path = () => { g.beginPath(); g.moveTo(cx, cy - R); g.lineTo(cx + R * 0.82, cy); g.lineTo(cx, cy + R); g.lineTo(cx - R * 0.82, cy); g.closePath(); };
-    const grad = g.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
-    grad.addColorStop(0, '#e6fbff'); grad.addColorStop(0.45, '#4fd6ff'); grad.addColorStop(1, '#0b5e9c');
-    g.lineWidth = S * 0.03; g.strokeStyle = '#03202f'; path(); g.stroke();
-    g.fillStyle = grad; g.fill();
-    // facets
-    g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = S * 0.012;
-    g.beginPath(); g.moveTo(cx - R * 0.82, cy); g.lineTo(cx + R * 0.82, cy); g.moveTo(cx, cy - R); g.lineTo(cx - R * 0.3, cy); g.lineTo(cx, cy + R); g.moveTo(cx, cy - R); g.lineTo(cx + R * 0.3, cy); g.lineTo(cx, cy + R); g.stroke();
-    g.shadowBlur = 0;
-  } else if (id === 'skull') {
-    g.shadowColor = '#ffffff'; g.shadowBlur = S * 0.06;
-    const r = S * 0.30;
-    g.fillStyle = st.face; g.strokeStyle = '#0e0e12'; g.lineWidth = S * 0.028;
-    g.beginPath(); g.arc(cx, cy - r * 0.12, r, Math.PI * 0.95, Math.PI * 2.05); g.lineTo(cx + r * 0.62, cy + r * 0.52); g.lineTo(cx + r * 0.62, cy + r * 0.88); g.lineTo(cx - r * 0.62, cy + r * 0.88); g.lineTo(cx - r * 0.62, cy + r * 0.52); g.closePath(); g.fill(); g.stroke();
-    g.fillStyle = '#0a0a0d';
-    g.beginPath(); g.ellipse(cx - r * 0.42, cy - r * 0.12, r * 0.28, r * 0.34, 0.15, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.ellipse(cx + r * 0.42, cy - r * 0.12, r * 0.28, r * 0.34, -0.15, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.moveTo(cx, cy + r * 0.12); g.lineTo(cx - r * 0.14, cy + r * 0.36); g.lineTo(cx + r * 0.14, cy + r * 0.36); g.closePath(); g.fill();
-    g.fillRect(cx - r * 0.42, cy + r * 0.56, r * 0.14, r * 0.32); g.fillRect(cx - r * 0.07, cy + r * 0.56, r * 0.14, r * 0.32); g.fillRect(cx + r * 0.28, cy + r * 0.56, r * 0.14, r * 0.32);
-    g.shadowBlur = 0;
-  } else if (id === 'bar') {
-    g.shadowColor = '#ffc247'; g.shadowBlur = S * 0.08;
-    const w = S * 0.66, h = S * 0.36, rx = cx - w / 2, ry = cy - h / 2;
-    const grad = g.createLinearGradient(0, ry, 0, ry + h);
-    grad.addColorStop(0, '#fff6d2'); grad.addColorStop(0.35, '#ffd258'); grad.addColorStop(0.7, '#c8861a'); grad.addColorStop(1, '#6f4407');
-    g.fillStyle = grad; g.strokeStyle = '#2b1803'; g.lineWidth = S * 0.03;
-    g.beginPath(); g.roundRect(rx, ry, w, h, S * 0.05); g.fill(); g.stroke();
-    g.fillStyle = '#1c0f02'; g.font = `900 ${S * 0.30}px "Arial Black", Impact, sans-serif`;
-    g.fillText('BAR', cx, cy + S * 0.015);
-    g.shadowBlur = 0;
-  } else if (id === 'shell') {
-    g.shadowColor = '#ff5a4a'; g.shadowBlur = S * 0.08;
-    const w = S * 0.26, h = S * 0.62, rx = cx - w / 2, ry = cy - h / 2;
-    const grad = g.createLinearGradient(rx, 0, rx + w, 0);
-    grad.addColorStop(0, '#7c1610'); grad.addColorStop(0.35, '#ff5a45'); grad.addColorStop(0.62, '#c9271c'); grad.addColorStop(1, '#5d0f0a');
-    g.fillStyle = grad; g.strokeStyle = '#2a0604'; g.lineWidth = S * 0.025;
-    g.beginPath(); g.roundRect(rx, ry + h * 0.22, w, h * 0.78, S * 0.03); g.fill(); g.stroke();
-    // brass base
-    const bg = g.createLinearGradient(0, ry + h * 0.76, 0, ry + h);
-    bg.addColorStop(0, '#ffe9a8'); bg.addColorStop(1, '#9a6a1c');
-    g.fillStyle = bg; g.beginPath(); g.roundRect(rx - w * 0.12, ry + h * 0.78, w * 1.24, h * 0.22, S * 0.025); g.fill(); g.stroke();
-    g.fillStyle = 'rgba(255,255,255,0.28)'; g.fillRect(rx + w * 0.16, ry + h * 0.27, w * 0.16, h * 0.46);
-    g.shadowBlur = 0;
-  } else if (id === 'chip') {
-    g.shadowColor = '#4be09a'; g.shadowBlur = S * 0.08;
-    const R = S * 0.32;
-    g.fillStyle = '#14794a'; g.strokeStyle = '#e8fff4'; g.lineWidth = S * 0.032;
-    g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fill(); g.stroke();
-    // edge notches
-    g.strokeStyle = '#e8fff4'; g.lineWidth = S * 0.045;
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      g.beginPath(); g.moveTo(cx + Math.cos(a) * R * 0.78, cy + Math.sin(a) * R * 0.78); g.lineTo(cx + Math.cos(a) * R * 0.98, cy + Math.sin(a) * R * 0.98); g.stroke();
-    }
-    g.fillStyle = '#0c3f27'; g.beginPath(); g.arc(cx, cy, R * 0.62, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = '#7dffc0'; g.lineWidth = S * 0.02; g.beginPath(); g.arc(cx, cy, R * 0.62, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = '#d9ffe9'; g.font = `900 ${S * 0.30}px "Arial Black", Impact, sans-serif`; g.fillText('$', cx, cy + S * 0.02);
-    g.shadowBlur = 0;
+  g.beginPath(); g.rect(x, y, S, S); g.clip();
+  // 1) vintage brushed ivory-steel strip — cylindrical shading along the circumference (local y)
+  g.fillStyle = _lg(g, x, y, x, y + S, [
+    [0.00, '#070605'], [0.08, '#1d1813'], [0.22, '#3b332a'], [0.38, '#584d3e'],
+    [0.50, '#6a5d4a'], [0.62, '#554a3b'], [0.78, '#372f26'], [0.92, '#191511'], [1.00, '#060504'],
+  ]);
+  g.fillRect(x, y, S, S);
+  // 2) fine horizontal brushing (along the drum axis = local x)
+  g.save();
+  g.globalAlpha = 0.055; g.strokeStyle = '#fff3d6'; g.lineWidth = Math.max(1, S * 0.0022);
+  for (let k = 0; k < 90; k++) {
+    const yy = y + ((k * 0.6180339) % 1) * S;
+    const ox = Math.sin(k * 12.9898) * S * 0.14;
+    g.beginPath(); g.moveTo(x - S * 0.1 + ox, yy); g.lineTo(x + S * 1.1 + ox, yy); g.stroke();
+  }
+  g.globalAlpha = 0.10; g.strokeStyle = '#000';
+  for (let k = 0; k < 45; k++) {
+    const yy = y + ((k * 0.381966) % 1) * S;
+    g.beginPath(); g.moveTo(x, yy); g.lineTo(x + S, yy); g.stroke();
+  }
+  g.restore();
+  // 3) micro scratches
+  g.save(); g.lineCap = 'round';
+  for (let k = 0; k < 14; k++) {
+    const sx = x + (((k * 97) % 100) / 100) * S, sy = y + (((k * 53 + 17) % 100) / 100) * S;
+    const dx = (Math.sin(k * 7.1) * 0.10 + 0.05) * S, dy = (Math.cos(k * 3.7) * 0.05) * S;
+    g.strokeStyle = k % 2 ? 'rgba(255,240,205,0.09)' : 'rgba(0,0,0,0.16)';
+    g.lineWidth = S * 0.0035;
+    g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + dx, sy + dy); g.stroke();
+  }
+  g.restore();
+  // 4) drum-axis vignette (local x ends) — curved cylinder falloff left/right
+  g.fillStyle = _lg(g, x, 0, x + S, 0, [
+    [0.00, 'rgba(0,0,0,0.78)'], [0.12, 'rgba(0,0,0,0.30)'], [0.26, 'rgba(0,0,0,0)'],
+    [0.74, 'rgba(0,0,0,0)'], [0.88, 'rgba(0,0,0,0.30)'], [1.00, 'rgba(0,0,0,0.78)'],
+  ]);
+  g.fillRect(x, y, S, S);
+  // 5) top/bottom dark rim (local y edges) — cylinder depth + window lip shadow
+  g.fillStyle = _lg(g, x, y, x, y + S, [
+    [0.00, 'rgba(0,0,0,0.85)'], [0.05, 'rgba(0,0,0,0.35)'], [0.11, 'rgba(0,0,0,0)'],
+    [0.89, 'rgba(0,0,0,0)'], [0.95, 'rgba(0,0,0,0.35)'], [1.00, 'rgba(0,0,0,0.85)'],
+  ]);
+  g.fillRect(x, y, S, S);
+  // 6) inset beveled plate
+  const pad = S * 0.085, pr = S * 0.075;
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,0.8)'; g.shadowBlur = S * 0.05; g.shadowOffsetY = S * 0.014;
+  g.fillStyle = _lg(g, x, y + pad, x, y + S - pad, [
+    [0.0, 'rgba(16,13,10,0.55)'], [0.22, 'rgba(16,13,10,0.20)'], [0.5, 'rgba(16,13,10,0.05)'],
+    [0.78, 'rgba(16,13,10,0.20)'], [1.0, 'rgba(16,13,10,0.55)'],
+  ]);
+  _rr(g, x + pad, y + pad, S - pad * 2, S - pad * 2, pr); g.fill();
+  g.restore();
+  // bevel edges: bright gold-ivory top, dark bottom
+  g.lineWidth = S * 0.014; g.strokeStyle = 'rgba(255,232,180,0.22)';
+  _rr(g, x + pad, y + pad, S - pad * 2, S - pad * 2, pr); g.stroke();
+  g.lineWidth = S * 0.008; g.strokeStyle = 'rgba(0,0,0,0.62)';
+  _rr(g, x + pad + S * 0.012, y + pad + S * 0.012, S - pad * 2 - S * 0.024, S - pad * 2 - S * 0.024, pr * 0.86); g.stroke();
+  // subtle inner radial glow behind the emblem
+  g.fillStyle = _rg(g, cx, cy, S * 0.04, S * 0.44, [[0, 'rgba(255,226,160,0.13)'], [0.6, 'rgba(255,200,110,0.04)'], [1, 'rgba(0,0,0,0)']]);
+  g.fillRect(x + pad, y + pad, S - pad * 2, S - pad * 2);
+  // 7) brass separators at the cell boundaries (local y top/bottom) + hairline shadow
+  const brass = _lg(g, x, y, x + S, y, [
+    [0.00, '#3a2a10'], [0.18, '#9c7735'], [0.42, '#ffe8ab'], [0.58, '#e2b766'], [0.82, '#8d6a2c'], [1.00, '#33240e'],
+  ]);
+  g.fillStyle = brass; g.fillRect(x, y, S, S * 0.020); g.fillRect(x, y + S * 0.980, S, S * 0.020);
+  g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(x, y + S * 0.020, S, S * 0.008); g.fillRect(x, y + S * 0.972, S, S * 0.008);
+  g.fillStyle = 'rgba(255,240,200,0.16)'; g.fillRect(x, y + S * 0.028, S, S * 0.004); g.fillRect(x, y + S * 0.968, S, S * 0.004);
+  // 8) corner rivets
+  for (const p of [[x + pad * 0.56, y + pad * 0.56], [x + S - pad * 0.56, y + pad * 0.56], [x + pad * 0.56, y + S - pad * 0.56], [x + S - pad * 0.56, y + S - pad * 0.56]]) {
+    _rivet(g, p[0], p[1], S * 0.021);
   }
   g.restore();
 }
 
-function makeReelTexture() {
+/* ---------- 6 embossed symbols ---------- */
+function _symSeven(g, cx, cy, S) {
+  const fs = S * 0.66;
+  g.save();
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.font = `900 ${fs}px "Arial Black", Impact, "Helvetica Neue", sans-serif`;
+  // deep crimson outer glow + dark rim
+  g.shadowColor = 'rgba(255,40,20,0.85)'; g.shadowBlur = S * 0.14;
+  g.lineWidth = S * 0.095; g.strokeStyle = '#1c0503'; g.strokeText('7', cx, cy + S * 0.045);
+  // gold bevel band
+  g.shadowBlur = S * 0.055; g.shadowColor = 'rgba(255,170,60,0.6)';
+  g.lineWidth = S * 0.062; g.strokeStyle = _lg(g, cx, cy - fs * 0.5, cx, cy + fs * 0.5, [[0, '#fff6cf'], [0.35, '#ffd35c'], [0.62, '#c98a22'], [1, '#6d3c09']]);
+  g.strokeText('7', cx, cy + S * 0.045);
+  // crimson inner face with glossy top
+  g.shadowBlur = 0;
+  g.fillStyle = _lg(g, cx, cy - fs * 0.5, cx, cy + fs * 0.5, [[0, '#ffe3c6'], [0.20, '#ff6d42'], [0.48, '#e21d16'], [0.78, '#a10e09'], [1, '#670705']]);
+  g.fillText('7', cx, cy + S * 0.045);
+  // sharp specular highlight on the top bar
+  g.globalAlpha = 0.55; g.fillStyle = '#fff4e0';
+  g.beginPath(); g.ellipse(cx - S * 0.10, cy - S * 0.205, S * 0.105, S * 0.022, -0.10, 0, Math.PI * 2); g.fill();
+  g.globalAlpha = 1;
+  _star4(g, cx + S * 0.205, cy - S * 0.185, S * 0.062, 'rgba(255,240,200,0.9)');
+  _star4(g, cx - S * 0.20, cy + S * 0.19, S * 0.036, 'rgba(255,220,150,0.75)');
+  g.restore();
+}
+
+function _symDiamond(g, cx, cy, S) {
+  const R = S * 0.285, W = R * 0.86;
+  const topY = cy - R, girdY = cy - R * 0.28, botY = cy + R;
+  const path = () => {
+    g.beginPath();
+    g.moveTo(cx - W * 0.52, topY); g.lineTo(cx + W * 0.52, topY);
+    g.lineTo(cx + W, girdY); g.lineTo(cx, botY); g.lineTo(cx - W, girdY); g.closePath();
+  };
+  g.save();
+  g.shadowColor = 'rgba(90,210,255,0.75)'; g.shadowBlur = S * 0.10;
+  path(); g.fillStyle = _lg(g, cx - W, topY, cx + W, botY, [[0, '#eafcff'], [0.30, '#8fe6ff'], [0.55, '#3db9ef'], [0.80, '#1367a8'], [1, '#072b4d']]); g.fill();
+  g.shadowBlur = 0;
+  path(); g.lineWidth = S * 0.030; g.strokeStyle = '#04121f'; g.stroke();
+  path(); g.lineWidth = S * 0.013; g.strokeStyle = _lg(g, cx - W, topY, cx + W, botY, [[0, '#ffffff'], [0.5, '#9ad8f5'], [1, '#1b4e78']]); g.stroke();
+  // facets
+  const tableL = cx - W * 0.44, tableR = cx + W * 0.44, tableY = topY + R * 0.30;
+  g.save(); path(); g.clip();
+  g.fillStyle = _lg(g, tableL, topY, tableR, tableY, [[0, '#ffffff'], [0.5, '#d6f6ff'], [1, '#8fd8f7']]);
+  g.beginPath(); g.moveTo(tableL, tableY); g.lineTo(cx - W * 0.40, topY + R * 0.06); g.lineTo(cx + W * 0.40, topY + R * 0.06); g.lineTo(tableR, tableY); g.closePath(); g.fill();
+  g.fillStyle = _lg(g, cx - W, girdY, cx, topY, [[0, '#0f5d96'], [0.5, '#58c6f4'], [1, '#e9fbff']]);
+  g.beginPath(); g.moveTo(cx - W, girdY); g.lineTo(cx - W * 0.44, topY); g.lineTo(tableL, tableY); g.closePath(); g.fill();
+  g.fillStyle = _lg(g, cx + W, girdY, cx, topY, [[0, '#0a4474'], [0.6, '#3aa6e0'], [1, '#cdf3ff']]);
+  g.beginPath(); g.moveTo(cx + W, girdY); g.lineTo(cx + W * 0.44, topY); g.lineTo(tableR, tableY); g.closePath(); g.fill();
+  g.fillStyle = _lg(g, cx - W, girdY, cx, botY, [[0, '#dff8ff'], [0.4, '#4bb9ea'], [1, '#0a3a66']]);
+  g.beginPath(); g.moveTo(cx - W, girdY); g.lineTo(tableL, tableY); g.lineTo(cx, botY); g.closePath(); g.fill();
+  g.fillStyle = _lg(g, cx, girdY, cx + W, botY, [[0, '#8fdcf8'], [0.5, '#1e79b8'], [1, '#06223d']]);
+  g.beginPath(); g.moveTo(cx + W, girdY); g.lineTo(tableR, tableY); g.lineTo(cx, botY); g.closePath(); g.fill();
+  g.fillStyle = _lg(g, cx, tableY, cx, botY, [[0, '#ffffff'], [0.45, '#a9e8fc'], [1, '#2591cf']]);
+  g.beginPath(); g.moveTo(tableL, tableY); g.lineTo(tableR, tableY); g.lineTo(cx, botY); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(255,255,255,0.30)';
+  g.beginPath(); g.moveTo(tableL, tableY); g.lineTo(cx, botY); g.lineTo(cx + W * 0.12, tableY); g.closePath(); g.fill();
+  g.restore();
+  // facet edges
+  g.strokeStyle = 'rgba(255,255,255,0.65)'; g.lineWidth = S * 0.007;
+  g.beginPath();
+  g.moveTo(tableL, tableY); g.lineTo(tableR, tableY);
+  g.moveTo(cx - W, girdY); g.lineTo(tableL, tableY); g.lineTo(cx, botY); g.lineTo(tableR, tableY); g.lineTo(cx + W, girdY);
+  g.moveTo(cx, botY); g.lineTo(cx, tableY);
+  g.stroke();
+  // steel prongs gripping the stone
+  for (const p of [[cx - W, girdY, 0.5], [cx + W, girdY, -0.5], [cx - W * 0.44, topY, 0.15], [cx + W * 0.44, topY, -0.15]]) {
+    g.save(); g.translate(p[0], p[1]); g.rotate(p[2]);
+    g.fillStyle = _lg(g, -S * 0.03, -S * 0.02, S * 0.03, S * 0.02, [[0, '#f7f3e8'], [0.5, '#a89a7c'], [1, '#3b3122']]);
+    g.beginPath(); g.ellipse(0, 0, S * 0.044, S * 0.024, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,0.6)'; g.lineWidth = S * 0.006; g.stroke();
+    g.restore();
+  }
+  _star4(g, cx - W * 0.26, topY + R * 0.16, S * 0.085, 'rgba(255,255,255,0.95)');
+  _star4(g, cx + W * 0.42, cy + R * 0.12, S * 0.040, 'rgba(210,245,255,0.85)');
+  g.restore();
+}
+
+function _symSkull(g, cx, cy, S) {
+  const r = S * 0.245;
+  const skull = () => {
+    g.beginPath();
+    g.moveTo(cx - r * 1.02, cy - r * 0.10);
+    g.bezierCurveTo(cx - r * 1.10, cy - r * 1.02, cx + r * 1.10, cy - r * 1.02, cx + r * 1.02, cy - r * 0.10);
+    g.bezierCurveTo(cx + r * 1.00, cy + r * 0.26, cx + r * 0.74, cy + r * 0.34, cx + r * 0.66, cy + r * 0.52);
+    g.lineTo(cx + r * 0.60, cy + r * 0.86);
+    g.quadraticCurveTo(cx, cy + r * 1.04, cx - r * 0.60, cy + r * 0.86);
+    g.lineTo(cx - r * 0.66, cy + r * 0.52);
+    g.bezierCurveTo(cx - r * 0.74, cy + r * 0.34, cx - r * 1.00, cy + r * 0.26, cx - r * 1.02, cy - r * 0.10);
+    g.closePath();
+  };
+  g.save();
+  g.shadowColor = 'rgba(255,205,110,0.5)'; g.shadowBlur = S * 0.07;
+  skull();
+  g.fillStyle = _lg(g, cx - r, cy - r, cx + r, cy + r, [[0, '#f6ecd2'], [0.30, '#d8c79c'], [0.62, '#9d8a62'], [0.85, '#5d4f34'], [1, '#2a2318']]);
+  g.fill();
+  g.shadowBlur = 0;
+  skull(); g.lineWidth = S * 0.028; g.strokeStyle = '#120f0a'; g.stroke();
+  skull(); g.lineWidth = S * 0.010; g.strokeStyle = 'rgba(255,236,180,0.40)'; g.stroke();
+  // brass patina highlight + fine cracks
+  g.save(); skull(); g.clip();
+  g.fillStyle = _rg(g, cx - r * 0.30, cy - r * 0.45, r * 0.05, r * 0.95, [[0, 'rgba(255,246,215,0.55)'], [0.5, 'rgba(255,230,170,0.10)'], [1, 'rgba(0,0,0,0)']]);
+  g.fillRect(cx - r * 1.2, cy - r * 1.2, r * 2.4, r * 2.4);
+  g.strokeStyle = 'rgba(20,15,8,0.65)'; g.lineWidth = S * 0.008; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(cx + r * 0.28, cy - r * 0.88); g.lineTo(cx + r * 0.42, cy - r * 0.62); g.lineTo(cx + r * 0.34, cy - r * 0.46); g.lineTo(cx + r * 0.47, cy - r * 0.34); g.stroke();
+  g.beginPath(); g.moveTo(cx - r * 0.66, cy - r * 0.48); g.lineTo(cx - r * 0.50, cy - r * 0.36); g.stroke();
+  g.restore();
+  // eye sockets — deep black with ember glow
+  for (const sx of [-1, 1]) {
+    const ex = cx + sx * r * 0.43, ey = cy - r * 0.08;
+    g.fillStyle = '#07060a';
+    g.beginPath(); g.ellipse(ex, ey, r * 0.33, r * 0.38, sx * 0.20, 0, Math.PI * 2); g.fill();
+    g.fillStyle = _rg(g, ex, ey + r * 0.04, r * 0.02, r * 0.34, [[0, 'rgba(255,150,60,0.85)'], [0.45, 'rgba(200,70,20,0.35)'], [1, 'rgba(0,0,0,0)']]);
+    g.beginPath(); g.ellipse(ex, ey, r * 0.33, r * 0.38, sx * 0.20, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(255,170,80,0.95)';
+    g.beginPath(); g.arc(ex + sx * r * 0.02, ey + r * 0.05, r * 0.075, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(255,225,160,0.35)'; g.lineWidth = S * 0.008;
+    g.beginPath(); g.ellipse(ex, ey, r * 0.33, r * 0.38, sx * 0.20, Math.PI * 1.05, Math.PI * 1.85); g.stroke();
+  }
+  // nose cavity
+  g.fillStyle = '#07060a';
+  g.beginPath(); g.moveTo(cx, cy + r * 0.16); g.lineTo(cx - r * 0.15, cy + r * 0.44); g.quadraticCurveTo(cx, cy + r * 0.38, cx + r * 0.15, cy + r * 0.44); g.closePath(); g.fill();
+  // teeth
+  g.save();
+  g.strokeStyle = '#0a0806'; g.lineWidth = S * 0.010;
+  g.fillStyle = _lg(g, 0, cy + r * 0.56, 0, cy + r * 0.96, [[0, '#efe2bd'], [0.6, '#b5a274'], [1, '#5f5136']]);
+  _rr(g, cx - r * 0.54, cy + r * 0.56, r * 1.08, r * 0.36, r * 0.10); g.fill(); g.stroke();
+  for (let k = -2; k <= 2; k++) {
+    g.beginPath(); g.moveTo(cx + k * r * 0.19 - r * 0.095, cy + r * 0.56); g.lineTo(cx + k * r * 0.19 - r * 0.095, cy + r * 0.92); g.stroke();
+  }
+  g.beginPath(); g.moveTo(cx - r * 0.54, cy + r * 0.74); g.lineTo(cx + r * 0.54, cy + r * 0.74); g.stroke();
+  g.restore();
+  g.restore();
+}
+
+function _symBar(g, cx, cy, S) {
+  const w = S * 0.62, h = S * 0.36, rx = cx - w / 2, ry = cy - h / 2;
+  g.save();
+  g.shadowColor = 'rgba(255,180,60,0.55)'; g.shadowBlur = S * 0.08; g.shadowOffsetY = S * 0.012;
+  _rr(g, rx, ry, w, h, S * 0.055);
+  g.fillStyle = _lg(g, 0, ry, 0, ry + h, [[0, '#fff3c6'], [0.22, '#ffd35c'], [0.5, '#c88c24'], [0.78, '#8a5510'], [1, '#3f2406']]);
+  g.fill();
+  g.shadowBlur = 0; g.shadowOffsetY = 0;
+  g.lineWidth = S * 0.018; g.strokeStyle = '#1b0e02'; g.stroke();
+  // black enamel inset
+  const iw = w * 0.80, ih = h * 0.66;
+  _rr(g, cx - iw / 2, cy - ih / 2, iw, ih, S * 0.035);
+  g.fillStyle = _lg(g, 0, cy - ih / 2, 0, cy + ih / 2, [[0, '#2a2620'], [0.35, '#0c0b0a'], [0.7, '#050505'], [1, '#1a1712']]);
+  g.fill();
+  g.lineWidth = S * 0.012; g.strokeStyle = 'rgba(255,225,150,0.65)'; g.stroke();
+  _rr(g, cx - iw / 2 + S * 0.022, cy - ih / 2 + S * 0.022, iw - S * 0.044, ih - S * 0.044, S * 0.024);
+  g.lineWidth = S * 0.006; g.strokeStyle = 'rgba(255,210,110,0.40)'; g.stroke();
+  // BAR lettering — beveled gold
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.font = `900 ${S * 0.225}px "Arial Black", Impact, "Helvetica Neue", sans-serif`;
+  g.lineWidth = S * 0.026; g.strokeStyle = '#3a2005'; g.strokeText('BAR', cx, cy + S * 0.014);
+  g.fillStyle = _lg(g, 0, cy - S * 0.09, 0, cy + S * 0.09, [[0, '#fff7d8'], [0.32, '#ffdc70'], [0.62, '#d2952a'], [1, '#7c4a0c']]);
+  g.fillText('BAR', cx, cy + S * 0.014);
+  // rivets on the plate corners
+  for (const p of [[rx + S * 0.045, ry + S * 0.045], [rx + w - S * 0.045, ry + S * 0.045], [rx + S * 0.045, ry + h - S * 0.045], [rx + w - S * 0.045, ry + h - S * 0.045]]) {
+    _rivet(g, p[0], p[1], S * 0.018);
+  }
+  // top specular sheen
+  g.fillStyle = _lg(g, 0, ry, 0, ry + h * 0.45, [[0, 'rgba(255,255,255,0.35)'], [1, 'rgba(255,255,255,0)']]);
+  _rr(g, rx + S * 0.03, ry + S * 0.02, w - S * 0.06, h * 0.34, S * 0.04); g.fill();
+  g.restore();
+}
+
+function _symShell(g, cx, cy, S) {
+  g.save();
+  const drawShell = (ox, oy, rot, sc) => {
+    g.save(); g.translate(ox, oy); g.rotate(rot); g.scale(sc, sc);
+    const w = S * 0.20, h = S * 0.57, rx = -w / 2, ry = -h / 2;
+    g.shadowColor = 'rgba(255,70,50,0.45)'; g.shadowBlur = S * 0.06;
+    // red hull (top 70%)
+    g.fillStyle = _lg(g, rx, 0, rx + w, 0, [[0, '#5f0f0b'], [0.18, '#c2201a'], [0.42, '#ff5c48'], [0.60, '#d92a20'], [0.84, '#8a120d'], [1, '#420906']]);
+    _rr(g, rx, ry, w, h * 0.72, S * 0.028); g.fill();
+    g.shadowBlur = 0;
+    g.lineWidth = S * 0.016; g.strokeStyle = '#1d0504'; g.stroke();
+    // crimp
+    g.fillStyle = 'rgba(30,4,3,0.55)';
+    g.beginPath(); g.ellipse(0, ry + h * 0.045, w * 0.36, h * 0.030, 0, 0, Math.PI * 2); g.fill();
+    // brass base (bottom 32%)
+    g.fillStyle = _lg(g, rx, 0, rx + w, 0, [[0, '#4a3210'], [0.16, '#a97c2c'], [0.40, '#ffe9a8'], [0.60, '#e3b45c'], [0.84, '#8a5f1c'], [1, '#3a270a']]);
+    _rr(g, rx - S * 0.012, ry + h * 0.68, w + S * 0.024, h * 0.34, S * 0.03); g.fill();
+    g.lineWidth = S * 0.016; g.strokeStyle = '#1d1204'; g.stroke();
+    // thick metallic rim
+    g.fillStyle = _lg(g, rx, 0, rx + w, 0, [[0, '#5a3d14'], [0.2, '#c39443'], [0.45, '#fff3cc'], [0.65, '#d9a750'], [0.85, '#7a5218'], [1, '#2e1e08']]);
+    _rr(g, rx - S * 0.028, ry + h * 0.90, w + S * 0.056, h * 0.14, S * 0.028); g.fill();
+    g.lineWidth = S * 0.016; g.strokeStyle = '#160e03'; g.stroke();
+    // printed line + vertical specular
+    g.fillStyle = 'rgba(255,235,200,0.35)'; g.fillRect(rx + w * 0.14, ry + h * 0.50, w * 0.72, S * 0.012);
+    g.fillStyle = 'rgba(255,255,255,0.28)'; g.fillRect(rx + w * 0.16, ry + h * 0.10, w * 0.12, h * 0.55);
+    g.restore();
+  };
+  drawShell(cx - S * 0.12, cy - S * 0.015, -0.15, 1.0);
+  drawShell(cx + S * 0.13, cy + S * 0.02, 0.14, 0.94);
+  _star4(g, cx - S * 0.205, cy + S * 0.185, S * 0.070, 'rgba(255,248,220,0.95)');
+  _star4(g, cx + S * 0.19, cy - S * 0.06, S * 0.040, 'rgba(255,235,190,0.8)');
+  g.restore();
+}
+
+function _symChip(g, cx, cy, S) {
+  const R = S * 0.285;
+  g.save();
+  g.shadowColor = 'rgba(255,190,80,0.5)'; g.shadowBlur = S * 0.08;
+  // black clay body
+  g.fillStyle = _rg(g, cx - R * 0.3, cy - R * 0.35, R * 0.1, R * 1.25, [[0, '#4b4336'], [0.35, '#2a251d'], [0.72, '#14110d'], [1, '#060504']]);
+  g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fill();
+  g.shadowBlur = 0;
+  g.lineWidth = S * 0.024; g.strokeStyle = '#090705'; g.stroke();
+  // gold rim ring
+  g.lineWidth = S * 0.030; g.strokeStyle = _lg(g, cx - R, cy - R, cx + R, cy + R, [[0, '#fff2c4'], [0.35, '#e3b55a'], [0.65, '#9a6c24'], [1, '#f4d27e']]);
+  g.beginPath(); g.arc(cx, cy, R * 0.86, 0, Math.PI * 2); g.stroke();
+  // 8 edge spots on the rim
+  g.lineWidth = S * 0.034; g.lineCap = 'butt';
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
+    g.strokeStyle = k % 2 ? '#ffe8ac' : '#d5a348';
+    g.beginPath(); g.arc(cx, cy, R * 0.925, a - 0.16, a + 0.16); g.stroke();
+  }
+  // inner dark field + gold hairline
+  g.fillStyle = _rg(g, cx, cy, R * 0.05, R * 0.66, [[0, '#20303f'], [0.5, '#0d151d'], [1, '#05080c']]);
+  g.beginPath(); g.arc(cx, cy, R * 0.66, 0, Math.PI * 2); g.fill();
+  g.lineWidth = S * 0.010; g.strokeStyle = 'rgba(255,215,130,0.55)'; g.stroke();
+  // center gold emblem
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.font = `900 ${S * 0.235}px "Arial Black", Impact, "Helvetica Neue", sans-serif`;
+  g.lineWidth = S * 0.022; g.strokeStyle = '#2b1a04'; g.strokeText('$', cx, cy + S * 0.012);
+  g.fillStyle = _lg(g, 0, cy - S * 0.09, 0, cy + S * 0.09, [[0, '#fff8da'], [0.35, '#ffd768'], [0.7, '#c98f2a'], [1, '#6b400a']]);
+  g.fillText('$', cx, cy + S * 0.012);
+  // specular sweep + glint
+  g.globalAlpha = 0.5; g.strokeStyle = '#fff8e0'; g.lineWidth = S * 0.012;
+  g.beginPath(); g.arc(cx, cy, R * 0.94, Math.PI * 1.12, Math.PI * 1.42); g.stroke();
+  g.globalAlpha = 1;
+  _star4(g, cx + R * 0.62, cy - R * 0.66, S * 0.055, 'rgba(255,246,214,0.9)');
+  g.restore();
+}
+
+const SYM_DRAW = { seven: _symSeven, diamond: _symDiamond, skull: _symSkull, bar: _symBar, shell: _symShell, chip: _symChip };
+
+function drawSymbolCell(g, id, x, y, S) {
+  _reelBackdrop(g, x, y, S);
+  const fn = SYM_DRAW[id] || _symSeven;
+  g.save();
+  _rr(g, x + S * 0.085, y + S * 0.085, S * 0.83, S * 0.83, S * 0.075);
+  g.clip();
+  fn(g, x + S / 2, y + S / 2, S);
+  g.restore();
+}
+
+function makeReelTexture(maxAniso = 8) {
   // canvas: 6 cells along u (circumference scroll → world Y) · 1 cell tall along v (drum axis → world X).
   // each cell is drawn rotated 90° inside its strip segment so the symbol stands upright on the drum.
-  const cell = 256;
+  const cell = REEL_CELL;
   const cv = document.createElement('canvas');
   cv.width = cell * SYMBOL_IDS.length; cv.height = cell;
   const g = cv.getContext('2d');
@@ -147,10 +435,13 @@ function makeReelTexture() {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.ClampToEdgeWrapping;
-  tex.anisotropy = 4;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = true;
+  tex.anisotropy = Math.max(4, Math.min(16, maxAniso || 4));
+  tex.needsUpdate = true;
   return tex;
 }
-
 function symbolAngle(k) { return (2 * Math.PI * (k + 0.5)) / SYMBOL_IDS.length; }
 
 // v3.4 FINAL (#38054): smooth reel motion profile — ease-in accel → constant cruise → long quartic ease-out.
@@ -252,7 +543,9 @@ class JackpotScene {
   }
 
   _buildReels() {
-    const tex = makeReelTexture();
+    let maxAniso = 8;
+    try { maxAniso = this.renderer.capabilities.getMaxAnisotropy(); } catch (_) {}
+    const tex = makeReelTexture(maxAniso);
     this.reelTex = tex;
     // dark backing plate so the retired painted reels never show behind the drums
     const back = new THREE.Mesh(new THREE.PlaneGeometry(WIN.w + 0.06, WIN.h + 0.06), new THREE.MeshBasicMaterial({ color: 0x030304 }));
@@ -292,7 +585,7 @@ class JackpotScene {
     const geo = new THREE.CylinderGeometry(DRUM_R, DRUM_R, DRUM_W, 48, 1, true);    for (let i = 0; i < 3; i++) {
       const grp = new THREE.Group();
       grp.position.set(WIN.x + (i - 1) * PITCH, WIN.y, DRUM_Z);
-      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.42, metalness: 0.18, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.36, side: THREE.DoubleSide }));
+      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.40, metalness: 0.26, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.30, side: THREE.DoubleSide }));
       mesh.rotation.z = Math.PI / 2; // cylinder axis → X (left-right), circumference scrolls vertically
       grp.add(mesh);
       // side caps
@@ -404,11 +697,10 @@ class JackpotScene {
     const pair = reels[0] === reels[1];
     const strong = pair && reels[0] === 'seven';
     const t0 = opts.at || now;
-    this.startReel(0, reels[0], { delay: 0.20, dur: 1.25, turns: 2.4, onStop: () => opts.onReelStop && opts.onReelStop(0) });
-    this.startReel(1, reels[1], { delay: 0.30, dur: 1.75, turns: 3.1, onStop: () => opts.onReelStop && opts.onReelStop(1) });
-    this.startReel(2, reels[2], pair
-      ? { delay: 0.42, dur: strong ? 2.95 : 2.45, turns: strong ? 4.6 : 4.0, suspense: true, onStop: () => opts.onReelStop && opts.onReelStop(2) }
-      : { delay: 0.42, dur: 2.05, turns: 3.6, onStop: () => opts.onReelStop && opts.onReelStop(2) });
+    // v3.4.5 (#38790): every outcome lands reel 3 at SPIN_SYNC.burstAt (3.90 s) — the user track's burst peak.
+    this.startReel(0, reels[0], { delay: SPIN_SYNC.r0.delay, dur: SPIN_SYNC.r0.dur, turns: 2.4, onStop: () => opts.onReelStop && opts.onReelStop(0) });
+    this.startReel(1, reels[1], { delay: SPIN_SYNC.r1.delay, dur: SPIN_SYNC.r1.dur, turns: 3.1, onStop: () => opts.onReelStop && opts.onReelStop(1) });
+    this.startReel(2, reels[2], { delay: SPIN_SYNC.r2.delay, dur: SPIN_SYNC.r2.dur, turns: strong ? 4.7 : pair ? 4.1 : 3.6, suspense: pair, onStop: () => opts.onReelStop && opts.onReelStop(2) });
     this.lastReels = reels.slice();
     this.spinDoneAt = Math.max(...this.reels.map((r) => (r.spin ? r.spin.stopAt : now)));
   }
@@ -539,7 +831,7 @@ function tierLight(f) { return Math.min(1, f); }
 export function mountJackpot(root, ctx) {
   const { state, audio, fx } = ctx;
   const scope = createScope();
-  try { audio.startAmbience(); audio.startHomeBgm(); audio.warmFoley && audio.warmFoley(['jp_lever', 'jp_spin', 'jp_stop1', 'jp_stop2', 'jp_stop3', 'jp_tick', 'jp_mech', 'jp_bell1', 'jp_bell2', 'jp_bell3', 'jp_gong', 'jp_coin', 'jp_lose', 'jp_ticket']); } catch (_) {}
+  try { audio.startAmbience(); audio.startHomeBgm(); audio.warmFoley && audio.warmFoley(['slot_jackpot_user', 'jp_lever', 'jp_spin', 'jp_stop1', 'jp_stop2', 'jp_stop3', 'jp_tick', 'jp_mech', 'jp_lose', 'jp_ticket']); } catch (_) {}
 
   let scene = null;
   let busy = false;
@@ -572,6 +864,7 @@ export function mountJackpot(root, ctx) {
           </div>
         </div>
         <div class="jp-result" id="jpResult" aria-live="polite"></div>
+        <aside class="jp-bonus" id="jpBonusCard" aria-label="보유 보너스"></aside>
         <div class="jp-bottom">
           <div class="jp-tickets" id="jpTicketBar"></div>
           <div class="jp-buttons">
@@ -632,16 +925,36 @@ export function mountJackpot(root, ctx) {
       btn.dataset.mode = st.mode;
       btn.innerHTML = busy ? `<span class="en">SPINNING…</span><small>릴이 돌아가는 중…</small>` : `<span class="en">${icon('bolt', 15)} ${esc(st.label)}</span><small class="en">${esc(st.sub)}</small>`;
     }
-    // ticket / voucher strip
+    // v3.4.5 (#38810): held bonus — wide screens: dark-gold glass card in the side margin · phone: readable 1-line banner above SPIN
+    const tks = state.jackpotState.tickets || {};
+    const nPass = Number(tks.minigame) || 0, nSpin = Number(tks.spin) || 0, nDisc = Number(tks.discount) || 0, nSkin = Number(tks.skin) || 0;
+    const side = root.querySelector('#jpBonusCard');
+    if (side) {
+      const rows = [];
+      if (nPass > 0) rows.push(`<div class="jpb-item jpb-pass">
+          <span class="jpb-ico">${icon('dice', 17)}</span>
+          <span class="jpb-txt"><b>미니게임 무료 패스 <em class="tabular">×${nPass}</em></b><small>하이로우 · 러시안 룰렛 1판 무료<br>(하루 30회를 다 쓴 뒤 자동 사용)</small></span>
+          <button type="button" class="btn btn-gold btn-sm jpb-go" data-act="go-minigames">미니게임 가기 →</button>
+        </div>`);
+      if (nSpin > 0) rows.push(`<div class="jpb-row"><span>${icon('bolt', 12)} 무료 스핀 티켓</span><b class="tabular">×${nSpin}</b></div>`);
+      if (nDisc > 0) rows.push(`<div class="jpb-row"><span>${icon('shop', 12)} 상점 10% 할인 쿠폰</span><b class="tabular">×${nDisc}</b></div>`);
+      if (nSkin > 0) rows.push(`<button type="button" class="jpb-row jpb-use" data-act="redeem-skin"><span>${icon('gift', 12)} 스킨 교환권 <b class="tabular">×${nSkin}</b></span><em>사용 →</em></button>`);
+      side.innerHTML = rows.length ? `<div class="jpb-head"><span class="en">HELD BONUS</span><b>${icon('gift', 13)} 보유 보너스</b></div>${rows.join('')}` : '';
+      side.classList.toggle('show', rows.length > 0);
+    }
     const bar = root.querySelector('#jpTicketBar');
     if (bar) {
-      const t = state.jackpotState.tickets;
       const items = [];
-      if (t.spin > 0) items.push(`<span class="jp-ticket">${icon('bolt', 11)} 무료 스핀 티켓 <b class="tabular">×${t.spin}</b></span>`);
-      if (t.discount > 0) items.push(`<span class="jp-ticket">${icon('shop', 11)} 상점 10% 할인 쿠폰 <b class="tabular">×${t.discount}</b></span>`);
-      if (t.minigame > 0) items.push(`<span class="jp-ticket">${icon('dice', 11)} 미니게임 무료 패스 <b class="tabular">×${t.minigame}</b></span>`);
-      if (t.skin > 0) items.push(`<button type="button" class="jp-ticket jp-voucher" data-act="redeem-skin">${icon('gift', 11)} 스킨 교환권 <b class="tabular">×${t.skin}</b> · 사용</button>`);
+      if (nPass > 0) items.push(`<button type="button" class="jp-pass-banner" data-act="go-minigames">
+          <span class="jpb-ico">${icon('dice', 16)}</span>
+          <span class="jpb-txt"><b>미니게임 무료 패스 <em class="tabular">×${nPass}</em></b><small>하이로우 · 러시안 룰렛 1판 무료</small></span>
+          <span class="jpb-go">이동 →</span>
+        </button>`);
+      if (nSpin > 0) items.push(`<span class="jp-ticket">${icon('bolt', 11)} 무료 스핀 티켓 <b class="tabular">×${nSpin}</b></span>`);
+      if (nDisc > 0) items.push(`<span class="jp-ticket">${icon('shop', 11)} 상점 10% 할인 쿠폰 <b class="tabular">×${nDisc}</b></span>`);
+      if (nSkin > 0) items.push(`<button type="button" class="jp-ticket jp-voucher" data-act="redeem-skin">${icon('gift', 11)} 스킨 교환권 <b class="tabular">×${nSkin}</b> · 사용</button>`);
       bar.innerHTML = items.join('');
+      bar.classList.toggle('has-pass', nPass > 0);
     }
     const replay = root.querySelector('#jpReplayBtn');
     if (replay) replay.disabled = busy || !lastSpin;
@@ -721,10 +1034,15 @@ export function mountJackpot(root, ctx) {
     let finalStopAt = performance.now() + 2400;
     const pair = reels[0] === reels[1];
     const strong = pair && reels[0] === 'seven';
-    const total3 = 250 + (pair ? (strong ? 2950 : 2450) : 2050) + 350; // last reel stop + settle
+    const winResult = (tier.chips || 0) > 0;
     const startedAt = performance.now();
     try { audio.jackpotLever(); } catch (_) {}
-    try { audio.jackpotSpinStart && setTimeout(() => { try { if (!sceneDone()) audio.jackpotSpinStart(); } catch (_) {} }, 160); } catch (_) {}
+    // v3.4.5 (#38790): user jackpot track starts with the lever pull (reel 3 lands on its 3.90 s burst).
+    // The mechanical reel whirr (jp_spin — the tick-tick-tick the user likes) stays underneath, unchanged.
+    try { audio.jackpotUserSound({ vol: SPIN_SYNC.userVol }); } catch (_) {}
+    try { audio.jackpotSpinStart && setTimeout(() => { try { if (!sceneDone() && scope.alive) audio.jackpotSpinStart(); } catch (_) {} }, 160); } catch (_) {}
+    let userFadeTimer = null;
+    if (!winResult) userFadeTimer = setTimeout(() => { try { if (scope.alive) audio.jackpotUserStop(SPIN_SYNC.lossFade); } catch (_) {} }, SPIN_SYNC.lossFadeAtMs);
     let stopped1 = false, stopped2 = false, stopped3 = false;
     let tickTimer = null;
     const sceneDone = () => stopCount >= 3;
@@ -751,19 +1069,21 @@ export function mountJackpot(root, ctx) {
       while (!sceneDone() && performance.now() - t0 < waitLimit && scope.alive) {
         await new Promise((r) => setTimeout(r, 60));
       }
-      try { audio.jackpotSpinStop(0.1); } catch (_) {}
+      if (scope.alive) { try { audio.jackpotSpinStop(0.1); } catch (_) {} }
     } else {
-      // fallback: timed reveal without WebGL
+      // fallback: timed reveal without WebGL — same 1.78 / 2.63 / 3.90 s timeline as the 3D reels + audio
       try { audio.jackpotSpinStart(); } catch (_) {}
-      await new Promise((r) => setTimeout(r, 900)); if (!scope.alive) return;
+      await new Promise((r) => setTimeout(r, SPIN_SYNC.r0.delay * 1000 + SPIN_SYNC.r0.dur * 1000)); if (!scope.alive) return;
       try { audio.jackpotStop(0); } catch (_) {}
-      await new Promise((r) => setTimeout(r, 620)); if (!scope.alive) return;
+      await new Promise((r) => setTimeout(r, (SPIN_SYNC.r1.delay - SPIN_SYNC.r0.delay + SPIN_SYNC.r1.dur - SPIN_SYNC.r0.dur) * 1000)); if (!scope.alive) return;
       try { audio.jackpotStop(1); } catch (_) {}
-      await new Promise((r) => setTimeout(r, 700)); if (!scope.alive) return;
-      if (pair) { for (let k = 0; k < 4; k++) { try { audio.jackpotTick(); } catch (_) {} await new Promise((r) => setTimeout(r, 220)); } }
+      if (pair) { while (scope.alive && performance.now() - startedAt < SPIN_SYNC.burstAt * 1000 - 200) { try { audio.jackpotTick(); } catch (_) {} await new Promise((r) => setTimeout(r, 220)); } }
+      await new Promise((r) => setTimeout(r, Math.max(0, SPIN_SYNC.burstAt * 1000 - (performance.now() - startedAt)))); if (!scope.alive) return;
       try { audio.jackpotStop(2); audio.jackpotSpinStop(0.1); } catch (_) {}
     }
     if (tickTimer) clearInterval(tickTimer);
+    if (userFadeTimer) { clearTimeout(userFadeTimer); userFadeTimer = null; }
+    if (!winResult) { try { audio.jackpotUserStop(0.12); } catch (_) {} } // loss: the burst tail never runs past the reels
     if (!scope.alive) return;
     await new Promise((r) => setTimeout(r, 220));
     if (!scope.alive) return;
@@ -856,6 +1176,7 @@ export function mountJackpot(root, ctx) {
     if (e.target.closest('#jpSpinBtn')) { try { audio.click(); } catch (_) {} doSpin('auto'); return; }
     if (id === 'back') { try { audio.click(); } catch (_) {} ctx.go('#/lobby'); return; }
     if (id === 'table') { openTable(); return; }
+    if (id === 'go-minigames') { try { audio.click(); } catch (_) {} ctx.go('#/minigames'); return; }
     if (id === 'replay') { doSpin('replay'); return; }
     if (id === 'redeem-skin') {
       try { audio.click(); } catch (_) {}
@@ -877,6 +1198,7 @@ export function mountJackpot(root, ctx) {
     name: 'jackpot',
     destroy() {
       try { audio.jackpotSpinStop(0.05); } catch (_) {}
+      try { audio.jackpotUserStop(0.04); } catch (_) {} // v3.4.5: leaving #/jackpot always kills the jackpot track at once
       try { scene && scene.dispose(); } catch (_) {}
       scene = null;
       try { if (window.__JP_SCENE__) delete window.__JP_SCENE__; } catch (_) {}
@@ -893,7 +1215,8 @@ export function mountJackpot(root, ctx) {
         lastSpin: lastSpin ? JSON.parse(JSON.stringify(lastSpin)) : null,
         lastTierId,
         isAdmin: !!state.isAdmin,
-        scene3d: scene ? { ready: !!scene.ready, errors: scene.errors || [], reels: scene.reels.map((r) => +((r.group.rotation.x % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2)).toFixed(3)), leverAngle: +(scene.leverAngle || 0).toFixed(3), spinning: scene.reels.some((r) => !!r.spin), mid: scene.mid, dpr: scene.renderer ? scene.renderer.getPixelRatio() : null } : { ready: false, fallback: true },
+        scene3d: scene ? { ready: !!scene.ready, errors: scene.errors || [], reels: scene.reels.map((r) => +((r.group.rotation.x % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2)).toFixed(3)), leverAngle: +(scene.leverAngle || 0).toFixed(3), spinning: scene.reels.some((r) => !!r.spin), mid: scene.mid, dpr: scene.renderer ? scene.renderer.getPixelRatio() : null, texW: scene.reelTex && scene.reelTex.image ? scene.reelTex.image.width : null, texH: scene.reelTex && scene.reelTex.image ? scene.reelTex.image.height : null, texAniso: scene.reelTex ? scene.reelTex.anisotropy : null } : { ready: false, fallback: true },
+        jackpotAudio: { userActive: typeof audio.jackpotUserActive === 'function' ? !!audio.jackpotUserActive() : null, sync: SPIN_SYNC, muted: !!audio.muted },
       };
     },
     qaForceReels(reels) { forceNextReels = Array.isArray(reels) ? reels.slice(0, 3) : null; return forceNextReels; },

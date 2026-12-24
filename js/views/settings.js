@@ -1,10 +1,10 @@
 // BLUFF CLUB v3.4 — SETTINGS modal: basement room theme (4) × lighting mood (3) · supply crate auto-open toggle
 // Every control applies live (body dataset → every live 3D scene) and persists to the profile (localStorage).
 
-import { icon } from '../core/icons.js?v=3.4.4';
-import { esc, fmt } from '../core/util.js?v=3.4.4';
-import { openModal, toast } from '../core/ui.js?v=3.4.4';
-import { shopItem } from '../core/shop.js?v=3.4.4';
+import { icon } from '../core/icons.js?v=3.4.5';
+import { esc, fmt } from '../core/util.js?v=3.4.5';
+import { openModal, toast } from '../core/ui.js?v=3.4.5';
+import { shopItem } from '../core/shop.js?v=3.4.5';
 
 export const ROOM_OPTIONS = [
   { id: 'basement', kr: '기본 지하실', en: 'BASEMENT', desc: '취조실 · 비상등' },

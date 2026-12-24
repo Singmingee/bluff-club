@@ -1,10 +1,10 @@
 // BLUFF CLUB v2.9 — 오늘의 미션 3종 (#34796)
 // 00:00 KST 자동 갱신 · 쉬움 / 보통 / 하드코어·도전 각 1개 · [보상 받기] 30,000 ~ 150,000 CHIPS
 // 3개 모두 완료 보너스 +50,000 CHIPS · 전용 키 `dailyMissions` (ADMIN · 유저 관리 · Firebase 경로와 분리)
-import { icon } from './icons.js?v=3.4.4';
-import { esc, fmt, kstDay } from './util.js?v=3.4.4';
-import { openModal, closeModal } from './ui.js?v=3.4.4';
-import { audio } from './audio.js?v=3.4.4';
+import { icon } from './icons.js?v=3.4.5';
+import { esc, fmt, kstDay } from './util.js?v=3.4.5';
+import { openModal, closeModal } from './ui.js?v=3.4.5';
+import { audio } from './audio.js?v=3.4.5';
 
 export const MISSION_TIERS = {
   easy: { kr: '쉬움', en: 'EASY', reward: 30000 },

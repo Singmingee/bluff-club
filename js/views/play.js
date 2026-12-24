@@ -3,12 +3,12 @@
 //   · v2.4 signing flow restored (v2.5 review: "이름은 전이 나음") — the waiver is stamped SIGNED · 닉네임 and the camera glides into the table
 //   · difficulty incl. HARDCORE unlock (#31724) with reward multipliers (#31746) + ENDLESS mode (#31735)
 
-import { icon } from '../core/icons.js?v=3.4.4';
-import { esc, fmt, createScope } from '../core/util.js?v=3.4.4';
-import { GAMES } from '../games-config.js?v=3.4.4';
-import { mountHomeStage } from '../game3d/home.js?v=3.4.4';
-import { todayChallenge, challengeClearedToday } from '../core/daily-challenge.js?v=3.4.4';
-import { icon as ic } from '../core/icons.js?v=3.4.4';
+import { icon } from '../core/icons.js?v=3.4.5';
+import { esc, fmt, createScope } from '../core/util.js?v=3.4.5';
+import { GAMES } from '../games-config.js?v=3.4.5';
+import { mountHomeStage } from '../game3d/home.js?v=3.4.5';
+import { todayChallenge, challengeClearedToday } from '../core/daily-challenge.js?v=3.4.5';
+import { icon as ic } from '../core/icons.js?v=3.4.5';
 
 const GAME = GAMES[0];
 const ANTES = [100, 250, 500, 1000];

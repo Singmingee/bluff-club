@@ -1,0 +1,88 @@
+/* ============================================================
+   BUCKSHOT ROULETTE v3.4.5 — JACKPOT 777 HELD BONUS CARD · REEL EMBLEMS · ACCOUNT MODAL GRID
+   ============================================================ */
+
+/* ---------- 1. JACKPOT 777 — held bonus: wide = dark-gold glass side card · phone/narrow = 1-line banner above SPIN ---------- */
+.jp-bonus { display: none; }
+.jp-pass-banner { display: none; }
+
+@media (min-width: 1000px) {
+  .jp-bonus.show {
+    position: absolute; z-index: 4; left: clamp(12px, 2.2vw, 34px); top: 54%; transform: translateY(-50%);
+    width: clamp(196px, 19vw, 252px); display: flex; flex-direction: column; gap: 7px;
+    padding: 12px 12px 13px; border-radius: 16px;
+    border: 1px solid rgba(255, 210, 110, 0.42);
+    background: linear-gradient(180deg, rgba(28, 20, 9, 0.88), rgba(8, 6, 12, 0.92));
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 225, 160, 0.14);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    pointer-events: auto;
+  }
+  /* wide screens: the held bonus lives in the side card — no tiny pill above SPIN */
+  .jp-bottom .jp-tickets { display: none; }
+  .jp-bottom .jp-pass-banner { display: none; }
+}
+@media (max-width: 999px) {
+  .jp-bonus { display: none !important; }
+  .jp-pass-banner {
+    display: flex; align-items: center; gap: 9px; width: min(430px, 92vw); padding: 8px 10px;
+    border-radius: 14px; border: 1px solid rgba(255, 210, 110, 0.46);
+    background: linear-gradient(180deg, rgba(42, 29, 11, 0.94), rgba(12, 9, 14, 0.95));
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 225, 160, 0.15);
+    color: #f4e6c6; text-align: left; cursor: pointer; min-height: 50px;
+  }
+  .jp-pass-banner:active { transform: scale(0.99); }
+}
+.jp-bonus .jpb-head { display: flex; flex-direction: column; gap: 1px; padding-bottom: 6px; border-bottom: 1px solid rgba(255, 210, 110, 0.18); }
+.jp-bonus .jpb-head .en { font-size: 8.5px; letter-spacing: 0.26em; color: #c8ad72; }
+.jp-bonus .jpb-head b { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: #ffe9bd; letter-spacing: 0.01em; }
+.jp-bonus .jpb-item { display: flex; flex-direction: column; gap: 8px; }
+.jp-bonus .jpb-pass { padding: 9px 9px 10px; border-radius: 12px; border: 1px solid rgba(255, 210, 110, 0.30); background: linear-gradient(180deg, rgba(64, 44, 14, 0.55), rgba(22, 15, 7, 0.6)); }
+.jpb-ico { display: inline-grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 9px; color: #1c1305; background: linear-gradient(180deg, #ffe6b0, #f2c46d 55%, #c9954a); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
+.jp-bonus .jpb-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.jp-bonus .jpb-txt b { font-size: 13px; color: #fff1cf; line-height: 1.25; }
+.jpb-txt em { font-style: normal; color: #ffe27a; font-weight: 900; }
+.jp-bonus .jpb-txt small { font-size: 10.5px; line-height: 1.42; color: #cfc2a8; }
+.jp-bonus .jpb-go { width: 100%; min-height: 36px; padding: 6px 10px; font-size: 12px; font-weight: 800; letter-spacing: 0.02em; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.jp-bonus .jpb-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 7px 9px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.10); background: rgba(14, 11, 18, 0.6); color: #e6dac2; font-size: 11.5px; text-align: left; }
+.jp-bonus .jpb-row span { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.jp-bonus .jpb-row b, .jp-bonus .jpb-row em { color: #ffe27a; font-style: normal; font-weight: 800; white-space: nowrap; }
+.jp-bonus button.jpb-use { cursor: pointer; border-color: rgba(255, 210, 110, 0.42); }
+.jp-bonus button.jpb-use:hover { background: rgba(60, 40, 10, 0.7); }
+.jp-pass-banner .jpb-ico { width: 30px; height: 30px; }
+.jp-pass-banner .jpb-txt { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; }
+.jp-pass-banner .jpb-txt b { display: block; font-size: 13px; color: #fff1cf; line-height: 1.25; }
+.jp-pass-banner .jpb-txt small { display: block; font-size: 10.5px; line-height: 1.35; color: #c9bda4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jp-pass-banner .jpb-go { flex: none; font-size: 12px; font-weight: 900; color: #1c1305; background: linear-gradient(180deg, #ffe6b0, #f2c46d 55%, #c9954a); border-radius: 9px; padding: 7px 10px; white-space: nowrap; }
+@media (max-width: 999px) {
+  .jp-bottom .jp-tickets { width: 100%; max-width: min(430px, 92vw); flex-direction: column; align-items: stretch; gap: 5px; }
+  .jp-bottom .jp-tickets .jp-ticket { align-self: center; }
+  .jp-bottom .jp-tickets .jp-pass-banner { align-self: stretch; width: 100%; }
+}
+@media (max-width: 999px) and (max-height: 460px) {
+  .jp-pass-banner { min-height: 42px; padding: 5px 9px; }
+  .jp-pass-banner .jpb-txt small { display: none; }
+}
+
+/* ---------- 2. MY VIP ACCOUNT modal — 2-column action grid (no overlapping icon/text) + huge-number guard ---------- */
+.modal-acct .acct-card { min-width: 0; }
+.modal-acct .acct-info { min-width: 0; flex: 1; }
+.modal-acct .acct-name { min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
+.modal-acct .acct-sub { overflow-wrap: anywhere; word-break: break-word; line-height: 1.5; }
+.modal-acct .acct-sub b { overflow-wrap: anywhere; word-break: break-all; }
+.modal-acct .acct-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+.modal-acct .acct-actions .btn {
+  flex: initial; min-width: 0; width: 100%; min-height: 46px; padding: 8px 10px; gap: 6px;
+  justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: 12.5px; line-height: 1.2; letter-spacing: -0.01em;
+}
+.modal-acct .acct-actions .btn .ic { flex: none; }
+.modal-acct .acct-actions #acctNickBtn { order: 1; }
+.modal-acct .acct-actions #acctRecoverBtn { order: 2; }
+.modal-acct .acct-actions #acctSettingsBtn { order: 3; grid-column: 1 / -1; white-space: normal; overflow: visible; text-overflow: clip; }
+.modal-acct .acct-actions #acctSwitch { order: 4; }
+.modal-acct .acct-actions #acctLogout { order: 5; }
+@media (max-width: 430px) {
+  .modal-acct .acct-actions { gap: 7px; }
+  .modal-acct .acct-actions .btn { font-size: 12px; padding: 8px 6px; gap: 4px; min-height: 48px; }
+  .modal-acct .acct-actions #acctSettingsBtn { font-size: 12.5px; padding: 8px 8px; }
+}

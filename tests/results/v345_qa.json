@@ -1,0 +1,336 @@
+{
+ "pass": 63,
+ "fail": 0,
+ "checks": [
+  {
+   "name": "version.json v==28 label==v3.4.5 + public notes (sound·reel·bonus·account·theme)",
+   "ok": true,
+   "detail": "(28, 'v3.4.5')"
+  },
+  {
+   "name": "update.js APP_VERSION 28 / APP_LABEL v3.4.5 + WHATS_NEW mirrors new notes",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "public notes: no admin-only feature words",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "stale ?v=<=3.4.4 == 0 · ?v=3.4.5 present",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "createOscillator == 0 (no synth)",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "index.html loads css/v345.css?v=3.4.5 + js/main.js?v=3.4.5",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "slot_jackpot_user.mp3 HTTP 200 (local server)",
+   "ok": true,
+   "detail": "200"
+  },
+  {
+   "name": "slot_jackpot_user.mp3 bundled (≈85 KB · 128 kbps)",
+   "ok": true,
+   "detail": "84888"
+  },
+  {
+   "name": "audio.js: jackpotUserSound/jackpotUserStop/jackpotUserActive + slot_jackpot_user in lazy foley",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "audio.js: jackpotWin no longer plays jp_bell1/2/3 or coin cascade (user track carries the fanfare)",
+   "ok": true,
+   "detail": "     this._jpWinLevel = level;"
+  },
+  {
+   "name": "audio.js: mechanical reel whirr loop kept (jackpotSpinStart → jp_spin) · jp_tick · jp_stop1/2/3 · jp_lever",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "audio.js: jackpotTicket drops the bell (jp_ticket only)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "jackpot.js: SPIN_SYNC locks reel 3 stop to 3.90 s burst (delay 0.40 + dur 3.50) · loss fade at 3.64 s",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "jackpot.js: lever → user track at spin start · fade on loss · stop on destroy · warmFoley includes user mp3",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "jackpot.js: jp_spin loop + jackpotStop keep playing (틱틱틱 유지)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "jackpot.js: reel texture 2× (REEL_CELL 512 · mipmap · max anisotropy)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "jackpot.js: held-bonus side card + phone banner + go-minigames route",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "css/v345.css: side card ≥1000px · banner ≤999px · account modal 2-col grid + huge-number guard",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "shop THEME thumbnails recaptured (5 files · >18 KB · crisp)",
+   "ok": true,
+   "detail": "{'warehouse': 27662, 'bunker': 29276, 'wine_cellar': 26294, 'bloodmoon': 20576, 'fluorescent': 20756}"
+  },
+  {
+   "name": "theme thumbs served HTTP 200",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "B1 #/jackpot mounts · 3D scene ready (no errors)",
+   "ok": true,
+   "detail": "{'ready': True, 'errors': [], 'reels': [0.524, 0.524, 0.524], 'leverAngle': 0, 'spinning': False, 'mid': None, 'dpr': 1, 'texW': 3072, 'texH': 512, 'texAniso': 16}"
+  },
+  {
+   "name": "B2 reel texture remaster: 3072×512 (6×512 px cells) · max anisotropy ≥ 4",
+   "ok": true,
+   "detail": "{'texW': 3072, 'texH': 512, 'texAniso': 16}"
+  },
+  {
+   "name": "B3 audio engine unmuted · user track not yet decoded",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "B4 user track decoded & playing during the spin (slot_jackpot_user.mp3 · AudioBuffer 5.25 s)",
+   "ok": true,
+   "detail": "{'active': True, 'hasBuf': True, 'bufDur': 5.251, 'srcBuf': 5.251, 'muted': False}"
+  },
+  {
+   "name": "B5 WIN 7·7·7 finishes (reels land) · 3 reel-stop SFX fired",
+   "ok": true,
+   "detail": "[{'i': 0, 'dt': 1919}, {'i': 1, 'dt': 2665}, {'i': 2, 'dt': 3937}]"
+  },
+  {
+   "name": "B6 SYNC: reel 3 lands on the user track 3.90 s burst (±0.30 s) — lever → reel1 1.78 s → reel2 2.63 s → reel3 3.90 s",
+   "ok": true,
+   "detail": "{'stopsRelUserMs': [1916, 2662, 3934]}"
+  },
+  {
+   "name": "B7 result modal appears right after the burst under the fanfare (≈4.1–4.6 s from lever) · win cue fired",
+   "ok": true,
+   "detail": "{'modalRelUser': [4170], 'win': [4172]}"
+  },
+  {
+   "name": "B8 tick-tick-tick kept: jp_spin mechanical loop (jackpotSpinStart) + jackpotSpinStop fired",
+   "ok": true,
+   "detail": "{'spinStart': [163], 'spinStop': [163, 3938, 3948]}"
+  },
+  {
+   "name": "B9 old bell chime retired: zero jp_bell1/2/3 plays during the win",
+   "ok": true,
+   "detail": "['jp_lever', 'jp_rattle', 'jp_stop1', 'jp_stop2', 'jp_tick', 'jp_stop3']"
+  },
+  {
+   "name": "B10 win track runs to the end (single 5.25 s source from the lever)",
+   "ok": true,
+   "detail": "[{'t': 3, 'dur': 5.251, 'ended': False, 'endT': None}]"
+  },
+  {
+   "name": "B12 LOSS: user jingle starts during the spin, fades out BEFORE the 3.90 s burst (userStop 3.45–3.90 s) · own lose cue plays",
+   "ok": true,
+   "detail": "{'mid': {'active': True, 'muted': False}, 'userStop': [0, 3641, 3976], 'stop2': [3955], 'lose': [4196], 'win': [], 'activeAfter': False}"
+  },
+  {
+   "name": "B13 LOSS: the 5.25 s source is stopped early and ended before the result (no jackpot fanfare on a loss)",
+   "ok": true,
+   "detail": "[{'t': 0, 'dur': 5.251, 'ended': True, 'endT': 3922}]"
+  },
+  {
+   "name": "B14 LOSS: modal still lands at ~4.1 s · no bell chime",
+   "ok": true,
+   "detail": "{'modal': [4197], 'foley': ['jp_lever', 'jp_rattle', 'jp_stop1', 'jp_stop2', 'jp_stop3', 'jp_lose']}"
+  },
+  {
+   "name": "B15 3 consecutive spins: 3 user-track sources · zero audible overlap (>120 ms = 0 · previous faded+stopped before the next starts)",
+   "ok": true,
+   "detail": "{'n': 3, 'srcs': [{'t': 1, 'endT': 4350, 'ended': True}, {'t': 4277, 'endT': 8740, 'ended': True}, {'t': 8660, 'endT': 13910, 'ended': False}], 'maxConc': 0, 'overlaps': [], 'active': True}"
+  },
+  {
+   "name": "B16 leave #/jackpot mid-spin: audio stops at once · scene disposed · rAF cancelled · window.__JP_SCENE__ cleared",
+   "ok": true,
+   "detail": "{'mid': {'active': True, 'idx': '2026-12-24'}, 'after': {'active': False, 'sceneRef': True, 'destroyed': True, 'raf': 0, 'stopCalls': 2, 'srcs': [{'ended': False, 'endT': None}], 'callsAtLeave': 7}}"
+  },
+  {
+   "name": "B17 no leftover timers: zero SFX after leaving (no late jackpotStop / win / lose over the next 3.6 s)",
+   "ok": true,
+   "detail": "{'atLeave': 7, 'post': {'callsAfter': 7, 'newCalls': [{'k': 'jackpotSpinStart', 't': 27772, 'arg': None}, {'k': 'jackpotSpinStop', 't': 27772, 'arg': 0.03}, {'k': 'jackpotSpinStop', 't': 28824, 'arg': 0.05}, {'k': 'jackpotUserStop', 't': 28824, 'arg': 0.04}], 'winAfter': 0, 'active': False}}"
+  },
+  {
+   "name": "B18 leaving #/lobby mounts clean (no errors)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "B19 mute ON: user track never starts (silent, 0 sources) while the spin still completes",
+   "ok": true,
+   "detail": "{'muted': True, 'active': False, 'srcs': 0, 'hasUserCall': True}"
+  },
+  {
+   "name": "B20 mute OFF: user track plays again on the next spin (1 source · 5.25 s)",
+   "ok": true,
+   "detail": "{'muted': False, 'active': True, 'srcs': 1}"
+  },
+  {
+   "name": "B11 frame probe (warm scene, 1024×768): idle & spin both flow without a freeze (spin max gap < 1000 ms · p95 ≤ 400 ms · spin fps ≥ idle − 40%)",
+   "ok": true,
+   "detail": "{'idle': {'n': 20, 'fps': 10, 'max_ms': 150, 'p95_ms': 150}, 'spin': {'n': 54, 'fps': 10, 'max_ms': 183, 'p95_ms': 167}, 'renderer': 'swiftshader (software CPU WebGL — real GPU is far faster)'}"
+  },
+  {
+   "name": "B21 reels closeup captured",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "B22 jackpot runtime: no page/console errors · no unhandled rejections",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "C1 tablet 1024: held-bonus side glass card visible with 미니게임 무료 패스 ×1 · 실제 범위(하이로우·러시안 룰렛) · 정확한 사용 조건(하루 30회 소진 후)",
+   "ok": true,
+   "detail": "{'vis': True, 'text': 'HELD BONUS | 보유 보너스 | 미니게임 무료 패스 ×1 | 하이로우 · 러시안 룰렛 1판 무료 | (하루 30회를 다 쓴 뒤 자동 사용) | 미니게임 가기 → | 무료 스핀 티켓 | ×1 | 상점 10% 할인 쿠폰 | ×1 | 스킨 교환권 | ×1 | 사용 →', 'rect': {'l': 22.515625, 'r': 218.515625, 't': 268.4609375, 'b': 612.4765625, 'w': 196, 'h': 344.015625}, 'spinRect': {'l': 267.078125, 'r': 627.078125, 't': 668.78125, 'b': 730.78125}, 'barDisplay': 'none', 'btn': True}"
+  },
+  {
+   "name": "C2 tablet 1024: side card sits in the left margin — zero overlap with the SPIN button · old tiny pill row hidden",
+   "ok": true,
+   "detail": "{'rect': {'l': 22.515625, 'r': 218.515625, 't': 268.4609375, 'b': 612.4765625, 'w': 196, 'h': 344.015625}, 'spin': {'l': 267.078125, 'r': 627.078125, 't': 668.78125, 'b': 730.78125}, 'bar': 'none'}"
+  },
+  {
+   "name": "C3 tablet 1024: other owned tickets also listed cleanly (스핀 티켓 · 할인 쿠폰 · 스킨 교환권)",
+   "ok": true,
+   "detail": "HELD BONUS | 보유 보너스 | 미니게임 무료 패스 ×1 | 하이로우 · 러시안 룰렛 1판 무료 | (하루 30회를 다 쓴 뒤 자동 사용) | 미니게임 가기 → | 무료 스핀 티켓 | ×1 | 상점 10% 할인 쿠폰 | ×1 | 스킨 교환권 | ×1 | 사용 →"
+  },
+  {
+   "name": "C4 tablet 1024: side card never collides with the result banner",
+   "ok": true,
+   "detail": "{'overlap': False, 'cardRight': 219, 'resLeft': 271}"
+  },
+  {
+   "name": "C5 minigame pass logic verified: after the daily 30 plays, consumeMinigame(1) spends 1 pass (×1 → ×0)",
+   "ok": true,
+   "detail": "{'t0': 1, 'rem0': 0, 'ok': True, 't1': 0, 'used': 30}"
+  },
+  {
+   "name": "C6 [미니게임 가기 →] navigates to #/minigames (하이로우 · 러시안 룰렛 hub)",
+   "ok": true,
+   "detail": "{'hash': '#/minigames', 'tabs': ['하이로우 HI-LOW', '러시안 룰렛 RUSSIAN ROULETTE']}"
+  },
+  {
+   "name": "C7 tablet pass card: no errors",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "C8 phone 390: readable card-style banner right above SPIN (미니게임 무료 패스 ×1 · 하이로우 · 러시안 룰렛 1판 무료 · 이동 →) · side card hidden",
+   "ok": true,
+   "detail": "{'cardShown': False, 'vis': True, 'text': '미니게임 무료 패스 ×1 | 하이로우 · 러시안 룰렛 1판 무료 | 이동 →', 'h': 50, 'w': 359, 'above': True, 'sameCol': True, 'smallCut': False, 'docW': 390, 'vw': 390}"
+  },
+  {
+   "name": "C9 phone: tapping the banner opens #/minigames",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "C10 phone pass banner: no errors",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "C11 [다시 돌려보기] stays admin-only: locked admin session → hidden · unlocked state.isAdmin → shown",
+   "ok": true,
+   "detail": "{'before': {'unlockedBefore': False, 'btn0': False}, 'after': {'has': True, 'vis': True, 'admin': True}}"
+  },
+  {
+   "name": "D account modal 1024×768: 2-col grid (닉네임|복구코드 → 설정 full-width → 다른 계정|로그아웃) · zero overlap/clipping/icon-cover · huge 최고 칩 stays inside the card",
+   "ok": true,
+   "detail": "{'rows': {'row1': True, 'row2': True, 'row3': True}, 'pairs': [], 'btns': [('acctNickBtn', 207, 46, False, False, True), ('acctRecoverBtn', 207, 46, False, False, True), ('acctSettingsBtn', 422, 46, False, False, True), ('acctSwitch', 207, 46, False, False, True), ('acctLogout', 207, 46, False, False, True)], 'subOver': False, 'subOut': False, 'docW': [1024, 1024]}"
+  },
+  {
+   "name": "D account modal 1024×768: no console/page errors",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "D account modal 768×1024: 2-col grid (닉네임|복구코드 → 설정 full-width → 다른 계정|로그아웃) · zero overlap/clipping/icon-cover · huge 최고 칩 stays inside the card",
+   "ok": true,
+   "detail": "{'rows': {'row1': True, 'row2': True, 'row3': True}, 'pairs': [], 'btns': [('acctNickBtn', 207, 46, False, False, True), ('acctRecoverBtn', 207, 46, False, False, True), ('acctSettingsBtn', 422, 46, False, False, True), ('acctSwitch', 207, 46, False, False, True), ('acctLogout', 207, 46, False, False, True)], 'subOver': False, 'subOut': False, 'docW': [768, 768]}"
+  },
+  {
+   "name": "D account modal 768×1024: no console/page errors",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "D account modal 390×844: 2-col grid (닉네임|복구코드 → 설정 full-width → 다른 계정|로그아웃) · zero overlap/clipping/icon-cover · huge 최고 칩 stays inside the card",
+   "ok": true,
+   "detail": "{'rows': {'row1': True, 'row2': True, 'row3': True}, 'pairs': [], 'btns': [('acctNickBtn', 178, 48, False, False, True), ('acctRecoverBtn', 178, 48, False, False, True), ('acctSettingsBtn', 362, 48, False, False, True), ('acctSwitch', 178, 48, False, False, True), ('acctLogout', 178, 48, False, False, True)], 'subOver': False, 'subOut': False, 'docW': [390, 390]}"
+  },
+  {
+   "name": "D account modal 390×844: no console/page errors",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "D account modal 360×780: 2-col grid (닉네임|복구코드 → 설정 full-width → 다른 계정|로그아웃) · zero overlap/clipping/icon-cover · huge 최고 칩 stays inside the card",
+   "ok": true,
+   "detail": "{'rows': {'row1': True, 'row2': True, 'row3': True}, 'pairs': [], 'btns': [('acctNickBtn', 162, 48, False, False, True), ('acctRecoverBtn', 162, 48, False, False, True), ('acctSettingsBtn', 332, 48, False, False, True), ('acctSwitch', 162, 48, False, False, True), ('acctLogout', 162, 48, False, False, True)], 'subOver': False, 'subOut': False, 'docW': [360, 360]}"
+  },
+  {
+   "name": "D account modal 360×780: no console/page errors",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "E1 shop THEME section: 5 thumbnails load at 640×400 with ?v=3.4.5 cache-bust",
+   "ok": true,
+   "detail": "[{'src': 'assets/shop/theme-fluorescent.webp?v=3.4.5', 'w': 640, 'h': 400, 'ok': True}, {'src': 'assets/shop/theme-bloodmoon.webp?v=3.4.5', 'w': 640, 'h': 400, 'ok': True}, {'src': 'assets/shop/theme-warehouse.webp?v=3.4.5', 'w': 640, 'h': 400, 'ok': True}, {'src': 'assets/shop/theme-bunker.webp?v=3.4.5', 'w': 640, 'h': 400, 'ok': True}, {'src': 'assets/shop/theme-wine_cellar.webp?v=3.4.5', 'w': 640, 'h': 400, 'ok': True}]"
+  },
+  {
+   "name": "E2 shop THEME section renders without errors · no overflow",
+   "ok": true,
+   "detail": "[]"
+  }
+ ],
+ "frames": {
+  "idle": {
+   "n": 20,
+   "fps": 10,
+   "max_ms": 150,
+   "p95_ms": 150
+  },
+  "spin": {
+   "n": 54,
+   "fps": 10,
+   "max_ms": 183,
+   "p95_ms": 167
+  },
+  "renderer": "swiftshader (software CPU WebGL — real GPU is far faster)"
+ }
+}

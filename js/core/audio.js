@@ -36,6 +36,8 @@ const LAZY_FOLEY_FILES = [
   // v3.4 DAILY JACKPOT 777 — rubberduck 100 CC0 SFX + BMacZero Mechanical Sounds + Vinrax coin_drop (all CC0)
   'jp_lever', 'jp_spin', 'jp_stop1', 'jp_stop2', 'jp_stop3', 'jp_tick', 'jp_rattle', 'jp_mech',
   'jp_bell1', 'jp_bell2', 'jp_bell3', 'jp_gong', 'jp_coin', 'jp_lose', 'jp_ticket',
+  // v3.4.5 #38790: user-supplied Slot Machine Jackpot track (5.25 s · 3.90 s burst) — single-shot, replaces the old bell chime
+  'slot_jackpot_user',
 ];
 export const FOLEY_WARM = FOLEY_FILES;
 export const FOLEY_LAZY = LAZY_FOLEY_FILES;
@@ -1468,23 +1470,62 @@ class AudioEngine {
   jackpotLose() { this._playFoley('jp_lose', { vol: 0.8, rate: 0.82 }); }
   jackpotTicket() {
     this._playFoley('jp_ticket', { vol: 0.9 });
-    this._playFoley('jp_bell1', { vol: 0.6, rate: 1.32, delay: 0.05 });
   }
+  // v3.4.5 (#38692/#38790): the old silver-bell chimes (jp_bell1/2/3) + coin cascade are retired from the win cue —
+  // the user-supplied slot jackpot track (jackpotUserSound) now carries the win fanfare, synced to reel 3 landing.
+  // The method stays as the single win hook (level is kept for callers / future variants).
   jackpotWin(level = 1) {
-    if (level >= 5) {
-      this._playFoley('jp_gong', { vol: 1.0 });
-      this._playFoley('jp_bell3', { vol: 0.95, delay: 0.08 });
-      this.coinCascade(12, 0.05);
-      this._playFoley('jp_coin', { vol: 0.95, delay: 0.25 });
-    } else if (level >= 3) {
-      this._playFoley('jp_bell3', { vol: 0.9 });
-      this._playFoley('jp_bell2', { vol: 0.8, delay: 0.1 });
-      this.coinCascade(8, 0.06);
-    } else if (level >= 1) {
-      this._playFoley('jp_bell1', { vol: 0.85 });
-      this.coinCascade(4, 0.07);
-    }
+    this._jpWinLevel = level;
   }
+  // v3.4.5 (#38790): user-supplied Slot Machine Jackpot track — 5.25 s, burst peak at 3.90 s.
+  // Starts with the lever pull; the reels are timed so reel 3 lands on the 3.90 s burst. Single source only:
+  // any previous run is faded out first, and jackpotUserStop() fades + stops immediately on re-spin / screen exit.
+  jackpotUserSound(o = {}) {
+    if (this.muted) return null;
+    const ctx = this.ensure();
+    if (!ctx) return null;
+    this.jackpotUserStop(0.05); // never stack two runs
+    const tok = (this._jpUserTok = (this._jpUserTok || 0) + 1);
+    const start = (buf) => {
+      if (!buf || this.muted || tok !== this._jpUserTok) return;
+      try {
+        const c = this.ctx;
+        if (!c) return;
+        const src = c.createBufferSource();
+        src.buffer = buf;
+        const g = c.createGain();
+        const vol = Math.max(0, o.vol === undefined ? 0.62 : o.vol);
+        const t = c.currentTime + Math.max(0, o.delay || 0);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.015);
+        src.connect(g); g.connect(this.master);
+        src.start(t, Math.max(0, o.offset || 0));
+        const rec = { src, g, vol, startedAt: t };
+        this._jpUser = rec;
+        src.onended = () => { try { g.disconnect(); } catch (_) {} if (this._jpUser === rec) this._jpUser = null; };
+      } catch (_) {}
+    };
+    if (this._foley.has('slot_jackpot_user')) start(this._foley.get('slot_jackpot_user'));
+    else this._loadFoley('slot_jackpot_user').then(start);
+    return true;
+  }
+  jackpotUserStop(fade = 0.12) {
+    this._jpUserTok = (this._jpUserTok || 0) + 1; // cancels a still-loading start too
+    const U = this._jpUser;
+    this._jpUser = null;
+    if (!U) return;
+    try {
+      const ctx = this.ctx;
+      if (!ctx) { try { U.src.stop(); } catch (_) {} return; }
+      const now = ctx.currentTime;
+      const f = Math.max(0.03, fade);
+      try { U.g.gain.cancelScheduledValues(now); } catch (_) {}
+      try { U.g.gain.setValueAtTime(Math.max(0.0001, U.g.gain.value), now); } catch (_) {}
+      try { U.g.gain.linearRampToValueAtTime(0.0001, now + f); } catch (_) {}
+      try { U.src.stop(now + f + 0.02); } catch (_) {}
+    } catch (_) {}
+  }
+  jackpotUserActive() { return !!this._jpUser; }
   error() { this._playFoley('lock', { vol: 0.4, rate: 0.78 }); }
 }
 

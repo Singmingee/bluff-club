@@ -2,8 +2,8 @@
 // 24 pixel-art emotions × 3 packs: basic (free) · monster_01 red devil (45,000) · monster_02 pale skull (75,000).
 // Owned packs only are selectable; locked packs show a lock. Messages travel over room chat as [[e:pack:emotion]].
 
-import { esc } from './util.js?v=3.4.4';
-import { icon } from './icons.js?v=3.4.4';
+import { esc } from './util.js?v=3.4.5';
+import { icon } from './icons.js?v=3.4.5';
 
 export const EMOTIONS = [
   'amazed', 'angry', 'awkward', 'blank', 'clown', 'cool', 'crying', 'curious', 'dead', 'frown', 'greedy', 'kiss',
