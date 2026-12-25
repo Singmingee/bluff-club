@@ -1,25 +1,43 @@
-# DEBT PIT v1.0 — 에셋 출처 · 크레딧
+# DEBT PIT v2.0 — 에셋 출처 · 크레딧
 
 > `DEBT PIT`는 `BUCKSHOT ROULETTE`(bluff-club)와 칩 · 상점 · 전적 · 세이브 · 사운드 · 3D 에셋을 **공유하지 않는** 독립 서브 게임입니다. 아래 에셋은 모두 DEBT PIT를 위해 새로 받거나 새로 제작했습니다.
 
-## 3D 모델
+## 3D 모델 — 19종 전부 DEBT PIT 전용 · Sketchfab 무료 **CC BY 4.0** (형태 무변형 · 텍스처 WebP 경량화)
 
-| 용도 | 파일 | 제목 · 저작자 | 출처 | 라이선스 |
-|---|---|---|---|---|
-| 비밀 전화 (저당 / 붉은 / 백색) | `assets/3d/vintage_telephone.glb` (325 KB · WebP 1024px 텍스처 경량화) | **Vintage Telephone** — mvrc.art (Maxim Mavrichev) | https://sketchfab.com/3d-models/vintage-telephone-5b5d2f1ece3745279f2129fff13933d5 | **CC BY 4.0** |
-| 이자 / 빚 납부 ATM | `assets/3d/dystopian_atm.glb` (492 KB · WebP 1024px 텍스처 경량화) | **game ready dystopian gritty cash machine** — BatOnDrugs | https://sketchfab.com/3d-models/game-ready-dystopian-gritty-cash-machine-5c16f0a06c0b43e09435186c65dc227f | **CC BY 4.0** |
-| 대박 · 콤보 3D 금화 파티클 | `assets/3d/gold_coin.glb` (99 KB · WebP 512px 텍스처 경량화) | **CC0 - Gold Coin Blank** — plaggy | https://sketchfab.com/3d-models/cc0-gold-coin-blank-79453f714c0e46ce98fdb4f145e06462 | **CC BY 4.0** (Sketchfab API 표기) |
+| # | 용도 | 파일 (경량화 후) | 제목 — 저작자 | Sketchfab 출처 | 라이선스 |
+|---|---|---|---|---|---|
+| 1 | 메인 3D 배경 — 벽돌 독방 | `assets/3d/the_room.glb` (1.36 MB) | **The Room** — brewed-e | https://sketchfab.com/3d-models/the-room-b7e2af229435406782cd0103a22e53ce | **CC BY 4.0** |
+| 2 | 정면 슬롯머신 (라이브 5×3 릴 스크린) | `assets/3d/jennings_slot.glb` (0.30 MB) | **Jennings Four Star Chief Slot Machine Five Cents** — Klinepeter | https://sketchfab.com/3d-models/jennings-four-star-chief-slot-machine-five-cents-f59bf60c4e2c4159bc7ff8e51f1c00c6 | **CC BY 4.0** |
+| 3 | 좌측 ATM — 이자 / 빚 납부 | `assets/3d/dystopian_atm.glb` (0.49 MB) | **game ready dystopian gritty cash machine** — BatOnDrugs | https://sketchfab.com/3d-models/game-ready-dystopian-gritty-cash-machine-5c16f0a06c0b43e09435186c65dc227f | **CC BY 4.0** |
+| 4 | 우측 비밀 전화 (저당 / 붉은 / 백색) | `assets/3d/vintage_telephone.glb` (0.33 MB) | **Vintage Telephone** — mvrc.art (Maxim Mavrichev) | https://sketchfab.com/3d-models/vintage-telephone-5b5d2f1ece3745279f2129fff13933d5 | **CC BY 4.0** |
+| 5 | 우측 유물 서랍장 (115노드 · 서랍 열림) | `assets/3d/wooden_drawer.glb` (1.03 MB) | **Wooden Drawer** — mkky | https://sketchfab.com/3d-models/wooden-drawer-1b98e3b2106d4a319cef7281ca02e7a8 | **CC BY 4.0** |
+| 6 | 바닥 철제 해치 — 마감 실패 추락 | `assets/3d/hatch.glb` (0.07 MB) | **Hatch** — brtgames2019 | https://sketchfab.com/3d-models/hatch-7401eee8948147d398c5dae5de78ebac | **CC BY 4.0** |
+| 7 | 후면 독방 철문 — D9 탈출 엔딩 | `assets/3d/solitary_door.glb` (0.31 MB) | **Door Of The Solitary Cell Of The Prison 14MB** — ahmagh2e | https://sketchfab.com/3d-models/door-of-the-solitary-cell-of-the-prison-14mb-23db3362debb4d98a56856416e1e9c58 | **CC BY 4.0** |
+| 8 | 666 저주 — 흑금 해골 | `assets/3d/skull_salazar.glb` (0.53 MB) | **Skull Salazar (Downloadable)** — jvitorsouzadesign | https://sketchfab.com/3d-models/skull-salazar-downloadable-eeed09437afb4e1ea8a6ff3b0e9964ad | **CC BY 4.0** |
+| 9 | 저주 토템 · 서랍장 위 청동 우상 | `assets/3d/cthulhu_artifact.glb` (0.31 MB) | **Ancient Bronze Cthulhu Artifact** — INGSOC1984 | https://sketchfab.com/3d-models/ancient-bronze-cthulhu-artifact-fc229b393319446dae3a8c69916c4828 | **CC BY 4.0** |
+| 10 | 자산 비례 로마 금화 산더미 | `assets/3d/roman_coins.glb` (0.62 MB) | **Roman Coins** — denis_cliofas | https://sketchfab.com/3d-models/roman-coins-ea59329cf7204686b0b4a6badd70754d | **CC BY 4.0** |
+| 11 | 천장 해골 랜턴 조명 | `assets/3d/skull_lantern.glb` (0.84 MB) | **Skull lantern** — brendanwood872 | https://sketchfab.com/3d-models/skull-lantern-492e96b19abc41aeb28d1114a23684ff | **CC BY 4.0** |
+| 12 | 테이블 소품 — 사파이어 주사위 | `assets/3d/sapphire_dice.glb` (0.39 MB) | **FREE HQ PBR GAME MODEL :METALLIC +SAPPHIRE DICE** — mo7amed85 | https://sketchfab.com/3d-models/free-hq-pbr-game-model-metallic-sapphire-dice-f4e12f278ea74f648eeaaaec245a4a44 | **CC BY 4.0** |
+| 13 | 테이블 소품 — 강철 편자 | `assets/3d/horseshoe.glb` (0.11 MB) | **Horse Shoe** — GetDeadEntertainment | https://sketchfab.com/3d-models/horse-shoe-17d5d6160f3f4b5abe6a6915b7f8db4f | **CC BY 4.0** |
+| 14 | 테이블 소품 — 황동 해골 열쇠 | `assets/3d/skeleton_key.glb` (0.26 MB) | **Key** — Gektark | https://sketchfab.com/3d-models/key-99ee9ff58fd14cb19309da81d0b098c9 | **CC BY 4.0** |
+| 15 | 테이블 소품 · 탈출 금괴 | `assets/3d/fine_gold_bar.glb` (0.03 MB) | **Fine Gold Bar** — incg5764 | https://sketchfab.com/3d-models/fine-gold-bar-0d1ff6b3e6d045cba78889caf7f5bc6e | **CC BY 4.0** |
+| 16 | 테이블 소품 — 다이아몬드 | `assets/3d/diamond.glb` (0.03 MB) | **Diamond** — KarolinaRenkiewicz | https://sketchfab.com/3d-models/diamond-1ab1e8de5a604b4081c15326eaa5682b | **CC BY 4.0** |
+| 17 | 테이블 소품 — 구리 리셉션 벨 | `assets/3d/reception_bell.glb` (0.10 MB) | **Reception Bell. Wood, shiny copper** — risteralline | https://sketchfab.com/3d-models/reception-bell-wood-shiny-copper-5d754602e590417b889e500a06b67146 | **CC BY 4.0** |
+| 18 | 바닥 소품 — 낡은 자물쇠와 열쇠 | `assets/3d/old_lock_and_key.glb` (0.16 MB) | **Old Lock and Key** — drobluda | https://sketchfab.com/3d-models/old-lock-and-key-4db4428ca1944142a5185b0223474631 | **CC BY 4.0** |
+| 19 | 잭팟 3D 금화 분수 (InstancedMesh) | `assets/3d/gold_coin.glb` (0.10 MB) | **CC0 - Gold Coin Blank** — plaggy | https://sketchfab.com/3d-models/cc0-gold-coin-blank-79453f714c0e46ce98fdb4f145e06462 | **CC BY 4.0** (Sketchfab API 표기) |
 
-CC BY 4.0 표기 예: *"Vintage Telephone" by mvrc.art (Maxim Mavrichev) — https://sketchfab.com/3d-models/vintage-telephone-5b5d2f1ece3745279f2129fff13933d5 — CC BY 4.0 (텍스처 WebP 1024/512 경량화, 형태 무변형).*
-*"game ready dystopian gritty cash machine" by BatOnDrugs — https://sketchfab.com/3d-models/game-ready-dystopian-gritty-cash-machine-5c16f0a06c0b43e09435186c65dc227f — CC BY 4.0.*
-*"CC0 - Gold Coin Blank" by plaggy — https://sketchfab.com/3d-models/cc0-gold-coin-blank-79453f714c0e46ce98fdb4f145e06462 — CC BY 4.0 (Sketchfab API 라이선스 표기).*
+CC BY 4.0 표기 예: *"The Room" by brewed-e — https://sketchfab.com/3d-models/the-room-b7e2af229435406782cd0103a22e53ce — CC BY 4.0 (텍스처 WebP 경량화, 형태 유지).*
+모든 모델은 텍스처를 WebP(1024/512/256px)로 경량화하고, 고면수 모델(해골 · 주사위 · 금화 더미 · 랜턴)은 UV를 보존하는 경량 감면을 적용했습니다. 합계 7.2 MB (원본 450 MB+).
 
-## 효과음 (전부 신규 CC0 실녹음 — OpenGameArt · Kenney)
+## 효과음 — 전부 신규 **CC0** 실녹음 (OpenGameArt · Kenney) · `createOscillator` 0건
 
-모두 `/workspace/debt-pit-assets/sfx/`에서 이번에 새로 내려받은 **CC0** 녹음만 사용합니다. (벅샷 룰렛의 `jp_*` · `slot_jackpot_user.mp3` · `phone.mp3` 등은 일절 사용하지 않음)
+모두 `/workspace/debt-pit-assets/sfx/`와 v2.0 추가분에서 새로 내려받은 **CC0** 녹음만 사용합니다. (벅샷 룰렛의 `jp_*` · `slot_jackpot_user.mp3` · `phone.mp3` 등은 일절 사용하지 않음)
 
 | 게임 파일 | 원본 | 저작자 / 페이지 |
 |---|---|---|
+| `amb_room.mp3` (v2.0 독방 앰비언스 루프) | Abandoned passages (horror ambience loop) — freezer.ogg | congusbongus — https://opengameart.org/content/abandoned-passages-horror-ambience-loop |
+| `drawer_open.mp3`, `drawer_close.mp3`, `drawer_slam.mp3` (v2.0 서랍 슬라이드) | wood_squeak_01 · wood_close_01 · wood_slam_01 | rubberduck — https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
+| `door_creak.mp3`, `lock_open.mp3`, `door_iron.mp3`, `hatch_lid.mp3` (v2.0 철문 개방 · 해치) | metal_open_01 · lock_open_01 · door_open_01 · metal_spring_01 | rubberduck — https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
 | `coin_1..12.mp3` | 12 Coin Sound Effects | StarNinjas — https://opengameart.org/content/12-coin-sound-effects |
 | `coin_gold.mp3` / `coin_hit.mp3` | Gold Coin (Aeva) / Level up, power up, Coin get (Coin01, wobbleboxx) | https://opengameart.org/content/gold-coin-6 · https://opengameart.org/content/level-up-power-up-coin-get-13-sounds |
 | `coin_splash.mp3` | Coin Splash | LordTomorrow — https://opengameart.org/content/coin-splash |
@@ -28,9 +46,7 @@ CC BY 4.0 표기 예: *"Vintage Telephone" by mvrc.art (Maxim Mavrichev) — htt
 | `purchase.mp3` | Purchasing Sound Effect | Spring Spring — https://opengameart.org/content/purchasing-sound-effect |
 | `phone_ring.mp3` | Doorbell ring (old trill) | qubodup — https://opengameart.org/content/doorbell-ring |
 | `phone_red.mp3` | Crank movie telephone ringtone | cyberdyne — https://opengameart.org/content/crank-movie-telephone-ringtone |
-| `alarm.mp3` | Short alarm | yd — https://opengameart.org/content/short-alarm |
-| `alarm2.mp3` | Alarm | EZduzziteh — https://opengameart.org/content/alarm-1 |
-| `alarm3.mp3` | Alarm | Frenchyboy — https://opengameart.org/content/alarm-2 |
+| `alarm.mp3`, `alarm2.mp3`, `alarm3.mp3` | Short alarm / Alarm / Alarm | yd · EZduzziteh · Frenchyboy — https://opengameart.org/content/short-alarm · /alarm-1 · /alarm-2 |
 | `buzz.mp3` | Electric Buzz | themightyglider — https://opengameart.org/content/electric-buzz |
 | `shutdown.mp3` | Machine shutting down | Cough-E — https://opengameart.org/content/machine-shutting-down |
 | `lever_pull.mp3`, `lever_pull2.mp3`, `mech.mp3`, `tick.mp3`, `stop_1..3.mp3`, `stop_heavy.mp3`, `hatch_open.mp3`, `slam.mp3`, `impact.mp3`, `metal_ring.mp3`, `unlock.mp3` | 100 CC0 metal and wood SFX | rubberduck — https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
@@ -46,8 +62,9 @@ CC BY 4.0 표기 예: *"Vintage Telephone" by mvrc.art (Maxim Mavrichev) — htt
 
 ## 폰트 · 라이브러리
 - **Galmuri11** · **IBM Plex Mono** · **Oswald** — 기존 `bluff-club/assets/fonts/` 폰트 파일을 그대로 로드(서브셋).
-- **three.js r160** + `GLTFLoader.js` — MIT License (전화기 3D 뷰어 전용 · 지연 로딩).
+- **three.js r160** + `GLTFLoader.js` — MIT License (DEBT PIT 3D 독방 단일 씬 · 1 WebGL 컨텍스트).
 
 ## 런타임 규칙
 - 코드로 소리를 합성(`createOscillator` / `AudioContext`)하지 않습니다 — **0건**.
 - 실사 3D 모델은 `.glb`(WebP 텍스처), 소리는 실녹음 `.mp3`만 사용합니다.
+- 3D는 하나의 `WebGLRenderer` · 하나의 씬 · 하나의 WebGL 컨텍스트만 사용하며, 화면을 벗어나면 컨텍스트를 반환합니다.

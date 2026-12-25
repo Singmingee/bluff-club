@@ -1,0 +1,1168 @@
+{
+ "stages": {
+  "shots_a": {
+   "pass": 0,
+   "fail": 0,
+   "checks": []
+  },
+  "shots_b": {
+   "pass": 1,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "game over modal appears after the hatch dive (해치가 열렸다)",
+     "ok": true,
+     "detail": ""
+    }
+   ]
+  },
+  "shots_c": {
+   "pass": 1,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "ending modal appears with escape copy",
+     "ok": true,
+     "detail": ""
+    }
+   ]
+  },
+  "static": {
+   "pass": 68,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "static file exists: debt-pit/index.html",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/css/style.css",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/css/v2.css",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/app.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/data.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/engine.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/audio.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/reels.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/room3d.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/assets/CREDITS.md",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/assets/vendor/three.module.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/assets/vendor/GLTFLoader.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "old 2D viewers removed (phone3d.js / coin3d.js gone)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "GLB the_room.glb < 1.8MB",
+     "ok": true,
+     "detail": "1.36 MB"
+    },
+    {
+     "name": "GLB jennings_slot.glb < 1.0MB",
+     "ok": true,
+     "detail": "0.30 MB"
+    },
+    {
+     "name": "GLB hatch.glb < 0.4MB",
+     "ok": true,
+     "detail": "0.07 MB"
+    },
+    {
+     "name": "GLB solitary_door.glb < 0.7MB",
+     "ok": true,
+     "detail": "0.31 MB"
+    },
+    {
+     "name": "GLB wooden_drawer.glb < 1.1MB",
+     "ok": true,
+     "detail": "1.03 MB"
+    },
+    {
+     "name": "GLB skull_salazar.glb < 0.7MB",
+     "ok": true,
+     "detail": "0.53 MB"
+    },
+    {
+     "name": "GLB roman_coins.glb < 0.7MB",
+     "ok": true,
+     "detail": "0.62 MB"
+    },
+    {
+     "name": "GLB sapphire_dice.glb < 0.5MB",
+     "ok": true,
+     "detail": "0.39 MB"
+    },
+    {
+     "name": "GLB horseshoe.glb < 0.5MB",
+     "ok": true,
+     "detail": "0.11 MB"
+    },
+    {
+     "name": "GLB skeleton_key.glb < 0.5MB",
+     "ok": true,
+     "detail": "0.26 MB"
+    },
+    {
+     "name": "GLB fine_gold_bar.glb < 0.4MB",
+     "ok": true,
+     "detail": "0.03 MB"
+    },
+    {
+     "name": "GLB diamond.glb < 0.3MB",
+     "ok": true,
+     "detail": "0.03 MB"
+    },
+    {
+     "name": "GLB reception_bell.glb < 0.4MB",
+     "ok": true,
+     "detail": "0.10 MB"
+    },
+    {
+     "name": "GLB skull_lantern.glb < 0.9MB",
+     "ok": true,
+     "detail": "0.84 MB"
+    },
+    {
+     "name": "GLB cthulhu_artifact.glb < 0.4MB",
+     "ok": true,
+     "detail": "0.31 MB"
+    },
+    {
+     "name": "GLB old_lock_and_key.glb < 0.6MB",
+     "ok": true,
+     "detail": "0.16 MB"
+    },
+    {
+     "name": "GLB vintage_telephone.glb < 1.5MB",
+     "ok": true,
+     "detail": "0.33 MB"
+    },
+    {
+     "name": "GLB dystopian_atm.glb < 1.5MB",
+     "ok": true,
+     "detail": "0.49 MB"
+    },
+    {
+     "name": "GLB gold_coin.glb < 0.5MB",
+     "ok": true,
+     "detail": "0.10 MB"
+    },
+    {
+     "name": "19 exclusive GLB present in debt-pit/assets/3d",
+     "ok": true,
+     "detail": "19"
+    },
+    {
+     "name": "19 GLB total size light (< 8.5MB) — 7.37MB",
+     "ok": true,
+     "detail": "7.37"
+    },
+    {
+     "name": "every GLB is valid glTF 2.0 binary",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "every embedded texture is image/webp (1024/512/256 최적화)",
+     "ok": true,
+     "detail": "['image/webp']"
+    },
+    {
+     "name": "createOscillator / AudioContext 0 hits in debt-pit",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "no competitor / original names in debt-pit (cloverpit etc.)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "no bluff-club SFX referenced in debt-pit",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "debt-pit SFX (66 mp3) zero byte-identical to bluff-club SFX",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "debt-pit SFX >= 60 real CC0 recordings (incl. v2 ambience + drawer/door/hatch",
+     "ok": true,
+     "detail": "66"
+    },
+    {
+     "name": "v2 new CC0 sfx present: amb_room.mp3",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "v2 new CC0 sfx present: drawer_open.mp3",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "v2 new CC0 sfx present: drawer_close.mp3",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "v2 new CC0 sfx present: door_creak.mp3",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "v2 new CC0 sfx present: lock_open.mp3",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "v2 new CC0 sfx present: door_iron.mp3",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "v2 new CC0 sfx present: hatch_lid.mp3",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "every audio.js MAP file exists on disk",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "audio.js maps amb + drawer + door + hatch interaction keys",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "localStorage prefix debtPit_v1_* only",
+     "ok": true,
+     "detail": "['debtPit_v1_helpSeen', 'debtPit_v1_muted', 'debtPit_v1_records', 'debtPit_v1_run']"
+    },
+    {
+     "name": "debt-pit source never touches bluffclub.* keys",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "debt-pit standalone: no imports from bluff-club app js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "credits: all 19 Sketchfab authors + CC BY 4.0 present",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "app.js CREDIT_URL has 19 sketchfab sources",
+     "ok": true,
+     "detail": "19"
+    },
+    {
+     "name": "room3d.js loads all 19 exclusive GLB files",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "room3d.js single WebGLRenderer + forceContextLoss dispose",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "room3d.js has adaptive low-power quality path (software GPU detection)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "room3d.js instanced gold coin fountain (InstancedMesh + gold_coin.glb)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "data.js DP_VERSION '2.0.0' / DP_LABEL 'v2.0.0'",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "index.html title/brand v2.0.0 + v2.css + ?v=2.0.0",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "app.js module imports pinned ?v=2.0.0 (data/engine/audio/reels/room3d)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "index.html has home screen + room HUD + 3D gallery markup",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "charms >= 40 and every charm id has code path in engine.js (v1.0 engine untouched)",
+     "ok": true,
+     "detail": "(59, [])"
+    },
+    {
+     "name": "engine.js v1.0 logic intact (findPatterns/startRound/endRound/payDebtNow/chooseCall present)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "bluff-club root version.json unchanged (v:33 v3.5.4)",
+     "ok": true,
+     "detail": "33 v3.5.4"
+    },
+    {
+     "name": "bluff-club update.js APP_VERSION 33 / v3.5.4 untouched",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "bluff-club index.html still links css/v354.css?v=3.5.4",
+     "ok": true,
+     "detail": ""
+    }
+   ]
+  },
+  "engine": {
+   "pass": 10,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "v2.0.0 label",
+     "ok": true,
+     "detail": "2.0.0"
+    },
+    {
+     "name": "deadline curve D1..D9",
+     "ok": true,
+     "detail": "75,200,666,2222,12500,33333,66666,200000,1000000"
+    },
+    {
+     "name": "lever cost curve D1..D9",
+     "ok": true,
+     "detail": "1,2,4,6,8,20,24,28,32"
+    },
+    {
+     "name": "pattern ids intact (11 patterns: line3/line4/full5/vee/peak/x/mtn/valley/eye/jackpot/s2)",
+     "ok": true,
+     "detail": "11"
+    },
+    {
+     "name": "charms list intact (>= 40)",
+     "ok": true,
+     "detail": "59"
+    },
+    {
+     "name": "forced VEE + row LINE-3 scores (v1 engine)",
+     "ok": true,
+     "detail": "hits=2 total=11"
+    },
+    {
+     "name": "666 curse triggers from D3 (round forfeit)",
+     "ok": true,
+     "detail": "{\"mode\":\"round\",\"forfeited\":0,\"cells\":[3,8,13],\"chance\":1.5}"
+    },
+    {
+     "name": "clearing D2 → RED phone eligible",
+     "ok": true,
+     "detail": "red"
+    },
+    {
+     "name": "clearing D9 (1,000,000) → ESCAPE ending",
+     "ok": true,
+     "detail": "{\"e\":true,\"ph\":\"ending\"}"
+    },
+    {
+     "name": "engine stage zero errors/rejections",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "home": {
+   "pass": 23,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "3D room ready + 19 models loaded",
+     "ok": true,
+     "detail": "19"
+    },
+    {
+     "name": "home screen visible, game + gallery hidden",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "home status reads 19/19 models",
+     "ok": true,
+     "detail": "3D CELL READY · 19/19 MODELS"
+    },
+    {
+     "name": "huge DEBT PIT logo visible",
+     "ok": true,
+     "detail": "{'x': 22, 'y': 206, 'w': 640, 'h': 124, 'right': 662, 'bottom': 330, 'vw': 1024, 'vh': 768}"
+    },
+    {
+     "name": "home button 새 게임 visible & in viewport",
+     "ok": true,
+     "detail": "({'x': 22, 'y': 414, 'w': 560, 'h': 54, 'right': 582, 'bottom': 468, 'vw': 1024, 'vh': 768}, '새 게임NEW RUN')"
+    },
+    {
+     "name": "home button 이어하기 visible & in viewport",
+     "ok": true,
+     "detail": "({'x': 22, 'y': 476, 'w': 181, 'h': 55, 'right': 203, 'bottom': 531, 'vw': 1024, 'vh': 768}, '이어하기NO SAVE')"
+    },
+    {
+     "name": "home button 3D 도감 visible & in viewport",
+     "ok": true,
+     "detail": "({'x': 211, 'y': 476, 'w': 181, 'h': 55, 'right': 393, 'bottom': 531, 'vw': 1024, 'vh': 768}, '3D 도감19 MODELS')"
+    },
+    {
+     "name": "home button 기록 visible & in viewport",
+     "ok": true,
+     "detail": "({'x': 401, 'y': 476, 'w': 181, 'h': 55, 'right': 582, 'bottom': 531, 'vw': 1024, 'vh': 768}, '기록RECORDS')"
+    },
+    {
+     "name": "home button 규칙 visible & in viewport",
+     "ok": true,
+     "detail": "({'x': 22, 'y': 539, 'w': 181, 'h': 55, 'right': 203, 'bottom': 593, 'vw': 1024, 'vh': 768}, '규칙HOW TO PLAY')"
+    },
+    {
+     "name": "home button 크레딧 visible & in viewport",
+     "ok": true,
+     "detail": "({'x': 211, 'y': 539, 'w': 181, 'h': 55, 'right': 393, 'bottom': 593, 'vw': 1024, 'vh': 768}, '크레딧CREDITS')"
+    },
+    {
+     "name": "continue disabled when no save",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "back link to BUCKSHOT ROULETTE (../)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "room screen mode = home, camera orbiting",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "records modal opens",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "help modal opens with v2 rules (3D 독방 설명 포함)",
+     "ok": true,
+     "detail": "\n    \n      HOW TO PLAY · 규칙\n      빚을 갚고 해치를 탈출하라\n      ✕\n    \n    \n      1. 데드라"
+    },
+    {
+     "name": "credits modal lists 19 3D models + CC BY + new CC0 ambience",
+     "ok": true,
+     "detail": "(23, '\\n    \\n      CREDITS · 에셋 출처\\n      DEBT PIT 크레딧\\n      ✕\\n    \\n')"
+    },
+    {
+     "name": "credits modal shows v2.0.0",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "3D showcase opens with 19 model chips",
+     "ok": true,
+     "detail": "19"
+    },
+    {
+     "name": "gallery starts on Jennings slot",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "gallery chip switches model → skull",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "gallery chip switches → wooden drawer",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "gallery back → home screen restored",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "home stage zero console errors/rejections",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "flow": {
+   "pass": 32,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "pristine bluffclub.* snapshot captured",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "새 게임 → 3D room visible, home hidden",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "room camera focus overview · 19 loaded · single context",
+     "ok": true,
+     "detail": "{'screen': 'room', 'focus': 'overview', 'galleryId': 'slot', 'curseOn': False, 'hatch': 0, 'door': 0, 'drawer': 0, 'wealth': 0.17333333333333334, 'ring': None, 'loaded': 19}"
+    },
+    {
+     "name": "3D scene renders room geometry (draw calls > 100, triangles > 50000)",
+     "ok": true,
+     "detail": "(252, 171430)"
+    },
+    {
+     "name": "skull_salazar + curse totem hidden in normal play",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "WebGL canvas fullscreen 1024×768",
+     "ok": true,
+     "detail": "{'x': 0, 'y': 0, 'w': 1024, 'h': 768, 'right': 1024, 'bottom': 768, 'vw': 1024, 'vh': 768}"
+    },
+    {
+     "name": "cinematic bottom subtitle bar #dpSubtitle exists inside the game layer",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "round choice overlay visible on entering room",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "7 SPINS chosen → phase playing, 7 spins, camera focus slot",
+     "ok": true,
+     "detail": "['playing', 7, 'slot']"
+    },
+    {
+     "name": "round choice overlay hidden while playing",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "spin via 레버 당기기 → pattern win & coins up",
+     "ok": true,
+     "detail": "(13, 23, '+11')"
+    },
+    {
+     "name": "reel canvas used as 3D slot screen texture (attached)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "666 → camera cuts to curse scene (curseOn true, skull visible)",
+     "ok": true,
+     "detail": "{'screen': 'room', 'focus': 'curse', 'galleryId': 'slot', 'curseOn': True, 'hatch': 0, 'door': 0, 'drawer': 0, 'wealth': 0.012012012012012012, 'ring': None, 'loaded': 19}"
+    },
+    {
+     "name": "666 readout shows curse text",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "666 subtitle bar narrates the curse (666 저주 … 몰수)",
+     "ok": true,
+     "detail": "666 저주 — 이번 라운드 수익 11 몰수! ATM 예치금은 안전"
+    },
+    {
+     "name": "666 sequence ends → curseOn false & back to slot focus",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "666 forfeits round earnings and increments curseCount",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "cam bar ATM → side panel opens on atm tab, camera focus atm",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "ATM +50% deposit moves coins into 예치금",
+     "ok": true,
+     "detail": "254"
+    },
+    {
+     "name": "ATM deposit subtitle narrates interest (ATM 입금 … 복리 이자)",
+     "ok": true,
+     "detail": "ATM 입금 +254 — 복리 이자 10% 적용"
+    },
+    {
+     "name": "3D hover hint → 서랍장 · 보유 유물 subtitle",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "hover leave clears the rule hint",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "drawer view → charms tab + drawers slide open (drawer=1) + focus drawer",
+     "ok": true,
+     "detail": "{'screen': 'room', 'focus': 'drawer', 'galleryId': 'slot', 'curseOn': False, 'hatch': 0, 'door': 0, 'drawer': 1, 'wealth': 0.7627627627627628, 'ring': None, 'loaded': 19}"
+    },
+    {
+     "name": "side panel closes (✕) → drawer closes",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "phone modal opens as red call with 3 choices",
+     "ok": true,
+     "detail": "True"
+    },
+    {
+     "name": "phone modal → 3D phone focus + ringing light (ring=red)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "decline red call → modal closed, ring stopped, focus back overview",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "bluffclub.* localStorage byte-identical while playing DEBT PIT v2",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "only debtPit_v1_* keys written",
+     "ok": true,
+     "detail": "['debtPit_v1_records', 'debtPit_v1_run']"
+    },
+    {
+     "name": "홈 button → home screen; 이어하기 becomes enabled",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "3D raycast pick hits slot machine on overview",
+     "ok": true,
+     "detail": "slot"
+    },
+    {
+     "name": "flow stage zero console errors/rejections",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "vp": {
+   "pass": 88,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "390×844: home no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 390, 'iw': 390, 'over': False}"
+    },
+    {
+     "name": "390×844: home #dpHomeNew inside viewport",
+     "ok": true,
+     "detail": "{'x': 14, 'y': 587, 'w': 362, 'h': 47, 'right': 376, 'bottom': 634, 'vw': 390, 'vh': 844}"
+    },
+    {
+     "name": "390×844: home #dpHomeGallery inside viewport",
+     "ok": true,
+     "detail": "{'x': 198, 'y': 640, 'w': 178, 'h': 48, 'right': 376, 'bottom': 688, 'vw': 390, 'vh': 844}"
+    },
+    {
+     "name": "390×844: home #dpHomeRecords inside viewport",
+     "ok": true,
+     "detail": "{'x': 14, 'y': 694, 'w': 178, 'h': 48, 'right': 192, 'bottom': 743, 'vw': 390, 'vh': 844}"
+    },
+    {
+     "name": "390×844: room no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 390, 'iw': 390, 'over': False}"
+    },
+    {
+     "name": "390×844: #dpTop inside viewport",
+     "ok": true,
+     "detail": "{'x': 0, 'y': 0, 'w': 390, 'h': 42, 'right': 390, 'bottom': 42, 'vw': 390, 'vh': 844}"
+    },
+    {
+     "name": "390×844: #dpHud inside viewport",
+     "ok": true,
+     "detail": "{'x': 6, 'y': 42, 'w': 378, 'h': 118, 'right': 384, 'bottom': 160, 'vw': 390, 'vh': 844}"
+    },
+    {
+     "name": "390×844: #dpReadout inside viewport",
+     "ok": true,
+     "detail": "{'x': 6, 'y': 722, 'w': 378, 'h': 46, 'right': 384, 'bottom': 768, 'vw': 390, 'vh': 844}"
+    },
+    {
+     "name": "390×844: #dpControls inside viewport",
+     "ok": true,
+     "detail": "{'x': 6, 'y': 782, 'w': 378, 'h': 54, 'right': 384, 'bottom': 836, 'vw': 390, 'vh': 844}"
+    },
+    {
+     "name": "390×844: #dpCamBar inside viewport",
+     "ok": true,
+     "detail": "{'x': 6, 'y': 644, 'w': 378, 'h': 32, 'right': 384, 'bottom': 676, 'vw': 390, 'vh': 844}"
+    },
+    {
+     "name": "390×844: #dpSideToggle inside viewport",
+     "ok": true,
+     "detail": "{'x': 270, 'y': 596, 'w': 112, 'h': 36, 'right': 382, 'bottom': 632, 'vw': 390, 'vh': 844}"
+    },
+    {
+     "name": "390×844: #dpRoundChoice inside viewport",
+     "ok": true,
+     "detail": "{'x': 12, 'y': 355, 'w': 367, 'h': 135, 'right': 378, 'bottom': 489, 'vw': 390, 'vh': 844}"
+    },
+    {
+     "name": "390×844: subtitle bar inside viewport",
+     "ok": true,
+     "detail": "{'x': 8, 'y': 593, 'w': 234, 'h': 47, 'right': 242, 'bottom': 640, 'vw': 390, 'vh': 844}"
+    },
+    {
+     "name": "390×844: subtitle causes no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 390, 'iw': 390, 'over': False}"
+    },
+    {
+     "name": "390×844: controls vs cam bar no overlap",
+     "ok": true,
+     "detail": "{'ow': 378, 'oh': 0, 'area': 0}"
+    },
+    {
+     "name": "390×844: readout vs controls no overlap",
+     "ok": true,
+     "detail": "{'ow': 378, 'oh': 0, 'area': 0}"
+    },
+    {
+     "name": "390×844: cam bar vs readout no overlap",
+     "ok": true,
+     "detail": "{'ow': 378, 'oh': 0, 'area': 0}"
+    },
+    {
+     "name": "390×844: round choice card fits viewport",
+     "ok": true,
+     "detail": "{'x': 27, 'y': 370, 'w': 337, 'h': 107, 'right': 363, 'bottom': 476, 'vw': 390, 'vh': 844}"
+    },
+    {
+     "name": "390×844: 7 SPINS starts round",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "390×844: side sheet opens within viewport",
+     "ok": true,
+     "detail": "{'x': 6, 'y': 610, 'w': 378, 'h': 228, 'right': 384, 'bottom': 838, 'vw': 390, 'vh': 844}"
+    },
+    {
+     "name": "390×844: side sheet closes",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "390×844: zero console errors/rejections",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "360×780: home no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 360, 'iw': 360, 'over': False}"
+    },
+    {
+     "name": "360×780: home #dpHomeNew inside viewport",
+     "ok": true,
+     "detail": "{'x': 14, 'y': 502, 'w': 332, 'h': 47, 'right': 346, 'bottom': 549, 'vw': 360, 'vh': 780}"
+    },
+    {
+     "name": "360×780: home #dpHomeGallery inside viewport",
+     "ok": true,
+     "detail": "{'x': 183, 'y': 555, 'w': 163, 'h': 48, 'right': 346, 'bottom': 603, 'vw': 360, 'vh': 780}"
+    },
+    {
+     "name": "360×780: home #dpHomeRecords inside viewport",
+     "ok": true,
+     "detail": "{'x': 14, 'y': 609, 'w': 163, 'h': 48, 'right': 177, 'bottom': 658, 'vw': 360, 'vh': 780}"
+    },
+    {
+     "name": "360×780: room no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 360, 'iw': 360, 'over': False}"
+    },
+    {
+     "name": "360×780: #dpTop inside viewport",
+     "ok": true,
+     "detail": "{'x': 0, 'y': 0, 'w': 360, 'h': 42, 'right': 360, 'bottom': 42, 'vw': 360, 'vh': 780}"
+    },
+    {
+     "name": "360×780: #dpHud inside viewport",
+     "ok": true,
+     "detail": "{'x': 6, 'y': 42, 'w': 348, 'h': 118, 'right': 354, 'bottom': 160, 'vw': 360, 'vh': 780}"
+    },
+    {
+     "name": "360×780: #dpReadout inside viewport",
+     "ok": true,
+     "detail": "{'x': 6, 'y': 658, 'w': 348, 'h': 46, 'right': 354, 'bottom': 704, 'vw': 360, 'vh': 780}"
+    },
+    {
+     "name": "360×780: #dpControls inside viewport",
+     "ok": true,
+     "detail": "{'x': 6, 'y': 718, 'w': 348, 'h': 54, 'right': 354, 'bottom': 772, 'vw': 360, 'vh': 780}"
+    },
+    {
+     "name": "360×780: #dpCamBar inside viewport",
+     "ok": true,
+     "detail": "{'x': 6, 'y': 580, 'w': 348, 'h': 32, 'right': 354, 'bottom': 612, 'vw': 360, 'vh': 780}"
+    },
+    {
+     "name": "360×780: #dpSideToggle inside viewport",
+     "ok": true,
+     "detail": "{'x': 240, 'y': 532, 'w': 112, 'h': 36, 'right': 352, 'bottom': 568, 'vw': 360, 'vh': 780}"
+    },
+    {
+     "name": "360×780: #dpRoundChoice inside viewport",
+     "ok": true,
+     "detail": "{'x': 11, 'y': 323, 'w': 338, 'h': 135, 'right': 349, 'bottom': 457, 'vw': 360, 'vh': 780}"
+    },
+    {
+     "name": "360×780: subtitle bar inside viewport",
+     "ok": true,
+     "detail": "{'x': 8, 'y': 529, 'w': 204, 'h': 47, 'right': 212, 'bottom': 576, 'vw': 360, 'vh': 780}"
+    },
+    {
+     "name": "360×780: subtitle causes no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 360, 'iw': 360, 'over': False}"
+    },
+    {
+     "name": "360×780: controls vs cam bar no overlap",
+     "ok": true,
+     "detail": "{'ow': 348, 'oh': 0, 'area': 0}"
+    },
+    {
+     "name": "360×780: readout vs controls no overlap",
+     "ok": true,
+     "detail": "{'ow': 348, 'oh': 0, 'area': 0}"
+    },
+    {
+     "name": "360×780: cam bar vs readout no overlap",
+     "ok": true,
+     "detail": "{'ow': 348, 'oh': 0, 'area': 0}"
+    },
+    {
+     "name": "360×780: round choice card fits viewport",
+     "ok": true,
+     "detail": "{'x': 26, 'y': 338, 'w': 308, 'h': 107, 'right': 334, 'bottom': 444, 'vw': 360, 'vh': 780}"
+    },
+    {
+     "name": "360×780: 7 SPINS starts round",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "360×780: side sheet opens within viewport",
+     "ok": true,
+     "detail": "{'x': 6, 'y': 546, 'w': 348, 'h': 228, 'right': 354, 'bottom': 774, 'vw': 360, 'vh': 780}"
+    },
+    {
+     "name": "360×780: side sheet closes",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "360×780: zero console errors/rejections",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "844×390: home no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 844, 'iw': 844, 'over': False}"
+    },
+    {
+     "name": "844×390: home #dpHomeNew inside viewport",
+     "ok": true,
+     "detail": "{'x': 16, 'y': 250, 'w': 107, 'h': 29, 'right': 123, 'bottom': 279, 'vw': 844, 'vh': 390}"
+    },
+    {
+     "name": "844×390: home #dpHomeGallery inside viewport",
+     "ok": true,
+     "detail": "{'x': 230, 'y': 250, 'w': 94, 'h': 29, 'right': 324, 'bottom': 279, 'vw': 844, 'vh': 390}"
+    },
+    {
+     "name": "844×390: home #dpHomeRecords inside viewport",
+     "ok": true,
+     "detail": "{'x': 329, 'y': 250, 'w': 76, 'h': 29, 'right': 404, 'bottom': 279, 'vw': 844, 'vh': 390}"
+    },
+    {
+     "name": "844×390: room no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 844, 'iw': 844, 'over': False}"
+    },
+    {
+     "name": "844×390: #dpTop inside viewport",
+     "ok": true,
+     "detail": "{'x': 0, 'y': 0, 'w': 844, 'h': 32, 'right': 844, 'bottom': 32, 'vw': 844, 'vh': 390}"
+    },
+    {
+     "name": "844×390: #dpHud inside viewport",
+     "ok": true,
+     "detail": "{'x': 8, 'y': 32, 'w': 828, 'h': 36, 'right': 836, 'bottom': 68, 'vw': 844, 'vh': 390}"
+    },
+    {
+     "name": "844×390: #dpReadout inside viewport",
+     "ok": true,
+     "detail": "{'x': 8, 'y': 282, 'w': 360, 'h': 42, 'right': 368, 'bottom': 324, 'vw': 844, 'vh': 390}"
+    },
+    {
+     "name": "844×390: #dpControls inside viewport",
+     "ok": true,
+     "detail": "{'x': 8, 'y': 338, 'w': 360, 'h': 46, 'right': 368, 'bottom': 384, 'vw': 844, 'vh': 390}"
+    },
+    {
+     "name": "844×390: #dpCamBar inside viewport",
+     "ok": true,
+     "detail": "{'x': 8, 'y': 222, 'w': 360, 'h': 28, 'right': 368, 'bottom': 250, 'vw': 844, 'vh': 390}"
+    },
+    {
+     "name": "844×390: #dpSideToggle inside viewport",
+     "ok": true,
+     "detail": "{'x': 727, 'y': 350, 'w': 109, 'h': 32, 'right': 836, 'bottom': 382, 'vw': 844, 'vh': 390}"
+    },
+    {
+     "name": "844×390: #dpRoundChoice inside viewport",
+     "ok": true,
+     "detail": "{'x': 227, 'y': 144, 'w': 390, 'h': 102, 'right': 617, 'bottom': 246, 'vw': 844, 'vh': 390}"
+    },
+    {
+     "name": "844×390: subtitle bar inside viewport",
+     "ok": true,
+     "detail": "{'x': 380, 'y': 310, 'w': 144, 'h': 28, 'right': 524, 'bottom': 339, 'vw': 844, 'vh': 390}"
+    },
+    {
+     "name": "844×390: subtitle causes no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 844, 'iw': 844, 'over': False}"
+    },
+    {
+     "name": "844×390: controls vs cam bar no overlap",
+     "ok": true,
+     "detail": "{'ow': 360, 'oh': 0, 'area': 0}"
+    },
+    {
+     "name": "844×390: readout vs controls no overlap",
+     "ok": true,
+     "detail": "{'ow': 360, 'oh': 0, 'area': 0}"
+    },
+    {
+     "name": "844×390: cam bar vs readout no overlap",
+     "ok": true,
+     "detail": "{'ow': 360, 'oh': 0, 'area': 0}"
+    },
+    {
+     "name": "844×390: round choice card fits viewport",
+     "ok": true,
+     "detail": "{'x': 238, 'y': 154, 'w': 368, 'h': 82, 'right': 606, 'bottom': 236, 'vw': 844, 'vh': 390}"
+    },
+    {
+     "name": "844×390: 7 SPINS starts round",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "844×390: side sheet opens within viewport",
+     "ok": true,
+     "detail": "{'x': 532, 'y': 34, 'w': 306, 'h': 203, 'right': 838, 'bottom': 237, 'vw': 844, 'vh': 390}"
+    },
+    {
+     "name": "844×390: side sheet closes",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "844×390: zero console errors/rejections",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "1024×768: home no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 1024, 'iw': 1024, 'over': False}"
+    },
+    {
+     "name": "1024×768: home #dpHomeNew inside viewport",
+     "ok": true,
+     "detail": "{'x': 22, 'y': 414, 'w': 560, 'h': 54, 'right': 582, 'bottom': 468, 'vw': 1024, 'vh': 768}"
+    },
+    {
+     "name": "1024×768: home #dpHomeGallery inside viewport",
+     "ok": true,
+     "detail": "{'x': 211, 'y': 476, 'w': 181, 'h': 55, 'right': 393, 'bottom': 531, 'vw': 1024, 'vh': 768}"
+    },
+    {
+     "name": "1024×768: home #dpHomeRecords inside viewport",
+     "ok": true,
+     "detail": "{'x': 401, 'y': 476, 'w': 181, 'h': 55, 'right': 582, 'bottom': 531, 'vw': 1024, 'vh': 768}"
+    },
+    {
+     "name": "1024×768: room no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 1024, 'iw': 1024, 'over': False}"
+    },
+    {
+     "name": "1024×768: #dpTop inside viewport",
+     "ok": true,
+     "detail": "{'x': 0, 'y': 0, 'w': 1024, 'h': 50, 'right': 1024, 'bottom': 50, 'vw': 1024, 'vh': 768}"
+    },
+    {
+     "name": "1024×768: #dpHud inside viewport",
+     "ok": true,
+     "detail": "{'x': 12, 'y': 52, 'w': 1000, 'h': 76, 'right': 1012, 'bottom': 128, 'vw': 1024, 'vh': 768}"
+    },
+    {
+     "name": "1024×768: #dpReadout inside viewport",
+     "ok": true,
+     "detail": "{'x': 12, 'y': 630, 'w': 432, 'h': 54, 'right': 444, 'bottom': 684, 'vw': 1024, 'vh': 768}"
+    },
+    {
+     "name": "1024×768: #dpControls inside viewport",
+     "ok": true,
+     "detail": "{'x': 12, 'y': 698, 'w': 432, 'h': 56, 'right': 444, 'bottom': 754, 'vw': 1024, 'vh': 768}"
+    },
+    {
+     "name": "1024×768: #dpCamBar inside viewport",
+     "ok": true,
+     "detail": "{'x': 12, 'y': 548, 'w': 432, 'h': 34, 'right': 444, 'bottom': 582, 'vw': 1024, 'vh': 768}"
+    },
+    {
+     "name": "1024×768: #dpSideToggle inside viewport",
+     "ok": true,
+     "detail": "{'x': 889, 'y': 716, 'w': 121, 'h': 38, 'right': 1010, 'bottom': 754, 'vw': 1024, 'vh': 768}"
+    },
+    {
+     "name": "1024×768: #dpRoundChoice inside viewport",
+     "ok": true,
+     "detail": "{'x': 297, 'y': 333, 'w': 430, 'h': 163, 'right': 727, 'bottom': 496, 'vw': 1024, 'vh': 768}"
+    },
+    {
+     "name": "1024×768: subtitle bar inside viewport",
+     "ok": true,
+     "detail": "{'x': 376, 'y': 653, 'w': 272, 'h': 37, 'right': 648, 'bottom': 690, 'vw': 1024, 'vh': 768}"
+    },
+    {
+     "name": "1024×768: subtitle causes no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 1024, 'iw': 1024, 'over': False}"
+    },
+    {
+     "name": "1024×768: controls vs cam bar no overlap",
+     "ok": true,
+     "detail": "{'ow': 432, 'oh': 0, 'area': 0}"
+    },
+    {
+     "name": "1024×768: readout vs controls no overlap",
+     "ok": true,
+     "detail": "{'ow': 432, 'oh': 0, 'area': 0}"
+    },
+    {
+     "name": "1024×768: cam bar vs readout no overlap",
+     "ok": true,
+     "detail": "{'ow': 432, 'oh': 0, 'area': 0}"
+    },
+    {
+     "name": "1024×768: round choice card fits viewport",
+     "ok": true,
+     "detail": "{'x': 312, 'y': 348, 'w': 400, 'h': 135, 'right': 712, 'bottom': 483, 'vw': 1024, 'vh': 768}"
+    },
+    {
+     "name": "1024×768: 7 SPINS starts round",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "1024×768: side sheet opens within viewport",
+     "ok": true,
+     "detail": "{'x': 658, 'y': 54, 'w': 356, 'h': 233, 'right': 1014, 'bottom': 287, 'vw': 1024, 'vh': 768}"
+    },
+    {
+     "name": "1024×768: side sheet closes",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "1024×768: zero console errors/rejections",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  }
+ },
+ "pass": 223,
+ "fail": 0
+}

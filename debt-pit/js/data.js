@@ -1,10 +1,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// DEBT PIT v1.0 — 100% original data definitions
+// DEBT PIT v2.0 — 100% original data definitions
 // (standalone sub-game of the bluff-club site · localStorage prefix: debtPit_v1_)
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const DP_VERSION = '1.0.0';
-export const DP_LABEL = 'v1.0.0';
+export const DP_VERSION = '2.0.0';
+export const DP_LABEL = 'v2.0.0';
 export const LS = {
   run: 'debtPit_v1_run',
   records: 'debtPit_v1_records',

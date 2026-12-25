@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// DEBT PIT v1.0 — audio (HTMLAudio elements only · real recorded CC0 sounds)
+// DEBT PIT v2.0 — audio (HTMLAudio elements only · real recorded CC0 sounds)
 // Sound set is 100% NEW — downloaded for DEBT PIT from OpenGameArt / Kenney (CC0).
 // Nothing is shared with BUCKSHOT ROULETTE's sound library.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -17,6 +17,8 @@ const MAP = {
   hatch: 'hatch_open.mp3', slam: 'slam.mp3', metalFall: 'metal_fall.mp3', falling1: 'falling_1.mp3', falling2: 'falling_2.mp3',
   phoneRing: 'phone_ring.mp3', phoneRed: 'phone_red.mp3', phoneBeep: 'ding_1.mp3',
   diceShake: 'dice_shake.mp3', diceThrow: 'dice_throw.mp3', powerOff: 'shutdown.mp3',
+  amb: 'amb_room.mp3', drawerOpen: 'drawer_open.mp3', drawerClose: 'drawer_close.mp3', drawerSlam: 'drawer_slam.mp3',
+  doorCreak: 'door_creak.mp3', doorIron: 'door_iron.mp3', lockOpen: 'lock_open.mp3', hatchLid: 'hatch_lid.mp3',
 };
 for (let i = 1; i <= 12; i++) MAP[`coin${i}`] = `coin_${i}.mp3`;
 
