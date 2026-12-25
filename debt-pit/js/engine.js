@@ -68,7 +68,7 @@ function freshRun() {
     roundEarned: 0, totalEarned: 0, bestSpin: 0, maxAssets: START_COINS + START_ATM,
     giltBrushSymbols: [], clockUses: 0, triggersThisRound: 0, triggersThisSpin: 0,
     dustUses: 0, chiliUses: 0,
-    pendingCall: null, callForDeadline: 0, callOptions: [], callHeld: false, phoneRerollCount: 0, phoneFreeUsed: false, callHistory: [], callUses: {},
+    pendingCall: null, callForDeadline: 0, callOptions: [], callHeld: false, callViewed: false, phoneRerollCount: 0, phoneFreeUsed: false, callHistory: [], callUses: {},
     snapBonus, symMod, luckEventsDeadline: 0, rainUsedDeadline: false, brassUsedDeadline: false,
     tokenUsedRound: false, wobblyUsedRound: 0, pigeonUsedRound: false, thimbleUsedRound: false, dictUsedRound: false,
     diaryStep: 0, roundTopSym: {},
@@ -1018,6 +1018,13 @@ export class Game {
     this.records.bestDeadline = Math.max(this.records.bestDeadline || 0, r.deadlineIdx);
     this.trackAssets();
     const out = { type: 'deadlineClear', paid, paidAtm: payAtm, paidCoins: payCoins, skipped, ticketsBonus, coinBonus, key, triggers };
+    // v2.3.2 (#41480 · cloverpit.wiki.gg The_Telephone): 붉은 전화를 집어 보고("잠시만요" 보류 포함) 아무것도 고르지 않은 채
+    // 데드라인이 끝나면 거절 1회 → 666 디스크에 X 1개. 한 번도 집지 않고 넘기면 X 없음.
+    if (r.pendingCall === 'red' && r.callViewed && !r.acceptedRed) {
+      r.redRejected = Math.min(3, (r.redRejected || 0) + 1);
+      out.stalledRed = true; out.redRejected = r.redRejected;
+      trig(null, `붉은 전화 미선택 종료 — 666 디스크 X ${r.redRejected}/3`);
+    }
     if (r.deadlineIdx >= DEADLINES.length) {
       r.phase = 'ending';
       this.records.escapes = (this.records.escapes || 0) + 1;
@@ -1064,7 +1071,7 @@ export class Game {
   prepareCall(nextIdx) {
     const r = this.run;
     r.callForDeadline = nextIdx;
-    r.phoneRerollCount = 0; r.phoneFreeUsed = false; r.callHeld = false;
+    r.phoneRerollCount = 0; r.phoneFreeUsed = false; r.callHeld = false; r.callViewed = false;
     const redTurn = nextIdx === 3 || nextIdx === 7 || !!r.lastRoundHad666;
     let tone = 'normal';
     if (r.sacredMode) tone = 'white';                       // v2.3 bugfix #4: 성역 이후 전화는 계속 백색 풀
@@ -1103,11 +1110,19 @@ export class Game {
     return { ok: true, tone: r.pendingCall };
   }
 
+  // v2.3.2 (#41480): 전화를 집어 들었다(=모달을 열어 보았다) 표시 — 보류 후 데드라인 종료 시 X 적립 판정용
+  viewCall() {
+    const r = this.run;
+    if (!r || !r.pendingCall) return false;
+    r.callViewed = true;
+    return true;
+  }
+
   skipCall() {
     const r = this.run;
     if (!r || r.phase !== 'phone' || !r.pendingCall) return { error: 'PHASE' };
     const tone = r.pendingCall;
-    r.pendingCall = null; r.callOptions = []; r.callHeld = false;
+    r.pendingCall = null; r.callOptions = []; r.callHeld = false; r.callViewed = false;
     const adv = this.advanceDeadline();
     return Object.assign({}, adv, { type: 'callSkipped', tone });
   }
@@ -1121,7 +1136,7 @@ export class Game {
     if (tone === 'red') r.acceptedRed = true;
     if (tone === 'white') { r.sacredMode = true; r.whiteSeen = true; }
     if (this.has('chant_counter')) { r.tickets += 2; applied.text += ' · 염불 카운터 티켓 +2'; }
-    r.pendingCall = null; r.callOptions = []; r.callHeld = false;
+    r.pendingCall = null; r.callOptions = []; r.callHeld = false; r.callViewed = false;
     const adv = this.advanceDeadline();
     return Object.assign({}, adv, { type: 'callChosen', tone, applied });
   }

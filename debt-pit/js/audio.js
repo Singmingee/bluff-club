@@ -28,6 +28,8 @@ const MAP = {
   // v2.2 slot reels — 교체/튜닝분 (레버 · 릴 탁탁 · 정지 텅)
   reelTick: 'reel_tick.mp3', reelTick2: 'reel_tick2.mp3', reelStop: 'reel_stop.mp3', reelStop2: 'reel_stop2.mp3',
   leverClack: 'lever_clack.mp3', leverClack2: 'lever_clack2.mp3',
+  // v2.3.2 (#41439): 레버 묵직한 당김음 + 기어 — 레이어링용 (원래 MAP.lever 가 덮어써서 사라졌던 원본 레버 파일 복원)
+  leverPull: 'lever_pull.mp3', leverPull2: 'lever_pull2.mp3',
 };
 for (let i = 1; i <= 12; i++) MAP[`coin${i}`] = `coin_${i}.mp3`;
 // v2.2: 슬롯 SFX 슬롯명 교체 (tick/stop_*/lever_pull 조합 폐기)
@@ -37,8 +39,12 @@ MAP.spin = 'reel_tick.mp3'; MAP.lever = 'lever_clack.mp3'; MAP.lever2 = 'lever_c
 const BASE = './assets/sfx/';
 const BGM_BASE = './assets/bgm/';
 const BGM_FILES = { home: 'home_bgm.mp3', ingame: 'ingame_bgm.mp3', escape: 'escape_bgm.mp3' };
-// v2.2: MP3 자체가 정규화(home/escape −19.6 dB · ingame −24 LUFS)돼 있어 JS 이중 감쇠를 제거하고 상향
-const BGM_VOL = { home: 0.90, ingame: 0.85, escape: 0.95 };
+// v2.3.2 (#41393/#41405): BGM 하향 금지 — MP3 원본 3곡을 ffmpeg 로 재정규화(mean ≈ −14 dB · max −3.0 dB)
+//   home −14.3 / ingame −14.5 / escape −14.2 dB 로 균등해져 GainNode 1.0 기준 세 씬 모두 또렷하게 들린다.
+//   HTMLAudio 폴백도 volume 1.0 이라 같은 음량. WebAudio 경로는 master → DynamicsCompressor → destination 으로 클리핑 방지.
+const BGM_VOL = { home: 1.0, ingame: 1.0, escape: 1.0 };
+// v2.3.2 (#41382/#41393): SFX 전체 타격감 배율 — 재정규화된 CC0 파일 위에 배율을 얹고 1.0 상한으로 클리핑 방지
+const SFX_MASTER = 1.35;
 const XFADE_LOOP = 3.5;   // seconds before end where the next pass overlaps
 const XFADE_SCENE = 1.5;  // scene transition crossfade
 
@@ -79,7 +85,7 @@ class AudioBus {
   }
 
   // iOS: 첫 제스처에서 만들어진 풀 엘리먼트를 play()→pause() 로 미리 해금
-  // v2.3.1: 제스처(pointerdown+click…)마다 전 풀을 재생/정지하던 것 → 엘리먼트당 1회만 해금(불필요한 블립·중복음 방지)
+  // v2.3.2: 제스처(pointerdown+click…)마다 전 풀을 재생/정지하던 것 → 엘리먼트당 1회만 해금(불필요한 블립·중복음 방지)
   unlock() {
     this.unlocked = true;
     for (const arr of this.pools.values()) {
@@ -99,11 +105,13 @@ class AudioBus {
 
   play(key, opts = {}) {
     if (this.muted) return null;
-    if (typeof document !== 'undefined' && document.hidden) return null;   // v2.3.1: 비활성 탭에서 SFX 발화 금지
+    if (typeof document !== 'undefined' && document.hidden) return null;   // v2.3.2: 비활성 탭에서 SFX 발화 금지
     const arr = this._pool(key);
     if (!arr) return null;
     const { rate = 1, vol = 0.62, delay = 0 } = opts;
-    // v2.3.1: 같은 키 35ms 이내 중복 발화(pointerdown+click 이중 트리거 등) 차단 — 단 연속 틱(55ms+ 간격)은 유지
+    // v2.3.2: SFX_MASTER 배율 적용 (vol * 1.35 · 상한 1.0 — 찢어짐 없이 시원하게)
+    const outVol = Math.max(0, Math.min(1, vol * SFX_MASTER * (opts.boost != null ? opts.boost : 1)));
+    // v2.3.2: 같은 키 35ms 이내 중복 발화(pointerdown+click 이중 트리거 등) 차단 — 단 연속 틱(55ms+ 간격)은 유지
     const nowMs = performance.now();
     this._lastAt = this._lastAt || {};
     if (!delay && this._lastAt[key] != null && nowMs - this._lastAt[key] < 35) return null;
@@ -112,7 +120,7 @@ class AudioBus {
     try {
       a.currentTime = 0;
       a.playbackRate = Math.max(0.5, Math.min(2.5, rate));
-      a.volume = Math.max(0, Math.min(1, vol));
+      a.volume = outVol;
       if (delay > 0) setTimeout(() => { try { if (this.muted || (typeof document !== 'undefined' && document.hidden)) return; const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (_) {} }, delay);
       else { const p = a.play(); if (p && p.catch) p.catch(() => {}); }
     } catch (_) {}
@@ -171,7 +179,7 @@ class BgmBus {
     this.timer = 0;
     this.attempts = 0;
     this.loopCount = 0;
-    this.activeSources = new Set();     // v2.3.1: 살아 있는 모든 AudioBufferSourceNode 단일 트래킹
+    this.activeSources = new Set();     // v2.3.2: 살아 있는 모든 AudioBufferSourceNode 단일 트래킹
     this._htmlUnlockDone = false;
   }
 
@@ -213,7 +221,15 @@ class BgmBus {
       this.ctx = new AC();
       this.master = this.ctx.createGain();
       this.master.gain.value = this.muted ? 0 : 1;
-      this.master.connect(this.ctx.destination);
+      // v2.3.2 (#41393): master → DynamicsCompressor → destination (BGM 클리핑 방지 · 단일 트랙 불변)
+      this.comp = null;
+      try {
+        const c = this.ctx.createDynamicsCompressor();
+        c.threshold.value = -8; c.knee.value = 6; c.ratio.value = 4;
+        c.attack.value = 0.003; c.release.value = 0.25;
+        this.master.connect(c); c.connect(this.ctx.destination);
+        this.comp = c;
+      } catch (_) { this.master.connect(this.ctx.destination); }
       this.mode = 'webaudio';
     } catch (e) { this._err(e); this.ctx = null; }
     return this.ctx;
@@ -271,7 +287,7 @@ class BgmBus {
     // fade out other scenes over XFADE_SCENE, then kill
     for (const [k, o] of Object.entries(this.scenes)) {
       if (k === scene) continue;
-      if (o.stopAt) { this._killScene(k); continue; }      // v2.3.1: 이미 페이드 중인 이전 씬은 즉시 정리 → 동시 활성 최대 2개(현재+직전 1개) 보장
+      if (o.stopAt) { this._killScene(k); continue; }      // v2.3.2: 이미 페이드 중인 이전 씬은 즉시 정리 → 동시 활성 최대 2개(현재+직전 1개) 보장
       o.stopAt = now + XFADE_SCENE + 0.05;
       if (o.gain) {
         try {
@@ -280,7 +296,7 @@ class BgmBus {
           o.gain.gain.linearRampToValueAtTime(0, now + XFADE_SCENE);
         } catch (_) {}
       }
-      // v2.3.1: _tick(setInterval) 이 메인스레드 과부하로 늦어져도 페이드 종료 시각에 확실히 정리 (setTimeout 백스톱)
+      // v2.3.2: _tick(setInterval) 이 메인스레드 과부하로 늦어져도 페이드 종료 시각에 확실히 정리 (setTimeout 백스톱)
       const myStop = o.stopAt, key = k;
       try { setTimeout(() => { const cur = this.scenes[key]; if (cur && cur.stopAt === myStop && this.scene !== key) this._killScene(key); }, (XFADE_SCENE + 0.12) * 1000); } catch (_) {}
     }
@@ -340,7 +356,7 @@ class BgmBus {
       try { if (ctx.state === 'suspended' || ctx.state === 'interrupted') { const p = ctx.resume(); if (p && p.catch) p.catch((e) => this._err(e)); } } catch (e) { this._err(e); }
       for (const sc of Object.keys(BGM_FILES)) this._loadBuffer(sc);
     }
-    // 폴백 <audio> unlock — v2.3.1: 3곡을 한꺼번에 play() 하면 unlock 순간 3곡이 동시에 들려 '브금 겹침' →
+    // 폴백 <audio> unlock — v2.3.2: 3곡을 한꺼번에 play() 하면 unlock 순간 3곡이 동시에 들려 '브금 겹침' →
     //   현재 씬의 폴백 엘리먼트 1개만 음소거(volume 0)로 unlock 하고 즉시 pause. WebAudio 경로면 필요 없음.
     try {
       const sc = this.scene;
@@ -378,7 +394,7 @@ class BgmBus {
     // Web Audio 경로
     if (this.mode === 'webaudio' && this.ctx) {
       const ctx = this.ctx, now = ctx.currentTime;
-      // v2.3.1: 현재 씬이 아닌 씬은 페이드 종료 즉시 정리(최대 1개), stopAt 이 없는 잔여 씬도 즉시 페이드
+      // v2.3.2: 현재 씬이 아닌 씬은 페이드 종료 즉시 정리(최대 1개), stopAt 이 없는 잔여 씬도 즉시 페이드
       for (const [k, o] of Object.entries(this.scenes)) {
         if (k === this.scene) continue;
         if (!o.stopAt) {
@@ -501,6 +517,7 @@ class BgmBus {
     const s = sc ? this.scenes[sc] : null;
     const el = sc ? this.html[sc] : null;
     const mg = this.master ? this.master.gain.value : 1;
+    const comp = this.comp ? { threshold: +this.comp.threshold.value.toFixed(1), ratio: +this.comp.ratio.value.toFixed(1), knee: +this.comp.knee.value.toFixed(1), reduction: +(this.comp.reduction || 0).toFixed(2) } : null;
     const xa = s && s.srcA && s.srcA.gain ? s.srcA.gain.gain.value : 0;
     const xb = s && s.srcB && s.srcB.gain ? s.srcB.gain.gain.value : 0;
     return {
@@ -517,6 +534,8 @@ class BgmBus {
       htmlPlaying: Object.fromEntries(Object.entries(this.html).map(([k, el]) => [k, !el.paused])),
       ctxNow: this.ctx ? +this.ctx.currentTime.toFixed(2) : 0,
       activeCount: this.activeCount(), sceneCount: Object.keys(this.scenes).length,
+      comp, volTarget: Object.assign({}, BGM_VOL), sfxMaster: SFX_MASTER,
+      volGain: +(s && s.vol != null ? s.vol : (BGM_VOL[sc] || 0)).toFixed(3),
     };
   }
 }
@@ -529,6 +548,6 @@ try {
   window.__dpDebug = Object.assign(window.__dpDebug || {}, {
     bgmState: () => bgm.state(),
     audioState: () => ({ muted: audio.muted, unlocked: audio.unlocked, loops: Array.from(audio.loops.keys()), pools: audio.pools.size }),
-    bgmFiles: BGM_FILES, bgmVol: BGM_VOL,
+    bgmFiles: BGM_FILES, bgmVol: BGM_VOL, sfxMaster: SFX_MASTER,
   });
 } catch (_) {}

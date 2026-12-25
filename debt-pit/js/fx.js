@@ -27,7 +27,7 @@ export class MegaFX {
 
   resize() {
     if (!this.cv) return;
-    // v2.3.1: 풀스크린 2D FX 캔버스 — 모바일(레티나)은 dpr 1 로 제한 (파티클 2D 캔버스 메모리·합성 비용↓, WebGL 컨텍스트 손실 위험↓)
+    // v2.3.2: 풀스크린 2D FX 캔버스 — 모바일(레티나)은 dpr 1 로 제한 (파티클 2D 캔버스 메모리·합성 비용↓, WebGL 컨텍스트 손실 위험↓)
     const mob = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '');
     this.dpr = mob ? 1 : Math.min(1.5, window.devicePixelRatio || 1);
     this.w = window.innerWidth; this.h = window.innerHeight;

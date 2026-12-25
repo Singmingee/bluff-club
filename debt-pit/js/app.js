@@ -5,13 +5,13 @@
 //   홈 화면(3D 시네마틱) → 3D 독방 플레이 → 3D 도감
 //   engine.js / data.js / audio.js / reels.js (v1.0 검증 엔진) 100% 그대로 사용
 // ─────────────────────────────────────────────────────────────────────────────
-import * as DATA from './data.js?v=2.3.1';
-import * as ENG from './engine.js?v=2.3.1';
-import { audio, bgm } from './audio.js?v=2.3.1';
-import { Reels } from './reels.js?v=2.3.1';
-import { createRoom, GALLERY } from './room3d.js?v=2.3.1';
-import { charmIcon, charmIconTag } from './icons.js?v=2.3.1';
-import { MegaFX } from './fx.js?v=2.3.1';
+import * as DATA from './data.js?v=2.3.2';
+import * as ENG from './engine.js?v=2.3.2';
+import { audio, bgm } from './audio.js?v=2.3.2';
+import { Reels } from './reels.js?v=2.3.2';
+import { createRoom, GALLERY } from './room3d.js?v=2.3.2';
+import { charmIcon, charmIconTag } from './icons.js?v=2.3.2';
+import { MegaFX } from './fx.js?v=2.3.2';
 
 const {
   LS, DP_VERSION, DP_LABEL, SYMB, SYMBOLS, SYMBOL_IDS, CHARM, CHARMS, CHARM_IDS, RARITY, PATTERN, PATTERNS, PATTERN_IDS,
@@ -84,6 +84,8 @@ let gallerySel = 'arcade';
 let elapsed = 0;
 // v2.1 state
 let introActive = false;              // 새 게임 첫 인트로 전화 (#40125)
+let introLockTimer = 0;               // v2.3.2 (#41352): 인트로 전화기 시점 고정 타이머
+let suppressAutoSave = false;         // v2.3.2 (#41428): '끝내기' 직후 자동저장 금지 가드
 let slotUi = { mode: 'reels', win: null, led: '+0', ledTone: 'gold', hover: 0 };
 let slotHitEl = null, slotHitL = null, slotHitR = null;
 let camSyncTimer = null;
@@ -108,11 +110,13 @@ function bootState() {
     if (game.run.introDone === undefined) game.run.introDone = true;   // v2.0 저장 → 인트로는 이미 지난 것으로
     if (game.run.phase === 'playing') { game.run.phase = 'roundChoice'; game.run.spinsLeft = 0; }
     hasSave = true;
+    save();
   } else {
     game.newRun();
     hasSave = false;
+    // v2.3.2 (#41420): 유효한 저장이 없을 때(끝내기 직후 재접속 등) 가짜 런을 저장하지 않는다 — '이어하기' 비활성 유지
+    try { localStorage.removeItem(LS.run); game.syncRecords(); localStorage.setItem(LS.records, JSON.stringify(game.records)); } catch (_) {}
   }
-  save();
 }
 
 function save() {
@@ -226,11 +230,31 @@ function drawCrtFinish(g, W, H) {
   const rnd = () => { s0 = (s0 * 9301 + 49297) % 233280; return s0 / 233280; };
   for (let i = 0; i < 46; i++) { g.fillStyle = `rgba(${rnd() > 0.5 ? '255,240,200' : '0,0,0'},${0.03 + rnd() * 0.05})`; g.fillRect(rnd() * W, rnd() * H, 1.2 + rnd() * 1.8, 1.2 + rnd() * 1.8); }
 }
+// v2.3.2 (#41480): 슬롯 CRT 상단 좌측 — 666 디스크 + 붉은 전화 거절 X 스트라이크 (0~3)
+function draw666Disk(g, W, H, r) {
+  if (!r || r.sacredMode || r.acceptedRed) return;
+  const n = Math.max(0, Math.min(3, r.redRejected || 0));
+  if (n <= 0) return;
+  const cx = 30, cy = 34, rad = 17;
+  g.save();
+  g.beginPath(); g.arc(cx, cy, rad, 0, Math.PI * 2);
+  g.fillStyle = 'rgba(10,2,2,.92)'; g.fill();
+  g.lineWidth = 2.2; g.strokeStyle = '#ff2a3c'; g.stroke();
+  g.fillStyle = '#ff5c6a'; g.font = '900 13px Oswald, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText('666', cx, cy + 1);
+  for (let i = 0; i < 3; i++) {
+    const x = cx + 26 + i * 14, y = cy;
+    g.lineWidth = 2.2; g.strokeStyle = i < n ? '#ff2a3c' : 'rgba(255,42,60,.25)';
+    g.beginPath(); g.moveTo(x - 4.5, y - 4.5); g.lineTo(x + 4.5, y + 4.5); g.moveTo(x + 4.5, y - 4.5); g.lineTo(x - 4.5, y + 4.5); g.stroke();
+  }
+  g.restore();
+}
 function drawSlotOverlay(g, W, H) {
   const r = game.run; if (!r) return;
   if (slotUi.mode === 'choice' && roundChoiceVisible()) drawSpinChoice(g, W, H, r);
   else if (slotUi.win && performance.now() < slotUi.win.until) drawWinFlash(g, W, H, slotUi.win);
   drawScreenLedStrip(g, W, H, r);
+  draw666Disk(g, W, H, r);
   drawCrtFinish(g, W, H);
 }
 function updateSlotHitOverlay() {
@@ -252,11 +276,12 @@ function updateSlotHitOverlay() {
   slotHitEl.style.width = Math.round(x1 - x0) + 'px'; slotHitEl.style.height = Math.round(y1 - y0) + 'px';
   slotHitEl.classList.add('on');
 }
-// ── v2.3.1(#41274): 좌/우 화살표 360° 스테이션 회전 (북=슬롯 → 전화 → 상점 → 서랍 → 철문 → ATM → 슬롯) ──
+// ── v2.3.2(#41274): 좌/우 화살표 360° 스테이션 회전 (북=슬롯 → 전화 → 상점 → 서랍 → 철문 → ATM → 슬롯) ──
 const STATION_ORDER = ['slot', 'phone', 'shop', 'drawer', 'door', 'atm'];
 function lookDragGuard() { try { return !!(room && roomReady && room.lastDragEnd && performance.now() - room.lastDragEnd() < 350); } catch (_) { return false; } }
 function rotateRoom(dir) {
   if (!room || !roomReady || screenState !== 'room' || modalKind) return null;
+  cancelIntroLock();
   if (typeof tourSkip === 'function' && tourActive) { try { tourSkip(); } catch (_) {} }
   const cur = room.state().focus || 'overview';
   const cy = ((room.presetYawDeg(cur) % 360) + 360) % 360;
@@ -281,6 +306,7 @@ function rotateRoom(dir) {
 function syncCamBar(force) {
   if (screenState !== 'room' || !room || !roomReady) { lastCamOn = ''; return; }
   const focus = room.state().focus;
+  try { if (introActive) syncIntroButtons(); } catch (_) {}
   const on = ({ overview: 'overview', slot: 'slot', atm: 'atm', phone: 'phone', drawer: 'drawer', hatch: 'hatch', shop: 'shop', tickets: 'atm', curse: 'slot', ending: 'overview' })[focus] || '';
   if (!force && on === lastCamOn) return;
   lastCamOn = on;
@@ -318,22 +344,67 @@ function updateRoomDisplays() {
   } catch (_) {}
 }
 
-// ── v2.1 인트로 전화 튜토리얼 (#40125) ───────────────────────────────────────
+// ── v2.1 인트로 전화 튜토리얼 (#40125) · v2.3.2 (#41352) 카메라 고정 / 비전화 뷰 코너 배지 ──
+function cancelIntroLock() { if (introLockTimer) { clearTimeout(introLockTimer); introLockTimer = 0; } }
+function syncIntroButtons() {
+  const root = $('#dpIntroBtns'); if (!root) return;
+  const ia = $('#dpIntroAnswer'); const isk = $('#dpIntroSkip');
+  const f = (room && roomReady && room.state) ? room.state().focus : 'phone';
+  const compact = !!introActive && f !== 'phone';
+  root.classList.toggle('compact', compact);
+  if (compact) {
+    const hud = $('.dp-hud'); const hb = hud ? Math.round(hud.getBoundingClientRect().bottom) : 0;
+    if (hb > 0 && root.dataset.top !== String(hb + 8)) { root.dataset.top = String(hb + 8); root.style.top = (hb + 8) + 'px'; }   // HUD 바로 아래 중앙 배지
+  } else if (root.dataset.top) { delete root.dataset.top; root.style.top = ''; }
+  if (ia) { const t = compact ? '☎ 전화 울림 · 받기' : '☎ 전화 받기'; if (ia.textContent !== t) ia.textContent = t; }
+  if (isk) { const t = compact ? '✕' : '건너뛰기 ✕'; if (isk.textContent !== t) isk.textContent = t; }
+  if (isk) isk.setAttribute('aria-label', compact ? '인트로 건너뛰기' : '건너뛰기');
+}
+function ensureIntroFocus(tries = 0) {
+  if (!introActive || screenState !== 'room') return;
+  if (room && roomReady) {
+    try {
+      if (room.state().focus !== 'phone') room.focus('phone');    // 뒤따르는 focus('overview') 경쟁 조건 제거
+      room.setPhone('normal');
+    } catch (_) {}
+    syncIntroButtons();
+    return;
+  }
+  if (tries < 30) introLockTimer = setTimeout(() => ensureIntroFocus(tries + 1), 180);   // 방 로딩 완료 대기
+}
+function lockIntroCamera() {
+  cancelIntroLock();
+  ensureIntroFocus();
+  // 직후 몇 프레임 동안 들어오는 경쟁 focus 호출 방어 (사용자가 시점을 돌리면 cancelIntroLock 으로 해제)
+  let n = 0;
+  const again = () => {
+    introLockTimer = 0;
+    if (!introActive || screenState !== 'room') return;
+    ensureIntroFocus();
+    if (++n < 3) introLockTimer = setTimeout(again, 110);
+  };
+  introLockTimer = setTimeout(again, 110);
+}
 function startIntro() {
   introActive = true;
-  if (room && roomReady) { try { room.setPhone('normal'); room.focus('phone'); } catch (_) {} }
-  audio.loop('phoneRing', { vol: 0.42 });
+  document.body.classList.add('dp-intro-on');
+  lockIntroCamera();
+  audio.loop('phoneRing', { vol: 0.44 });
   subtitle('전화가 울린다... 받아 보라', { tone: 'gold', hold: 0 });
   const ia = $('#dpIntroAnswer'); if (ia) ia.hidden = false;
   const isk = $('#dpIntroSkip'); if (isk) isk.hidden = false;
+  syncIntroButtons();
   slotUi.mode = 'reels';
   renderControls(); updateSlotHitOverlay(); refreshSlotScreen();
 }
 function stopIntroRing() {
+  cancelIntroLock();
   audio.stopLoop('phoneRing'); audio.stopLoop('phoneRed');
   if (room && roomReady) { try { room.setPhone(null); } catch (_) {} }
+  document.body.classList.remove('dp-intro-on');
   const ia = $('#dpIntroAnswer'); if (ia) ia.hidden = true;
   const isk = $('#dpIntroSkip'); if (isk) isk.hidden = true;
+  const root = $('#dpIntroBtns'); if (root) root.classList.remove('compact');
 }
 function answerIntro() {
   if (!introActive || modalKind) return;
@@ -503,7 +574,7 @@ function showCreditsModal() {
       <div class="dp-credit-row"><b>효과음 — OpenGameArt · Kenney · CC0</b><span>StarNinjas (12 Coin SFX) · Aeva (Gold Coin) · Amarikah (Sack of Gold) · Spring Spring (Purchasing Bell) · qubodup (Doorbell trill) · cyberdyne (Crank telephone ring) · LordTomorrow (Coin Splash) · Vinrax (Coin Drop) · yd · EZduzziteh · Frenchyboy · themightyglider · Cough-E (Alarm · Buzz · Shutdown) · rubberduck (100 &amp; 75 CC0 metal / wood / falling hit SFX) · PWL (Bell dings) · Fupi (Correct Bell) · HaelDB (Completion) · congusbongus (New thing get · Abandoned passages horror ambience loop) · wobbleboxx (Level up, power up) · Kenney (Casino Audio — dice) · <b>CG Goldn (mechanical-sounds — 레버 철컥 · 릴 정지) · PFNienow (10 Clicks and Switches — 릴 탁탁)</b></span><small>모든 소리는 DEBT PIT을 위해 새로 받은 CC0 실녹음입니다 — 코드로 소리를 만들지 않습니다 · 벅샷 룰렛과 공유하지 않습니다</small></div>
       <div class="dp-credit-row"><b>BGM 3종 — home / ingame / escape</b><span>DEBT PIT 전용 오리지널 트랙 (90초 심리스 크로스페이드 루프)</span></div>
       <div class="dp-credit-row"><b>폰트 · 엔진</b><span>Galmuri11 · IBM Plex Mono · Oswald · three.js r160 (MIT)</span></div>
-      <div class="dp-credit-row"><b>게임</b><span>DEBT PIT v2.3.1 — 100% 오리지널 독립 서브 게임 · 120종 유물 · 100% 가상 코인 전용</span></div>
+      <div class="dp-credit-row"><b>게임</b><span>DEBT PIT v2.3.2 — 100% 오리지널 독립 서브 게임 · 120종 유물 · 100% 가상 코인 전용</span></div>
     </div>
     <div class="dp-modal-actions"><button type="button" class="dp-btn dp-btn-gold" data-close="1">닫기</button></div>
   `, 'dp-modal-credits');
@@ -956,7 +1027,9 @@ function startSpinTicks(totalMs) {
     const p = Math.min(1, (performance.now() - t0) / Math.max(120, totalMs));
     if (p >= 1) { tickTimer = null; return; }
     const k = (n++ % 2) ? 'reelTick2' : 'reelTick';
-    audio.play(k, { rate: 1.22 - p * 0.34 + ((n % 3) - 1) * 0.02, vol: 0.42 - p * 0.16 });
+    // v2.3.2 (#41439): 빠르고 경쾌한 기계식 라치 연타 — 0.94~1.08 미세 피치 변조로 단조로움 제거
+    const mod = 0.94 + ((n % 5) * 0.035);
+    audio.play(k, { rate: (1.06 - p * 0.16) * mod, vol: 0.62 - p * 0.24 });
     const interval = 52 + p * p * 230;
     tickTimer = setTimeout(step, interval);
   };
@@ -978,37 +1051,63 @@ function updateLuckBadge(luck, spark) {
 
 // ── v2.1 CC0 실녹음 단계별 효과음 (#40136 · #40147) ─────────────────────────
 function playReelStopSfx(c) {
-  // v2.2 (#40793): CC0 기계식 정지음 — 1~5열 순차 '텅!' (열마다 살짝 다른 피치·볼륨)
-  const seq = [['reelStop', 1.04, 0.56], ['reelStop2', 1.00, 0.58], ['reelStop', 1.12, 0.6], ['reelStop2', 1.18, 0.62], ['reelStop', 0.9, 0.7]];
-  const [k, rate, vol] = seq[Math.min(4, c)] || seq[0];
+  // v2.3.2 (#41439): 1→5릴 피치 상승(0.94→1.12) + 마지막 릴 묵직한 바디감 (reel_stop + stop_heavy/impact)
+  const c5 = Math.min(4, Math.max(0, c | 0));
+  const rate = 0.94 + c5 * 0.045;
+  const vol = 0.8 + c5 * 0.045;
+  const k = (c5 % 2 === 0) ? 'reelStop' : 'reelStop2';
   audio.play(k, { vol, rate });
-  audio.play('tick', { vol: 0.2, rate: 1.25 + c * 0.07, delay: 12 });
+  audio.play('tick', { vol: 0.36, rate: 1.12 + c5 * 0.06, delay: 8 });
+  if (c5 >= 3) audio.play('stopHeavy', { vol: c5 === 4 ? 0.95 : 0.66, rate: 0.92 + c5 * 0.03, delay: 4 });
+  if (c5 === 4) audio.play('impact', { vol: 0.8, rate: 1.04, delay: 16 });
 }
 function playPatternHitSfx(i, n) {
-  const rate = 1 + Math.min(7, i) * 0.07;           // v2.3: 1.00 → 1.49 (8번째부터 고정)
-  audio.coin(i, { vol: 0.5, rate });
-  if (i === 0) audio.play('ding1', { vol: 0.42, rate });
-  else if (i === 1) { audio.play('ding2', { vol: 0.46, rate }); audio.play('chime', { vol: 0.32, rate }); }
-  else if (i <= 3) { audio.play('bell', { vol: 0.42, rate }); audio.coin(i + 2, { vol: 0.42, rate: 1.05 }); audio.play('chime', { vol: 0.36, rate }); }
-  else { audio.play('bell2', { vol: 0.46, rate }); audio.play('coinGold', { vol: 0.46, rate }); audio.coin(i + 1, { vol: 0.42, rate: 1.1 }); }
+  // v2.3.2 (#41448): 콤보 단계별 피치 상승(+0.06/step) + 짧은 ding/coin_drop 적증 (고배당일수록 두껍고 찰지게)
+  const step = Math.min(7, i);
+  const rate = 1.0 + step * 0.06;
+  audio.coin(i, { vol: 0.72 + step * 0.02, rate });
+  audio.play('ding4', { vol: 0.5, rate: 1.05 + step * 0.05, delay: 4 });
+  audio.play('coinDrop', { vol: 0.5, rate: 1.0 + step * 0.05, delay: 16 });
+  if (i === 0) audio.play('ding1', { vol: 0.74, rate });
+  else if (i === 1) { audio.play('ding2', { vol: 0.8, rate }); audio.play('chime', { vol: 0.66, rate }); }
+  else if (i <= 3) { audio.play('bell', { vol: 0.78, rate }); audio.coin(i + 2, { vol: 0.66, rate: 1.05 }); audio.play('chime', { vol: 0.68, rate }); }
+  else { audio.play('bell2', { vol: 0.84, rate }); audio.play('coinGold', { vol: 0.82, rate }); audio.coin(i + 1, { vol: 0.68, rate: 1.1 }); }
 }
 function playWinTierSfx(hits, res) {
   const n = hits.length;
   const jp = hits.some((h) => h.id === 'jackpot');
   const x10 = res.comboMult > 1 || jp || n >= 5 || hits.some((h) => h.size >= 10);
-  if (n === 1 && !x10) { audio.coin(3, { vol: 0.45 }); audio.play('ding4', { vol: 0.3, rate: 1.1 }); return; }
-  if (n === 2 && !x10) { audio.play('chime', { vol: 0.46, rate: 1.08 }); audio.play('ding3', { vol: 0.42, rate: 1.12 }); audio.cascade(3, { count: 3, gap: 60, vol: 0.4 }); return; }
-  if (n >= 3 && n <= 4 && !x10) { audio.play('bell', { vol: 0.5, rate: 1.05 }); audio.play('chime', { vol: 0.44, rate: 1.15 }); audio.cascade(5, { count: 6, gap: 50, vol: 0.42 }); audio.play('metalRing', { vol: 0.32 }); return; }
-  // 5패턴+ / ×10 / JACKPOT — 벨 연타 + 대량 동전 폭포 + 중저음 임팩트 (#40147)
-  audio.play('bell', { vol: 0.55, rate: 1.1 });
-  audio.play('bell2', { vol: 0.55, rate: 1.22, delay: 110 });
-  audio.play('bell', { vol: 0.5, rate: 1.3, delay: 230 });
-  audio.play('chime', { vol: 0.5, rate: 1.2, delay: 60 });
-  audio.play('metalRing', { vol: 0.45, delay: 180 });
-  audio.play('impact', { vol: 0.55, delay: 40 });
-  audio.play('combo', { vol: 0.5, delay: 260 });
-  audio.cascade(0, { count: jp ? 14 : 10, gap: 55, vol: 0.46, rate: 1.0 });
-  if (jp) { audio.play('jackpot', { vol: 0.7, delay: 120 }); audio.cascade(4, { count: 8, gap: 70, vol: 0.4, rate: 1.15 }); }
+  // v2.3.2 (#41448): 티어별 적층 — T1 ding+coin_drop · T2 피치 오르는 ding 연타+bell+coinSplash · T3 bell2+combo+cascade+impact · T4 fanfare+impact+bell2+coinSplash 폭포수
+  if (n === 1 && !x10) {
+    audio.coin(3, { vol: 0.72 }); audio.play('ding4', { vol: 0.66, rate: 1.1 }); audio.play('coinDrop', { vol: 0.58, delay: 28 }); audio.play('coinHit', { vol: 0.45, delay: 8 });
+    return;
+  }
+  if (n === 2 && !x10) {
+    audio.play('ding2', { vol: 0.82, rate: 1.06 }); audio.play('ding3', { vol: 0.78, rate: 1.13, delay: 70 }); audio.play('ding2', { vol: 0.72, rate: 1.2, delay: 140 });
+    audio.play('bell', { vol: 0.8, rate: 1.08, delay: 30 }); audio.play('coinSplash', { vol: 0.74, delay: 20 }); audio.cascade(3, { count: 5, gap: 55, vol: 0.6 });
+    return;
+  }
+  if (n >= 3 && n <= 4 && !x10) {
+    audio.play('bell2', { vol: 0.86, rate: 1.1 }); audio.play('combo', { vol: 0.84, delay: 60 }); audio.play('impact', { vol: 0.82, delay: 20 });
+    audio.play('chime', { vol: 0.74, rate: 1.15, delay: 40 }); audio.play('metalRing', { vol: 0.62, delay: 180 });
+    audio.play('coinSplash', { vol: 0.8, delay: 100 }); audio.play('coinSplash', { vol: 0.68, delay: 320 });
+    audio.cascade(5, { count: 12, gap: 50, vol: 0.66, rate: 1.0 });
+    return;
+  }
+  // 5패턴+ / ×10 / JACKPOT — T4: fanfare + impact + bell2 + coinSplash 폭포수 연타
+  audio.play('fanfare', { vol: 0.95, delay: 60 });
+  audio.play('impact', { vol: 0.9, delay: 20 });
+  audio.play('bell2', { vol: 0.9, rate: 1.14, delay: 120 });
+  audio.play('bell', { vol: 0.82, rate: 1.26, delay: 260 });
+  audio.play('chime', { vol: 0.78, rate: 1.2, delay: 80 });
+  audio.play('combo', { vol: 0.88, delay: 220 });
+  audio.play('metalRing', { vol: 0.64, delay: 200 });
+  audio.play('coinSplash', { vol: 0.86, delay: 110 });
+  audio.play('coinSplash', { vol: 0.78, delay: 260 });
+  audio.play('coinSplash', { vol: 0.7, delay: 420 });
+  audio.play('cashSack', { vol: 0.86, delay: 340 });
+  audio.cascade(0, { count: jp ? 18 : 14, gap: 48, vol: 0.66, rate: 1.0 });
+  if (jp) { audio.play('jackpot', { vol: 0.72, delay: 160 }); audio.cascade(4, { count: 10, gap: 64, vol: 0.62, rate: 1.15 }); }
 }
 
 // ── v2.3(#41075) 메가 잭팟 연출 헬퍼 ────────────────────────────────────────
@@ -1109,7 +1208,7 @@ function megaTierOf(res) {
 }
 
 async function playResultSequence(res) {
-  if (screenState !== 'room') return;                 // v2.3.1: 홈으로 나간 뒤 스핀 연출·효과음이 뒤이어 터지지 않게
+  if (screenState !== 'room') return;                 // v2.3.2: 홈으로 나간 뒤 스핀 연출·효과음이 뒤이어 터지지 않게
   const r = game.run;
   if (res.spark) { audio.play('tick', { rate: 1.6, vol: 0.5 }); }
   updateLuckBadge(res.luck, res.spark || res.luck >= 7);
@@ -1121,8 +1220,8 @@ async function playResultSequence(res) {
     if (room && roomReady) { try { room.focus('curse'); room.curse(true); } catch (_) {} }
     reels.highlight(res.curseCells, { color: '#ff2a3c', dim: true, persist: true });
     reels.burstCells(res.curseCells, 8, { kinds: ['ember', 'spark'], color: '#ff3349' });
-    audio.play('alarm', { vol: 0.55 });
-    audio.play('buzz', { vol: 0.45, delay: 140 });
+    audio.play('alarm', { vol: 0.72 });
+    audio.play('buzz', { vol: 0.66, delay: 140 });
     shake();
     showJackpotBurst('666');
     setSlotWin('666!', 'red', 2400); setSlotLed('666!', 'red');
@@ -1139,8 +1238,8 @@ async function playResultSequence(res) {
 
   if (res.sacred999) {
     reels.fountain(46, { color: '#fff3c4' });
-    audio.play('chime', { vol: 0.6 });
-    audio.play('bell', { vol: 0.55, delay: 90 });
+    audio.play('chime', { vol: 0.8 });
+    audio.play('bell', { vol: 0.76, delay: 90 });
     showJackpotBurst('999');
     setSlotWin('999!', 'gold', 1600); setSlotLed(`+${fmtNum(res.sacredBonus)}`, 'gold');
     subtitle(`성역 발동 — 666이 999로 뒤집혔다! +${fmtNum(res.sacredBonus)}`, { tone: 'gold', hold: 3000 });
@@ -1159,7 +1258,7 @@ async function playResultSequence(res) {
   const pl = $('#dpPatternList');
   if (pl) pl.innerHTML = '';
   if (!hits.length) {
-    audio.play('lose', { vol: 0.42 });
+    audio.play('lose', { vol: 0.7 });
     setWinAmount('MISS');
     setSlotWin('MISS', 'gold', 800); setSlotLed('MISS', 'gold');
     if (pl) pl.innerHTML = `<span class="dp-pat-empty">꽝… ${r.blankStreak >= 3 && !game.has('black_curtain') ? `천장까지 ${blankStreakToPity(r)}스핀` : '다음 스핀을 노려라'}</span>`;
@@ -1194,9 +1293,9 @@ async function playResultSequence(res) {
       showJackpotBurst(names[Math.min(names.length - 1, jpCount - 1)]);
       setSlotWin('JACKPOT!', 'gold', 2200); setSlotLed('JACKPOT!', 'gold');
       subtitle(`${names[Math.min(names.length - 1, jpCount - 1)]} — 15칸 전체 ${SYMB[h.symbol] ? SYMB[h.symbol].name : ''} · 패턴 ×10!`, { tone: 'gold', hold: 2600 });
-      audio.play('jackpot', { vol: 0.72 });
-      audio.play('metalRing', { vol: 0.5, delay: 140 });
-      audio.play('bell2', { vol: 0.5, delay: 320 });
+      audio.play('jackpot', { vol: 0.9 });
+      audio.play('metalRing', { vol: 0.66, delay: 140 });
+      audio.play('bell2', { vol: 0.76, delay: 320 });
       setTimeout(() => reels.fountain(60), 220);
       setTimeout(() => { if (room && roomReady) room.burstCoins(86, 1.1); }, 120);
     }
@@ -1246,13 +1345,17 @@ async function playResultSequence(res) {
       if (fx) { fx.speedLines(1.5); fx.confetti(120, 'burst'); fx.burstOut(fxRect, 42); fx.confetti(80, 'paper'); }
       if (room && roomReady) { room.mega(1.5, 1.1); room.burstCoins(110, 1.35); }
       showMegaText(`끝장난 잭팟 ×${Math.max(5, hits.length)}${res.comboMult > 1 ? ` · ×${res.comboMult}` : ''}`, `+${fmtBig(res.total)}`, { red: true, pulse: true });
-      audio.play('jackpot', { vol: 0.78 });
-      audio.play('impact', { vol: 0.55, delay: 30 });
-      for (let k = 0; k < 7; k++) audio.play('ding2', { vol: 0.42, rate: 1 + k * 0.06, delay: 50 + k * 55 });
-      audio.play('coinSplash', { vol: 0.5, delay: 110 });
-      audio.play('coinSplash', { vol: 0.42, delay: 260 });
-      audio.play('cashSack', { vol: 0.55, delay: 330 });
-      audio.play('chime', { vol: 0.5, delay: 480 });
+      audio.play('fanfare', { vol: 1.0 });
+      audio.play('jackpot', { vol: 0.86, delay: 120 });
+      audio.play('impact', { vol: 0.92, delay: 24 });
+      audio.play('bell2', { vol: 0.86, rate: 1.1, delay: 90 });
+      for (let k = 0; k < 7; k++) audio.play('ding2', { vol: 0.72, rate: 1 + k * 0.06, delay: 50 + k * 55 });
+      audio.play('coinSplash', { vol: 0.86, delay: 110 });
+      audio.play('coinSplash', { vol: 0.78, delay: 260 });
+      audio.play('coinSplash', { vol: 0.7, delay: 410 });
+      audio.play('cashSack', { vol: 0.86, delay: 330 });
+      audio.play('chime', { vol: 0.78, delay: 480 });
+      audio.cascade(0, { count: 16, gap: 46, vol: 0.68, rate: 1.0 });
       shake();
       setSlotLed(`+${fmtBig(res.total)}`, 'gold');
     } catch (_) {}
@@ -1268,7 +1371,7 @@ async function playResultSequence(res) {
   const allCells = Array.from(new Set(hits.flatMap((h) => h.cells)));
   reels.highlight(allCells, { color: res.comboMult > 1 ? '#ffe9a8' : '#ffd15c', dim: true, persist: true });
   reels.fountain(Math.min(90, 24 + hits.length * 8));
-  audio.play('chime', { vol: 0.5 });
+  audio.play('chime', { vol: 0.74 });
   const bigWin = res.comboMult > 1 || hits.length >= 2 || hits.some((h) => h.size >= 5);
   if (bigWin) {
     const count = res.comboMult > 1 ? 96 : hits.some((h) => h.id === 'jackpot') ? 72 : 46;
@@ -1281,11 +1384,11 @@ async function playResultSequence(res) {
     setSlotWin(`×${res.comboMult}!`, 'gold', 1700);
     subtitle(`콤보 ×${res.comboMult} — ${hits.length}패턴 동시 발동! 최종 +${fmtNum(res.total)}`, { tone: 'gold', hold: 2600 });
     shake();
-    audio.play('fx', { vol: 0.45, delay: 80 });
+    audio.play('fx', { vol: 0.78, delay: 80 });
   } else {
     setWinAmount(`+${fmtNum(res.total)}`, 'lit');
     setSlotWin(`+${fmtNum(res.total)}`, 'gold', 1500);
-    if (res.total >= 500) { audio.play('rise', { vol: 0.5 }); }
+    if (res.total >= 500) { audio.play('rise', { vol: 0.78 }); }
   }
   await sleep(620 * speed);
   const ct = (res.triggers || []).find((t) => t.charm);
@@ -1395,7 +1498,7 @@ function updateBuyNow() {
   const afford = r.tickets >= off.price;
   const can = afford && !slotFull && !busy;
   el.hidden = false;
-  document.body.classList.toggle('dp-buy-on', true);     // v2.3.1: 모바일에서 구매 버튼과 자막 힌트 겹침 방지
+  document.body.classList.toggle('dp-buy-on', true);     // v2.3.2: 모바일에서 구매 버튼과 자막 힌트 겹침 방지
   el.classList.toggle('ready', can);
   el.dataset.idx = String(idx);
   el.innerHTML = `<span>${off.sold ? '판매 완료' : `구매: ${off.price === 0 ? '무료' : off.price + 'T'}`}</span><small>${def.name}${off.trait && TRAITS[off.trait] ? ` · ◈${TRAITS[off.trait].name}` : ''}${!afford ? ' · 티켓 부족' : slotFull ? ' · 슬롯 가득' : ''}</small>`;
@@ -1410,8 +1513,9 @@ function startRound(mode) {
     else if (res.error === 'NOT_NEEDED') toast('코인이 충분하다 — 7 / 3 SPINS 를 골라라');
     return;
   }
-  audio.play('mech', { vol: 0.5 });
-  audio.play('leverClack2', { vol: 0.5, delay: 70 });
+  audio.play('mech', { vol: 0.72 });
+  audio.play('leverClack2', { vol: 0.74, delay: 70 });
+  audio.play('leverPull2', { vol: 0.72, delay: 10 });
   // §4.3 G. 라운드 시작 — 슬롯 화면에서 레버를 당긴다
   if (room && roomReady) { try { room.focus('slot'); } catch (_) {} }
   slotUi.mode = 'reels'; slotUi.win = null; slotUi.hover = 0;
@@ -1441,7 +1545,10 @@ async function doSpin() {
   animState = 'spinning';
   slotUi.win = null; slotUi.mode = 'reels';
   setSlotLed('SPIN', 'gold');
-  audio.play('leverClack', { vol: 0.72 });
+  // v2.3.2 (#41439): 레버 당김 = lever_pull + leverClack + 짧은 mech 기어 찰칵 (묵직하게 3중 적층)
+  audio.play('leverPull', { vol: 0.9 });
+  audio.play('leverClack', { vol: 0.92, delay: 26 });
+  audio.play('mech', { vol: 0.66, delay: 58, rate: 0.95 });
   if (room && roomReady) { try { room.focus('slot'); room.leverPull(); } catch (_) {} }
   const spinDurMs = (0.95 + 0.16 * 4) * 1000 * speed;
   startSpinTicks(spinDurMs + 40);
@@ -1475,20 +1582,20 @@ async function finishRound() {
   busy = false;
   renderAll();
   save();
-  if (out.interest > 0) audio.play('coinGold', { vol: 0.5 });
+  if (out.interest > 0) audio.play('coinGold', { vol: 0.78 });
   if (out.type === 'roundEnd') {
     setSlotLed(`+${out.ticket}T`, 'green'); setSlotWin(null);
     slotUi.win = null;
     subtitle(`라운드 종료 — 완료 티켓 +${out.ticket}${out.interest ? ` · ATM 이자 ${fmtNum(out.interest)} 현금 지급` : ''}`, { tone: 'gold', hold: 2400 });
     toast(`라운드 종료 · 티켓 +${out.ticket}${out.interest ? ` · 이자 +${fmtNum(out.interest)} (현금)` : ''}`, 'gold');
-    audio.play('bell', { vol: 0.4, delay: 60 });
+    audio.play('bell', { vol: 0.68, delay: 60 });
     showTriggers(out.triggers);
     // §4.3 A. 라운드 종료 투어 (≈4.4s) : slot → atm → tickets → hatch → overview (건너뛰기 가능)
     if (room && roomReady) {
       busy = true;
       tourRun([
-        { at: 0, fn: () => { room.focus('slot'); room.burstCoins(70, 1.05); audio.play('coinSplash', { vol: 0.5 }); audio.cascade(4, { count: 8, gap: 70, vol: 0.4 }); audio.play('ticket', { vol: 0.45, delay: 90 }); } },
-        { at: 1450, fn: () => { room.focus('atm'); room.bumpAtm(); audio.play('cashSack', { vol: 0.5 }); } },
+        { at: 0, fn: () => { room.focus('slot'); room.burstCoins(70, 1.05); audio.play('coinSplash', { vol: 0.8 }); audio.cascade(4, { count: 10, gap: 64, vol: 0.62 }); audio.play('ticket', { vol: 0.68, delay: 90 }); } },
+        { at: 1450, fn: () => { room.focus('atm'); room.bumpAtm(); audio.play('cashSack', { vol: 0.82 }); } },
         { at: 2250, fn: () => { room.focus('tickets'); room.ticketPop(); audio.play('tick', { vol: 0.4 }); audio.play('ding2', { vol: 0.45 }); } },
         { at: 3250, fn: () => { room.focus('hatch'); room.rattleHatch(); audio.play('drawerSlam', { vol: 0.42 }); } },
         { at: 4050, fn: () => { room.focus('overview'); } },
@@ -1498,12 +1605,12 @@ async function finishRound() {
       return;
     }
     if (room && roomReady) { try { room.focus('overview'); room.ticketPop(); } catch (_) {} }
-    audio.play('ticket', { vol: 0.5 });
+    audio.play('ticket', { vol: 0.68 });
   } else if (out.type === 'countdown') {
     // v2.3: Death Countdown — 해치 사망 직전 구원 창 (12초)
     startCountdownUI();
-    audio.play('alarm', { vol: 0.5 });
-    audio.play('alarm2', { vol: 0.45, delay: 300 });
+    audio.play('alarm', { vol: 0.72 });
+    audio.play('alarm2', { vol: 0.7, delay: 300 });
     if (room && roomReady) { try { room.focus('hatch'); room.rattleHatch(); } catch (_) {} }
     { const fd = $('#dpFade'); if (fd) fd.classList.add('red'); }
   } else if (out.type === 'anchor') {
@@ -1518,8 +1625,8 @@ async function finishRound() {
 }
 
 async function handleDeadlineClear(out) {
-  audio.play('chime', { vol: 0.6 });
-  audio.play('cashSack', { vol: 0.55, delay: 120 });
+  audio.play('chime', { vol: 0.78 });
+  audio.play('cashSack', { vol: 0.84, delay: 120 });
   const bonusTxt = `데드라인 클리어! 빚 ${fmtNum(out.paid)} 상환(예치 ${fmtNum(out.paidAtm || 0)} + 코인 ${fmtNum(out.paidCoins || 0)})${out.ticketsBonus ? ` · 스킵 보너스 티켓 +${out.ticketsBonus}` : ''} · 코인 +${fmtNum(out.coinBonus)}${out.key ? ` · 서랍 #${out.key} 열쇠` : ''}`;
   subtitle(out.ticketsBonus ? `조기 납부 보너스 — 스킵 라운드 ×${out.ticketsBonus} 티켓 · 빚 ${fmtNum(out.paid)} 상환!` : `데드라인 클리어 — 빚 ${fmtNum(out.paid)} 상환!`, { tone: 'gold', hold: 3000 });
   toast(bonusTxt, 'gold');
@@ -1531,7 +1638,7 @@ async function handleDeadlineClear(out) {
   if (room && roomReady) {
     busy = true;
     const steps = [
-      { at: 0, fn: () => { room.focus('atm'); room.bumpAtm(); audio.play('coinGold', { vol: 0.5 }); } },
+      { at: 0, fn: () => { room.focus('atm'); room.bumpAtm(); audio.play('coinGold', { vol: 0.78 }); } },
       { at: 1000, fn: () => { room.focus('tickets'); room.ticketPop(); audio.play('coin10', { vol: 0.45 }); audio.play('chime', { vol: 0.45 }); } },
     ];
     if (toPhone) steps.push({ at: 1900, fn: () => { busy = false; tourCancel(); openPhoneModal(); renderControls(); } });
@@ -1584,7 +1691,7 @@ function atmAction(act) {
     else if (r.coins <= 0) toast('입금할 코인이 없다', 'red');
   }
   if (moved > 0) {
-    audio.play(act.startsWith('dep') ? 'coinSplash' : 'coin', { vol: 0.5 });
+    audio.play(act.startsWith('dep') ? 'coinSplash' : 'coin', { vol: 0.78 });
     if (room && roomReady) room.bumpAtm();
     subtitle(act.startsWith('dep') ? `ATM 입금 +${fmtNum(moved)} — 예치금 ${fmtNum(r.atm)} / 빚 ${fmtNum(r.debt)} · 이자 ${game.effInterestRate()}%` : `ATM 출금 +${fmtNum(moved)} — 예치금 ${fmtNum(r.atm)}`, { tone: act.startsWith('dep') ? 'green' : 'hint', hold: 2200 });
     toast(act.startsWith('dep') ? `ATM 입금 +${fmtNum(moved)}` : `ATM 출금 +${fmtNum(moved)}`);
@@ -1600,8 +1707,10 @@ function buyOffer(i) {
     else if (res.error === 'NO_SLOT') toast('유물 슬롯이 가득 찼다 — 유물 탭에서 폐기하라', 'red');
     return;
   }
-  audio.play('purchase', { vol: 0.6 });
-  audio.play('charmGet', { vol: 0.42, delay: 90 });
+  audio.play('purchase', { vol: 0.9 });
+  audio.play('cashSack', { vol: 0.8, delay: 24 });
+  audio.play('charmGet', { vol: 0.72, delay: 90 });
+  audio.play('coinGold', { vol: 0.78, delay: 150 });
   toast(`${res.charm.name} 획득!${res.trait && TRAITS[res.trait] ? ` · ◈ ${TRAITS[res.trait].name}` : ''}`, 'gold');
   showTriggers(res.triggers);
   hideShopTip();
@@ -1643,53 +1752,57 @@ function rerollShop() {
   const res = game.refreshShop(false);
   if (res && res.error === 'NO_COINS') { toast('코인이 부족하다', 'red'); audio.play('buzz', { vol: 0.35 }); return; }
   if (room && roomReady) { try { room.pressReroll(); } catch (_) {} }
-  audio.play('leverClack2', { vol: 0.5 });            // v2.3.1: 상점 리롤 = 진열장 재고 교체 레버 철컥 (주사위 소리 X)
-  audio.play('mech', { vol: 0.3, delay: 60 });
+  audio.play('leverClack2', { vol: 0.8 });            // v2.3.2: 상점 리롤 = 진열장 재고 교체 레버 철컥 (주사위 소리 X)
+  audio.play('mech', { vol: 0.62, delay: 60 });
+  audio.play('cashSack', { vol: 0.7, delay: 30 });
   hideShopTip();
   renderAll(); save();
 }
 
 // ── phone modal (the 3D vintage telephone is zoomed in the room behind) ──────
+// v2.3.2 (#41384/#41480 · IMG_8850): 순수 블랙 말풍선 + 선명한 붉은 대사 · 순수 블랙 1px 3장 카드(호버/선택 시 굵은 주황·노랑 테두리) · 하단 재배정(-N T) + "잠시만요" 보류
+const CALL_GLYPH = { '각인': '✥', '도박': '✪', '돌발': '↻', '재발동': '↻', '저주': '✕', '거래': '⚖', '보상': '✦', '폭발': '✸', '상점': '◈', '충전': '⚡', '확률': '❖', '성장': '▲', '패턴': '▦', '축복': '✚', '능력': '✚', '저당': '₵' };
 function openPhoneModal() {
   const r = game.run;
   const tone = r.pendingCall;
   if (!tone) return;
+  try { if (game.viewCall) game.viewCall(); } catch (_) {}        // v2.3.2 (#41480): 전화를 집어 들었다(=본 것) 표시
   const meta = CALL_META[tone];
   const opts = r.callOptions.map((id) => CALL_BY_ID[id]).filter(Boolean);
   const cards = opts.map((c) => `
     <button type="button" class="dp-call-opt tone-${tone}" data-call="${esc(c.id)}">
-      <span class="dp-call-q">${esc(c.q)}</span>
+      <span class="dp-call-top"><span class="dp-call-q">${esc(c.q)}</span><i class="dp-call-glyph" aria-hidden="true">${CALL_GLYPH[c.tag] || '✦'}</i></span>
       <span class="dp-call-d">${esc(c.desc)}</span>
-      <span class="dp-call-tag">${esc(c.tag)}${c.risk ? ' · 위험' : ''}</span>
-      <i class="dp-call-pick">계약하기 →</i>
+      <span class="dp-call-foot"><span class="dp-call-tag">${esc(c.tag)}${c.risk ? ' · 위험' : ''}</span><i class="dp-call-pick">계약하기 →</i></span>
     </button>`).join('');
   const rerollCost = game.phoneRerollCost();
   const freeReroll = game.has('phone_booth_key') && !r.phoneFreeUsed;
+  const rerollLabel = freeReroll ? '재배정 (무료)' : `재배정 (-${rerollCost}T)`;
   const redLine = tone === 'red'
-    ? `<div class="dp-call-decline-row"><button type="button" class="dp-call-decline" data-decline="1">끊는다 — 거절 (스트라이크 ${Math.min(3, r.redRejected)}/3${Math.min(3, r.redRejected) + 1 >= 3 ? ' · 다음 붉은 전화는 백색!' : ''})</button><small class="dp-call-note">집어서 끊어야 스트라이크가 찍힌다 · 무시하면 찍히지 않음</small></div>`
+    ? `<div class="dp-call-decline-row"><button type="button" class="dp-call-decline" data-decline="1">끊는다 — 거절 (스트라이크 ${Math.min(3, r.redRejected)}/3${Math.min(3, r.redRejected) + 1 >= 3 ? ' · 다음 붉은 전화는 백색!' : ''})</button><small class="dp-call-note">집어서 끊어야 스트라이크가 찍힌다 · 받아 보고 "잠시만요"로 보류한 채 데드라인이 끝나도 X 1개</small></div>`
     : '';
   openModal('phone', `
     <div class="dp-phone tone-${tone}" id="dpPhoneCard">
-      <div class="dp-phone-head">
+      <div class="dp-phone-bubble">
         <small class="dp-mk en">${esc(meta.en)} · DEADLINE ${r.callForDeadline || r.deadlineIdx + 1}${r.callHeld ? ' · 보류 중' : ''}</small>
-        <h3>${esc(meta.title)}</h3>
-        <p>${esc(meta.sub)}</p>
+        <h3 class="dp-phone-say">${esc(meta.title)}</h3>
+        <p class="dp-phone-sub">${esc(meta.sub)}</p>
       </div>
       ${tone === 'red' && r.redRejected > 0 ? `<div class="dp-red-callout">붉은 전화 거절 ${Math.min(3, r.redRejected)}/3 — 세 번 거절하면 다음 붉은 전화가 <b>백색 전화(성역)</b>로 바뀐다</div>` : ''}
       ${tone === 'white' ? `<div class="dp-white-callout">성역 모드 — 이번 런에서 붉은 6은 <b>999</b>로 뒤집히고 라운드 수익 2배, <b>S형 2연(×0.5)</b> 보너스 패턴이 열린다</div>` : ''}
       <div class="dp-call-opts">${cards}</div>
       <div class="dp-call-tools">
-        <button type="button" class="dp-call-tool" data-callreroll="1" ${(freeReroll || r.tickets >= rerollCost) ? '' : 'disabled'}>🔄 전화 리롤 · ${freeReroll ? '무료 (공중전화 열쇠)' : `${rerollCost}T`}</button>
-        <button type="button" class="dp-call-tool" data-callhold="1">⏸ 잠시 후 (보류)</button>
+        <button type="button" class="dp-call-tool dp-call-reroll" data-callreroll="1" ${(freeReroll || r.tickets >= rerollCost) ? '' : 'disabled'}>${rerollLabel}</button>
+        <button type="button" class="dp-call-tool dp-call-hold" data-callhold="1">"잠시만요"</button>
         <button type="button" class="dp-call-tool dp-call-skip" data-callskip="1">✕ 무시하고 넘기기</button>
       </div>
-      <small class="dp-call-note">리롤 비용은 같은 데드라인에서 1회마다 +1티켓 · 보류하면 전화기에서 언제든 다시 받을 수 있다 (데드라인 끝나면 사라짐)</small>
+      <small class="dp-call-note">재배정 비용은 같은 데드라인에서 1회마다 +1티켓 · "잠시만요"로 보류하면 전화기에서 언제든 다시 받을 수 있다 (데드라인 끝나면 사라짐)</small>
       ${redLine}
     </div>
   `, `dp-modal-phone tone-${tone}`);
-  audio.stopLoop('phoneRing'); audio.stopLoop('phoneRed');     // v2.3.1: 톤 전환(리롤) 시 이전 벨 루프 제거 — 두 벨 동시 재생 방지
-  audio.loop(tone === 'red' ? 'phoneRed' : 'phoneRing', { vol: tone === 'red' ? 0.55 : 0.45 });
-  setTimeout(() => { if (modalKind === 'phone') audio.play('phoneBeep', { vol: 0.5 }); }, 60);
+  audio.stopLoop('phoneRing'); audio.stopLoop('phoneRed');     // 톤 전환(리롤) 시 이전 벨 루프 제거 — 두 벨 동시 재생 방지
+  audio.loop(tone === 'red' ? 'phoneRed' : 'phoneRing', { vol: tone === 'red' ? 0.5 : 0.44 });
+  setTimeout(() => { if (modalKind === 'phone') audio.play('phoneBeep', { vol: 0.72 }); }, 60);
   if (room && roomReady && screenState === 'room') {
     try { room.focus('phone'); room.setPhone(tone); } catch (_) {}
   }
@@ -1699,8 +1812,9 @@ function chooseCall(id) {
   const res = game.chooseCall(id);
   if (res.error) return;
   closeModal();
-  audio.play('phoneBeep', { vol: 0.5 });
-  audio.play('charmGet', { vol: 0.4, delay: 80 });
+  audio.play('phoneBeep', { vol: 0.72 });
+  audio.play('charmGet', { vol: 0.7, delay: 80 });
+  audio.play('cashSack', { vol: 0.72, delay: 30 });
   const toneTxt = res.tone === 'red' ? '붉은 전화 계약' : res.tone === 'white' ? '백색 전화 — 성역 계약' : '저당 전화 계약';
   subtitle(`${toneTxt} — ${res.applied.text}`, { tone: res.tone === 'red' ? 'red' : 'gold', hold: 3200 });
   toast(`${toneTxt} · ${res.applied.text}`, res.tone === 'red' ? 'red' : 'gold');
@@ -1714,7 +1828,7 @@ function declineCall() {
   const res = game.declineCall();
   if (res.error) return;
   closeModal();
-  audio.play('slam', { vol: 0.5 });
+  audio.play('slam', { vol: 0.82 });
   subtitle(`붉은 전화 거절 ${Math.min(3, res.redRejected)}/3 — 세 번 거절하면 백색 전화(성역)가 온다`, { tone: 'red', hold: 2800 });
   toast(`붉은 전화를 끊었다 · 거절 ${Math.min(3, res.redRejected)}/3`);
   renderAll(); save();
@@ -1724,8 +1838,8 @@ function declineCall() {
 function rerollPhone() {
   const res = game.rerollCall();
   if (res.error) { if (res.error === 'NO_TICKETS') toast(`티켓이 부족하다 (${res.cost}T 필요)`, 'red'); return; }
-  audio.play('phoneBeep', { vol: 0.5, rate: 1.2 });
-  audio.play('leverClack2', { vol: 0.3, delay: 50 });   // v2.3.1: 전화 리롤 = 수화기 다이얼 철컥 (주사위 소리 X)
+  audio.play('phoneBeep', { vol: 0.72, rate: 1.2 });
+  audio.play('leverClack2', { vol: 0.62, delay: 50 });   // v2.3.2: 전화 리롤 = 수화기 다이얼 철컥 (주사위 소리 X)
   toast(res.free ? '전화 리롤 — 무료 (공중전화 열쇠)' : `전화 리롤 · 티켓 -${res.cost}`, 'gold');
   renderAll(); save();
   openPhoneModal();
@@ -1869,6 +1983,7 @@ function newRun() {
   closeModal();
   stopCountdownUI();
   tourCancel(); busy = false;
+  suppressAutoSave = false;                  // v2.3.2: 새 런 시작 → 자동저장 재개
   game.newRun();
   if (game.run) game.run.introDone = false;
   introActive = false;
@@ -1879,8 +1994,8 @@ function newRun() {
   if (reels) reels.setGrid(randGrid());
   setSlotLed('+0', 'gold');
   renderAll(); save();
-  audio.play('mech', { vol: 0.45 });                    // v2.3.1: 새 런 시작 = 기계 시동(꺼지는 소리 shutdown 이었던 것 교정)
-  audio.play('leverClack2', { vol: 0.34, delay: 110 });
+  audio.play('mech', { vol: 0.68 });                    // v2.3.2: 새 런 시작 = 기계 시동(꺼지는 소리 shutdown 이었던 것 교정)
+  audio.play('leverClack2', { vol: 0.56, delay: 110 });
 }
 
 function openGameOverModal() {
@@ -1966,18 +2081,77 @@ function enterRoom(opts = {}) {
   const home = $('#dpHome'); if (home) home.hidden = true;
   const gal = $('#dpGallery'); if (gal) gal.hidden = true;
   const g = $('#dpGame'); if (g) g.hidden = false;
-  if (room && roomReady) { room.setScreen('room'); room.focus('overview'); }
+  const r = game.run;
+  const introPending = !!r && !r.introDone && r.phase === 'roundChoice';
+  if (room && roomReady) {
+    room.setScreen('room');
+    // v2.3.2 (#41352): 인트로 전화가 울릴 땐 뒤따르는 focus('overview') 로 덮지 않고 바로 전화기 프리셋으로 고정
+    if (introPending) { room.focus('phone'); room.setPhone('normal'); }
+    else room.focus('overview');
+  }
   try { bgm.play(game.run && game.run.phase === 'ending' ? 'escape' : 'ingame'); } catch (_) {}
   if (!opts.resume) renderReadoutIdle();
   renderAll();
-  const r = game.run;
-  if (!r.introDone && r.phase === 'roundChoice') { startIntro(); return; }
+  if (introPending) { startIntro(); return; }
   if (r.phase === 'phone') openPhoneModal();
   else if (r.phase === 'ending') openEndingModal();
   else if (r.phase === 'gameover') openGameOverModal();
   else if (r.phase === 'countdown') { startCountdownUI(); }
   else if (r.phase === 'roundChoice') { subtitle(`DEADLINE ${r.deadlineIdx} — 빚 ${fmtNum(r.debt)} 코인을 모아라 (남은 빚 ${fmtNum(Math.max(0, r.debt - r.atm - r.coins))})`, { tone: 'gold', hold: 3000 }); }
   updateSlotHitOverlay(); refreshSlotScreen();
+}
+
+// ── v2.3.2 (#41420) < 홈 확인 모달 · (#41428) 창 닫힘 자동저장 ──────────────────
+function runInProgress() {
+  const r = game.run;
+  return !!(r && ['roundChoice', 'playing', 'phone', 'countdown'].includes(r.phase));
+}
+function autosave() {
+  if (suppressAutoSave) return false;
+  if (!hasSave) return false;
+  const r = game.run;
+  if (!r || !runInProgress()) return false;
+  try { save(); return true; } catch (_) { return false; }
+}
+function requestExitHome() {
+  if (screenState !== 'room' || !runInProgress() || introActive || modalKind) { goHome(); return; }
+  const r = game.run;
+  audio.play('tick', { vol: 0.42 });
+  openModal('exit', `
+    <div class="dp-home-exit">
+      <div class="dp-modal-head">
+        <small class="dp-mk en">LEAVE RUN · 홈으로 나가기</small>
+        <h3>홈으로 나갈까</h3>
+        <button type="button" class="dp-modal-x" data-close="1" aria-label="닫기">✕</button>
+      </div>
+      <p class="dp-modal-note">D${r.deadlineIdx} · R${Math.min(r.round, r.roundsTotal)} · ${fmtNum(r.coins + r.atm)} 코인 · 티켓 ${r.tickets}<br><b>저장하고 나가기</b> — 지금 상태를 저장한다. 홈의 <b>이어하기</b>로 돌아올 수 있다.<br><b>끝내기</b> — 이번 런과 저장을 지운다.</p>
+      <div class="dp-exit-actions">
+        <button type="button" class="dp-btn dp-btn-gold" data-exit="save">저장하고 나가기</button>
+        <button type="button" class="dp-btn dp-btn-red" data-exit="discard">끝내기</button>
+        <button type="button" class="dp-btn dp-btn-ghost" data-exit="cancel">계속하기</button>
+      </div>
+    </div>`, 'dp-modal-exit');
+}
+function exitAction(act) {
+  if (act === 'cancel') { closeModal(); return; }
+  if (act === 'save') {
+    try { save(); } catch (_) {}
+    hasSave = validSavedRun();
+    closeModal();
+    goHome();
+    refreshHomeButtons();
+    audio.play('ding2', { vol: 0.6 });
+    return;
+  }
+  if (act === 'discard') {
+    suppressAutoSave = true;                  // 끝내기 직후에는 pagehide/visibilitychange 자동저장이 다시 저장하지 않게
+    try { localStorage.removeItem(LS.run); } catch (_) {}
+    hasSave = false;
+    closeModal();
+    goHome();
+    refreshHomeButtons();
+    audio.play('tick', { vol: 0.45 });
+  }
 }
 
 function confirmOverwrite() {
@@ -1997,14 +2171,15 @@ function confirmOverwrite() {
 
 function homeNewGame() {
   if (hasSave && validSavedRun()) { confirmOverwrite(); return; }
-  audio.play('mech', { vol: 0.5 });
+  audio.play('mech', { vol: 0.68 });
+  suppressAutoSave = false;
   newRun();
   enterRoom();
 }
 
 function homeContinue() {
   if (!hasSave) return;
-  audio.play('mech', { vol: 0.5 });
+  audio.play('mech', { vol: 0.68 });
   const r = game.run;
   if (r.phase === 'playing') { r.phase = 'roundChoice'; r.spinsLeft = 0; }
   enterRoom({ resume: true });
@@ -2093,7 +2268,7 @@ function handlePick(id) {
       else toast('구매할 수 없다', 'red');
       return;
     }
-    audio.play('purchase', { vol: 0.6 }); audio.play('charmGet', { vol: 0.42, delay: 90 });
+    audio.play('purchase', { vol: 0.9 }); audio.play('cashSack', { vol: 0.8, delay: 24 }); audio.play('charmGet', { vol: 0.72, delay: 90 }); audio.play('coinGold', { vol: 0.78, delay: 150 });
     toast(`${res.charm.name} 획득!${res.trait && TRAITS[res.trait] ? ` · ◈ ${TRAITS[res.trait].name}` : ''}`, 'gold');
     showTriggers(res.triggers);
     hideShopTip();
@@ -2158,6 +2333,8 @@ function bindEvents() {
     if (endingBtn) { endingAction(endingBtn.getAttribute('data-ending')); return; }
     const introBtn = t.closest('[data-intro]');
     if (introBtn) { audio.play('tick', { vol: 0.45 }); finishIntro(introBtn.getAttribute('data-intro') === 'skip'); return; }
+    const exitBtn = t.closest('[data-exit]');
+    if (exitBtn) { exitAction(exitBtn.getAttribute('data-exit')); return; }
     const confirmBtn = t.closest('[data-confirm]');
     if (confirmBtn) {
       const act = confirmBtn.getAttribute('data-confirm');
@@ -2192,12 +2369,12 @@ function bindEvents() {
     if (t.closest('#dpHomeCredits')) { audio.play('ding1', { vol: 0.4 }); showCreditsModal(); return; }
 
     // top bar
-    if (t.closest('#dpToHome')) { audio.play('tick', { vol: 0.4 }); goHome(); return; }
+    if (t.closest('#dpToHome')) { requestExitHome(); return; }
     if (t.closest('#dpMute')) { audio.setMuted(!audio.muted); bgm.setMuted(audio.muted); updateMuteBtn(); return; }
     if (t.closest('#dpRecords')) { audio.play('ding1', { vol: 0.4 }); showRecordsModal(); return; }
     if (t.closest('#dpHelp')) { showHelpModal(); return; }
 
-    // v2.3.1: 좌/우 회전 화살표
+    // v2.3.2: 좌/우 회전 화살표
     if (t.closest('#dpLookL')) { rotateRoom(-1); return; }
     if (t.closest('#dpLookR')) { rotateRoom(1); return; }
 
@@ -2205,6 +2382,7 @@ function bindEvents() {
     const camBtn = t.closest('.dp-cam');
     if (camBtn) {
       const cam = camBtn.dataset.cam;
+      cancelIntroLock();
       audio.play('tick', { vol: 0.42 });
       if (cam === 'atm') { openSide('atm'); return; }
       if (cam === 'shop') { openSide('shop'); return; }
@@ -2262,7 +2440,7 @@ function bindEvents() {
     if (dist > 12 || performance.now() - downT > 600) return;
     if (tourActive) { tourSkip(); return; }          // v2.2: 투어 중 터치 = 즉시 스킵
     if (!room || !roomReady) return;
-    if (room.lookMoved && room.lookMoved()) return;  // v2.3.1: 시선 드래그(8px↑)로 이어진 pointerup 은 클릭/픽 아님
+    if (room.lookMoved && room.lookMoved()) return;  // v2.3.2: 시선 드래그(8px↑)로 이어진 pointerup 은 클릭/픽 아님
     // 1) 3D 슬롯 스크린 UV 레이캐스트 (좌/우 절반 = 7 / 3 SPINS)
     try {
       const uv = room.pickScreenUV ? room.pickScreenUV(e.clientX, e.clientY) : null;
@@ -2374,9 +2552,11 @@ function init() {
       room.markReelsDirty();
     } catch (_) {}
   }, 1000);
-  // 자동 저장 안전망
-  window.addEventListener('pagehide', () => { try { save(); } catch (_) {} });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { try { save(); } catch (_) {} } });
+  window.addEventListener('dp-lookdrag', () => { try { cancelIntroLock(); } catch (_) {} });   // v2.3.2: 드래그로 시점을 돌리면 인트로 카메라 고정 해제
+  // v2.3.2 (#41428): 창 닫힘·탭 전환 시 진행 중인 런 즉시 자동저장 ('끝내기' 직후엔 suppressAutoSave 로 차단)
+  window.addEventListener('pagehide', () => { try { autosave(); } catch (_) {} });
+  window.addEventListener('beforeunload', () => { try { autosave(); } catch (_) {} });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { try { autosave(); } catch (_) {} } });
   bootState();
   renderReadoutIdle();
   reels.setGrid(randGrid());
@@ -2407,6 +2587,7 @@ function init() {
     updateRoomDisplays();
     refreshSlotScreen();
     if (screenState === 'room' && game.run && !game.run.introDone && game.run.phase === 'roundChoice' && !introActive) startIntro();
+    if (screenState === 'room' && introActive) { try { room.focus('phone'); room.setPhone('normal'); } catch (_) {} syncIntroButtons(); }   // v2.3.2: 방 로딩 완료 직후 인트로 전화기 시점 보장
     if (screenState === 'room' && game.run && game.run.phase === 'countdown') startCountdownUI();
   }).catch((e) => {
     try { console.warn('[dp-room init]', e && e.message); } catch (_) {}
@@ -2476,6 +2657,10 @@ function init() {
     tourState, tourSkip, unlockAudio: () => { try { audio.unlock(); bgm.unlock(); } catch (_) {} updateMuteBtn(); },
     openGameOverNow: openGameOverModal, openEndingNow: openEndingModal, rerollShop, buyOffer, atmAction,
     homeNew: homeNewGame, homeCont: homeContinue, newRun,
+    // v2.3.2 QA hooks
+    requestExitHome, exitAction, autosave, syncIntroButtons, lockIntroCamera, runInProgress,
+    hasSave: () => hasSave, suppressAutoSave: () => suppressAutoSave, setSuppressAutoSave: (v) => { suppressAutoSave = !!v; return suppressAutoSave; },
+    draw666Disk,
   };
 }
 

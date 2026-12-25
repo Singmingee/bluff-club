@@ -3,8 +3,8 @@
 // (standalone sub-game of the bluff-club site · localStorage prefix: debtPit_v1_)
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const DP_VERSION = '2.3.1';
-export const DP_LABEL = 'v2.3.1';
+export const DP_VERSION = '2.3.2';
+export const DP_LABEL = 'v2.3.2';
 export const LS = {
   run: 'debtPit_v1_run',
   records: 'debtPit_v1_records',
@@ -273,7 +273,7 @@ const BASE_CHARMS = [
   { id: 'bond_coupon', name: '이자 채권', en: 'INTEREST BOND', rarity: 'advanced', price: 3, emoji: '💵', tags: ['콤보', '이자'], desc: '득점 스핀마다 현재 라운드 이자 × 득점 패턴 수만큼 보너스 코인' },
 ];
 // ═══ v2.3 코어 신규 유물 61종 — 100% 오리지널 이름/문구 · 실제 engine hook 1:1 바인딩 (59 → 120종) ═══
-// kind: passive / button / instant / consumable / curse / sacred · tier: 'core' (확장 40종은 v2.3.1+)
+// kind: passive / button / instant / consumable / curse / sacred · tier: 'core' (확장 40종은 v2.3.2+)
 export const CORE_CHARMS = [
   // A. 스핀 · 라운드 · 생존 (3)
   { id: 'spring_coil', name: '풀린 태엽 코일', en: 'SLACK SPRING COIL', rarity: 'advanced', price: 3, emoji: '🌀', tags: ['스핀', '행운'], kind: 'passive', desc: '라운드 첫 스핀은 코인 비용 0 · 그 스핀 Luck +3' },
