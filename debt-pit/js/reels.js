@@ -241,10 +241,11 @@ export class Reels {
     this.g = canvas.getContext('2d');
     this.fg = fxCanvas.getContext('2d');
     this.onColumnStop = onColumnStop || (() => {});
+    this.overlay = null;   // v2.1: 3D 슬롯 스크린 전용 오버레이 (7/3 선택 · 당첨 플래시 · LED · CRT 스캔라인)
     this.grid = ['cherry', 'lemon', 'clover', 'bell', 'diamond', 'vault', 'seven', 'lemon', 'cherry', 'clover', 'bell', 'vault', 'diamond', 'seven', 'lemon'];
     this.sprites = {};
     this.spriteSize = 0;
-    this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.dpr = 1; // v2.1: 레트로 픽셀감 — 480×288 내부 해상도 고정 + NearestFilter
     this.w = 0; this.h = 0; this.cw = 0; this.rh = 0;
     this.columns = [0, 1, 2, 3, 4].map(() => ({ spinning: false, pos: 0, strip: null, end: 0, dur: 0, t0: 0 }));
     this.spinRaf = 0;
@@ -280,8 +281,8 @@ export class Reels {
     const w = Math.round(rect.width), h = Math.round(rect.height);
     if (w === this.w && h === this.h && this.spriteSize) return;
     this.w = rect.width; this.h = rect.height;
-    this.dpr = Math.min(2, window.devicePixelRatio || 1);
-    this.canvas.width = Math.round(rect.width * this.dpr);
+    this.dpr = 1;
+    this.canvas.width = Math.max(2, Math.round(rect.width));
     this.canvas.height = Math.round(rect.height * this.dpr);
     this.fxCanvas.width = this.canvas.width;
     this.fxCanvas.height = this.canvas.height;
@@ -311,7 +312,26 @@ export class Reels {
   }
 
   // ── drawing ──────────────────────────────────────────────────────────────
+  // Chrome 캔버스 메모리 회수(eviction)로 스프라이트가 빈 캔버스가 되면 자동 재생성
+  verifySprites() {
+    if (!this.sprites || !this.sprites.cherry) { this.buildSprites(true); return; }
+    const now = performance.now();
+    if (now - (this._spCheck || 0) < 700) return;
+    this._spCheck = now;
+    try {
+      const p = this._probe || (this._probe = document.createElement('canvas'));
+      p.width = 2; p.height = 2;
+      const g = p.getContext('2d', { willReadFrequently: true });
+      g.clearRect(0, 0, 2, 2);
+      g.drawImage(this.sprites.cherry, 0, 0, 2, 2);
+      const d = g.getImageData(0, 0, 2, 2).data;
+      let sum = 0; for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2] + d[i + 3];
+      if (sum < 8) this.buildSprites(true);
+    } catch (_) { this.buildSprites(true); }
+  }
+
   draw() {
+    this.verifySprites();
     const g = this.g;
     const W = this.w, H = this.h;
     if (!W || !H) return;
@@ -346,6 +366,8 @@ export class Reels {
 
     // highlight pass
     if (this.hl) this.drawHighlight();
+    // v2.1 overlay (choice screen / win flash / LED / CRT finish)
+    if (this.overlay) { try { this.overlay(g, W, H); } catch (_) {} }
   }
 
   spriteFor(id) {
@@ -383,28 +405,16 @@ export class Reels {
     const now = performance.now();
     const t = (now - hl.start) / 1000;
     const pulse = 0.55 + 0.45 * Math.sin(t * 7.5);
-    // dim the rest
+    // dim the rest (v2.1: 3D 스크린에서도 심볼이 선명하도록 destination-out 제거 → 재드로잉)
     if (hl.dim) {
-      g.fillStyle = 'rgba(4,2,0,.48)';
+      g.fillStyle = 'rgba(4,2,0,.46)';
       g.fillRect(0, 0, this.w, this.h);
-      // punch holes via composite
-      g.save();
-      g.globalCompositeOperation = 'destination-out';
-      g.fillStyle = 'rgba(0,0,0,1)';
-      for (const idx of hl.cells) {
-        const c = idx % 5, r = Math.floor(idx / 5);
-        rr(g, c * this.cw + 3, r * this.rh + 3, this.cw - 6, this.rh - 6, 8); g.fill();
-      }
-      g.restore();
-      g.save();
-      g.globalCompositeOperation = 'source-over';
       for (const idx of hl.cells) {
         const c = idx % 5, r = Math.floor(idx / 5);
         const sp = this.spriteFor(this.grid[idx]);
         const size = Math.min(this.cw, this.rh) * 0.98;
         g.drawImage(sp, c * this.cw + (this.cw - size) / 2, r * this.rh + (this.rh - size) / 2, size, size);
       }
-      g.restore();
     }
     for (const idx of hl.cells) {
       const c = idx % 5, r = Math.floor(idx / 5);

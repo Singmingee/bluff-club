@@ -1,0 +1,1161 @@
+{
+ "stages": {
+  "static": {
+   "pass": 75,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "static file exists: debt-pit/index.html",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/css/style.css",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/css/v2.css",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/app.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/data.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/engine.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/audio.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/reels.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/room3d.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/assets/CREDITS.md",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/assets/vendor/three.module.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/assets/vendor/GLTFLoader.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "GLB the_room.glb < 1.8MB",
+     "ok": true,
+     "detail": "1.36 MB"
+    },
+    {
+     "name": "GLB clover_pit_arcade.glb < 0.9MB",
+     "ok": true,
+     "detail": "0.46 MB"
+    },
+    {
+     "name": "GLB jennings_slot.glb < 0.6MB",
+     "ok": true,
+     "detail": "0.30 MB"
+    },
+    {
+     "name": "GLB hatch.glb < 0.4MB",
+     "ok": true,
+     "detail": "0.07 MB"
+    },
+    {
+     "name": "GLB solitary_door.glb < 0.7MB",
+     "ok": true,
+     "detail": "0.31 MB"
+    },
+    {
+     "name": "GLB wooden_drawer.glb < 1.3MB",
+     "ok": true,
+     "detail": "1.03 MB"
+    },
+    {
+     "name": "GLB skull_salazar.glb < 1.3MB",
+     "ok": true,
+     "detail": "0.94 MB"
+    },
+    {
+     "name": "GLB roman_coins.glb < 0.9MB",
+     "ok": true,
+     "detail": "0.62 MB"
+    },
+    {
+     "name": "GLB sapphire_dice.glb < 1.7MB",
+     "ok": true,
+     "detail": "0.68 MB"
+    },
+    {
+     "name": "GLB horseshoe.glb < 0.5MB",
+     "ok": true,
+     "detail": "0.11 MB"
+    },
+    {
+     "name": "GLB skeleton_key.glb < 0.5MB",
+     "ok": true,
+     "detail": "0.26 MB"
+    },
+    {
+     "name": "GLB fine_gold_bar.glb < 0.4MB",
+     "ok": true,
+     "detail": "0.03 MB"
+    },
+    {
+     "name": "GLB diamond.glb < 0.3MB",
+     "ok": true,
+     "detail": "0.03 MB"
+    },
+    {
+     "name": "GLB reception_bell.glb < 0.4MB",
+     "ok": true,
+     "detail": "0.10 MB"
+    },
+    {
+     "name": "GLB skull_lantern.glb < 1.7MB",
+     "ok": true,
+     "detail": "1.25 MB"
+    },
+    {
+     "name": "GLB cthulhu_artifact.glb < 0.5MB",
+     "ok": true,
+     "detail": "0.31 MB"
+    },
+    {
+     "name": "GLB old_lock_and_key.glb < 0.6MB",
+     "ok": true,
+     "detail": "0.16 MB"
+    },
+    {
+     "name": "GLB vintage_telephone.glb < 1.5MB",
+     "ok": true,
+     "detail": "0.33 MB"
+    },
+    {
+     "name": "GLB dystopian_atm.glb < 1.5MB",
+     "ok": true,
+     "detail": "0.49 MB"
+    },
+    {
+     "name": "GLB gold_coin.glb < 0.5MB",
+     "ok": true,
+     "detail": "0.10 MB"
+    },
+    {
+     "name": "20 exclusive GLB present in debt-pit/assets/3d",
+     "ok": true,
+     "detail": "20"
+    },
+    {
+     "name": "20 GLB total size light (< 10.5MB) — 8.94MB",
+     "ok": true,
+     "detail": "8.94"
+    },
+    {
+     "name": "every GLB is valid glTF 2.0 binary",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "every embedded texture is image/webp",
+     "ok": true,
+     "detail": "['image/webp']"
+    },
+    {
+     "name": "arcade cabinet GLB light (tris < 6000)",
+     "ok": true,
+     "detail": "3687"
+    },
+    {
+     "name": "skull/lantern/dice decimation kept reasonable (< 40k tris)",
+     "ok": true,
+     "detail": "(31016, 26620, 23999)"
+    },
+    {
+     "name": "createOscillator / AudioContext 0 hits in debt-pit",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "no competitor name in index.html / visible menu text",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Clover Pit Arcade only as CC BY credit/asset title (room3d GALLERY + CREDITS)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "no bluff-club SFX referenced in debt-pit",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "debt-pit SFX (66 mp3) zero byte-identical to bluff-club SFX",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "debt-pit SFX >= 60 real CC0 recordings",
+     "ok": true,
+     "detail": "66"
+    },
+    {
+     "name": "every audio.js MAP file exists on disk",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "BGM home_bgm.mp3 exists & size 0.9~1.3MB",
+     "ok": true,
+     "detail": "1.08"
+    },
+    {
+     "name": "BGM ingame_bgm.mp3 exists & size 0.75~1.1MB",
+     "ok": true,
+     "detail": "0.9"
+    },
+    {
+     "name": "BGM escape_bgm.mp3 exists & size 0.9~1.3MB",
+     "ok": true,
+     "detail": "1.08"
+    },
+    {
+     "name": "audio.js dual-<audio> seamless crossfade loop (XFADE_LOOP 3.5s · XFADE_SCENE 1.5s)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "audio.js BGM 3 scenes + visibility pause + mute",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "app.js never loops 'amb' anymore (BGM replaces room drone)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "app.js BGM wired: bgm.play(home/ingame/escape) + visibilitychange + setHidden",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "localStorage prefix debtPit_v1_* only",
+     "ok": true,
+     "detail": "['debtPit_v1_helpSeen', 'debtPit_v1_muted', 'debtPit_v1_records', 'debtPit_v1_retro', 'debtPit_v1_run']"
+    },
+    {
+     "name": "debt-pit source never touches bluffclub.* keys",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "debt-pit standalone: no imports from bluff-club app js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "credits: all 20 Sketchfab authors (incl. zosfas) + CC BY 4.0 + BGM section present",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "app.js CREDIT_URL has 20+ sketchfab sources",
+     "ok": true,
+     "detail": "20"
+    },
+    {
+     "name": "room3d.js loads all 20 exclusive GLB files",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "room3d.js single WebGLRenderer + forceContextLoss dispose",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "room3d.js adaptive low-power quality path (softGpu / applyQuality)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "room3d.js v2.1: posters + ATM CRT + LED + red button + hatch shaft + arcade",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "room3d.js retro displays: NearestFilter + low-res canvases + scanline finish",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "reels.js overlay hook for 3D slot screen (7/3 choice · win flash)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "retro filter CSS + toggle (dp-retro-fx · dp-noretro)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "big credit line removed from help/records modals (#40502)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "data.js DP_VERSION '2.1.0' / DP_LABEL 'v2.1.0'",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "index.html title/brand v2.1.0 + v2.css + ?v=2.1.0",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "app.js module imports pinned ?v=2.1.0 (data/engine/audio/reels/room3d)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "index.html markup: typography menu · slot hit overlay · intro answer/skip · retro toggle",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "home: 벅샷 룰렛 link + 크레딧 미니 링크 + 20 MODELS",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "charms >= 40 and every charm id has code path in engine.js",
+     "ok": true,
+     "detail": "(59, [])"
+    },
+    {
+     "name": "engine.js v1.0 logic intact (findPatterns/startRound/endRound/payDebtNow/chooseCall/continueEndless)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "bluff-club root version.json unchanged (v:33 v3.5.4)",
+     "ok": true,
+     "detail": "33 v3.5.4"
+    },
+    {
+     "name": "bluff-club update.js APP_VERSION 33 / v3.5.4 untouched",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "bluff-club index.html still links css/v354.css?v=3.5.4",
+     "ok": true,
+     "detail": ""
+    }
+   ]
+  },
+  "engine": {
+   "pass": 6,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "engine: v2.1.0 label",
+     "ok": true,
+     "detail": "2.1.0"
+    },
+    {
+     "name": "engine: deadline curve D1..D9",
+     "ok": true,
+     "detail": "75,200,666,2222,12500,33333,66666,200000,1000000"
+    },
+    {
+     "name": "engine: 11 patterns defined",
+     "ok": true,
+     "detail": "11"
+    },
+    {
+     "name": "engine: 20 gallery models (incl. arcade cabinet)",
+     "ok": true,
+     "detail": "20"
+    },
+    {
+     "name": "engine: arcade cabinet listed as GALLERY entry with CC BY author zosfas",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "engine page: console errors 0",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "bgm": {
+   "pass": 11,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "BGM: home scene playing on home screen",
+     "ok": true,
+     "detail": "{'scene': 'home', 'muted': False, 'hidden': False, 'playing': [True, False], 'volumes': [0.5, 0], 'times': [3.3, 0], 'looping': False}"
+    },
+    {
+     "name": "BGM: ingame scene after entering room",
+     "ok": true,
+     "detail": "{'scene': 'ingame', 'muted': False, 'hidden': False, 'playing': [True, False], 'volumes': [0.32, 0], 'times': [10.76, 0], 'looping': False}"
+    },
+    {
+     "name": "BGM: dual-audio seamless crossfade starts ~3.5s before end (looping + both passes playing)",
+     "ok": true,
+     "detail": "{'scene': 'ingame', 'muted': False, 'hidden': False, 'playing': [True, True], 'volumes': [0.354, 0.186], 'times': [56.8, 2.71], 'looping': True}"
+    },
+    {
+     "name": "BGM: after crossfade one pass continues (no gap: still playing, looping reset)",
+     "ok": true,
+     "detail": "{'scene': 'ingame', 'muted': False, 'hidden': False, 'playing': [False, True], 'volumes': [0, 0.4], 'times': [56.8, 7.13], 'looping': False}"
+    },
+    {
+     "name": "BGM: crossfade volumes moved through overlap (nxt > 0 mid-fade)",
+     "ok": true,
+     "detail": "[0.354, 0.186]"
+    },
+    {
+     "name": "BGM: escape scene on ending",
+     "ok": true,
+     "detail": "{'scene': 'escape', 'muted': False, 'hidden': False, 'playing': [True, False], 'volumes': [0.149, 0], 'times': [6.07, 0], 'looping': False}"
+    },
+    {
+     "name": "BGM: mute toggle pauses BGM (muted)",
+     "ok": true,
+     "detail": "{'scene': 'escape', 'muted': True, 'hidden': False, 'playing': [False, False], 'volumes': [0.248, 0], 'times': [8.21, 0], 'looping': False}"
+    },
+    {
+     "name": "BGM: unmute resumes current scene",
+     "ok": true,
+     "detail": "{'scene': 'escape', 'muted': False, 'hidden': False, 'playing': [True, False], 'volumes': [0.298, 0], 'times': [10.36, 0], 'looping': False}"
+    },
+    {
+     "name": "BGM: tab hidden → immediate pause",
+     "ok": true,
+     "detail": "{'scene': 'escape', 'muted': False, 'hidden': True, 'playing': [False, False], 'volumes': [0.347, 0], 'times': [11.05, 0], 'looping': False}"
+    },
+    {
+     "name": "BGM: tab visible → resumes",
+     "ok": true,
+     "detail": "{'scene': 'escape', 'muted': False, 'hidden': False, 'playing': [True, False], 'volumes': [0.546, 0], 'times': [17.81, 0], 'looping': False}"
+    },
+    {
+     "name": "bgm page: console errors 0",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "home": {
+   "pass": 15,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "home screen is first screen",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "home: 3D room loaded 20/20",
+     "ok": true,
+     "detail": "20"
+    },
+    {
+     "name": "home: status text shows 20/20",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "home: typography menu items (새 게임/이어하기/3D 도감/기록/규칙/벅샷 룰렛)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "home: continue disabled without save + sub NO SAVE",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "home: version badge DEBT PIT · v2.1.0",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "home: no boxy home buttons (.dp-hbtn removed) + tiny credit link",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "home: 벅샷 룰렛 link href ../",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "credits modal: 20종 header + Clover Pit Arcade / zosfas + BGM 3종 + v2.1.0",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "credits modal: sketchfab links >= 20 rows",
+     "ok": true,
+     "detail": "20"
+    },
+    {
+     "name": "help modal: big \"실사 3D 19종 … 전체 크레딧 보기\" line removed",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "gallery: 20 model chips listed",
+     "ok": true,
+     "detail": "20"
+    },
+    {
+     "name": "gallery: 아케이드 슬롯 캐비닛 entry present",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "gallery back → home",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "home page: console errors 0",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "flow": {
+   "pass": 34,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "new game → intro active (phone ringing)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "intro: subtitle asks to answer the phone",
+     "ok": true,
+     "detail": "전화가 울린다... 받아 보라"
+    },
+    {
+     "name": "intro: phone ring loop active (room state ring=normal)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "intro: [전화 받기] + [건너뛰기] buttons visible",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "intro: 7/3 choice hidden during intro (phase roundChoice blocked)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "intro: answer → modal intro with 3 monitor lines",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "intro: all 3 lines revealed (opacity 1)",
+     "ok": true,
+     "detail": "['1', '1', '1']"
+    },
+    {
+     "name": "intro: line 3 mentions 1,000,000 & 철문",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "intro: ring stopped after answering",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "intro finish → phase roundChoice & intro off",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "round choice moved onto 3D slot CRT screen (mode=choice, DOM overlay hidden)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "intro saved (introDone) in debtPit_v1_run",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "3D slot screen quad is large enough to read (width>240px)",
+     "ok": true,
+     "detail": "426.3"
+    },
+    {
+     "name": "slot hit overlay positioned over the 3D screen",
+     "ok": true,
+     "detail": "['dp-slot-hit on', '295px', '381px', '437px', '247px']"
+    },
+    {
+     "name": "click left half of CRT screen → 7 SPINS chosen, phase playing",
+     "ok": true,
+     "detail": "('playing', 7)"
+    },
+    {
+     "name": "7 SPINS round mode set (most · roundTickets 1)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "round start keeps overview camera (not forced into slot)",
+     "ok": true,
+     "detail": "overview"
+    },
+    {
+     "name": "spin → camera zooms to slot view",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "3D screen shows live win flash text",
+     "ok": true,
+     "detail": "+11"
+    },
+    {
+     "name": "top LED marquee updated with win amount (>0)",
+     "ok": true,
+     "detail": "+11"
+    },
+    {
+     "name": "win spin paid out (coins rose vs after-cost)",
+     "ok": true,
+     "detail": "(13, 23)"
+    },
+    {
+     "name": "spin left = 6 & record totalSpins counted",
+     "ok": true,
+     "detail": "(6, 1)"
+    },
+    {
+     "name": "autosave after spin (debtPit_v1_run has phase playing + spinsLeft 6 + same coins)",
+     "ok": true,
+     "detail": "('playing', 6, 23, 23)"
+    },
+    {
+     "name": "button charm charged → 3D red button glows (btnReady)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "red button press fires charged [버튼] charm (handlePick (dome under HUD at 157,511))",
+     "ok": true,
+     "detail": "(0, 7, [['silver_liner', 0]])"
+    },
+    {
+     "name": "red button press announces result in subtitle",
+     "ok": true,
+     "detail": "🪔 은빛 성냥갑 발동 — 다음 스핀 Luck +7 · 그 뒤 스핀 +1"
+    },
+    {
+     "name": "button glow off after discharge",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "red button with no charged charm → toast guidance (no crash)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "ATM CRT canvas painted with live data (rounds/debt/atm/rate/est)",
+     "ok": true,
+     "detail": "{\"roundsLeft\":3,\"debt\":\"75\",\"atm\":\"0\",\"rate\":\"10.0\",\"est\":\"+0\",\"deadline\":1,\"bon"
+    },
+    {
+     "name": "ATM CRT · sign · 기한 보너스 · 티켓 박스 canvases exist with bitmap content",
+     "ok": true,
+     "detail": "[420, 340]"
+    },
+    {
+     "name": "wall posters (symbol table L / 11-pattern table R) mounted & textured 400px low-res",
+     "ok": true,
+     "detail": "([400, 508], [400, 506])"
+    },
+    {
+     "name": "ATM CRT / 티켓 박스 repaint live when tickets change (실시간 갱신)",
+     "ok": true,
+     "detail": "('usCoin\":\"6\",\"bonusTicket\":8,\"tickets\":2}', 'usCoin\":\"6\",\"bonusTicket\":8,\"tickets\":5}')"
+    },
+    {
+     "name": "poster canvases repaint on data change (updatePosters returns true)",
+     "ok": true,
+     "detail": "[True, True]"
+    },
+    {
+     "name": "flow page: console errors 0",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "flow2": {
+   "pass": 24,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "[flow2] click left half of CRT screen → 7 SPINS start",
+     "ok": true,
+     "detail": "('playing', 7)"
+    },
+    {
+     "name": "lose spin → round end → phase roundChoice, next round",
+     "ok": true,
+     "detail": "('roundChoice', 2)"
+    },
+    {
+     "name": "round end grants completion ticket (+1)",
+     "ok": true,
+     "detail": "(2, 3)"
+    },
+    {
+     "name": "round end returns camera to overview",
+     "ok": true,
+     "detail": "overview"
+    },
+    {
+     "name": "round end LED shows ticket gain",
+     "ok": true,
+     "detail": "+1T"
+    },
+    {
+     "name": "autosave after round end (round 2, phase roundChoice)",
+     "ok": true,
+     "detail": "('roundChoice', 2)"
+    },
+    {
+     "name": "0 coins in roundChoice: spin button disabled · CRT screen offers 무료 1 SPIN (mode=choice)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "DOM free-spin button no longer used (choice on 3D screen)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "click CRT screen with 0 coins → free spin starts",
+     "ok": true,
+     "detail": "('playing', 1)"
+    },
+    {
+     "name": "free spin round ends → round 3 roundChoice",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "to home → screen home, BGM back to home scene",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "continue button summary \"D1 · R3 · N 코인\"",
+     "ok": true,
+     "detail": "D1 · R3 · 20 코인"
+    },
+    {
+     "name": "after reload: continue enabled with saved summary (D1 · R3)",
+     "ok": true,
+     "detail": "D1 · R3 · 20 코인"
+    },
+    {
+     "name": "after reload: continue resumes round 3 at roundChoice (no intro)",
+     "ok": true,
+     "detail": "('room', 3, 'roundChoice')"
+    },
+    {
+     "name": "saved run + new game → overwrite confirm modal",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "confirm cancel keeps save & stays on home",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "continue resumes into room at roundChoice (not intro again)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "ending: escape BGM playing",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "ending modal has \"무한 모드 계속하기 (D2+)\" button",
+     "ok": true,
+     "detail": "ESCAPE · 독방 철문 개방 1,000,000 — 빚을 다 갚았다  철문이 열리고 차가운 바깥 공기가 밀실로 쏟아진다. 구덩이는 조용해졌다. 그런데… 바닥 너머에서 더 큰 기계 소리가 들린다.  도달 데드라인 D"
+    },
+    {
+     "name": "endless continue → deadlineIdx+1, phase roundChoice, door closed, ingame BGM",
+     "ok": true,
+     "detail": "(2, 'roundChoice', 0)"
+    },
+    {
+     "name": "endless run saved (debtPit_v1_run deadlineIdx=2)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "retro filter toggle off → body.dp-noretro",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "retro filter toggle back on",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "flow2 page: console errors 0",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "vp": {
+   "pass": 48,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "[360x780] home: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 360, 'iw': 360, 'over': False}"
+    },
+    {
+     "name": "[360x780] home logo fits in viewport width",
+     "ok": true,
+     "detail": "{'x': 14, 'y': 403, 'w': 332, 'h': 54, 'right': 346, 'bottom': 458, 'vw': 360, 'vh': 780}"
+    },
+    {
+     "name": "[360x780] room: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 360, 'iw': 360, 'over': False}"
+    },
+    {
+     "name": "[360x780] subtitle visible & inside viewport",
+     "ok": true,
+     "detail": "{'x': 6, 'y': 613, 'w': 348, 'h': 31, 'right': 354, 'bottom': 644, 'vw': 360, 'vh': 780}"
+    },
+    {
+     "name": "[360x780] subtitle vs readout overlap 0px (#40439)",
+     "ok": true,
+     "detail": "{'ow': 348, 'oh': 0, 'area': 0}"
+    },
+    {
+     "name": "[360x780] subtitle vs controls overlap 0px",
+     "ok": true,
+     "detail": "{'ow': 348, 'oh': 0, 'area': 0}"
+    },
+    {
+     "name": "[360x780] controls vs readout overlap 0px",
+     "ok": true,
+     "detail": "{'ow': 348, 'oh': 0, 'area': 0}"
+    },
+    {
+     "name": "[360x780] readout vs cam bar overlap 0px",
+     "ok": true,
+     "detail": "{'ow': 348, 'oh': 0, 'area': 0}"
+    },
+    {
+     "name": "[360x780] HUD inside viewport",
+     "ok": true,
+     "detail": "{'x': 6, 'y': 42, 'w': 348, 'h': 118, 'right': 354, 'bottom': 160, 'vw': 360, 'vh': 780}"
+    },
+    {
+     "name": "[360x780] controls bottom inside viewport",
+     "ok": true,
+     "detail": "{'x': 6, 'y': 718, 'w': 348, 'h': 54, 'right': 354, 'bottom': 772, 'vw': 360, 'vh': 780}"
+    },
+    {
+     "name": "[360x780] cam bar inside viewport",
+     "ok": true,
+     "detail": "{'x': 6, 'y': 536, 'w': 348, 'h': 32, 'right': 354, 'bottom': 568, 'vw': 360, 'vh': 780}"
+    },
+    {
+     "name": "[360x780] console errors 0",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "[390x844] home: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 390, 'iw': 390, 'over': False}"
+    },
+    {
+     "name": "[390x844] home logo fits in viewport width",
+     "ok": true,
+     "detail": "{'x': 14, 'y': 462, 'w': 362, 'h': 59, 'right': 376, 'bottom': 521, 'vw': 390, 'vh': 844}"
+    },
+    {
+     "name": "[390x844] room: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 390, 'iw': 390, 'over': False}"
+    },
+    {
+     "name": "[390x844] subtitle visible & inside viewport",
+     "ok": true,
+     "detail": "{'x': 6, 'y': 677, 'w': 378, 'h': 31, 'right': 384, 'bottom': 708, 'vw': 390, 'vh': 844}"
+    },
+    {
+     "name": "[390x844] subtitle vs readout overlap 0px (#40439)",
+     "ok": true,
+     "detail": "{'ow': 378, 'oh': 0, 'area': 0}"
+    },
+    {
+     "name": "[390x844] subtitle vs controls overlap 0px",
+     "ok": true,
+     "detail": "{'ow': 378, 'oh': 0, 'area': 0}"
+    },
+    {
+     "name": "[390x844] controls vs readout overlap 0px",
+     "ok": true,
+     "detail": "{'ow': 378, 'oh': 0, 'area': 0}"
+    },
+    {
+     "name": "[390x844] readout vs cam bar overlap 0px",
+     "ok": true,
+     "detail": "{'ow': 378, 'oh': 0, 'area': 0}"
+    },
+    {
+     "name": "[390x844] HUD inside viewport",
+     "ok": true,
+     "detail": "{'x': 6, 'y': 42, 'w': 378, 'h': 118, 'right': 384, 'bottom': 160, 'vw': 390, 'vh': 844}"
+    },
+    {
+     "name": "[390x844] controls bottom inside viewport",
+     "ok": true,
+     "detail": "{'x': 6, 'y': 782, 'w': 378, 'h': 54, 'right': 384, 'bottom': 836, 'vw': 390, 'vh': 844}"
+    },
+    {
+     "name": "[390x844] cam bar inside viewport",
+     "ok": true,
+     "detail": "{'x': 6, 'y': 600, 'w': 378, 'h': 32, 'right': 384, 'bottom': 632, 'vw': 390, 'vh': 844}"
+    },
+    {
+     "name": "[390x844] console errors 0",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "[844x390] home: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 844, 'iw': 844, 'over': False}"
+    },
+    {
+     "name": "[844x390] home logo fits in viewport width",
+     "ok": true,
+     "detail": "{'x': 16, 'y': 121, 'w': 640, 'h': 65, 'right': 656, 'bottom': 186, 'vw': 844, 'vh': 390}"
+    },
+    {
+     "name": "[844x390] room: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 844, 'iw': 844, 'over': False}"
+    },
+    {
+     "name": "[844x390] subtitle visible & inside viewport",
+     "ok": true,
+     "detail": "{'x': 8, 'y': 240, 'w': 360, 'h': 28, 'right': 368, 'bottom': 268, 'vw': 844, 'vh': 390}"
+    },
+    {
+     "name": "[844x390] subtitle vs readout overlap 0px (#40439)",
+     "ok": true,
+     "detail": "{'ow': 360, 'oh': 0, 'area': 0}"
+    },
+    {
+     "name": "[844x390] subtitle vs controls overlap 0px",
+     "ok": true,
+     "detail": "{'ow': 360, 'oh': 0, 'area': 0}"
+    },
+    {
+     "name": "[844x390] controls vs readout overlap 0px",
+     "ok": true,
+     "detail": "{'ow': 360, 'oh': 0, 'area': 0}"
+    },
+    {
+     "name": "[844x390] readout vs cam bar overlap 0px",
+     "ok": true,
+     "detail": "{'ow': 360, 'oh': 0, 'area': 0}"
+    },
+    {
+     "name": "[844x390] HUD inside viewport",
+     "ok": true,
+     "detail": "{'x': 8, 'y': 32, 'w': 828, 'h': 36, 'right': 836, 'bottom': 68, 'vw': 844, 'vh': 390}"
+    },
+    {
+     "name": "[844x390] controls bottom inside viewport",
+     "ok": true,
+     "detail": "{'x': 8, 'y': 338, 'w': 360, 'h': 46, 'right': 368, 'bottom': 384, 'vw': 844, 'vh': 390}"
+    },
+    {
+     "name": "[844x390] cam bar inside viewport",
+     "ok": true,
+     "detail": "{'x': 8, 'y': 176, 'w': 360, 'h': 28, 'right': 368, 'bottom': 204, 'vw': 844, 'vh': 390}"
+    },
+    {
+     "name": "[844x390] console errors 0",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "[1024x768] home: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 1024, 'iw': 1024, 'over': False}"
+    },
+    {
+     "name": "[1024x768] home logo fits in viewport width",
+     "ok": true,
+     "detail": "{'x': 22, 'y': 206, 'w': 640, 'h': 96, 'right': 662, 'bottom': 302, 'vw': 1024, 'vh': 768}"
+    },
+    {
+     "name": "[1024x768] room: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 1024, 'iw': 1024, 'over': False}"
+    },
+    {
+     "name": "[1024x768] subtitle visible & inside viewport",
+     "ok": true,
+     "detail": "{'x': 12, 'y': 584, 'w': 432, 'h': 35, 'right': 444, 'bottom': 618, 'vw': 1024, 'vh': 768}"
+    },
+    {
+     "name": "[1024x768] subtitle vs readout overlap 0px (#40439)",
+     "ok": true,
+     "detail": "{'ow': 432, 'oh': 0, 'area': 0}"
+    },
+    {
+     "name": "[1024x768] subtitle vs controls overlap 0px",
+     "ok": true,
+     "detail": "{'ow': 432, 'oh': 0, 'area': 0}"
+    },
+    {
+     "name": "[1024x768] controls vs readout overlap 0px",
+     "ok": true,
+     "detail": "{'ow': 432, 'oh': 0, 'area': 0}"
+    },
+    {
+     "name": "[1024x768] readout vs cam bar overlap 0px",
+     "ok": true,
+     "detail": "{'ow': 432, 'oh': 0, 'area': 0}"
+    },
+    {
+     "name": "[1024x768] HUD inside viewport",
+     "ok": true,
+     "detail": "{'x': 12, 'y': 52, 'w': 1000, 'h': 76, 'right': 1012, 'bottom': 128, 'vw': 1024, 'vh': 768}"
+    },
+    {
+     "name": "[1024x768] controls bottom inside viewport",
+     "ok": true,
+     "detail": "{'x': 12, 'y': 698, 'w': 432, 'h': 56, 'right': 444, 'bottom': 754, 'vw': 1024, 'vh': 768}"
+    },
+    {
+     "name": "[1024x768] cam bar inside viewport",
+     "ok": true,
+     "detail": "{'x': 12, 'y': 500, 'w': 432, 'h': 34, 'right': 444, 'bottom': 534, 'vw': 1024, 'vh': 768}"
+    },
+    {
+     "name": "[1024x768] console errors 0",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "shots_b": {
+   "pass": 2,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "shot dp21_escape_door_1024 exists",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "shots(1024): console errors 0",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "shots": {
+   "pass": 3,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "shot dp21_home_1024 exists",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "shot dp21_slot_win_1024 exists",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "shots(1024): console errors 0",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "shots2": {
+   "pass": 1,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "shots(390): console errors 0",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  }
+ },
+ "pass": 219,
+ "fail": 0
+}

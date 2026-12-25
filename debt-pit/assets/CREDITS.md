@@ -1,23 +1,23 @@
-# DEBT PIT v2.0 — 에셋 출처 · 크레딧
+# DEBT PIT v2.1 — 에셋 출처 · 크레딧
 
 > `DEBT PIT`는 `BUCKSHOT ROULETTE`(bluff-club)와 칩 · 상점 · 전적 · 세이브 · 사운드 · 3D 에셋을 **공유하지 않는** 독립 서브 게임입니다. 아래 에셋은 모두 DEBT PIT를 위해 새로 받거나 새로 제작했습니다.
 
-## 3D 모델 — 19종 전부 DEBT PIT 전용 · Sketchfab 무료 **CC BY 4.0** (형태 무변형 · 텍스처 WebP 경량화)
+## 3D 모델 — 20종 전부 DEBT PIT 전용 · Sketchfab 무료 **CC BY 4.0** (형태·UV 보존 · 텍스처 WebP 경량화)
 
 | # | 용도 | 파일 (경량화 후) | 제목 — 저작자 | Sketchfab 출처 | 라이선스 |
 |---|---|---|---|---|---|
 | 1 | 메인 3D 배경 — 벽돌 독방 | `assets/3d/the_room.glb` (1.36 MB) | **The Room** — brewed-e | https://sketchfab.com/3d-models/the-room-b7e2af229435406782cd0103a22e53ce | **CC BY 4.0** |
-| 2 | 정면 슬롯머신 (라이브 5×3 릴 스크린) | `assets/3d/jennings_slot.glb` (0.30 MB) | **Jennings Four Star Chief Slot Machine Five Cents** — Klinepeter | https://sketchfab.com/3d-models/jennings-four-star-chief-slot-machine-five-cents-f59bf60c4e2c4159bc7ff8e51f1c00c6 | **CC BY 4.0** |
+| 2 | 3D 도감 #3 — 빈티지 슬롯 (Jennings) | `assets/3d/jennings_slot.glb` (0.30 MB) | **Jennings Four Star Chief Slot Machine Five Cents** — Klinepeter | https://sketchfab.com/3d-models/jennings-four-star-chief-slot-machine-five-cents-f59bf60c4e2c4159bc7ff8e51f1c00c6 | **CC BY 4.0** |
 | 3 | 좌측 ATM — 이자 / 빚 납부 | `assets/3d/dystopian_atm.glb` (0.49 MB) | **game ready dystopian gritty cash machine** — BatOnDrugs | https://sketchfab.com/3d-models/game-ready-dystopian-gritty-cash-machine-5c16f0a06c0b43e09435186c65dc227f | **CC BY 4.0** |
 | 4 | 우측 비밀 전화 (저당 / 붉은 / 백색) | `assets/3d/vintage_telephone.glb` (0.33 MB) | **Vintage Telephone** — mvrc.art (Maxim Mavrichev) | https://sketchfab.com/3d-models/vintage-telephone-5b5d2f1ece3745279f2129fff13933d5 | **CC BY 4.0** |
 | 5 | 우측 유물 서랍장 (115노드 · 서랍 열림) | `assets/3d/wooden_drawer.glb` (1.03 MB) | **Wooden Drawer** — mkky | https://sketchfab.com/3d-models/wooden-drawer-1b98e3b2106d4a319cef7281ca02e7a8 | **CC BY 4.0** |
 | 6 | 바닥 철제 해치 — 마감 실패 추락 | `assets/3d/hatch.glb` (0.07 MB) | **Hatch** — brtgames2019 | https://sketchfab.com/3d-models/hatch-7401eee8948147d398c5dae5de78ebac | **CC BY 4.0** |
 | 7 | 후면 독방 철문 — D9 탈출 엔딩 | `assets/3d/solitary_door.glb` (0.31 MB) | **Door Of The Solitary Cell Of The Prison 14MB** — ahmagh2e | https://sketchfab.com/3d-models/door-of-the-solitary-cell-of-the-prison-14mb-23db3362debb4d98a56856416e1e9c58 | **CC BY 4.0** |
-| 8 | 666 저주 — 흑금 해골 | `assets/3d/skull_salazar.glb` (0.53 MB) | **Skull Salazar (Downloadable)** — jvitorsouzadesign | https://sketchfab.com/3d-models/skull-salazar-downloadable-eeed09437afb4e1ea8a6ff3b0e9964ad | **CC BY 4.0** |
+| 8 | 666 저주 — 흑금 해골 | `assets/3d/skull_salazar.glb` (0.94 MB) | **Skull Salazar (Downloadable)** — jvitorsouzadesign | https://sketchfab.com/3d-models/skull-salazar-downloadable-eeed09437afb4e1ea8a6ff3b0e9964ad | **CC BY 4.0** |
 | 9 | 저주 토템 · 서랍장 위 청동 우상 | `assets/3d/cthulhu_artifact.glb` (0.31 MB) | **Ancient Bronze Cthulhu Artifact** — INGSOC1984 | https://sketchfab.com/3d-models/ancient-bronze-cthulhu-artifact-fc229b393319446dae3a8c69916c4828 | **CC BY 4.0** |
 | 10 | 자산 비례 로마 금화 산더미 | `assets/3d/roman_coins.glb` (0.62 MB) | **Roman Coins** — denis_cliofas | https://sketchfab.com/3d-models/roman-coins-ea59329cf7204686b0b4a6badd70754d | **CC BY 4.0** |
-| 11 | 천장 해골 랜턴 조명 | `assets/3d/skull_lantern.glb` (0.84 MB) | **Skull lantern** — brendanwood872 | https://sketchfab.com/3d-models/skull-lantern-492e96b19abc41aeb28d1114a23684ff | **CC BY 4.0** |
-| 12 | 테이블 소품 — 사파이어 주사위 | `assets/3d/sapphire_dice.glb` (0.39 MB) | **FREE HQ PBR GAME MODEL :METALLIC +SAPPHIRE DICE** — mo7amed85 | https://sketchfab.com/3d-models/free-hq-pbr-game-model-metallic-sapphire-dice-f4e12f278ea74f648eeaaaec245a4a44 | **CC BY 4.0** |
+| 11 | 천장 해골 랜턴 조명 | `assets/3d/skull_lantern.glb` (1.25 MB) | **Skull lantern** — brendanwood872 | https://sketchfab.com/3d-models/skull-lantern-492e96b19abc41aeb28d1114a23684ff | **CC BY 4.0** |
+| 12 | 테이블 소품 — 사파이어 주사위 | `assets/3d/sapphire_dice.glb` (0.68 MB) | **FREE HQ PBR GAME MODEL :METALLIC +SAPPHIRE DICE** — mo7amed85 | https://sketchfab.com/3d-models/free-hq-pbr-game-model-metallic-sapphire-dice-f4e12f278ea74f648eeaaaec245a4a44 | **CC BY 4.0** |
 | 13 | 테이블 소품 — 강철 편자 | `assets/3d/horseshoe.glb` (0.11 MB) | **Horse Shoe** — GetDeadEntertainment | https://sketchfab.com/3d-models/horse-shoe-17d5d6160f3f4b5abe6a6915b7f8db4f | **CC BY 4.0** |
 | 14 | 테이블 소품 — 황동 해골 열쇠 | `assets/3d/skeleton_key.glb` (0.26 MB) | **Key** — Gektark | https://sketchfab.com/3d-models/key-99ee9ff58fd14cb19309da81d0b098c9 | **CC BY 4.0** |
 | 15 | 테이블 소품 · 탈출 금괴 | `assets/3d/fine_gold_bar.glb` (0.03 MB) | **Fine Gold Bar** — incg5764 | https://sketchfab.com/3d-models/fine-gold-bar-0d1ff6b3e6d045cba78889caf7f5bc6e | **CC BY 4.0** |
@@ -25,9 +25,10 @@
 | 17 | 테이블 소품 — 구리 리셉션 벨 | `assets/3d/reception_bell.glb` (0.10 MB) | **Reception Bell. Wood, shiny copper** — risteralline | https://sketchfab.com/3d-models/reception-bell-wood-shiny-copper-5d754602e590417b889e500a06b67146 | **CC BY 4.0** |
 | 18 | 바닥 소품 — 낡은 자물쇠와 열쇠 | `assets/3d/old_lock_and_key.glb` (0.16 MB) | **Old Lock and Key** — drobluda | https://sketchfab.com/3d-models/old-lock-and-key-4db4428ca1944142a5185b0223474631 | **CC BY 4.0** |
 | 19 | 잭팟 3D 금화 분수 (InstancedMesh) | `assets/3d/gold_coin.glb` (0.10 MB) | **CC0 - Gold Coin Blank** — plaggy | https://sketchfab.com/3d-models/cc0-gold-coin-blank-79453f714c0e46ce98fdb4f145e06462 | **CC BY 4.0** (Sketchfab API 표기) |
+| 20 | 정면 아케이드 슬롯 캐비닛 (내장 5×3 릴 · LED 전광판 · 붉은 버튼) | `assets/3d/clover_pit_arcade.glb` (0.46 MB) | **Clover Pit Arcade** — zosfas | https://sketchfab.com/3d-models/clover-pit-arcade-62c65f58f52d45b383e492d6973c73fc | **CC BY 4.0** |
 
 CC BY 4.0 표기 예: *"The Room" by brewed-e — https://sketchfab.com/3d-models/the-room-b7e2af229435406782cd0103a22e53ce — CC BY 4.0 (텍스처 WebP 경량화, 형태 유지).*
-모든 모델은 텍스처를 WebP(1024/512/256px)로 경량화하고, 고면수 모델(해골 · 주사위 · 금화 더미 · 랜턴)은 UV를 보존하는 경량 감면을 적용했습니다. 합계 7.2 MB (원본 450 MB+).
+모든 모델은 텍스처를 WebP(1024/512/256px)로 경량화하고, 고면수 모델(해골 · 주사위 · 랜턴)은 **UV를 보존하는 경량 감면**(fast-simplification + replay 매핑)을 적용했습니다. 합계 8.9 MB (원본 500 MB+).
 
 ## 효과음 — 전부 신규 **CC0** 실녹음 (OpenGameArt · Kenney) · `createOscillator` 0건
 
@@ -59,6 +60,17 @@ CC BY 4.0 표기 예: *"The Room" by brewed-e — https://sketchfab.com/3d-model
 | `ding_1..4.mp3` | 4 Metal Dings/Rings | StarNinjas — https://opengameart.org/content/4-metal-dingsrings |
 | `fanfare.mp3`, `combo.mp3`, `rise.mp3`, `lose.mp3`, `fx.mp3` | Level up, power up, Coin get (Upper01, Rise03, Rise01, Downer01, FX01) | wobbleboxx — https://opengameart.org/content/level-up-power-up-coin-get-13-sounds |
 | `dice_shake.mp3`, `dice_throw.mp3` | Casino Audio | Kenney — https://kenney.nl/assets/casino-audio |
+
+## BGM — v2.1 전용 오리지널 3종 (`assets/bgm/`)
+
+| 파일 | 용도 | 길이 / 크기 |
+|---|---|---|
+| `assets/bgm/home_bgm.mp3` | 홈 화면(`title`) — 96 kbps · 클리핑 0 | 90 s · 1.08 MB |
+| `assets/bgm/ingame_bgm.mp3` | 인게임 은은한 배경음 — 80 kbps · 피크 −11.6 dB | 90 s · 0.90 MB |
+| `assets/bgm/escape_bgm.mp3` | D9 `1,000,000` 탈출 엔딩 — 96 kbps · 평균 −19.6 dB | 90 s · 1.08 MB |
+
+- `audio.js`의 **듀얼 `<audio>` 크로스페이드 루프**: 종료 3.5초 전에 다음 회차를 미리 겹쳐 재생(공백 0 ms), 장면 전환(home ↔ ingame ↔ escape)은 1.5초 등파 크로스페이드, 음소거·탭 백그라운드 시 즉시 pause.
+- `<audio loop>` 단순 반복이나 코드 합성(`createOscillator`/`AudioContext`)은 사용하지 않습니다.
 
 ## 폰트 · 라이브러리
 - **Galmuri11** · **IBM Plex Mono** · **Oswald** — 기존 `bluff-club/assets/fonts/` 폰트 파일을 그대로 로드(서브셋).
