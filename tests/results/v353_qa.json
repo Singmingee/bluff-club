@@ -1,0 +1,614 @@
+{
+ "stages": {
+  "vp390": {
+   "pass": 18,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "[390] lobby: boots · 3D home ready · no horizontal overflow · broken images 0",
+     "ok": true,
+     "detail": "{'okH': True, 'ov': {'sw': 390, 'vw': 390, 'over': False}, 'br': []}"
+    },
+    {
+     "name": "[390] play select: waiver mounts · START CTA fully inside viewport · no overflow · broken images 0",
+     "ok": true,
+     "detail": "{'cta': {'l': 23, 'r': 268, 't': 1692, 'b': 1750, 'vw': 390, 'vh': 844, 'ok': True}, 'ov': {'sw': 390, 'vw': 390, 'over': False}, 'br': []}"
+    },
+    {
+     "name": "[390] shop: all 10 categories render (itemskin,gunmodel,mask,cardskin,avatar,emote,finish,crt,theme,title) · every shop image is loading=\"lazy\" · 0 broken images after scrolling all sections · no overflow",
+     "ok": true,
+     "detail": "{'cats': ['itemskin', 'gunmodel', 'mask', 'cardskin', 'avatar', 'emote', 'finish', 'crt', 'theme', 'title'], 'lazy': {'total': 94, 'notLazy': []}, 'br': [], 'ov': {'sw': 390, 'vw': 390, 'over': False}, 'av': {'n': 13, 'ok': 13}}"
+    },
+    {
+     "name": "[390] profile (avatar): modal fits viewport · content inside modal box · 0 broken avatar/banner images",
+     "ok": true,
+     "detail": "{'fit': {'l': 0, 'r': 390, 'vw': 390, 'panelOverflow': False, 'bodyOverflow': False, 'bad': []}, 'br': []}"
+    },
+    {
+     "name": "[390] account: BATTLE REPORT + JACKPOT 777 stats render · modal fits viewport · action buttons inside modal (0 clipped labels)",
+     "ok": true,
+     "detail": "{'fit': {'l': 0, 'r': 390, 'vw': 390, 'panelOverflow': False, 'bodyOverflow': False, 'bad': []}, 'ac': {'report': True, 'btns': [{'id': 'acctNickBtn', 'w': 178, 'h': 48, 'overflow': False}, {'id': 'acctSettingsBtn', 'w': 362, 'h': 48, 'overflow': False}, {'id': 'acctRecoverBtn', 'w': 178, 'h': 48, 'overflow': False}, {'id': 'acctSwitch', 'w': 178, 'h': 48, 'overflow': False}, {'id': 'acctLogout', 'w': 178, 'h': 48, 'overflow': False}], 'actionsOverflow': False}}"
+    },
+    {
+     "name": "[390] jackpot 777: 3D scene ready · no horizontal overflow · broken images 0 · title/bottom blocks do not overlap · SPIN inside bottom bar & viewport",
+     "ok": true,
+     "detail": "{'ov': {'sw': 390, 'vw': 390, 'over': False}, 'br': [], 'rects': {'top': {'l': 0, 't': 96, 'r': 390, 'b': 185}, 'bottom': {'l': 0, 't': 473, 'r': 390, 'b': 784}, 'bar': {'l': 0, 't': 48, 'r': 390, 'b': 96}, 'spin': {'l': 45, 't': 630, 'r': 345, 'b': 688}, 'overlap': 0, 'spinInBottom': True, 'spinInVp': True}}"
+    },
+    {
+     "name": "[390] collection: 3D showcase ready · 칭호/아바타/스킨 tabs all render items · no overflow · broken images 0",
+     "ok": true,
+     "detail": "{'tabs': [{'act': '칭호\\n5/36', 'cards': 36}, {'act': '아바타\\n23', 'cards': 23}, {'act': '스킨\\n16/43', 'cards': 43}], 'ov': {'sw': 390, 'vw': 390, 'over': False}, 'br': []}"
+    },
+    {
+     "name": "[390] hi-lo: CardStage ready · changing bet + starting a round keeps the SAME 3D stage (0 new WebGL contexts) · cards shown · HIGH/LOW/CASH buttons · no overflow",
+     "ok": true,
+     "detail": "{'gl': [1, 1, 1], 'bet': 5000, 'h': {'phase': 'play', 'cards': 2, 'same': True, 'ch': 772777, 'btns': ['hilo-high', 'hilo-low', 'hilo-cash']}, 'ov': {'sw': 390, 'vw': 390, 'over': False}}"
+    },
+    {
+     "name": "[390] hi-lo: HIGH pick resolves (win/lose) · card stage kept alive (no rebuild · 0 new contexts) · no errors",
+     "ok": true,
+     "detail": "{'phase': 'over', 'streak': 0, 'cards': 2, 'gl': 1, 'destroyed': False}"
+    },
+    {
+     "name": "[390] russian roulette: RevolverStage ready · live-count + start keeps the SAME stage (0 new WebGL contexts) · round playable · controls locked · no overflow",
+     "ok": true,
+     "detail": "{'gl': [2, 2], 'r': {'phase': 'play', 'live': 2, 'turn': 'player', 'same': True, 'spinCount': 1, 'btns': ['rr-pull'], 'disabled': True}, 'ov': {'sw': 390, 'vw': 390, 'over': False}}"
+    },
+    {
+     "name": "[390] russian roulette: trigger pull resolves (fired ≥ 1 · result banner when over) · stage kept alive · no new contexts",
+     "ok": true,
+     "detail": "{'phase': 'over', 'turn': 'ai', 'fired': 2, 'gl': 2, 'resShown': True}"
+    },
+    {
+     "name": "[390] solo 3D: table enters · scene ready · basement active · no overflow · broken images 0",
+     "ok": true,
+     "detail": "{'dbg': {'phase': 'player', 'scene': True, 'room': {'active': 'basement', 'requested': 'basement', 'fallback': False, 'low': False, 'loaded': []}, 'mem': {'geometries': 193, 'textures': 94, 'children': 56, 'calls': 115}}, 'ov': {'sw': 390, 'vw': 390, 'over': False}, 'br': []}"
+    },
+    {
+     "name": "[390] solo 3D rooms: warehouse · bunker · wine_cellar each load live in-place (no reload) — all 4 spaces active",
+     "ok": true,
+     "detail": "{'warehouse': {'active': 'warehouse', 'fallback': False}, 'bunker': {'active': 'bunker', 'fallback': False}, 'wine_cellar': {'active': 'wine_cellar', 'fallback': False}}"
+    },
+    {
+     "name": "[390] supply crate: player crate + dealer crate both on the table · dealer crate auto-opened (L lid ≥ 1.88 rad) · player crate closed waiting for tap · \"상자를 눌러 열기\" hint shown",
+     "ok": true,
+     "detail": "{'phase': 'waiting', 'L': {'lid': 1.885, 'vis': True}, 'R': {'lid': 0.001, 'e': 0, 'vis': True}, 'hint': True, 'hintTxt': '상자를 눌러 열기'}"
+    },
+    {
+     "name": "[390] supply crate: tapping the hint opens the player crate (phase opened · lid lifts off 0) — no errors",
+     "ok": true,
+     "detail": "{'phase': 'opened', 'R': {'lid': 0.001, 'e': 0.163}, 'L': {'lid': 1.885}}"
+    },
+    {
+     "name": "[390] cash briefcase: glides in and parks CLOSED under the spotlight (lid 1.52 rad · rotY 0 · clean stage) · \"가방을 눌러 열기\" hint shown",
+     "ok": true,
+     "detail": "{'b': {'lidRotX': 1.571, 'lidClosed': 1.5707963267948966, 'rotY': 0, 'minY': 0.006, 'clean': True, 'traysVisible': 0, 'shells': 0}, 'casePrompt': True, 'hint': True, 'hintTxt': '가방을 눌러 열기', 'hintShown': True}"
+    },
+    {
+     "name": "[390] cash briefcase: tapping opens the briefcase (hinge rotates open · prompt cleared · settlement proceeds)",
+     "ok": true,
+     "detail": "{'lidRotX': 0, 'minY': 0.006, 'casePrompt': False, 'phase': 'anim'}"
+    },
+    {
+     "name": "[390] sweep: 0 console errors · 0 page errors · 0 unhandled rejections across lobby→play→shop→profile→account→jackpot→collection→minigames→solo(4 rooms·crate·briefcase)",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "vp1024": {
+   "pass": 18,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "[1024] lobby: boots · 3D home ready · no horizontal overflow · broken images 0",
+     "ok": true,
+     "detail": "{'okH': True, 'ov': {'sw': 1024, 'vw': 1024, 'over': False}, 'br': []}"
+    },
+    {
+     "name": "[1024] play select: waiver mounts · START CTA fully inside viewport · no overflow · broken images 0",
+     "ok": true,
+     "detail": "{'cta': {'l': 167, 'r': 747, 't': 1240, 'b': 1295, 'vw': 1024, 'vh': 768, 'ok': True}, 'ov': {'sw': 1024, 'vw': 1024, 'over': False}, 'br': []}"
+    },
+    {
+     "name": "[1024] shop: all 10 categories render (itemskin,gunmodel,mask,cardskin,avatar,emote,finish,crt,theme,title) · every shop image is loading=\"lazy\" · 0 broken images after scrolling all sections · no overflow",
+     "ok": true,
+     "detail": "{'cats': ['itemskin', 'gunmodel', 'mask', 'cardskin', 'avatar', 'emote', 'finish', 'crt', 'theme', 'title'], 'lazy': {'total': 94, 'notLazy': []}, 'br': [], 'ov': {'sw': 1024, 'vw': 1024, 'over': False}, 'av': {'n': 13, 'ok': 13}}"
+    },
+    {
+     "name": "[1024] profile (avatar): modal fits viewport · content inside modal box · 0 broken avatar/banner images",
+     "ok": true,
+     "detail": "{'fit': {'l': 282, 'r': 742, 'vw': 1024, 'panelOverflow': False, 'bodyOverflow': False, 'bad': []}, 'br': []}"
+    },
+    {
+     "name": "[1024] account: BATTLE REPORT + JACKPOT 777 stats render · modal fits viewport · action buttons inside modal (0 clipped labels)",
+     "ok": true,
+     "detail": "{'fit': {'l': 305, 'r': 719, 'vw': 1024, 'panelOverflow': False, 'bodyOverflow': False, 'bad': []}, 'ac': {'report': True, 'btns': [{'id': 'acctNickBtn', 'w': 186, 'h': 41, 'overflow': False}, {'id': 'acctSettingsBtn', 'w': 380, 'h': 41, 'overflow': False}, {'id': 'acctRecoverBtn', 'w': 186, 'h': 41, 'overflow': False}, {'id': 'acctSwitch', 'w': 186, 'h': 41, 'overflow': False}, {'id': 'acctLogout', 'w': 186, 'h': 41, 'overflow': False}], 'actionsOverflow': False}}"
+    },
+    {
+     "name": "[1024] jackpot 777: 3D scene ready · no horizontal overflow · broken images 0 · title/bottom blocks do not overlap · SPIN inside bottom bar & viewport",
+     "ok": true,
+     "detail": "{'ov': {'sw': 1024, 'vw': 1024, 'over': False}, 'br': [], 'rects': {'top': {'l': 0, 't': 93, 'r': 1024, 'b': 210}, 'bottom': {'l': 0, 't': 659, 'r': 1024, 'b': 768}, 'bar': {'l': 0, 't': 56, 'r': 1024, 'b': 93}, 'spin': {'l': 267, 't': 669, 'r': 627, 'b': 731}, 'overlap': 0, 'spinInBottom': True, 'spinInVp': True}}"
+    },
+    {
+     "name": "[1024] collection: 3D showcase ready · 칭호/아바타/스킨 tabs all render items · no overflow · broken images 0",
+     "ok": true,
+     "detail": "{'tabs': [{'act': '칭호\\n5/36', 'cards': 36}, {'act': '아바타\\n23', 'cards': 23}, {'act': '스킨\\n16/43', 'cards': 43}], 'ov': {'sw': 1024, 'vw': 1024, 'over': False}, 'br': []}"
+    },
+    {
+     "name": "[1024] hi-lo: CardStage ready · changing bet + starting a round keeps the SAME 3D stage (0 new WebGL contexts) · cards shown · HIGH/LOW/CASH buttons · no overflow",
+     "ok": true,
+     "detail": "{'gl': [1, 1, 1], 'bet': 5000, 'h': {'phase': 'play', 'cards': 2, 'same': True, 'ch': 772777, 'btns': ['hilo-high', 'hilo-low', 'hilo-cash']}, 'ov': {'sw': 1024, 'vw': 1024, 'over': False}}"
+    },
+    {
+     "name": "[1024] hi-lo: HIGH pick resolves (win/lose) · card stage kept alive (no rebuild · 0 new contexts) · no errors",
+     "ok": true,
+     "detail": "{'phase': 'play', 'streak': 1, 'cards': 2, 'gl': 1, 'destroyed': False}"
+    },
+    {
+     "name": "[1024] russian roulette: RevolverStage ready · live-count + start keeps the SAME stage (0 new WebGL contexts) · round playable · controls locked · no overflow",
+     "ok": true,
+     "detail": "{'gl': [2, 2], 'r': {'phase': 'play', 'live': 2, 'turn': 'player', 'same': True, 'spinCount': 1, 'btns': ['rr-pull'], 'disabled': True}, 'ov': {'sw': 1024, 'vw': 1024, 'over': False}}"
+    },
+    {
+     "name": "[1024] russian roulette: trigger pull resolves (fired ≥ 1 · result banner when over) · stage kept alive · no new contexts",
+     "ok": true,
+     "detail": "{'phase': 'play', 'turn': 'player', 'fired': 2, 'gl': 2, 'resShown': False}"
+    },
+    {
+     "name": "[1024] solo 3D: table enters · scene ready · basement active · no overflow · broken images 0",
+     "ok": true,
+     "detail": "{'dbg': {'phase': 'player', 'scene': True, 'room': {'active': 'basement', 'requested': 'basement', 'fallback': False, 'low': False, 'loaded': []}, 'mem': {'geometries': 176, 'textures': 94, 'children': 57, 'calls': 40}}, 'ov': {'sw': 1024, 'vw': 1024, 'over': False}, 'br': []}"
+    },
+    {
+     "name": "[1024] solo 3D rooms: warehouse · bunker · wine_cellar each load live in-place (no reload) — all 4 spaces active",
+     "ok": true,
+     "detail": "{'warehouse': {'active': 'warehouse', 'fallback': False}, 'bunker': {'active': 'bunker', 'fallback': False}, 'wine_cellar': {'active': 'wine_cellar', 'fallback': False}}"
+    },
+    {
+     "name": "[1024] supply crate: player crate + dealer crate both on the table · dealer crate auto-opened (L lid ≥ 1.88 rad) · player crate closed waiting for tap · \"상자를 눌러 열기\" hint shown",
+     "ok": true,
+     "detail": "{'phase': 'waiting', 'L': {'lid': 1.885, 'e': 1, 'vis': True, 'y': 0.018}, 'R': {'lid': 0.001, 'e': 0, 'vis': True, 'y': 0.115}, 'hint': True, 'hintTxt': '상자를 눌러 열기', 'prompt': False}"
+    },
+    {
+     "name": "[1024] supply crate: tapping the hint opens the player crate (lid lifts · deal starts) — no errors",
+     "ok": true,
+     "detail": "{'phase': 'opened', 'R': {'lid': 0.001, 'e': 0}, 'L': {'lid': 1.885}}"
+    },
+    {
+     "name": "[1024] cash briefcase: glides in and parks CLOSED under the spotlight (lid 1.52 rad · rotY 0 · clean stage) · \"가방을 눌러 열기\" hint shown",
+     "ok": true,
+     "detail": "{'b': {'lidRotX': 1.571, 'lidClosed': 1.5707963267948966, 'rotY': 0, 'minY': 0.006, 'clean': True, 'traysVisible': 0, 'shells': 0}, 'casePrompt': True, 'hint': True, 'hintTxt': '가방을 눌러 열기', 'hintShown': True}"
+    },
+    {
+     "name": "[1024] cash briefcase: tapping opens the briefcase (hinge rotates open · prompt cleared · settlement proceeds)",
+     "ok": true,
+     "detail": "{'lidRotX': 0, 'minY': 0.006, 'casePrompt': False, 'phase': 'anim'}"
+    },
+    {
+     "name": "[1024] sweep: 0 console errors · 0 page errors · 0 unhandled rejections across lobby→play→shop→profile→account→jackpot→collection→minigames→solo(4 rooms·crate·briefcase)",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "vp360": {
+   "pass": 18,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "[360] lobby: boots · 3D home ready · no horizontal overflow · broken images 0",
+     "ok": true,
+     "detail": "{'okH': True, 'ov': {'sw': 360, 'vw': 360, 'over': False}, 'br': []}"
+    },
+    {
+     "name": "[360] play select: waiver mounts · START CTA fully inside viewport · no overflow · broken images 0",
+     "ok": true,
+     "detail": "{'cta': {'l': 23, 'r': 268, 't': 1727, 'b': 1785, 'vw': 360, 'vh': 780, 'ok': True}, 'ov': {'sw': 360, 'vw': 360, 'over': False}, 'br': []}"
+    },
+    {
+     "name": "[360] shop: all 10 categories render (itemskin,gunmodel,mask,cardskin,avatar,emote,finish,crt,theme,title) · every shop image is loading=\"lazy\" · 0 broken images after scrolling all sections · no overflow",
+     "ok": true,
+     "detail": "{'cats': ['itemskin', 'gunmodel', 'mask', 'cardskin', 'avatar', 'emote', 'finish', 'crt', 'theme', 'title'], 'lazy': {'total': 94, 'notLazy': []}, 'br': [], 'ov': {'sw': 360, 'vw': 360, 'over': False}, 'av': {'n': 13, 'ok': 13}}"
+    },
+    {
+     "name": "[360] profile (avatar): modal fits viewport · content inside modal box · 0 broken avatar/banner images",
+     "ok": true,
+     "detail": "{'fit': {'l': 0, 'r': 360, 'vw': 360, 'panelOverflow': False, 'bodyOverflow': False, 'bad': []}, 'br': []}"
+    },
+    {
+     "name": "[360] account: BATTLE REPORT + JACKPOT 777 stats render · modal fits viewport · action buttons inside modal (0 clipped labels)",
+     "ok": true,
+     "detail": "{'fit': {'l': 0, 'r': 360, 'vw': 360, 'panelOverflow': False, 'bodyOverflow': False, 'bad': []}, 'ac': {'report': True, 'btns': [{'id': 'acctNickBtn', 'w': 163, 'h': 48, 'overflow': False}, {'id': 'acctSettingsBtn', 'w': 332, 'h': 48, 'overflow': False}, {'id': 'acctRecoverBtn', 'w': 163, 'h': 48, 'overflow': False}, {'id': 'acctSwitch', 'w': 163, 'h': 48, 'overflow': False}, {'id': 'acctLogout', 'w': 163, 'h': 48, 'overflow': False}], 'actionsOverflow': False}}"
+    },
+    {
+     "name": "[360] jackpot 777: 3D scene ready · no horizontal overflow · broken images 0 · title/bottom blocks do not overlap · SPIN inside bottom bar & viewport",
+     "ok": true,
+     "detail": "{'ov': {'sw': 360, 'vw': 360, 'over': False}, 'br': [], 'rects': {'top': {'l': 0, 't': 96, 'r': 360, 'b': 185}, 'bottom': {'l': 0, 't': 409, 'r': 360, 'b': 720}, 'bar': {'l': 0, 't': 48, 'r': 360, 'b': 96}, 'spin': {'l': 30, 't': 566, 'r': 330, 'b': 624}, 'overlap': 0, 'spinInBottom': True, 'spinInVp': True}}"
+    },
+    {
+     "name": "[360] collection: 3D showcase ready · 칭호/아바타/스킨 tabs all render items · no overflow · broken images 0",
+     "ok": true,
+     "detail": "{'tabs': [{'act': '칭호\\n5/36', 'cards': 36}, {'act': '아바타\\n23', 'cards': 23}, {'act': '스킨\\n16/43', 'cards': 43}], 'ov': {'sw': 360, 'vw': 360, 'over': False}, 'br': []}"
+    },
+    {
+     "name": "[360] hi-lo: CardStage ready · changing bet + starting a round keeps the SAME 3D stage (0 new WebGL contexts) · cards shown · HIGH/LOW/CASH buttons · no overflow",
+     "ok": true,
+     "detail": "{'gl': [1, 1, 1], 'bet': 5000, 'h': {'phase': 'play', 'cards': 2, 'same': True, 'ch': 772777, 'btns': ['hilo-high', 'hilo-low', 'hilo-cash']}, 'ov': {'sw': 360, 'vw': 360, 'over': False}}"
+    },
+    {
+     "name": "[360] hi-lo: HIGH pick resolves (win/lose) · card stage kept alive (no rebuild · 0 new contexts) · no errors",
+     "ok": true,
+     "detail": "{'phase': 'play', 'streak': 1, 'cards': 2, 'gl': 1, 'destroyed': False}"
+    },
+    {
+     "name": "[360] russian roulette: RevolverStage ready · live-count + start keeps the SAME stage (0 new WebGL contexts) · round playable · controls locked · no overflow",
+     "ok": true,
+     "detail": "{'gl': [2, 2], 'r': {'phase': 'play', 'live': 2, 'turn': 'player', 'same': True, 'spinCount': 1, 'btns': ['rr-pull'], 'disabled': True}, 'ov': {'sw': 360, 'vw': 360, 'over': False}}"
+    },
+    {
+     "name": "[360] russian roulette: trigger pull resolves (fired ≥ 1 · result banner when over) · stage kept alive · no new contexts",
+     "ok": true,
+     "detail": "{'phase': 'over', 'turn': 'ai', 'fired': 2, 'gl': 2, 'resShown': True}"
+    },
+    {
+     "name": "[360] solo 3D: table enters · scene ready · basement active · no overflow · broken images 0",
+     "ok": true,
+     "detail": "{'dbg': {'phase': 'player', 'scene': True, 'room': {'active': 'basement', 'requested': 'basement', 'fallback': False, 'low': False, 'loaded': []}, 'mem': {'geometries': 192, 'textures': 94, 'children': 56, 'calls': 188}}, 'ov': {'sw': 360, 'vw': 360, 'over': False}, 'br': []}"
+    },
+    {
+     "name": "[360] solo 3D rooms: warehouse · bunker · wine_cellar each load live in-place (no reload) — all 4 spaces active",
+     "ok": true,
+     "detail": "{'warehouse': {'active': 'warehouse', 'fallback': False}, 'bunker': {'active': 'bunker', 'fallback': False}, 'wine_cellar': {'active': 'wine_cellar', 'fallback': False}}"
+    },
+    {
+     "name": "[360] supply crate: player crate + dealer crate both on the table · dealer crate auto-opened (L lid ≥ 1.88 rad) · player crate closed waiting for tap · \"상자를 눌러 열기\" hint shown",
+     "ok": true,
+     "detail": "{'phase': 'waiting', 'L': {'lid': 1.885, 'vis': True}, 'R': {'lid': 0.001, 'e': 0, 'vis': True}, 'hint': True, 'hintTxt': '상자를 눌러 열기'}"
+    },
+    {
+     "name": "[360] supply crate: tapping the hint opens the player crate (phase opened · lid lifts off 0) — no errors",
+     "ok": true,
+     "detail": "{'phase': 'opened', 'R': {'lid': 0.001, 'e': 0.16}, 'L': {'lid': 1.885}}"
+    },
+    {
+     "name": "[360] cash briefcase: glides in and parks CLOSED under the spotlight (lid 1.52 rad · rotY 0 · clean stage) · \"가방을 눌러 열기\" hint shown",
+     "ok": true,
+     "detail": "{'b': {'lidRotX': 1.571, 'lidClosed': 1.5707963267948966, 'rotY': 0, 'minY': 0.006, 'clean': True, 'traysVisible': 0, 'shells': 0}, 'casePrompt': True, 'hint': True, 'hintTxt': '가방을 눌러 열기', 'hintShown': True}"
+    },
+    {
+     "name": "[360] cash briefcase: tapping opens the briefcase (hinge rotates open · prompt cleared · settlement proceeds)",
+     "ok": true,
+     "detail": "{'lidRotX': 0, 'minY': 0.006, 'casePrompt': False, 'phase': 'anim'}"
+    },
+    {
+     "name": "[360] sweep: 0 console errors · 0 page errors · 0 unhandled rejections across lobby→play→shop→profile→account→jackpot→collection→minigames→solo(4 rooms·crate·briefcase)",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "vp844": {
+   "pass": 18,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "[844] lobby: boots · 3D home ready · no horizontal overflow · broken images 0",
+     "ok": true,
+     "detail": "{'okH': True, 'ov': {'sw': 844, 'vw': 844, 'over': False}, 'br': []}"
+    },
+    {
+     "name": "[844] play select: waiver mounts · START CTA fully inside viewport · no overflow · broken images 0",
+     "ok": true,
+     "detail": "{'cta': {'l': 45, 'r': 696, 't': 1156, 'b': 1206, 'vw': 844, 'vh': 390, 'ok': True}, 'ov': {'sw': 844, 'vw': 844, 'over': False}, 'br': []}"
+    },
+    {
+     "name": "[844] shop: all 10 categories render (itemskin,gunmodel,mask,cardskin,avatar,emote,finish,crt,theme,title) · every shop image is loading=\"lazy\" · 0 broken images after scrolling all sections · no overflow",
+     "ok": true,
+     "detail": "{'cats': ['itemskin', 'gunmodel', 'mask', 'cardskin', 'avatar', 'emote', 'finish', 'crt', 'theme', 'title'], 'lazy': {'total': 94, 'notLazy': []}, 'br': [], 'ov': {'sw': 844, 'vw': 844, 'over': False}, 'av': {'n': 13, 'ok': 13}}"
+    },
+    {
+     "name": "[844] profile (avatar): modal fits viewport · content inside modal box · 0 broken avatar/banner images",
+     "ok": true,
+     "detail": "{'fit': {'l': 0, 'r': 844, 'vw': 844, 'panelOverflow': False, 'bodyOverflow': False, 'bad': []}, 'br': []}"
+    },
+    {
+     "name": "[844] account: BATTLE REPORT + JACKPOT 777 stats render · modal fits viewport · action buttons inside modal (0 clipped labels)",
+     "ok": true,
+     "detail": "{'fit': {'l': 0, 'r': 844, 'vw': 844, 'panelOverflow': False, 'bodyOverflow': False, 'bad': []}, 'ac': {'report': True, 'btns': [{'id': 'acctNickBtn', 'w': 402, 'h': 48, 'overflow': False}, {'id': 'acctSettingsBtn', 'w': 812, 'h': 48, 'overflow': False}, {'id': 'acctRecoverBtn', 'w': 402, 'h': 48, 'overflow': False}, {'id': 'acctSwitch', 'w': 402, 'h': 48, 'overflow': False}, {'id': 'acctLogout', 'w': 402, 'h': 48, 'overflow': False}], 'actionsOverflow': False}}"
+    },
+    {
+     "name": "[844] jackpot 777: 3D scene ready · no horizontal overflow · broken images 0 · title/bottom blocks do not overlap · SPIN inside bottom bar & viewport",
+     "ok": true,
+     "detail": "{'ov': {'sw': 844, 'vw': 844, 'over': False}, 'br': [], 'rects': {'top': {'l': 0, 't': 93, 'r': 844, 'b': 128}, 'bottom': {'l': 0, 't': 286, 'r': 844, 'b': 343}, 'bar': {'l': 0, 't': 45, 'r': 844, 'b': 93}, 'spin': {'l': 554, 't': 291, 'r': 732, 'b': 337}, 'overlap': 0, 'spinInBottom': True, 'spinInVp': True}}"
+    },
+    {
+     "name": "[844] collection: 3D showcase ready · 칭호/아바타/스킨 tabs all render items · no overflow · broken images 0",
+     "ok": true,
+     "detail": "{'tabs': [{'act': '칭호\\n5/36', 'cards': 36}, {'act': '아바타\\n23', 'cards': 23}, {'act': '스킨\\n16/43', 'cards': 43}], 'ov': {'sw': 844, 'vw': 844, 'over': False}, 'br': []}"
+    },
+    {
+     "name": "[844] hi-lo: CardStage ready · changing bet + starting a round keeps the SAME 3D stage (0 new WebGL contexts) · cards shown · HIGH/LOW/CASH buttons · no overflow",
+     "ok": true,
+     "detail": "{'gl': [1, 1, 1], 'bet': 5000, 'h': {'phase': 'play', 'cards': 2, 'same': True, 'ch': 772777, 'btns': ['hilo-high', 'hilo-low', 'hilo-cash']}, 'ov': {'sw': 844, 'vw': 844, 'over': False}}"
+    },
+    {
+     "name": "[844] hi-lo: HIGH pick resolves (win/lose) · card stage kept alive (no rebuild · 0 new contexts) · no errors",
+     "ok": true,
+     "detail": "{'phase': 'over', 'streak': 0, 'cards': 2, 'gl': 1, 'destroyed': False}"
+    },
+    {
+     "name": "[844] russian roulette: RevolverStage ready · live-count + start keeps the SAME stage (0 new WebGL contexts) · round playable · controls locked · no overflow",
+     "ok": true,
+     "detail": "{'gl': [2, 2], 'r': {'phase': 'play', 'live': 2, 'turn': 'player', 'same': True, 'spinCount': 1, 'btns': ['rr-pull'], 'disabled': True}, 'ov': {'sw': 844, 'vw': 844, 'over': False}}"
+    },
+    {
+     "name": "[844] russian roulette: trigger pull resolves (fired ≥ 1 · result banner when over) · stage kept alive · no new contexts",
+     "ok": true,
+     "detail": "{'phase': 'over', 'turn': 'ai', 'fired': 2, 'gl': 2, 'resShown': True}"
+    },
+    {
+     "name": "[844] solo 3D: table enters · scene ready · basement active · no overflow · broken images 0",
+     "ok": true,
+     "detail": "{'dbg': {'phase': 'player', 'scene': True, 'room': {'active': 'basement', 'requested': 'basement', 'fallback': False, 'low': False, 'loaded': []}, 'mem': {'geometries': 193, 'textures': 97, 'children': 56, 'calls': 158}}, 'ov': {'sw': 844, 'vw': 844, 'over': False}, 'br': []}"
+    },
+    {
+     "name": "[844] solo 3D rooms: warehouse · bunker · wine_cellar each load live in-place (no reload) — all 4 spaces active",
+     "ok": true,
+     "detail": "{'warehouse': {'active': 'warehouse', 'fallback': False}, 'bunker': {'active': 'bunker', 'fallback': False}, 'wine_cellar': {'active': 'wine_cellar', 'fallback': False}}"
+    },
+    {
+     "name": "[844] supply crate: player crate + dealer crate both on the table · dealer crate auto-opened (L lid ≥ 1.88 rad) · player crate closed waiting for tap · \"상자를 눌러 열기\" hint shown",
+     "ok": true,
+     "detail": "{'phase': 'waiting', 'L': {'lid': 1.885, 'vis': True}, 'R': {'lid': 0.001, 'e': 0, 'vis': True}, 'hint': True, 'hintTxt': '상자를 눌러 열기'}"
+    },
+    {
+     "name": "[844] supply crate: tapping the hint opens the player crate (phase opened · lid lifts off 0) — no errors",
+     "ok": true,
+     "detail": "{'phase': 'opened', 'R': {'lid': 0.001, 'e': 1}, 'L': {'lid': 1.885}}"
+    },
+    {
+     "name": "[844] cash briefcase: glides in and parks CLOSED under the spotlight (lid 1.52 rad · rotY 0 · clean stage) · \"가방을 눌러 열기\" hint shown",
+     "ok": true,
+     "detail": "{'b': {'lidRotX': 1.571, 'lidClosed': 1.5707963267948966, 'rotY': 0, 'minY': 0.006, 'clean': True, 'traysVisible': 0, 'shells': 0}, 'casePrompt': True, 'hint': True, 'hintTxt': '가방을 눌러 열기', 'hintShown': True}"
+    },
+    {
+     "name": "[844] cash briefcase: tapping opens the briefcase (hinge rotates open · prompt cleared · settlement proceeds)",
+     "ok": true,
+     "detail": "{'lidRotX': 0, 'minY': 0.006, 'casePrompt': False, 'phase': 'anim'}"
+    },
+    {
+     "name": "[844] sweep: 0 console errors · 0 page errors · 0 unhandled rejections across lobby→play→shop→profile→account→jackpot→collection→minigames→solo(4 rooms·crate·briefcase)",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "vp768": {
+   "pass": 18,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "[768] lobby: boots · 3D home ready · no horizontal overflow · broken images 0",
+     "ok": true,
+     "detail": "{'okH': True, 'ov': {'sw': 768, 'vw': 768, 'over': False}, 'br': []}"
+    },
+    {
+     "name": "[768] play select: waiver mounts · START CTA fully inside viewport · no overflow · broken images 0",
+     "ok": true,
+     "detail": "{'cta': {'l': 59, 'r': 599, 't': 1214, 'b': 1268, 'vw': 768, 'vh': 1024, 'ok': True}, 'ov': {'sw': 768, 'vw': 768, 'over': False}, 'br': []}"
+    },
+    {
+     "name": "[768] shop: all 10 categories render (itemskin,gunmodel,mask,cardskin,avatar,emote,finish,crt,theme,title) · every shop image is loading=\"lazy\" · 0 broken images after scrolling all sections · no overflow",
+     "ok": true,
+     "detail": "{'cats': ['itemskin', 'gunmodel', 'mask', 'cardskin', 'avatar', 'emote', 'finish', 'crt', 'theme', 'title'], 'lazy': {'total': 94, 'notLazy': []}, 'br': [], 'ov': {'sw': 768, 'vw': 768, 'over': False}, 'av': {'n': 13, 'ok': 13}}"
+    },
+    {
+     "name": "[768] profile (avatar): modal fits viewport · content inside modal box · 0 broken avatar/banner images",
+     "ok": true,
+     "detail": "{'fit': {'l': 154, 'r': 614, 'vw': 768, 'panelOverflow': False, 'bodyOverflow': False, 'bad': []}, 'br': []}"
+    },
+    {
+     "name": "[768] account: BATTLE REPORT + JACKPOT 777 stats render · modal fits viewport · action buttons inside modal (0 clipped labels)",
+     "ok": true,
+     "detail": "{'fit': {'l': 177, 'r': 591, 'vw': 768, 'panelOverflow': False, 'bodyOverflow': False, 'bad': []}, 'ac': {'report': True, 'btns': [{'id': 'acctNickBtn', 'w': 186, 'h': 41, 'overflow': False}, {'id': 'acctSettingsBtn', 'w': 380, 'h': 41, 'overflow': False}, {'id': 'acctRecoverBtn', 'w': 186, 'h': 41, 'overflow': False}, {'id': 'acctSwitch', 'w': 186, 'h': 41, 'overflow': False}, {'id': 'acctLogout', 'w': 186, 'h': 41, 'overflow': False}], 'actionsOverflow': False}}"
+    },
+    {
+     "name": "[768] jackpot 777: 3D scene ready · no horizontal overflow · broken images 0 · title/bottom blocks do not overlap · SPIN inside bottom bar & viewport",
+     "ok": true,
+     "detail": "{'ov': {'sw': 768, 'vw': 768, 'over': False}, 'br': [], 'rects': {'top': {'l': 0, 't': 93, 'r': 768, 'b': 195}, 'bottom': {'l': 0, 't': 765, 'r': 768, 'b': 1024}, 'bar': {'l': 0, 't': 56, 'r': 768, 'b': 93}, 'spin': {'l': 139, 't': 925, 'r': 499, 'b': 987}, 'overlap': 0, 'spinInBottom': True, 'spinInVp': True}}"
+    },
+    {
+     "name": "[768] collection: 3D showcase ready · 칭호/아바타/스킨 tabs all render items · no overflow · broken images 0",
+     "ok": true,
+     "detail": "{'tabs': [{'act': '칭호\\n5/36', 'cards': 36}, {'act': '아바타\\n23', 'cards': 23}, {'act': '스킨\\n16/43', 'cards': 43}], 'ov': {'sw': 768, 'vw': 768, 'over': False}, 'br': []}"
+    },
+    {
+     "name": "[768] hi-lo: CardStage ready · changing bet + starting a round keeps the SAME 3D stage (0 new WebGL contexts) · cards shown · HIGH/LOW/CASH buttons · no overflow",
+     "ok": true,
+     "detail": "{'gl': [1, 1, 1], 'bet': 5000, 'h': {'phase': 'play', 'cards': 2, 'same': True, 'ch': 772777, 'btns': ['hilo-high', 'hilo-low', 'hilo-cash']}, 'ov': {'sw': 768, 'vw': 768, 'over': False}}"
+    },
+    {
+     "name": "[768] hi-lo: HIGH pick resolves (win/lose) · card stage kept alive (no rebuild · 0 new contexts) · no errors",
+     "ok": true,
+     "detail": "{'phase': 'play', 'streak': 1, 'cards': 2, 'gl': 1, 'destroyed': False}"
+    },
+    {
+     "name": "[768] russian roulette: RevolverStage ready · live-count + start keeps the SAME stage (0 new WebGL contexts) · round playable · controls locked · no overflow",
+     "ok": true,
+     "detail": "{'gl': [2, 2], 'r': {'phase': 'play', 'live': 2, 'turn': 'player', 'same': True, 'spinCount': 1, 'btns': ['rr-pull'], 'disabled': True}, 'ov': {'sw': 768, 'vw': 768, 'over': False}}"
+    },
+    {
+     "name": "[768] russian roulette: trigger pull resolves (fired ≥ 1 · result banner when over) · stage kept alive · no new contexts",
+     "ok": true,
+     "detail": "{'phase': 'over', 'turn': 'player', 'fired': 1, 'gl': 2, 'resShown': True}"
+    },
+    {
+     "name": "[768] solo 3D: table enters · scene ready · basement active · no overflow · broken images 0",
+     "ok": true,
+     "detail": "{'dbg': {'phase': 'player', 'scene': True, 'room': {'active': 'basement', 'requested': 'basement', 'fallback': False, 'low': False, 'loaded': []}, 'mem': {'geometries': 193, 'textures': 94, 'children': 56, 'calls': 83}}, 'ov': {'sw': 768, 'vw': 768, 'over': False}, 'br': []}"
+    },
+    {
+     "name": "[768] solo 3D rooms: warehouse · bunker · wine_cellar each load live in-place (no reload) — all 4 spaces active",
+     "ok": true,
+     "detail": "{'warehouse': {'active': 'warehouse', 'fallback': False}, 'bunker': {'active': 'bunker', 'fallback': False}, 'wine_cellar': {'active': 'wine_cellar', 'fallback': False}}"
+    },
+    {
+     "name": "[768] supply crate: player crate + dealer crate both on the table · dealer crate auto-opened (L lid ≥ 1.88 rad) · player crate closed waiting for tap · \"상자를 눌러 열기\" hint shown",
+     "ok": true,
+     "detail": "{'phase': 'waiting', 'L': {'lid': 1.885, 'vis': True}, 'R': {'lid': 0.001, 'e': 0, 'vis': True}, 'hint': True, 'hintTxt': '상자를 눌러 열기'}"
+    },
+    {
+     "name": "[768] supply crate: tapping the hint opens the player crate (phase opened · lid lifts off 0) — no errors",
+     "ok": true,
+     "detail": "{'phase': 'opened', 'R': {'lid': 0.001, 'e': 1}, 'L': {'lid': 1.885}}"
+    },
+    {
+     "name": "[768] cash briefcase: glides in and parks CLOSED under the spotlight (lid 1.52 rad · rotY 0 · clean stage) · \"가방을 눌러 열기\" hint shown",
+     "ok": true,
+     "detail": "{'b': {'lidRotX': 1.571, 'lidClosed': 1.5707963267948966, 'rotY': 0, 'minY': 0.006, 'clean': True, 'traysVisible': 0, 'shells': 0}, 'casePrompt': True, 'hint': True, 'hintTxt': '가방을 눌러 열기', 'hintShown': True}"
+    },
+    {
+     "name": "[768] cash briefcase: tapping opens the briefcase (hinge rotates open · prompt cleared · settlement proceeds)",
+     "ok": true,
+     "detail": "{'lidRotX': 0, 'minY': 0.006, 'casePrompt': False, 'phase': 'anim'}"
+    },
+    {
+     "name": "[768] sweep: 0 console errors · 0 page errors · 0 unhandled rejections across lobby→play→shop→profile→account→jackpot→collection→minigames→solo(4 rooms·crate·briefcase)",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "mp": {
+   "pass": 5,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "[MP] multiplayer lobby mounts · host creates 2P room (4-char code) · guest joins waiting room",
+     "ok": true,
+     "detail": "{'code': '7T4T', 'joined': True}"
+    },
+    {
+     "name": "[MP] 2P game starts on both clients (phase play · 2 players)",
+     "ok": true,
+     "detail": "{'players': 2, 'phase': 'play', 'ante': 250}"
+    },
+    {
+     "name": "[MP] multiplayer 2P: 0 console/page errors · 0 unhandled rejections",
+     "ok": true,
+     "detail": "{'errs': [], 'rej': [[], []]}"
+    },
+    {
+     "name": "[MP390] phone 390×844 multiplayer lobby mounts · no horizontal overflow · broken images 0",
+     "ok": true,
+     "detail": "{'ov': {'sw': 390, 'vw': 390, 'over': False}, 'br': []}"
+    },
+    {
+     "name": "[MP390] phone multi lobby: 0 errors",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "static": {
+   "pass": 10,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "A1 version.json v==32 label==v3.5.3 + new public notes (credits tile cleanup · memory/perf · full sweep)",
+     "ok": true,
+     "detail": "(32, 'v3.5.3')"
+    },
+    {
+     "name": "A2 update.js APP_VERSION 32 / APP_LABEL v3.5.3 + WHATS_NEW mirrors the new notes",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "A3 public notes: no admin-only words",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "A4 stale ?v=<3.5.3 == 0 · ?v=3.5.3 in all 54 files · createOscillator == 0",
+     "ok": true,
+     "detail": "{'stale': [], 'qv': 54, 'osc': []}"
+    },
+    {
+     "name": "A5 index.html loads css/v353.css?v=3.5.3 after v351.css + js/main.js?v=3.5.3",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "A6 mobile.js: no credits tile in moreItems · footer .pm-credit-link (data-pmcredits) opens H.openCredits · settings.js #setCreditLink → ctx.openCredits",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "A7 css/v353.css: centered flex 3-column MORE grid · pm-credit-link · set-foot / set-credit-link",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "A8 perf: quality.js caches deviceInfo (single GPU probe WebGL context) · scene.dispose forceContextLoss · jackpot/collection disposeHomeStage",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "A9 perf: scene/jackpot/collection loops sleep while document.hidden · mini3d stage assets disposed · revolver idle throttle · minigames no stage rebuild (refreshChrome/paintControls/queueRrSpin)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "A10 quality floor untouched: CARD_FACE_W/H 512×716 · ROOM_THEMES 4 rooms · quality tier params unchanged (high dprLarge 0.9 / balanced 0.9)",
+     "ok": true,
+     "detail": ""
+    }
+   ]
+  },
+  "credits": {
+   "pass": 7,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "B1 phone 390×844 MORE grid: 14 tiles · no 크레딧 tile · 0 tile overlaps · rows 3+3+3+3+2 with the 2-tile last row centered · sheet no horizontal overflow",
+     "ok": true,
+     "detail": "{'n': 14, 'creditTile': False, 'overlaps': 0, 'rowInfo': [{'n': 3, 'l': 13, 'r': 377}, {'n': 3, 'l': 13, 'r': 377}, {'n': 3, 'l': 13, 'r': 377}, {'n': 3, 'l': 13, 'r': 377}, {'n': 2, 'l': 75, 'r': 315}]}"
+    },
+    {
+     "name": "B2 MORE footer: small 크레딧 link sits inside the sheet beside the footer note (CC BY · CC0 attribution kept)",
+     "ok": true,
+     "detail": "{'text': '크레딧', 'l': 175, 'r': 215, 't': 811, 'b': 830, 'inSheet': True}"
+    },
+    {
+     "name": "B3 clicking the footer 크레딧 link closes the sheet and opens the existing CREDITS modal (CC BY 4.0 / CC0 rows present)",
+     "ok": true,
+     "detail": "{'title': 'CREDITS 크레딧', 'rows': 72, 'hasCCBY': True}"
+    },
+    {
+     "name": "B4 SETTINGS modal: small credit link at the bottom (below the supply-crate section · inside modal) — CC BY 4.0 / CC0 label",
+     "ok": true,
+     "detail": "{'txt': '3D 에셋 · 효과음 크레딧 (CC BY 4.0 / CC0)', 'ok': True, 'h': 40, 'w': 248}"
+    },
+    {
+     "name": "B5 clicking the SETTINGS credit link opens the credits modal (replaces the settings modal)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "B6 credits modal still reachable from the rules modal link / bluff:open-credits event (attribution never lost)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "B7 credits UI: 0 console/page errors · 0 unhandled rejections",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  }
+ },
+ "pass": 112,
+ "fail": 0
+}

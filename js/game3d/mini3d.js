@@ -1,7 +1,7 @@
 // BLUFF CLUB v2.5 — 3D minigame stages: real 52-card GLB (4 deck themes) + Colt Python .357 revolver with built-in animations
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
-import { secondaryDprCap } from './quality.js?v=3.5.2';
+import { secondaryDprCap } from './quality.js?v=3.5.3';
 
 const ASSET_BASE = new URL('../../assets/3d/', import.meta.url).href;
 
@@ -58,7 +58,7 @@ function loadCardHdImage(dir, file) {
     try { img.decoding = 'async'; } catch (_) {}
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error('card hd failed: ' + key));
-    img.src = CARD_HD_BASE + key + '?v=3.5.2'; // v3.2.1: bust the stale cached iPad card skin
+    img.src = CARD_HD_BASE + key + '?v=3.5.3'; // v3.2.1: bust the stale cached iPad card skin
   });
   CARD_HD_PROMISES.set(key, p);
   return p;
@@ -112,7 +112,18 @@ function baseStage(container) {
   felt.rotation.x = -Math.PI / 2; felt.receiveShadow = true; scene.add(felt);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(1.68, 0.045, 10, 56), new THREE.MeshStandardMaterial({ color: 0xa8864e, metalness: 0.9, roughness: 0.3, emissive: 0x3a2a0e, emissiveIntensity: 0.4 }));
   ring.rotation.x = Math.PI / 2; ring.position.y = 0.01; scene.add(ring);
-  return { renderer, scene, camera, key, rim, fill, felt };
+  return { renderer, scene, camera, key, rim, fill, felt, feltTex, ring, bgTex: scene.background };
+}
+
+// v3.5.3 (#39271): free the stage-owned GPU resources (felt/ring/bg texture + shadow map) on destroy.
+// (Disposing only the renderer left these to linger until the context was lost.)
+function disposeStageAssets(st) {
+  const d = (x) => { try { if (x && typeof x.dispose === 'function') x.dispose(); } catch (_) {} };
+  try { if (st.felt) { d(st.felt.geometry); d(st.felt.material); } } catch (_) {}
+  try { d(st.feltTex); } catch (_) {}
+  try { if (st.ring) { d(st.ring.geometry); d(st.ring.material); } } catch (_) {}
+  try { d(st.bgTex); } catch (_) {}
+  try { if (st.key && st.key.shadow && st.key.shadow.map) d(st.key.shadow.map); } catch (_) {}
 }
 
 // v2.7 #33782 — theme-specific card back artwork (logical 128×176, drawn at 4× scale)
@@ -413,7 +424,14 @@ export class CardStage {
   }
 
   _clear() {
-    while (this.holder.children.length) this.holder.remove(this.holder.children[0]);
+    while (this.holder.children.length) { const c = this.holder.children[0]; this._disposeOwnGeo(c); this.holder.remove(c); }
+  }
+
+  // v3.5.3 (#39271): the card-back plane created per showBack() is stage-owned — free it when a slot is cleared.
+  _disposeOwnGeo(wrap) {
+    try {
+      wrap.traverse((o) => { if (o.isMesh && o.userData && o.userData.own && o.geometry) o.geometry.dispose(); });
+    } catch (_) {}
   }
 
   // v2.7 #33452: remove ONLY one slot's card — the other slot stays intact across consecutive hands
@@ -446,7 +464,7 @@ export class CardStage {
 
   _clearSlot(slot) {
     for (const c of this.holder.children.slice()) {
-      if (!c.userData || c.userData.slot === slot || c.userData.slot === undefined) this.holder.remove(c);
+      if (!c.userData || c.userData.slot === slot || c.userData.slot === undefined) { this._disposeOwnGeo(c); this.holder.remove(c); }
     }
   }
 
@@ -535,6 +553,7 @@ export class CardStage {
     }
     this._backMat = this._backMats[this.theme];
     const back = new THREE.Mesh(new THREE.PlaneGeometry(sz.x * 0.985, sz.y * 0.985), this._backMat);
+    back.userData.own = true;
     back.position.set(c.x, c.y, bb.max.z + 0.004);
     wrap.add(back);
     wrap.position.set(slot === 0 ? -0.3 : 0.3, 0.9, 0.02 - slot * 0.04);
@@ -546,6 +565,8 @@ export class CardStage {
   _loop() {
     if (this.destroyed) return;
     this._raf = requestAnimationFrame(() => this._loop());
+    // v3.5.3 (#39271): inactive-tab render sleep (keep _dirty so the next visible frame repaints)
+    if (typeof document !== 'undefined' && document.hidden) return;
     // v2.7 #34175: render ON DEMAND — idle hands cost 0 GPU frames (was a continuous 60 fps redraw on iPad)
     if (!this._dirty && !this._busy) return;
     this._dirty = false;
@@ -561,8 +582,10 @@ export class CardStage {
     if (this.vigEl) { try { this.vigEl.remove(); } catch (_) {} }
     // v2.7.1 #34374: free the two live 512×716 card textures + placeholder/back materials at once
     try { for (const s of [0, 1]) this._disposeSlotTex(s); } catch (_) {}
+    try { this._clear(); } catch (_) {}
     try { if (this._placeholderMat) this._placeholderMat.dispose(); } catch (_) {}
     try { for (const m of Object.values(this._backMats || {})) { if (m && m.map) m.map.dispose(); if (m && m.dispose) m.dispose(); } } catch (_) {}
+    try { disposeStageAssets(this); } catch (_) {}
     try { this.renderer.dispose(); this.renderer.forceContextLoss(); } catch (_) {}
     if (this.renderer.domElement.parentNode) this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);
   }
@@ -678,6 +701,8 @@ export class RevolverStage {
       a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
       a.clampWhenFinished = true;
       a.play();
+      // v3.5.3 (#39271): keep the full frame rate while a clip is actually playing (idle throttles to ~12 fps)
+      try { const dur = this.clips[name].duration || 0.6; this._animUntil = performance.now() + Math.max(350, dur * 1000 + 180); } catch (_) {}
       return true;
     } catch (_) { return false; }
   }
@@ -727,6 +752,8 @@ export class RevolverStage {
   _loop() {
     if (this.destroyed) return;
     this._raf = requestAnimationFrame(() => this._loop());
+    // v3.5.3 (#39271): inactive-tab render sleep
+    if (typeof document !== 'undefined' && document.hidden) return;
     const now = performance.now();
     const dt = Math.min(0.05, (now - this._last) / 1000);
     this._last = now;
@@ -769,6 +796,15 @@ export class RevolverStage {
       this.pivot.position.x = Math.sin(this.recT * 42) * 0.035 * this.recT;
     } else this.pivot.position.x = 0;
     if (this.pivot) this.pivot.rotation.y = -0.35 + Math.sin(now / 2600) * 0.06;
+    // v3.5.3 (#39271): idle throttle — the resting revolver only sways slowly (16 s period), so drawing it at 60 fps
+    // wasted a full WebGL frame every tick (measured 83.8 ms/frame on software GL vs 16.7 ms for the idle card stage).
+    // While a shot / cylinder spin / hammer / zoom / danger vignette is animating we keep every frame; when idle we
+    // repaint at ~12 fps — same picture, ~6× less GPU work.
+    const moving = this.flashT > 0 || this._recoil > 0 || this._cylT > 0 || this.hammerT > 0 || this.recT > 0 ||
+      Math.abs(this.zoomTarget - this.zoomT) > 0.004 || Math.abs(this.dangerTarget - this.danger) > 0.004 ||
+      (this._cylQueue && this._cylQueue.length > 0) || now < (this._animUntil || 0) || this.danger > 0.225;
+    if (!moving && now - (this._lastRender || 0) < 82) return;
+    this._lastRender = now;
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -787,6 +823,9 @@ export class RevolverStage {
         ms.forEach((m) => { if (!m) return; if (m.map && m.map.dispose) m.map.dispose(); if (m.dispose) m.dispose(); });
       });
     } catch (_) {}
+    try { if (this.flash) { if (this.flash.geometry) this.flash.geometry.dispose(); if (this.flash.material) this.flash.material.dispose(); } } catch (_) {}
+    try { if (this.flashTex) this.flashTex.dispose(); } catch (_) {}
+    try { disposeStageAssets(this); } catch (_) {}
     try { this.renderer.dispose(); this.renderer.forceContextLoss(); } catch (_) {}
     if (this.renderer.domElement.parentNode) this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);
     this.model = null; this.mixer = null;

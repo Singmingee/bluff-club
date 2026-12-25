@@ -6,15 +6,16 @@
 
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
-import { icon } from '../core/icons.js?v=3.5.2';
-import { esc, fmt, createScope, animateNumber } from '../core/util.js?v=3.5.2';
-import { openModal, toast } from '../core/ui.js?v=3.5.2';
-import { detectQuality, secondaryDprCap } from '../game3d/quality.js?v=3.5.2';
-import { shopItem } from '../core/shop.js?v=3.5.2';
+import { icon } from '../core/icons.js?v=3.5.3';
+import { esc, fmt, createScope, animateNumber } from '../core/util.js?v=3.5.3';
+import { openModal, toast } from '../core/ui.js?v=3.5.3';
+import { detectQuality, secondaryDprCap } from '../game3d/quality.js?v=3.5.3';
+import { disposeHomeStage } from '../game3d/home.js?v=3.5.3';
+import { shopItem } from '../core/shop.js?v=3.5.3';
 import {
   SPIN_COST, LOSS_CEILING, SYMBOLS, SYMBOL_IDS, PAYTABLE, TIER_BY_ID,
   spinReels, evaluateReels, paytableWithOdds, fmtProb, expectedReturn, evPercent, applyTierBonus, tierProbability,
-} from '../core/jackpot.js?v=3.5.2';
+} from '../core/jackpot.js?v=3.5.3';
 
 const SLOT_URL = new URL('../../assets/3d/slot_machine.glb', import.meta.url).href;
 const MODEL_SCALE = 2.35 / 774.95; // normalized machine height 2.35 m
@@ -932,6 +933,8 @@ class JackpotScene {
   _loop() {
     if (this.destroyed) return;
     this.raf = requestAnimationFrame(() => this._loop());
+    // v3.5.3 (#39271): inactive-tab render sleep — no GPU work while the tab is hidden
+    if (typeof document !== 'undefined' && document.hidden) return;
     const now = this._now();
     const dt = Math.min(0.05, (now - (this._last || now)) / 1000);
     this._last = now;
@@ -1054,6 +1057,9 @@ function tierLight(f) { return Math.min(1, f); }
 export function mountJackpot(root, ctx) {
   const { state, audio, fx } = ctx;
   const scope = createScope();
+  // v3.5.3 (#39271): release the lobby home 3D stage (its WebGL context · ~85 geometries / 58 textures) before
+  // building the slot-machine scene — it used to stay alive paused behind the jackpot screen.
+  try { disposeHomeStage(); } catch (_) {}
   try { audio.startAmbience(); audio.startHomeBgm(); audio.warmFoley && audio.warmFoley(['slot_jackpot_user', 'jp_lever', 'jp_spin', 'jp_stop1', 'jp_stop2', 'jp_stop3', 'jp_tick', 'jp_mech', 'jp_lose', 'jp_ticket']); } catch (_) {}
 
   let scene = null;

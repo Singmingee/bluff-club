@@ -1,0 +1,1108 @@
+{
+ "tag": "after",
+ "stages": {
+  "leak": {
+   "cycles": [
+    {
+     "cycle": 1,
+     "home_start": {
+      "heapMB": 31.08,
+      "gl": {
+       "created": 2,
+       "lost": 1,
+       "live": 1,
+       "attached": 1
+      },
+      "raf": 1,
+      "ls": {
+       "win": 15,
+       "doc": 13,
+       "added": 28,
+       "removed": 0
+      },
+      "dom": 403,
+      "canvases": 2,
+      "bsScenes": [
+       {
+        "mode": "home",
+        "ready": true,
+        "paused": false,
+        "destroyed": false,
+        "geos": 85,
+        "texs": 58,
+        "calls": 109,
+        "tris": 106174
+       }
+      ],
+      "jp": null,
+      "col": null,
+      "card": null,
+      "rev": null,
+      "geos": 85,
+      "texs": 58
+     },
+     "shop": {
+      "heapMB": 26.65,
+      "gl": {
+       "created": 2,
+       "lost": 2,
+       "live": 0,
+       "attached": 0
+      },
+      "raf": 0,
+      "ls": {
+       "win": 14,
+       "doc": 13,
+       "added": 28,
+       "removed": 1
+      },
+      "dom": 1909,
+      "canvases": 1,
+      "bsScenes": [],
+      "jp": null,
+      "col": null,
+      "card": null,
+      "rev": null,
+      "geos": 0,
+      "texs": 0
+     },
+     "avatar": {
+      "heapMB": 31.87,
+      "gl": {
+       "created": 3,
+       "lost": 2,
+       "live": 1,
+       "attached": 1
+      },
+      "raf": 1,
+      "ls": {
+       "win": 15,
+       "doc": 14,
+       "added": 30,
+       "removed": 1
+      },
+      "dom": 616,
+      "canvases": 2,
+      "bsScenes": [
+       {
+        "mode": "home",
+        "ready": true,
+        "paused": false,
+        "destroyed": false,
+        "geos": 85,
+        "texs": 58,
+        "calls": 109,
+        "tris": 106174
+       }
+      ],
+      "jp": null,
+      "col": null,
+      "card": null,
+      "rev": null,
+      "geos": 85,
+      "texs": 58
+     },
+     "jackpot": {
+      "heapMB": 28.61,
+      "gl": {
+       "created": 4,
+       "lost": 3,
+       "live": 1,
+       "attached": 1
+      },
+      "raf": 1,
+      "ls": {
+       "win": 15,
+       "doc": 13,
+       "added": 31,
+       "removed": 3
+      },
+      "dom": 278,
+      "canvases": 2,
+      "bsScenes": [],
+      "jp": {
+       "ready": true,
+       "geos": 22,
+       "texs": 4,
+       "calls": 38,
+       "tris": 4946
+      },
+      "col": null,
+      "card": null,
+      "rev": null,
+      "geos": 22,
+      "texs": 4
+     },
+     "collection": {
+      "heapMB": 29.26,
+      "gl": {
+       "created": 5,
+       "lost": 4,
+       "live": 1,
+       "attached": 1
+      },
+      "raf": 1,
+      "ls": {
+       "win": 19,
+       "doc": 13,
+       "added": 36,
+       "removed": 4
+      },
+      "dom": 599,
+      "canvases": 2,
+      "bsScenes": [],
+      "jp": null,
+      "col": {
+       "ready": true,
+       "geos": 6,
+       "texs": 9,
+       "calls": 7,
+       "tris": 8164
+      },
+      "card": null,
+      "rev": null,
+      "geos": 6,
+      "texs": 9
+     },
+     "hilo": {
+      "heapMB": 29.71,
+      "gl": {
+       "created": 6,
+       "lost": 5,
+       "live": 1,
+       "attached": 1
+      },
+      "raf": 1,
+      "ls": {
+       "win": 15,
+       "doc": 13,
+       "added": 37,
+       "removed": 9
+      },
+      "dom": 217,
+      "canvases": 2,
+      "bsScenes": [],
+      "jp": null,
+      "col": null,
+      "card": {
+       "ready": true,
+       "geos": 5,
+       "texs": 4,
+       "calls": 5,
+       "tris": 1224
+      },
+      "rev": null,
+      "geos": 5,
+      "texs": 4
+     },
+     "solo": {
+      "heapMB": 35.83,
+      "gl": {
+       "created": 7,
+       "lost": 6,
+       "live": 1,
+       "attached": 1
+      },
+      "raf": 1,
+      "ls": {
+       "win": 16,
+       "doc": 13,
+       "added": 39,
+       "removed": 10
+      },
+      "dom": 360,
+      "canvases": 2,
+      "bsScenes": [
+       {
+        "mode": "solo",
+        "ready": true,
+        "paused": false,
+        "destroyed": false,
+        "geos": 178,
+        "texs": 94,
+        "calls": 48,
+        "tris": 58451
+       }
+      ],
+      "jp": null,
+      "col": null,
+      "card": null,
+      "rev": null,
+      "geos": 178,
+      "texs": 94
+     },
+     "home": {
+      "heapMB": 35.84,
+      "gl": {
+       "created": 8,
+       "lost": 7,
+       "live": 1,
+       "attached": 1
+      },
+      "raf": 1,
+      "ls": {
+       "win": 15,
+       "doc": 13,
+       "added": 40,
+       "removed": 12
+      },
+      "dom": 403,
+      "canvases": 2,
+      "bsScenes": [
+       {
+        "mode": "home",
+        "ready": true,
+        "paused": false,
+        "destroyed": false,
+        "geos": 85,
+        "texs": 58,
+        "calls": 109,
+        "tris": 106174
+       }
+      ],
+      "jp": null,
+      "col": null,
+      "card": null,
+      "rev": null,
+      "geos": 85,
+      "texs": 58
+     },
+     "t_s": 47.1
+    },
+    {
+     "cycle": 2,
+     "home_start": {
+      "heapMB": 36.02,
+      "gl": {
+       "created": 8,
+       "lost": 7,
+       "live": 1,
+       "attached": 1
+      },
+      "raf": 1,
+      "ls": {
+       "win": 15,
+       "doc": 13,
+       "added": 40,
+       "removed": 12
+      },
+      "dom": 403,
+      "canvases": 2,
+      "bsScenes": [
+       {
+        "mode": "home",
+        "ready": true,
+        "paused": false,
+        "destroyed": false,
+        "geos": 85,
+        "texs": 58,
+        "calls": 109,
+        "tris": 106174
+       }
+      ],
+      "jp": null,
+      "col": null,
+      "card": null,
+      "rev": null,
+      "geos": 85,
+      "texs": 58
+     },
+     "shop": {
+      "heapMB": 31.69,
+      "gl": {
+       "created": 8,
+       "lost": 8,
+       "live": 0,
+       "attached": 0
+      },
+      "raf": 0,
+      "ls": {
+       "win": 14,
+       "doc": 13,
+       "added": 40,
+       "removed": 13
+      },
+      "dom": 1909,
+      "canvases": 1,
+      "bsScenes": [],
+      "jp": null,
+      "col": null,
+      "card": null,
+      "rev": null,
+      "geos": 0,
+      "texs": 0
+     },
+     "avatar": {
+      "heapMB": 36.63,
+      "gl": {
+       "created": 9,
+       "lost": 8,
+       "live": 1,
+       "attached": 1
+      },
+      "raf": 1,
+      "ls": {
+       "win": 15,
+       "doc": 14,
+       "added": 42,
+       "removed": 13
+      },
+      "dom": 616,
+      "canvases": 2,
+      "bsScenes": [
+       {
+        "mode": "home",
+        "ready": true,
+        "paused": false,
+        "destroyed": false,
+        "geos": 85,
+        "texs": 58,
+        "calls": 109,
+        "tris": 106174
+       }
+      ],
+      "jp": null,
+      "col": null,
+      "card": null,
+      "rev": null,
+      "geos": 85,
+      "texs": 58
+     },
+     "jackpot": {
+      "heapMB": 33.3,
+      "gl": {
+       "created": 10,
+       "lost": 9,
+       "live": 1,
+       "attached": 1
+      },
+      "raf": 1,
+      "ls": {
+       "win": 15,
+       "doc": 13,
+       "added": 43,
+       "removed": 15
+      },
+      "dom": 278,
+      "canvases": 2,
+      "bsScenes": [],
+      "jp": {
+       "ready": true,
+       "geos": 22,
+       "texs": 4,
+       "calls": 38,
+       "tris": 4946
+      },
+      "col": null,
+      "card": null,
+      "rev": null,
+      "geos": 22,
+      "texs": 4
+     },
+     "collection": {
+      "heapMB": 33.91,
+      "gl": {
+       "created": 11,
+       "lost": 10,
+       "live": 1,
+       "attached": 1
+      },
+      "raf": 1,
+      "ls": {
+       "win": 19,
+       "doc": 13,
+       "added": 48,
+       "removed": 16
+      },
+      "dom": 599,
+      "canvases": 2,
+      "bsScenes": [],
+      "jp": null,
+      "col": {
+       "ready": true,
+       "geos": 6,
+       "texs": 9,
+       "calls": 7,
+       "tris": 8164
+      },
+      "card": null,
+      "rev": null,
+      "geos": 6,
+      "texs": 9
+     },
+     "hilo": {
+      "heapMB": 32.92,
+      "gl": {
+       "created": 12,
+       "lost": 11,
+       "live": 1,
+       "attached": 1
+      },
+      "raf": 1,
+      "ls": {
+       "win": 15,
+       "doc": 13,
+       "added": 49,
+       "removed": 21
+      },
+      "dom": 217,
+      "canvases": 2,
+      "bsScenes": [],
+      "jp": null,
+      "col": null,
+      "card": {
+       "ready": true,
+       "geos": 5,
+       "texs": 4,
+       "calls": 5,
+       "tris": 1224
+      },
+      "rev": null,
+      "geos": 5,
+      "texs": 4
+     },
+     "solo": {
+      "heapMB": 39.3,
+      "gl": {
+       "created": 13,
+       "lost": 12,
+       "live": 1,
+       "attached": 1
+      },
+      "raf": 2,
+      "ls": {
+       "win": 16,
+       "doc": 13,
+       "added": 51,
+       "removed": 22
+      },
+      "dom": 358,
+      "canvases": 2,
+      "bsScenes": [
+       {
+        "mode": "solo",
+        "ready": true,
+        "paused": false,
+        "destroyed": false,
+        "geos": 172,
+        "texs": 95,
+        "calls": 102,
+        "tris": 102649
+       }
+      ],
+      "jp": null,
+      "col": null,
+      "card": null,
+      "rev": null,
+      "geos": 172,
+      "texs": 95
+     },
+     "home": {
+      "heapMB": 39.14,
+      "gl": {
+       "created": 14,
+       "lost": 13,
+       "live": 1,
+       "attached": 1
+      },
+      "raf": 1,
+      "ls": {
+       "win": 15,
+       "doc": 13,
+       "added": 52,
+       "removed": 24
+      },
+      "dom": 403,
+      "canvases": 2,
+      "bsScenes": [
+       {
+        "mode": "home",
+        "ready": true,
+        "paused": false,
+        "destroyed": false,
+        "geos": 85,
+        "texs": 58,
+        "calls": 109,
+        "tris": 106174
+       }
+      ],
+      "jp": null,
+      "col": null,
+      "card": null,
+      "rev": null,
+      "geos": 85,
+      "texs": 58
+     },
+     "t_s": 95.3
+    },
+    {
+     "cycle": 3,
+     "home_start": {
+      "heapMB": 38.72,
+      "gl": {
+       "created": 14,
+       "lost": 13,
+       "live": 1,
+       "attached": 1
+      },
+      "raf": 1,
+      "ls": {
+       "win": 15,
+       "doc": 13,
+       "added": 52,
+       "removed": 24
+      },
+      "dom": 403,
+      "canvases": 2,
+      "bsScenes": [
+       {
+        "mode": "home",
+        "ready": true,
+        "paused": false,
+        "destroyed": false,
+        "geos": 85,
+        "texs": 58,
+        "calls": 109,
+        "tris": 106174
+       }
+      ],
+      "jp": null,
+      "col": null,
+      "card": null,
+      "rev": null,
+      "geos": 85,
+      "texs": 58
+     },
+     "shop": {
+      "heapMB": 34.42,
+      "gl": {
+       "created": 14,
+       "lost": 14,
+       "live": 0,
+       "attached": 0
+      },
+      "raf": 0,
+      "ls": {
+       "win": 14,
+       "doc": 13,
+       "added": 52,
+       "removed": 25
+      },
+      "dom": 1909,
+      "canvases": 1,
+      "bsScenes": [],
+      "jp": null,
+      "col": null,
+      "card": null,
+      "rev": null,
+      "geos": 0,
+      "texs": 0
+     },
+     "avatar": {
+      "heapMB": 39.5,
+      "gl": {
+       "created": 15,
+       "lost": 14,
+       "live": 1,
+       "attached": 1
+      },
+      "raf": 1,
+      "ls": {
+       "win": 15,
+       "doc": 14,
+       "added": 54,
+       "removed": 25
+      },
+      "dom": 616,
+      "canvases": 2,
+      "bsScenes": [
+       {
+        "mode": "home",
+        "ready": true,
+        "paused": false,
+        "destroyed": false,
+        "geos": 85,
+        "texs": 58,
+        "calls": 109,
+        "tris": 106174
+       }
+      ],
+      "jp": null,
+      "col": null,
+      "card": null,
+      "rev": null,
+      "geos": 85,
+      "texs": 58
+     },
+     "jackpot": {
+      "heapMB": 35.82,
+      "gl": {
+       "created": 16,
+       "lost": 15,
+       "live": 1,
+       "attached": 1
+      },
+      "raf": 1,
+      "ls": {
+       "win": 15,
+       "doc": 13,
+       "added": 55,
+       "removed": 27
+      },
+      "dom": 278,
+      "canvases": 2,
+      "bsScenes": [],
+      "jp": {
+       "ready": true,
+       "geos": 22,
+       "texs": 4,
+       "calls": 38,
+       "tris": 4946
+      },
+      "col": null,
+      "card": null,
+      "rev": null,
+      "geos": 22,
+      "texs": 4
+     },
+     "collection": {
+      "heapMB": 36.42,
+      "gl": {
+       "created": 17,
+       "lost": 16,
+       "live": 1,
+       "attached": 1
+      },
+      "raf": 1,
+      "ls": {
+       "win": 19,
+       "doc": 13,
+       "added": 60,
+       "removed": 28
+      },
+      "dom": 599,
+      "canvases": 2,
+      "bsScenes": [],
+      "jp": null,
+      "col": {
+       "ready": true,
+       "geos": 6,
+       "texs": 9,
+       "calls": 7,
+       "tris": 8164
+      },
+      "card": null,
+      "rev": null,
+      "geos": 6,
+      "texs": 9
+     },
+     "hilo": {
+      "heapMB": 35.43,
+      "gl": {
+       "created": 18,
+       "lost": 17,
+       "live": 1,
+       "attached": 1
+      },
+      "raf": 1,
+      "ls": {
+       "win": 15,
+       "doc": 13,
+       "added": 61,
+       "removed": 33
+      },
+      "dom": 217,
+      "canvases": 2,
+      "bsScenes": [],
+      "jp": null,
+      "col": null,
+      "card": {
+       "ready": true,
+       "geos": 5,
+       "texs": 4,
+       "calls": 5,
+       "tris": 1224
+      },
+      "rev": null,
+      "geos": 5,
+      "texs": 4
+     },
+     "solo": {
+      "heapMB": 41.68,
+      "gl": {
+       "created": 19,
+       "lost": 18,
+       "live": 1,
+       "attached": 1
+      },
+      "raf": 1,
+      "ls": {
+       "win": 16,
+       "doc": 13,
+       "added": 63,
+       "removed": 34
+      },
+      "dom": 358,
+      "canvases": 2,
+      "bsScenes": [
+       {
+        "mode": "solo",
+        "ready": true,
+        "paused": false,
+        "destroyed": false,
+        "geos": 176,
+        "texs": 100,
+        "calls": 47,
+        "tris": 58199
+       }
+      ],
+      "jp": null,
+      "col": null,
+      "card": null,
+      "rev": null,
+      "geos": 176,
+      "texs": 100
+     },
+     "home": {
+      "heapMB": 41.6,
+      "gl": {
+       "created": 20,
+       "lost": 19,
+       "live": 1,
+       "attached": 1
+      },
+      "raf": 1,
+      "ls": {
+       "win": 15,
+       "doc": 13,
+       "added": 64,
+       "removed": 36
+      },
+      "dom": 403,
+      "canvases": 2,
+      "bsScenes": [
+       {
+        "mode": "home",
+        "ready": true,
+        "paused": false,
+        "destroyed": false,
+        "geos": 85,
+        "texs": 58,
+        "calls": 109,
+        "tris": 106174
+       }
+      ],
+      "jp": null,
+      "col": null,
+      "card": null,
+      "rev": null,
+      "geos": 85,
+      "texs": 58
+     },
+     "t_s": 151.7
+    }
+   ],
+   "errors": []
+  },
+  "screens": {
+   "lobby": {
+    "frame": {
+     "n": 23,
+     "avg": 306,
+     "median": 182.2,
+     "p95": 871.5,
+     "worst": 1424.4,
+     "renderAvg": 6.7,
+     "callsMax": 109,
+     "framesRendered": 24
+    },
+    "gl": {
+     "created": 2,
+     "lost": 1,
+     "live": 1,
+     "attached": 1
+    },
+    "raf": 1,
+    "geos": 85,
+    "texs": 59,
+    "heapMB": 34.31,
+    "calls": 109,
+    "tris": 106174
+   },
+   "shop": {
+    "frame": {
+     "n": 23,
+     "avg": 16.4,
+     "median": 16.7,
+     "p95": 18.2,
+     "worst": 18.6,
+     "renderAvg": null,
+     "callsMax": null,
+     "framesRendered": 0
+    },
+    "gl": {
+     "created": 2,
+     "lost": 2,
+     "live": 0,
+     "attached": 0
+    },
+    "raf": 0,
+    "geos": 0,
+    "texs": 0,
+    "heapMB": 27.09
+   },
+   "avatar": {
+    "frame": {
+     "n": 23,
+     "avg": 665.5,
+     "median": 781.9,
+     "p95": 1844.6,
+     "worst": 2468.1,
+     "renderAvg": 49.8,
+     "callsMax": 109,
+     "framesRendered": 24
+    },
+    "gl": {
+     "created": 3,
+     "lost": 2,
+     "live": 1,
+     "attached": 1
+    },
+    "raf": 1,
+    "geos": 85,
+    "texs": 59,
+    "heapMB": 32.25,
+    "calls": 108,
+    "tris": 99119
+   },
+   "jackpot": {
+    "frame": {
+     "n": 23,
+     "avg": 114.4,
+     "median": 100,
+     "p95": 238.2,
+     "worst": 238.9,
+     "renderAvg": 0.8,
+     "callsMax": 38,
+     "framesRendered": 24
+    },
+    "gl": {
+     "created": 4,
+     "lost": 3,
+     "live": 1,
+     "attached": 1
+    },
+    "raf": 1,
+    "geos": 22,
+    "texs": 4,
+    "heapMB": 34.43
+   },
+   "collection": {
+    "frame": {
+     "n": 23,
+     "avg": 52.8,
+     "median": 45.8,
+     "p95": 108.2,
+     "worst": 123.9,
+     "renderAvg": 0.5,
+     "callsMax": 7,
+     "framesRendered": 24
+    },
+    "gl": {
+     "created": 5,
+     "lost": 4,
+     "live": 1,
+     "attached": 1
+    },
+    "raf": 1,
+    "geos": 6,
+    "texs": 9,
+    "heapMB": 38.43
+   },
+   "hilo": {
+    "frame": {
+     "n": 23,
+     "avg": 16.7,
+     "median": 16.6,
+     "p95": 17,
+     "worst": 17.1,
+     "renderAvg": null,
+     "callsMax": null,
+     "framesRendered": 0
+    },
+    "gl": {
+     "created": 6,
+     "lost": 5,
+     "live": 1,
+     "attached": 1
+    },
+    "raf": 1,
+    "geos": 5,
+    "texs": 4,
+    "heapMB": 37.99
+   },
+   "rr": {
+    "frame": {
+     "n": 23,
+     "avg": 16.7,
+     "median": 16.7,
+     "p95": 17.9,
+     "worst": 21.5,
+     "renderAvg": 0.8,
+     "callsMax": 16,
+     "framesRendered": 5
+    },
+    "gl": {
+     "created": 7,
+     "lost": 6,
+     "live": 1,
+     "attached": 1
+    },
+    "raf": 1,
+    "geos": 16,
+    "texs": 8,
+    "heapMB": 42.02
+   },
+   "solo": {
+    "frame": {
+     "n": 23,
+     "avg": 104.4,
+     "median": 16.7,
+     "p95": 607.7,
+     "worst": 844,
+     "renderAvg": 0.3,
+     "callsMax": 41,
+     "framesRendered": 24
+    },
+    "gl": {
+     "created": 8,
+     "lost": 8,
+     "live": 0,
+     "attached": 1
+    },
+    "raf": 1,
+    "geos": 175,
+    "texs": 94,
+    "heapMB": 46.77,
+    "calls": 37,
+    "tris": 52013
+   },
+   "lobby2": {
+    "frame": {
+     "n": 23,
+     "avg": 404.7,
+     "median": 162.3,
+     "p95": 1386,
+     "worst": 2057.8,
+     "renderAvg": 53.4,
+     "callsMax": 109,
+     "framesRendered": 24
+    },
+    "gl": {
+     "created": 9,
+     "lost": 8,
+     "live": 1,
+     "attached": 1
+    },
+    "raf": 1,
+    "geos": 85,
+    "texs": 59,
+    "heapMB": 56.78,
+    "calls": 109,
+    "tris": 106174
+   },
+   "_errors": []
+  },
+  "shots": {
+   "lobby_1024": "/workspace/bluff-club/screenshots/v353/v353_after_lobby_1024.png",
+   "solo_1024": "/workspace/bluff-club/screenshots/v353/v353_after_solo_1024.png",
+   "errs1024": [],
+   "more_390": "/workspace/bluff-club/screenshots/v353/v353_after_more_390.png",
+   "errs390": []
+  },
+  "load": {
+   "1024x768": {
+    "t_dcl_s": 0.78,
+    "t_dcl_event_ms": 758,
+    "t_hub_s": 11.18,
+    "t_scene_ready_s": 10.4,
+    "first_frame_ms": 11180,
+    "resources": {
+     "n": 137,
+     "MB": 25.66,
+     "byExt": {
+      "woff2": {
+       "n": 6,
+       "bytes": 737960
+      },
+      "css": {
+       "n": 25,
+       "bytes": 550783
+      },
+      "js": {
+       "n": 58,
+       "bytes": 3117048
+      },
+      "json": {
+       "n": 13,
+       "bytes": 11802
+      },
+      "glb": {
+       "n": 25,
+       "bytes": 22442480
+      },
+      "webp": {
+       "n": 10,
+       "bytes": 50972
+      }
+     },
+     "dcl": 762,
+     "dclEvent": 758,
+     "load": 1053
+    },
+    "errors": []
+   },
+   "390x844": {
+    "t_dcl_s": 0.34,
+    "t_dcl_event_ms": 329,
+    "t_hub_s": 3.46,
+    "t_scene_ready_s": 2.79,
+    "first_frame_ms": 3453,
+    "resources": {
+     "n": 135,
+     "MB": 25.66,
+     "byExt": {
+      "woff2": {
+       "n": 6,
+       "bytes": 737960
+      },
+      "css": {
+       "n": 25,
+       "bytes": 550783
+      },
+      "js": {
+       "n": 58,
+       "bytes": 3117048
+      },
+      "json": {
+       "n": 11,
+       "bytes": 11802
+      },
+      "glb": {
+       "n": 25,
+       "bytes": 22442480
+      },
+      "webp": {
+       "n": 10,
+       "bytes": 50972
+      }
+     },
+     "dcl": 330,
+     "dclEvent": 329,
+     "load": 382
+    },
+    "errors": []
+   }
+  }
+ }
+}

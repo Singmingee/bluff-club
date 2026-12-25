@@ -1,4 +1,4 @@
-# v3.5.2 (v:31) QA —
+# v3.5.2 reel-fix regression QA (version-adapted to v3.5.3 / v:32) —
 #   A) static gates (version v31/v3.5.2 · update.js · ?v=3.5.2 stale 0 · createOscillator 0 · jackpot markers · save/restore balance)
 #   B) reel strip texture: all 6 symbol cells drawn (no transparent / black cells · alpha 255 · luminance + contrast per cell)
 #   C) 6 symbols × 3 reels stopped states on iPhone 390×844: every spin lands on the forced symbols (exact angle) and every pane
@@ -41,11 +41,11 @@ upd = open(f'{ROOT}/js/core/update.js', encoding='utf-8').read()
 idx = open(f'{ROOT}/index.html', encoding='utf-8').read()
 jp = open(f'{ROOT}/js/views/jackpot.js', encoding='utf-8').read()
 
-ck('A1 version.json v==31 label==v3.5.2 + new public notes (reel black fix · marquee lamps · phone jackpot framing)',
-   V.get('v') == 31 and V.get('label') == 'v3.5.2' and all(any(k in n for n in V.get('notes', [])) for k in ['잭팟 777 릴 검정 오류', '잭팟 777 상단 전구 정리', '휴대폰 잭팟 777 화면 정리']), (V.get('v'), V.get('label')))
+ck('A1 version.json v==32 label==v3.5.3 (v3.5.2 notes kept as history) + public notes (reel black fix · marquee lamps · phone jackpot framing)',
+   V.get('v') == 32 and V.get('label') == 'v3.5.3' and all(any(k in n for n in V.get('notes', [])) for k in ['잭팟 777 릴 검정 오류', '잭팟 777 상단 전구 정리', '휴대폰 잭팟 777 화면 정리']), (V.get('v'), V.get('label')))
 wn = upd.split('WHATS_NEW = [')[1].split('];')[0]
-ck('A2 update.js APP_VERSION 31 / APP_LABEL v3.5.2 + WHATS_NEW mirrors the new notes',
-   'export const APP_VERSION = 31;' in upd and "export const APP_LABEL = 'v3.5.2';" in upd and all(k in wn for k in ['잭팟 777 릴 검정 오류', '잭팟 777 상단 전구 정리', '휴대폰 잭팟 777 화면 정리']))
+ck('A2 update.js APP_VERSION 32 / APP_LABEL v3.5.3 + WHATS_NEW mirrors the v3.5.2 notes as history',
+   'export const APP_VERSION = 32;' in upd and "export const APP_LABEL = 'v3.5.3';" in upd and all(k in wn for k in ['잭팟 777 릴 검정 오류', '잭팟 777 상단 전구 정리', '휴대폰 잭팟 777 화면 정리']))
 pub = json.dumps(V, ensure_ascii=False) + wn[:3000]
 leaks = [k for k in ['관리자', 'ADMIN', 'admin', '다시 돌려보기', '운영자'] if k in pub]
 ck('A3 public notes: no admin-only words', len(leaks) == 0, leaks)
@@ -55,11 +55,11 @@ for root, dirs, files in os.walk(ROOT):
     for f in files:
         if not f.endswith(('.js', '.html', '.css')): continue
         p = os.path.join(root, f); s = open(p, encoding='utf-8', errors='ignore').read()
-        if '?v=3.5.2' in s: qv352 += 1
+        if '?v=3.5.3' in s: qv352 += 1
         if 'createOscillator' in s: osc.append(os.path.relpath(p, ROOT))
-        if re.search(r'\?v=3\.(?!5\.2)\d*(\d)?\b', s): stale.append(os.path.relpath(p, ROOT))
-ck('A4 stale ?v=<3.5.2 == 0 · ?v=3.5.2 in all 54 files · createOscillator == 0 · index.html + jackpot.js carry 3.5.2',
-   len(stale) == 0 and qv352 == 54 and len(osc) == 0 and '?v=3.5.2' in idx and "from '../core/jackpot.js?v=3.5.2'" in jp, {'stale': stale[:5], 'qv352': qv352, 'osc': osc[:3]})
+        if re.search(r'\?v=3\.(?!5\.3)\d*(\.\d+)?\b', s): stale.append(os.path.relpath(p, ROOT))
+ck('A4 stale ?v=<3.5.3 == 0 · ?v=3.5.3 in all 54 files · createOscillator == 0 · index.html + jackpot.js carry 3.5.3',
+   len(stale) == 0 and qv352 == 54 and len(osc) == 0 and '?v=3.5.3' in idx and "from '../core/jackpot.js?v=3.5.3'" in jp, {'stale': stale[:5], 'qv352': qv352, 'osc': osc[:3]})
 
 # save/restore balance of every symbol draw function (the v3.5.2 root cause: _symSkull leaked a save)
 lines = jp.split('\n')
@@ -95,7 +95,7 @@ def seed_js(chips=999999, minigame=1, spin=0, discount=0, skin=0):
             'jackpot': {'lastFree': None, 'tickets': {'spin': spin, 'skin': skin, 'discount': discount, 'minigame': minigame}, 'lossStreak': 0, 'totalSpins': 0, 'bestWin': 0, 'lastResult': None}, 'updatedAt': 123}
     acc = {'singmingee': {'norm': 'singmingee', 'username': 'Singmingee', 'salt': 'x', 'hash': 'y', 'createdAt': 1, 'updatedAt': 1, 'isAdmin': False, 'profile': prof}}
     return ("localStorage.clear();sessionStorage.clear();localStorage.setItem('bluffclub.accounts.v1',JSON.stringify(" + json.dumps(acc) + "));"
-            "localStorage.setItem('bluffclub.session.v1',JSON.stringify({norm:'singmingee'}));localStorage.setItem('bluffclub.whatsnew.shown.v1','v3.5.2');localStorage.setItem('bluffclub.update.dismissed.v1','v3.5.2');"
+            "localStorage.setItem('bluffclub.session.v1',JSON.stringify({norm:'singmingee'}));localStorage.setItem('bluffclub.whatsnew.shown.v1','v3.5.3');localStorage.setItem('bluffclub.update.dismissed.v1','v3.5.3');"
             "window.__BLUFF_QA__={skippedGlide:true,speed:1,dtMax:0.3,noCloudPush:true};")
 REJ = "window.__rej=[];window.addEventListener('unhandledrejection',e=>{try{window.__rej.push(String(e.reason&&(e.reason.stack||e.reason.message||e.reason)).slice(0,200));}catch(_){window.__rej.push('rej');}});"
 SYMS = ['seven', 'diamond', 'skull', 'bar', 'shell', 'chip']
@@ -172,6 +172,7 @@ def region_ok(a, m):
     sub = a[max(0, int(m['t'])):int(m['b']), max(0, int(m['l'])):int(m['r'])]
     mean, std = round(float(sub.mean()), 1), round(float(sub.std()), 1)
     return (25.0 <= mean <= 205.0 and std >= 18.0), mean, std
+
 
 def shot_reels(pg, path, rois, tries=4):
     """Screenshot the stopped reels. Software-GL (SwiftShader) occasionally hands the screenshot a compositor

@@ -14,7 +14,7 @@
 //   phone portrait : (max-width: 540px)
 //   phone landscape: (max-height: 460px) and (orientation: landscape)
 
-import { icon } from './icons.js?v=3.5.2';
+import { icon } from './icons.js?v=3.5.3';
 
 const MQ_PORTRAIT = '(max-width: 540px)';
 const MQ_LAND = '(max-height: 460px) and (orientation: landscape)';
@@ -117,7 +117,8 @@ function moreItems() {
     { k: 'account', ic: 'user', label: '내 계정', sub: st ? String(st.username || '') : '', fn: () => H.openAccount() },
     { k: 'bug', ic: 'chat', label: '버그 제보', sub: '제보함', fn: () => H.openBugReport() },
     { k: 'rules', ic: 'help', label: '게임 방법', sub: '규칙 · 도움말', fn: () => H.openRules() },
-    { k: 'credits', ic: 'sparkles', label: '크레딧', sub: 'CC BY · CC0', fn: () => H.openCredits() },
+    // v3.5.3 (#39290): the big 크레딧 (CC BY · CC0) tile was removed from the MORE grid — the attribution link now lives
+    // quietly in the drawer footer (and in SETTINGS) so the CC BY credit stays one tap away.
   ];
   if (st && st.isAdmin) items.push({ k: 'admin', ic: 'crown', label: '관리자', sub: 'ADMIN 콘솔', cls: 'is-admin', fn: () => H.openAdmin() });
   return items;
@@ -146,11 +147,17 @@ function buildMore() {
     `<div class="pm-head"><b class="en">MORE</b><span>더보기 · 모든 메뉴</span>` +
     `<button type="button" class="pm-x" data-pmclose="1" aria-label="닫기">${icon('close', 18)}</button></div>` +
     `<div class="pm-grid" id="phoneMoreGrid"></div>` +
-    `<p class="pm-note">3D 테이블 게임 중에는 이 메뉴가 자동으로 숨겨집니다 · 100% 가상 칩 전용</p>` +
+    `<p class="pm-note">3D 테이블 게임 중에는 이 메뉴가 자동으로 숨겨집니다 · 100% 가상 칩 전용 · <button type="button" class="pm-credit-link" data-pmcredits="1" aria-label="3D 에셋 · 효과음 크레딧 (CC BY · CC0)">크레딧</button></p>` +
     `</div>`;
   moreBack.addEventListener('click', (e) => {
     if (e.target.closest('[data-pmclose]') || e.target === moreBack) {
       closeMore();
+      return;
+    }
+    if (e.target.closest('[data-pmcredits]')) {
+      try { H.audio && H.audio.click && H.audio.click(); } catch (_) {}
+      closeMore(true);
+      setTimeout(() => { try { H.openCredits && H.openCredits(); } catch (err) { console.error(err); } }, 40);
       return;
     }
     const tile = e.target.closest('[data-pmore]');

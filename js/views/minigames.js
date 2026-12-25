@@ -1,13 +1,13 @@
 // BLUFF CLUB v2.5 — side mini-games hub (#31518/#31560): Hi-Low (3D cards, 4 themes) + Russian Roulette (Colt Python .357)
 // Combined daily quota: 30 plays / day (00:00 KST reset) — shared across both games.
 
-import { icon } from '../core/icons.js?v=3.5.2';
-import { esc, fmt, createScope } from '../core/util.js?v=3.5.2';
-import { toast, confirmDialog } from '../core/ui.js?v=3.5.2';
-import { CardStage, RevolverStage } from '../game3d/mini3d.js?v=3.5.2';
-import { disposeHomeStage } from '../game3d/home.js?v=3.5.2';
-import { freshDeck, hiloMult, cardName, cardLabel, RANK_LABEL, SUIT_SYMBOL } from '../core/rewards.js?v=3.5.2';
-import { cardThemeOf, SHOP } from '../core/shop.js?v=3.5.2';
+import { icon } from '../core/icons.js?v=3.5.3';
+import { esc, fmt, createScope } from '../core/util.js?v=3.5.3';
+import { toast, confirmDialog } from '../core/ui.js?v=3.5.3';
+import { CardStage, RevolverStage } from '../game3d/mini3d.js?v=3.5.3';
+import { disposeHomeStage } from '../game3d/home.js?v=3.5.3';
+import { freshDeck, hiloMult, cardName, cardLabel, RANK_LABEL, SUIT_SYMBOL } from '../core/rewards.js?v=3.5.3';
+import { cardThemeOf, SHOP } from '../core/shop.js?v=3.5.3';
 
 const BETS = [500, 1000, 2500, 5000];
 
@@ -19,7 +19,6 @@ export function mountMinigames(root, ctx, query = {}) {
   audio.startHomeBgm();
 
   let tab = query.game === 'rr' ? 'rr' : 'hilo';
-  let pendingRrSpin = 0; // v2.9.1 #35113: cylinder spin queued for the rebuilt RevolverStage (see mountTabBody)
   let bet = 1000;
   let rrLive = 1;
   let cardStage = null;
@@ -62,10 +61,10 @@ export function mountMinigames(root, ctx, query = {}) {
   function mountTabBody() {
     const body = root.querySelector('#mgBody');
     if (!body) return;
-    // v2.7.1 #34374: destroy the CURRENT stage too before rebuilding (render() is called on bet/start/result) —
+    // v2.7.1 #34374: destroy the CURRENT stage too before rebuilding (render() is called on tab switch) —
     // otherwise every re-render leaked a WebGL context + its 512×716 card textures.
-    if (cardStage) { try { cardStage.destroy(); } catch (_) {} cardStage = null; }
-    if (revStage) { try { revStage.destroy(); } catch (_) {} revStage = null; }
+    if (cardStage) { try { cardStage.destroy(); } catch (_) {} cardStage = null; try { if (window.__CARDSTAGE__) delete window.__CARDSTAGE__; } catch (_) {} }
+    if (revStage) { try { revStage.destroy(); } catch (_) {} revStage = null; try { if (window.__REVSTAGE__) delete window.__REVSTAGE__; } catch (_) {} }
 
     if (tab === 'hilo') {
       const theme = cardThemeOf(state.profile);
@@ -114,23 +113,41 @@ export function mountMinigames(root, ctx, query = {}) {
         </div>`;
       const stageEl = body.querySelector('#mgStage');
       revStage = new RevolverStage(stageEl);
+      try { window.__REVSTAGE__ = revStage; } catch (_) {}
       const hb = document.createElement('div');
       hb.id = 'rrHoldBanner'; hb.className = 'rr-hold-banner'; hb.textContent = '숨을 죽여라…';
       stageEl.appendChild(hb);
-      // v2.9.1 #35113: render() rebuilds this stage — a round that just started (rrStart) spins the cylinder as soon
-      // as the fresh revolver model is ready (the old code spun the stage that render() immediately destroyed)
-      const rv = revStage;
-      if (pendingRrSpin > 0) {
-        const n = pendingRrSpin; pendingRrSpin = 0;
-        const fireSpin = () => {
-          if (!scope.alive || revStage !== rv || !rv || rv.destroyed) return;
-          if (rv.ready) { try { rv.spinCylinder(n); } catch (_) {} }
-          else setTimeout(fireSpin, 60);
-        };
-        setTimeout(fireSpin, 60);
-      }
       renderRrPanel();
     }
+  }
+
+  // v3.5.3 (#39271): state-only updates — bet/live/phase changes used to call render() which destroyed and rebuilt the
+  // whole WebGL stage (a fresh context · cards/revolver reload) on every click. Keep the stage alive and repaint UI only.
+  function refreshChrome() {
+    const c = root.querySelector('#mgChips'); if (c) c.textContent = fmt(state.chips);
+    const q = root.querySelector('#mgQuota');
+    if (q) { const rem = mgRemaining(); q.classList.toggle('low', rem <= 3); q.innerHTML = `${icon('bolt', 12)} 남은 횟수 <b class="tabular">${mgUnlimited() ? '∞' : rem + '/30'}</b>`; }
+  }
+  function paintControls() {
+    const hiloIdle = H.phase === 'idle' || H.phase === 'over';
+    root.querySelectorAll('[data-bet]').forEach((b) => {
+      b.classList.toggle('active', Number(b.getAttribute('data-bet')) === bet);
+      b.disabled = tab === 'hilo' ? !hiloIdle : R.phase === 'play';
+    });
+    root.querySelectorAll('[data-live]').forEach((b) => {
+      b.classList.toggle('active', Number(b.getAttribute('data-live')) === rrLive);
+      b.disabled = R.phase === 'play';
+    });
+  }
+  function queueRrSpin(n) {
+    const rv = revStage;
+    if (!rv || rv.destroyed) return;
+    const go = () => {
+      if (!scope.alive || revStage !== rv || rv.destroyed) return;
+      if (rv.ready) { try { rv.spinCylinder(n); } catch (_) {} }
+      else setTimeout(go, 60);
+    };
+    setTimeout(go, 60);
   }
 
   function renderHiloPanel() {
@@ -321,9 +338,10 @@ export function mountMinigames(root, ctx, query = {}) {
       await cardStage.showCard(cardName(H.cur), { flip: true, slot: 0 });
       cardStage.showBack(1);
     }
-    render();
+    if (!scope.alive) return;
+    paintControls();
     renderHiloPanel();
-    refreshQuota();
+    refreshChrome();
   }
 
   async function hiloPick(dir) {
@@ -386,9 +404,9 @@ export function mountMinigames(root, ctx, query = {}) {
       H.result = { win: false, profit: -bet, bet, msg: `${cardLabel(H.cur)} → ${cardLabel(next)} · ${dirKr} 실패` };
       fx.shake('sm');
       state.recordRound({ game: 'hi-lo', net: -bet, note: `하이로우 ${H.streak}연승 후 패배 · ${cardLabel(H.cur)}→${cardLabel(next)} · ${dirKr} 실패`, win: false });
-      render();
+      paintControls();
       renderHiloPanel();
-      refreshQuota();
+      refreshChrome();
     }
   }
 
@@ -402,9 +420,9 @@ export function mountMinigames(root, ctx, query = {}) {
     H.result = { win: true, profit, bet, msg: `${H.streak}연승 · ×${hiloMult(H.streak).toFixed(2)} 정산 완료!` };
     audio.cashout();
     fx.burst(fx.w / 2, fx.h * 0.4, { count: 26, colors: ['#ffe1a1', '#f2c46d', '#7fffb0'], speed: [2, 7] });
-    render();
+    paintControls();
     renderHiloPanel();
-    refreshQuota();
+    refreshChrome();
   }
 
   // ---------------- Russian Roulette logic ----------------
@@ -425,11 +443,11 @@ export function mountMinigames(root, ctx, query = {}) {
     R.shotNo = 0;
     R.resultShown = false;
     R.phase = 'play';
-    pendingRrSpin = 3; // 3 chambers (180°) — applied once render() mounts the fresh stage
     audio.mechRattle();
-    render();
+    queueRrSpin(3); // 3 chambers (180°) — spins the live revolver stage (no stage rebuild)
+    paintControls();
     renderRrPanel();
-    refreshQuota();
+    refreshChrome();
   }
 
   function rrBanner(on, text) {
@@ -474,7 +492,7 @@ export function mountMinigames(root, ctx, query = {}) {
       R.result = { win: false, profit: -bet, bet, shotNo: R.shotNo, msg: `방아쇠 ${R.shotNo}번째 칸에 실탄 — 배팅금 ${fmt(bet)} 몰수` };
       audio.lose();
       state.recordRound({ game: 'russian-roulette', net: -bet, note: `러시안 룰렛 실탄 피격 · 방아쇠 ${R.shotNo}번째 · 실탄 ${rrLive}발`, win: false });
-      render(); renderRrPanel(); refreshQuota();
+      paintControls(); renderRrPanel(); refreshChrome();
       rrRevealResult();
       return;
     }
@@ -514,7 +532,7 @@ export function mountMinigames(root, ctx, query = {}) {
       audio.win(); audio.cashout();
       state.recordRound({ game: 'russian-roulette', net: bet, note: `러시안 룰렛 승리 ×2 · 방아쇠 ${R.shotNo}번째 · 실탄 ${rrLive}발`, win: true });
       fx.burst(fx.w / 2, fx.h * 0.4, { count: 26, colors: ['#ffe1a1', '#f2c46d', '#fff'], speed: [2, 7] });
-      render(); renderRrPanel(); refreshQuota();
+      paintControls(); renderRrPanel(); refreshChrome();
       rrRevealResult();
       return;
     }
@@ -528,7 +546,7 @@ export function mountMinigames(root, ctx, query = {}) {
       R.phase = 'over';
       state.payout(bet);
       R.result = { win: false, draw: true, profit: 0, bet, shotNo: R.shotNo, msg: '6발 모두 공탄?! 배팅금 반환' };
-      render(); renderRrPanel(); refreshQuota();
+      paintControls(); renderRrPanel(); refreshChrome();
       return;
     }
     R.turn = 'player';
@@ -545,9 +563,9 @@ export function mountMinigames(root, ctx, query = {}) {
       return;
     }
     const betBtn = e.target.closest('[data-bet]');
-    if (betBtn && !betBtn.disabled) { audio.click(); bet = Number(betBtn.getAttribute('data-bet')); render(); return; }
+    if (betBtn && !betBtn.disabled) { audio.click(); bet = Number(betBtn.getAttribute('data-bet')); paintControls(); renderHiloPanel(); renderRrPanel(); return; }
     const liveBtn = e.target.closest('[data-live]');
-    if (liveBtn && !liveBtn.disabled) { audio.click(); rrLive = Number(liveBtn.getAttribute('data-live')); render(); return; }
+    if (liveBtn && !liveBtn.disabled) { audio.click(); rrLive = Number(liveBtn.getAttribute('data-live')); paintControls(); renderRrPanel(); return; }
     const act = e.target.closest('[data-act]');
     if (!act || act.disabled) return;
     const a = act.getAttribute('data-act');
@@ -575,6 +593,7 @@ export function mountMinigames(root, ctx, query = {}) {
     destroy() {
       if (cardStage) { try { cardStage.destroy(); } catch (_) {} }
       if (revStage) { try { revStage.destroy(); } catch (_) {} }
+      try { if (window.__CARDSTAGE__) delete window.__CARDSTAGE__; if (window.__REVSTAGE__) delete window.__REVSTAGE__; } catch (_) {}
       scope.destroy();
     },
     debug() {

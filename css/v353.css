@@ -1,0 +1,58 @@
+/* ============================================================
+   BUCKSHOT ROULETTE v3.5.3 — CREDITS TILE CLEANUP · SWEEP POLISH
+   ============================================================ */
+
+/* ---------- 1. MORE drawer (#39290): no giant 크레딧 tile in the grid ----------
+   The grid now holds 14 tiles (15 with ADMIN) instead of 15/16 — flex-wrap with a 3-column
+   tile width keeps the rows identical to the old grid and centers the short last row so no
+   orphan hole is left where the credit tile used to be. The credits modal is still one tap
+   away through the small footer link (CC BY attribution kept visible). */
+html.is-phone .pm-grid {
+  display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 8px;
+}
+html.is-phone .pm-tile { flex: 0 0 calc((100% - 16px) / 3); min-width: 0; }
+html.is-phone .pm-credit-link {
+  display: inline-flex; align-items: center; padding: 4px 5px; margin: -4px -1px;
+  background: none; border: 0; cursor: pointer; color: var(--gold-bright);
+  font-family: var(--font-kr); font-size: 10.5px; font-weight: 800; line-height: 1.1;
+  text-decoration: underline; text-underline-offset: 2px; letter-spacing: -0.01em;
+  opacity: .82; -webkit-tap-highlight-color: transparent;
+}
+html.is-phone .pm-credit-link:active { opacity: 1; }
+
+/* ---------- 2. SETTINGS modal footer: small credits link ---------- */
+.set-foot {
+  margin-top: 14px; padding-top: 10px; text-align: center;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.set-credit-link {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  min-height: 28px; padding: 4px 10px; background: none; border: 0; cursor: pointer;
+  color: var(--dim); font-family: var(--font-kr); font-size: 11px; font-weight: 700; letter-spacing: -0.01em;
+  text-decoration: underline; text-underline-offset: 2px; -webkit-tap-highlight-color: transparent;
+}
+.set-credit-link:hover, .set-credit-link:active { color: var(--gold-bright); }
+.set-credit-link .ic { width: 11px; height: 11px; }
+html.is-phone .set-credit-link { min-height: 40px; font-size: 11.5px; }
+
+/* ---------- 3. PHONE LANDSCAPE (844×390) — JACKPOT 777 compact one-row toolbar ----------
+   Sweep finding: `.screen-jp` had min-height 480px, so on a 390px-tall landscape phone the bottom panel
+   (SPIN) fell below the fold and the fixed tab bar covered it when scrolled. Keep the stage inside the
+   viewport and lay the bottom controls out as one compact row; the 3D band-fit camera (`_bandPx()`) adapts
+   automatically to the smaller band between title pills and bottom bar. */
+html.is-phone-land .screen-jp { min-height: 0; }
+html.is-phone-land .jp-top { display: flex; align-items: center; justify-content: center; gap: 10px; padding-top: 3px; }
+html.is-phone-land .jp-kicker { display: none; }
+html.is-phone-land .jp-title { font-size: 22px; margin: 0; letter-spacing: .06em; }
+html.is-phone-land .jp-stat { flex-wrap: nowrap; gap: 4px; }
+html.is-phone-land .jp-pill { font-size: 10px; padding: 2px 8px; white-space: nowrap; }
+html.is-phone-land .jp-bottom { flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 10px; padding: 5px 10px calc(6px + var(--sa-bot, 0px)); }
+html.is-phone-land .jp-tickets { flex-direction: row !important; flex: 1 1 auto; min-width: 0; max-width: none !important; justify-content: flex-end; gap: 4px; overflow: hidden; }
+html.is-phone-land .jp-tickets .jp-ticket { display: none; }
+html.is-phone-land .jp-tickets .jp-pass-banner { width: auto; flex: 0 1 auto; min-width: 0; max-width: 300px; min-height: 42px; padding: 5px 9px; }
+html.is-phone-land .jp-pass-banner .jpb-txt small { display: none; }
+html.is-phone-land .jp-buttons { flex: 0 0 auto; flex-wrap: nowrap; gap: 6px; }
+html.is-phone-land .btn.jp-spin { min-width: 170px; min-height: 46px; font-size: 15px; padding: 4px 14px; }
+html.is-phone-land .jp-sub { min-height: 40px; font-size: 11px; padding: 0 10px; }
+html.is-phone-land .jp-note { display: none; }
+html.is-phone-land .jp-result { top: 44%; }

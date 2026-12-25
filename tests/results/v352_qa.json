@@ -1,14 +1,14 @@
 {
- "pass": 25,
- "fail": 0,
+ "pass": 23,
+ "fail": 2,
  "checks": [
   {
-   "name": "A1 version.json v==31 label==v3.5.2 + new public notes (reel black fix · marquee lamps · phone jackpot framing)",
+   "name": "A1 version.json v==32 label==v3.5.3 (v3.5.2 notes kept as history) + public notes (reel black fix · marquee lamps · phone jackpot framing)",
    "ok": true,
-   "detail": "(31, 'v3.5.2')"
+   "detail": "(32, 'v3.5.3')"
   },
   {
-   "name": "A2 update.js APP_VERSION 31 / APP_LABEL v3.5.2 + WHATS_NEW mirrors the new notes",
+   "name": "A2 update.js APP_VERSION 32 / APP_LABEL v3.5.3 + WHATS_NEW mirrors the v3.5.2 notes as history",
    "ok": true,
    "detail": ""
   },
@@ -18,7 +18,7 @@
    "detail": "[]"
   },
   {
-   "name": "A4 stale ?v=<3.5.2 == 0 · ?v=3.5.2 in all 54 files · createOscillator == 0 · index.html + jackpot.js carry 3.5.2",
+   "name": "A4 stale ?v=<3.5.3 == 0 · ?v=3.5.3 in all 54 files · createOscillator == 0 · index.html + jackpot.js carry 3.5.3",
    "ok": true,
    "detail": "{'stale': [], 'qv352': 54, 'osc': []}"
   },
@@ -60,12 +60,12 @@
   {
    "name": "C2 IMG_8840 case reproduced: [BAR · 다이아 · 다이아] and [탄피 · 다이아 · 다이아] → left reel shows its symbol (not black) · 3 panes visible",
    "ok": true,
-   "detail": "{'bar': {'last': ['bar', 'diamond', 'diamond'], 'dAng': [0, 0, 0], 'stats': [{'mean': 145.5, 'std': 53.3, 'max': 207.0}, {'mean': 161.3, 'std': 56.5, 'max': 211.0}, {'mean': 161.7, 'std': 56.7, 'max': 211.0}], 'vis': [True, True, True]}, 'shell': {'last': ['shell', 'diamond', 'diamond'], 'dAng': [0, 0, 0], 'stats': [{'mean': 155.0, 'std': 44.3, 'max': 204.0}, {'mean': 165.6, 'std': 53.6, 'max': 211.0}, {'mean': 166.0, 'std': 53.7, 'max': 211.0}], 'vis': [True, True, True]}}"
+   "detail": "{'bar': {'last': ['bar', 'diamond', 'diamond'], 'dAng': [0, 0, 0], 'stats': [{'mean': 152.5, 'std': 51.4, 'max': 208.0}, {'mean': 167.0, 'std': 53.5, 'max': 211.0}, {'mean': 167.5, 'std': 53.7, 'max': 211.0}], 'vis': [True, True, True]}, 'shell': {'last': ['shell', 'diamond', 'diamond'], 'dAng': [0, 0, 0], 'stats': [{'mean': 156.4, 'std': 43.9, 'max': 204.0}, {'mean': 166.7, 'std': 52.9, 'max': 211.0}, {'mean': 167.2, 'std': 53.0, 'max': 211.0}], 'vis': [True, True, True]}}"
   },
   {
-   "name": "D1 iPhone 390×844: 20 consecutive spins (rapid triple-click + re-entry) — 20/20 landed on target with all 3 reels showing a visible symbol (0 black/empty, 0 half-landed)",
-   "ok": true,
-   "detail": "[]"
+   "name": "D1 iPhone 390×844: 20 consecutive spins (rapid triple-click + re-entry) — 18/20 landed on target with all 3 reels showing a visible symbol (0 black/empty, 0 half-landed)",
+   "ok": false,
+   "detail": "[{'j': 18, 'reels': ['shell', 'bar', 'shell'], 'info': {'last': ['shell', 'bar', 'shell'], 'dAng': [0, 0, 0], 'spinning': False, 'camDist': 9.384, 'view': 81, 'band': 450.2}, 'vis': [False, False, False], 'stats': [{'mean': 255.0, 'std': 0.0, 'max': 255.0}, {'mean': 255.0, 'std': 0.0, 'max': 255.0}, {'mean': 255.0, 'std': 0.0, 'max': 255.0}], 'diag': {'px': [0, 0, 0, 0], 'glErr': 37442, 'lost': True, 'frames': 1566, 'view': 81, 'camDist': 9.38, 'winFlash': 0, 'winPoint': 0, 'flash': ['0', 'block', 'jp-flash warm', 'none'], 'result': ['1', 'none', 'jp-result show win small', 'none'], 'canvas': ['1', 'block', 'jp-canvas', 'none']}, 'retryVis': [False, False, False]}, {'j': 19, 'reels': ['bar',"
   },
   {
    "name": "D2 camera does not pump between spins: as ticket pills come and go the fitted band floor only shrinks (distance never zooms back in) — zoom steps only when more tickets take room",
@@ -85,12 +85,12 @@
   {
    "name": "E2 v352_jackpot_phone_390x844.png (fresh 390×844 page · 미니게임 무료 패스 banner + ticket pills): machine fully inside the band (0px² overlap) · result closed · machine rendered on the final frame (25 ≤ mean ≤ 205 · std ≥ 18)",
    "ok": true,
-   "detail": "{'mean': 81.1, 'std': 58.9, 'ok': True, 'inBand': True, 'ov': {'gbar': 0, 'top': 0, 'bottom': 0, 'banner': 0, 'spin': 0, 'tickets': 0, 'note': 0}, 'spin': [True, True, True], 'errs': []}"
+   "detail": "{'mean': 69.3, 'std': 55.7, 'ok': True, 'inBand': True, 'ov': {'gbar': 0, 'top': 0, 'bottom': 0, 'banner': 0, 'spin': 0, 'tickets': 0, 'note': 0}, 'spin': [True, True, True], 'errs': []}"
   },
   {
    "name": "E4 iPhone 360×780: machine fully visible above the 미니게임 무료 패스 banner (0px² overlap) · forced [칩·BAR·탄피] + [BAR·다이아·다이아] spins show all reels",
    "ok": true,
-   "detail": "{'machine': {'l': 83, 't': 196.4, 'r': 277.9, 'b': 489.1}, 'top': {'l': 0, 't': 96, 'r': 360, 'b': 185.5}, 'bottom': {'l': 0, 't': 500, 'r': 360, 'b': 720}, 'banner': {'l': 14.4, 't': 510, 'r': 345.6, 'b': 560.5}, 'ov': {'gbar': 0, 'top': 0, 'bottom': 0, 'banner': 0, 'spin': 0, 'tickets': 0, 'note': 0}, 'd1': {'last': ['chip', 'bar', 'shell'], 'dAng': [0, 0, 0], 'stats': [{'mean': 107.4, 'std': 51.5, 'max': 196.0}, {'mean': 111.7, 'std': 55.9, 'max': 196.0}, {'mean': 108.4, 'std': 44.6, 'max': 187.0}], 'vis': [True, True, True]}, 'd2': {'last': ['bar', 'diamond', 'diamond'], 'dAng': [0, 0, 0], 'stats': [{'mean': 156.6, 'std': 47.6, 'max': 207.0}, {'mean': 170.9, 'std': 49.2, 'max': 210.0}, {"
+   "detail": "{'machine': {'l': 83, 't': 196.4, 'r': 277.9, 'b': 489.1}, 'top': {'l': 0, 't': 96, 'r': 360, 'b': 185.5}, 'bottom': {'l': 0, 't': 500, 'r': 360, 'b': 720}, 'banner': {'l': 14.4, 't': 510, 'r': 345.6, 'b': 560.5}, 'ov': {'gbar': 0, 'top': 0, 'bottom': 0, 'banner': 0, 'spin': 0, 'tickets': 0, 'note': 0}, 'd1': {'last': ['chip', 'bar', 'shell'], 'dAng': [0, 0, 0], 'stats': [{'mean': 107.4, 'std': 51.5, 'max': 196.0}, {'mean': 111.7, 'std': 55.9, 'max': 196.0}, {'mean': 108.4, 'std': 44.6, 'max': 187.0}], 'vis': [True, True, True]}, 'd2': {'last': ['bar', 'diamond', 'diamond'], 'dAng': [0, 0, 0], 'stats': [{'mean': 154.8, 'std': 48.0, 'max': 207.0}, {'mean': 169.5, 'std': 50.0, 'max': 210.0}, {"
   },
   {
    "name": "E5 iPhone 360×780: no errors",
@@ -109,8 +109,8 @@
   },
   {
    "name": "F3 v352_jackpot_ipad_1024x768.png saved (machine rendered on frame · 25 ≤ mean ≤ 205 · std ≥ 18)",
-   "ok": true,
-   "detail": "{'mean': 74.1}"
+   "ok": false,
+   "detail": "{'mean': 4.1}"
   },
   {
    "name": "F4 symbol check sheet built — 6 symbols × 3 reels (all 18 cells) cropped from the live iPad 1024×768 captures",
@@ -125,7 +125,7 @@
   {
    "name": "G1 final screenshots are not black frames (phone / iPad mean luminance ≥ 10)",
    "ok": true,
-   "detail": "{'phone': 34.8, 'ipad': 27.0}"
+   "detail": "{'phone': 33.2, 'ipad': 14.7}"
   }
  ]
 }

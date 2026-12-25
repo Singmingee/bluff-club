@@ -7,12 +7,13 @@
 
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
-import { icon } from '../core/icons.js?v=3.5.2';
-import { esc, fmt, createScope } from '../core/util.js?v=3.5.2';
-import { openModal, toast } from '../core/ui.js?v=3.5.2';
-import { detectQuality, secondaryDprCap } from '../game3d/quality.js?v=3.5.2';
-import { SHOP, shopItem, titleBannerUrl, titleLimitedLabel, titleLimitedTagEn } from '../core/shop.js?v=3.5.2';
-import { SKULL_AVATARS, AVATARS_3D, avatar3dUrl, skullUrl, avatarUrlOf } from '../core/identity.js?v=3.5.2';
+import { icon } from '../core/icons.js?v=3.5.3';
+import { esc, fmt, createScope } from '../core/util.js?v=3.5.3';
+import { openModal, toast } from '../core/ui.js?v=3.5.3';
+import { detectQuality, secondaryDprCap } from '../game3d/quality.js?v=3.5.3';
+import { disposeHomeStage } from '../game3d/home.js?v=3.5.3';
+import { SHOP, shopItem, titleBannerUrl, titleLimitedLabel, titleLimitedTagEn } from '../core/shop.js?v=3.5.3';
+import { SKULL_AVATARS, AVATARS_3D, avatar3dUrl, skullUrl, avatarUrlOf } from '../core/identity.js?v=3.5.3';
 
 const ASSET_3D = new URL('../../assets/3d/', import.meta.url).href;
 const ASSET_SHOP = new URL('../../assets/shop/', import.meta.url).href;
@@ -22,7 +23,7 @@ const SKIN_CATS = ['theme', 'mask', 'gunmodel', 'itemskin', 'finish', 'crt', 'ca
 const CAT_KR = { theme: '지하실 · 조명 테마', mask: '가면', gunmodel: '샷건 모델', itemskin: '아이템 스킨', finish: '건 메탈 마감', crt: 'CRT 색상', cardskin: '카드 스킨', emote: '이모지 팩' };
 
 function shopThumb(cat, id) {
-  if (cat === 'theme') return `${ASSET_SHOP}theme-${id}.webp?v=3.5.2`;
+  if (cat === 'theme') return `${ASSET_SHOP}theme-${id}.webp?v=3.5.3`;
   return `${ASSET_SHOP}${cat}-${id}.png`;
 }
 function showcaseModelUrl(cat, item) {
@@ -176,6 +177,8 @@ class ShowcaseScene {
   _loop() {
     if (this.destroyed) return;
     this.raf = requestAnimationFrame(() => this._loop());
+    // v3.5.3 (#39271): inactive-tab render sleep
+    if (typeof document !== 'undefined' && document.hidden) return;
     if (!this.dragging) {
       this.turntable.rotation.y += (this.autoRot * 0.016) + this.velY;
       this.velY *= 0.92;
@@ -221,6 +224,8 @@ class ShowcaseScene {
 export function mountCollection(root, ctx) {
   const { state, audio } = ctx;
   const scope = createScope();
+  // v3.5.3 (#39271): release the lobby home 3D stage before building the showcase scene (context + texture budget)
+  try { disposeHomeStage(); } catch (_) {}
   try { audio.startAmbience(); audio.startHomeBgm(); } catch (_) {}
 
   let scene = null;

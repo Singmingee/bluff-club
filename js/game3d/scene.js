@@ -4,9 +4,9 @@
 
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
-import { shopItem } from '../core/shop.js?v=3.5.2';
-import { ItemMotionRig, itemMotionSpec, bakeSkinnedModel, preloadItemMotionSprites } from './item-motion.js?v=3.5.2';
-import { detectQuality, tierOf, nextLowerTier, applyDomTier } from './quality.js?v=3.5.2';
+import { shopItem } from '../core/shop.js?v=3.5.3';
+import { ItemMotionRig, itemMotionSpec, bakeSkinnedModel, preloadItemMotionSprites } from './item-motion.js?v=3.5.3';
+import { detectQuality, tierOf, nextLowerTier, applyDomTier } from './quality.js?v=3.5.3';
 
 const ASSET_BASE = new URL('../../assets/3d/', import.meta.url).href;
 const VFX_BASE = new URL('../../assets/vfx/', import.meta.url).href;
@@ -39,7 +39,7 @@ const MODEL_FILES = {
   dealer_mask: 'dealer_mask.glb',
   // v3.2.2 (#37210): supply crate → REAL Soviet weapons ammo crate (lil_bentley, CC BY 4.0, WebP 0.68 MB).
   // Authored nodes: body · lid (rear hinge) · locks (front latches) · carbines (inner rifles → hidden).
-  ammo_crate: '../models/soviet_ammo_crate.glb?v=3.5.2',
+  ammo_crate: '../models/soviet_ammo_crate.glb?v=3.5.3',
   dealer_hands: 'dealer_hands.glb',
   inverter: 'inverter.glb',
   steal_chip: 'steal_chip.glb',
@@ -1078,15 +1078,22 @@ export class BuckshotScene {
       this._qualityParams = tierOf(qd.id);
       applyDomTier(qd.id);
     }
-    try {
-      this.renderer = new THREE.WebGLRenderer({ antialias: !!this._qualityParams.antialias, alpha: false, powerPreference: 'high-performance' });
-    } catch (e) {
-      // low 등급 antialias:false 실패 시 기본값으로 폴백
-      try { this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' }); } catch (e2) {
-        this.errors.push('WebGL: ' + (e2 && e2.message ? e2.message : e2));
-        throw e2;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        this.renderer = new THREE.WebGLRenderer({ antialias: !!this._qualityParams.antialias, alpha: false, powerPreference: 'high-performance' });
+        break;
+      } catch (e) {
+        // low 등급 antialias:false 실패 시 기본값으로 폴백
+        try { this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' }); break; } catch (e2) {
+          // v3.5.3 (#39271): context creation can fail transiently right after a previous context was force-released —
+          // retry twice after a short pause instead of giving up with a black home stage.
+          if (attempt < 2 && !this.destroyed) { await new Promise((r) => setTimeout(r, 260 * (attempt + 1))); continue; }
+          this.errors.push('WebGL: ' + (e2 && e2.message ? e2.message : e2));
+          throw e2;
+        }
       }
     }
+    if (this.destroyed) return;
     const renderer = this.renderer;
     // v2.5: production perf — skip three's per-program validateProgram() debug check (it also throws spurious
     // VALIDATE_STATUS console errors under software WebGL when several tabs share one GPU process).
@@ -2639,6 +2646,9 @@ export class BuckshotScene {
         if (!this._maskCache[file]) {
           const loader = new GLTFLoader();
           const gltf = await loader.loadAsync(ASSET_BASE + 'skins/' + file);
+          // v3.5.3: the scene may have been disposed (context released) while the GLB was in flight
+          if (this.destroyed) return;
+          this._maskCache = this._maskCache || {};
           const m = normalizeModel(gltf.scene, { maxDim: 0.86, ground: false, center: true });
           // oni_metallic is authored facing −Z → spin 180° so it faces the camera like the rest
           if (/oni_metallic/.test(file)) m.rotation.y = Math.PI;
@@ -4189,7 +4199,7 @@ export class BuckshotScene {
     if (this._roomThemeLoads[want]) return; // in flight → shown when resolved
     const cfg = ROOM_THEMES[want];
     const loader = new GLTFLoader();
-    this._roomThemeLoads[want] = loader.loadAsync(`${ROOM_ASSET_BASE}${cfg.file}?v=3.5.2`)
+    this._roomThemeLoads[want] = loader.loadAsync(`${ROOM_ASSET_BASE}${cfg.file}?v=3.5.3`)
       .then((g) => {
         if (this.destroyed) { try { disposeGroup(g.scene); } catch (_) {} return; }
         const grp = new THREE.Group();
@@ -5616,7 +5626,7 @@ export class BuckshotScene {
     if (!this._briefcasePromise) {
       this._briefcasePromise = (async () => {
         try {
-          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.5.2');
+          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.5.3');
           if (this.destroyed) return null;
           const src = gltf.scene;
           src.updateMatrixWorld(true);
@@ -5812,6 +5822,8 @@ export class BuckshotScene {
   _loop() {
     if (this.destroyed || this._paused) return;
     this._raf = requestAnimationFrame(() => this._loop());
+    // v3.5.3 (#39271): inactive-tab render sleep — skip the whole frame (no GPU work) while the tab/app is hidden
+    if (typeof document !== 'undefined' && document.hidden) { this._clock = performance.now(); return; }
     const nowPerf = performance.now();
     const rawMs = this._clock ? nowPerf - this._clock : 16.667;
     const dtMax = (globalThis.__BLUFF_QA__ && Number(globalThis.__BLUFF_QA__.dtMax)) || 0.05;
@@ -7002,8 +7014,10 @@ export class BuckshotScene {
     try {
       if (this.renderer) {
         this.renderer.dispose();
-        // v2.5 fix: DO NOT forceContextLoss() here — Chrome flags the page as "caused context loss" and blocks the
-        // next WebGL context (e.g. lobby home stage right after leaving a match). dispose() + canvas removal frees it.
+        // v3.5.3 (#39271): immediately release the WebGL context. Without this every home/solo scene left a live context
+        // behind until the browser hit its ~16-context cap (the 3-roundtrip sweep created 45 contexts and Chrome started
+        // evicting the oldest ones). forceContextLoss() + canvas removal hands the slot back right away.
+        try { this.renderer.forceContextLoss(); } catch (_) {}
         if (this.renderer.domElement && this.renderer.domElement.parentNode) this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);
       }
     } catch (_) {}

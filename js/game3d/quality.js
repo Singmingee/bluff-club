@@ -17,6 +17,7 @@ export const TIER_PARAMS = {
 // shadowSize 0 = 기존 규칙 (폭 < 700 → 512, 그 외 768) 그대로 → balanced/high 는 v3.2.2 와 그림자 품질 동일
 
 let CACHED = null;
+let DEVICE_CACHED = null;
 
 function readGpu() {
   try {
@@ -35,12 +36,16 @@ function readGpu() {
 }
 
 export function deviceInfo() {
+  // v3.5.3 perf: readGpu() creates a throwaway WebGL context to read the renderer string. detectQuality() /
+  // secondaryDprCap() are called many times per screen transition, so probe the GPU ONCE per page load
+  // (was: +2–3 extra WebGL contexts on every screen → context-limit evictions and hitches).
+  if (DEVICE_CACHED) return DEVICE_CACHED;
   const nav = (typeof navigator !== 'undefined' ? navigator : {});
   const ua = String(nav.userAgent || '');
   const gpu = readGpu();
   const ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && (nav.maxTouchPoints || 0) > 1);
   const iPad = /iPad/.test(ua) || (/Macintosh/.test(ua) && (nav.maxTouchPoints || 0) > 1);
-  return {
+  DEVICE_CACHED = {
     gpu,
     gpuLower: gpu.toLowerCase(),
     software: /swiftshader|llvmpipe|softpipe|software|basic render/i.test(gpu),
@@ -48,15 +53,15 @@ export function deviceInfo() {
     cores: typeof nav.hardwareConcurrency === 'number' ? nav.hardwareConcurrency : null,
     ios, iPad, ua,
   };
+  return DEVICE_CACHED;
 }
 
 // 1차 기기 판별 (런타임 프레임 모니터가 2차 안전망)
 export function detectQuality() {
-  const device = deviceInfo();
   const forced = (globalThis.__BLUFF_QA__ && globalThis.__BLUFF_QA__.quality) || '';
-  if (QUALITY_TIERS.includes(forced)) return { id: forced, reason: 'qa-override', device };
+  if (QUALITY_TIERS.includes(forced)) return { id: forced, reason: 'qa-override', device: deviceInfo() };
   if (CACHED) return CACHED;
-  const d = device;
+  const d = deviceInfo();
   let id = 'balanced';
   let reason = 'default';
   const g = d.gpuLower;

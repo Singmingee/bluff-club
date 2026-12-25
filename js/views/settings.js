@@ -1,10 +1,10 @@
 // BLUFF CLUB v3.4 — SETTINGS modal: basement room theme (4) × lighting mood (3) · supply crate auto-open toggle
 // Every control applies live (body dataset → every live 3D scene) and persists to the profile (localStorage).
 
-import { icon } from '../core/icons.js?v=3.5.2';
-import { esc, fmt } from '../core/util.js?v=3.5.2';
-import { openModal, toast } from '../core/ui.js?v=3.5.2';
-import { shopItem } from '../core/shop.js?v=3.5.2';
+import { icon } from '../core/icons.js?v=3.5.3';
+import { esc, fmt } from '../core/util.js?v=3.5.3';
+import { openModal, toast } from '../core/ui.js?v=3.5.3';
+import { shopItem } from '../core/shop.js?v=3.5.3';
 
 export const ROOM_OPTIONS = [
   { id: 'basement', kr: '기본 지하실', en: 'BASEMENT', desc: '취조실 · 비상등' },
@@ -60,6 +60,9 @@ export function openSettingsModal(ctx, opts = {}) {
             <em class="set-state tabular en">${s.autoOpenCrate ? 'ON' : 'OFF'}</em>
           </button>
           <p class="set-note2">솔로 · 멀티 본인 보급 상자에 공통 적용됩니다. 기본값 OFF · 이 기기에 저장됩니다.</p>
+        </div>
+        <div class="set-foot">
+          <button type="button" class="set-credit-link" id="setCreditLink">${icon('sparkles', 11)} 3D 에셋 · 효과음 크레딧 (CC BY 4.0 / CC0)</button>
         </div>
       </div>`;
   }
@@ -126,6 +129,12 @@ export function openSettingsModal(ctx, opts = {}) {
       state.setLightMood(id);
       repaint();
       toast(`조명 무드 — ${o ? o.kr : id}`, 'info', 1400);
+      return;
+    }
+    // v3.5.3 (#39290): small credit link at the bottom of SETTINGS (the big MORE tile was removed)
+    if (e.target.closest('#setCreditLink')) {
+      try { audio.click(); } catch (_) {}
+      try { ctx.openCredits && ctx.openCredits(); } catch (_) {}
       return;
     }
     const sw = e.target.closest('.set-switch[data-act="toggle-crate"]');
