@@ -6,15 +6,15 @@
 
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
-import { icon } from '../core/icons.js?v=3.5.1';
-import { esc, fmt, createScope, animateNumber } from '../core/util.js?v=3.5.1';
-import { openModal, toast } from '../core/ui.js?v=3.5.1';
-import { detectQuality, secondaryDprCap } from '../game3d/quality.js?v=3.5.1';
-import { shopItem } from '../core/shop.js?v=3.5.1';
+import { icon } from '../core/icons.js?v=3.5.2';
+import { esc, fmt, createScope, animateNumber } from '../core/util.js?v=3.5.2';
+import { openModal, toast } from '../core/ui.js?v=3.5.2';
+import { detectQuality, secondaryDprCap } from '../game3d/quality.js?v=3.5.2';
+import { shopItem } from '../core/shop.js?v=3.5.2';
 import {
   SPIN_COST, LOSS_CEILING, SYMBOLS, SYMBOL_IDS, PAYTABLE, TIER_BY_ID,
   spinReels, evaluateReels, paytableWithOdds, fmtProb, expectedReturn, evPercent, applyTierBonus, tierProbability,
-} from '../core/jackpot.js?v=3.5.1';
+} from '../core/jackpot.js?v=3.5.2';
 
 const SLOT_URL = new URL('../../assets/3d/slot_machine.glb', import.meta.url).href;
 const MODEL_SCALE = 2.35 / 774.95; // normalized machine height 2.35 m
@@ -387,6 +387,7 @@ function _symSkull(g, cx, cy, S) {
   // chin plate shadow line
   g.strokeStyle = 'rgba(22,15,7,0.55)'; g.lineWidth = S * 0.008;
   g.beginPath(); g.moveTo(cx - r * 0.41, cy + r * 1.04); g.lineTo(cx + r * 0.41, cy + r * 1.04); g.stroke();
+  g.restore(); // v3.5.2 (#39259): balance the top-level save — it leaked the 90° cell transform into the next cells (bar · shell · chip drawn off-canvas → reel looked completely black)
 }
 
 
@@ -509,15 +510,29 @@ function drawSymbolCell(g, id, x, y, S) {
 function makeReelTexture(maxAniso = 8) {
   // canvas: 6 cells along u (circumference scroll → world Y) · 1 cell tall along v (drum axis → world X).
   // each cell is drawn rotated 90° inside its strip segment so the symbol stands upright on the drum.
+  // v3.5.2 (#39259): every cell is rendered on its own scratch canvas (reset + clear) and then copied into the
+  // strip, so a leaked canvas state / transform inside one symbol draw can never push the following cells
+  // off-canvas again (the first three symbols drew, the last three were blank transparent → black reel).
   const cell = REEL_CELL;
+  const n = SYMBOL_IDS.length;
   const cv = document.createElement('canvas');
-  cv.width = cell * SYMBOL_IDS.length; cv.height = cell;
+  cv.width = cell * n; cv.height = cell;
   const g = cv.getContext('2d');
-  for (let i = 0; i < SYMBOL_IDS.length; i++) {
+  const scratch = document.createElement('canvas');
+  scratch.width = cell; scratch.height = cell;
+  const cg = scratch.getContext('2d');
+  for (let i = 0; i < n; i++) {
+    if (typeof cg.reset === 'function') cg.reset();
+    else { cg.setTransform(1, 0, 0, 1, 0, 0); cg.globalAlpha = 1; cg.globalCompositeOperation = 'source-over'; cg.shadowBlur = 0; cg.shadowColor = 'rgba(0,0,0,0)'; }
+    cg.clearRect(0, 0, cell, cell);
+    cg.save();
+    cg.translate(cell / 2, cell / 2);
+    cg.rotate(Math.PI / 2);
+    try { drawSymbolCell(cg, SYMBOL_IDS[i], -cell / 2, -cell / 2, cell); } catch (e) { console.warn('[BLUFF CLUB] jackpot reel symbol failed:', SYMBOL_IDS[i], e && e.message ? e.message : e); }
+    try { cg.restore(); } catch (_) {}
     g.save();
-    g.translate(i * cell + cell / 2, cell / 2);
-    g.rotate(Math.PI / 2);
-    drawSymbolCell(g, SYMBOL_IDS[i], -cell / 2, -cell / 2, cell);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(scratch, i * cell, 0);
     g.restore();
   }
   const tex = new THREE.CanvasTexture(cv);
@@ -580,6 +595,13 @@ class JackpotScene {
     this.renderer.toneMappingExposure = 1.1;
     this.renderer.domElement.className = 'jp-canvas';
     this.renderer.domElement.setAttribute('aria-label', '3D 잭팟 777 슬롯머신');
+    // v3.5.2 (#39259): iOS Safari may drop a WebGL context under memory pressure (or after a long session).
+    // preventDefault lets the browser restore it; Three re-initialises the GL state on 'webglcontextrestored',
+    // then we simply refit the camera so the slot machine never stays a blank canvas.
+    this._onCtxLost = (e) => { try { if (e && e.preventDefault) e.preventDefault(); } catch (_) {} };
+    this._onCtxRestored = () => { try { this._resizeKey = null; this.resize(); } catch (_) {} };
+    this.renderer.domElement.addEventListener('webglcontextlost', this._onCtxLost, false);
+    this.renderer.domElement.addEventListener('webglcontextrestored', this._onCtxRestored, false);
     this.host.appendChild(this.renderer.domElement);
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#050409');
@@ -619,9 +641,11 @@ class JackpotScene {
       });
       this.scene.add(root);
       this.machine = root;
+      this._buildHull();
       this._buildReels();
       this._buildLever();
       this._buildMarquee();
+      this._resizeKey = null; // v3.5.2: a resize event that fired while the GLB was still loading must not skip the first fitted layout
       this.resize();
       this.ready = true;
       this._loop();
@@ -629,6 +653,26 @@ class JackpotScene {
       this.errors.push(String(e && e.message || e).slice(0, 160));
       console.warn('[BLUFF CLUB] jackpot 3D init failed:', e && e.message ? e.message : e);
     }
+  }
+
+  _buildHull() {
+    // v3.5.2 (#39259): sampled world-space vertices of the slot machine → exact screen-space extent for
+    // the camera band fit (a coarse box would include empty corners of the box and over-shrink).
+    try {
+      const pts = [];
+      const v = new THREE.Vector3();
+      this.machine.updateWorldMatrix(true, true);
+      this.machine.traverse((o) => {
+        if (!o.isMesh || !o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
+        const pos = o.geometry.attributes.position; const n = pos.count;
+        const step = Math.max(1, Math.floor(n / 3000));
+        for (let i = 0; i < n; i += step) {
+          v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+          pts.push(v.x, v.y, v.z);
+        }
+      });
+      this._hull = new Float32Array(pts);
+    } catch (_) { this._hull = null; }
   }
 
   _buildReels() {
@@ -716,30 +760,116 @@ class JackpotScene {
   }
 
   _buildMarquee() {
+    // v3.5.2 (#39259): the marquee lamps used to float in mid-air (z 0.47, y 2.0) across the 'Play Nickels'
+    // glass text. They now sit as a neat row of small brass lamps embedded on the sign's top bezel
+    // (slanted glass: top edge y 2.256 / z -0.092, surface normal (0,-0.944,0.328), sign centre x ≈ -0.104).
     const matOff = new THREE.MeshBasicMaterial({ color: 0x33240f });
-    const geo = new THREE.SphereGeometry(0.024, 12, 10);
+    const geo = new THREE.SphereGeometry(0.011, 12, 10);
     for (let i = 0; i < 9; i++) {
       const m = new THREE.Mesh(geo, matOff.clone());
-      m.position.set(-0.48 + i * 0.12, MACHINE_Y + 0.80, 0.47);
+      m.position.set(-0.524 + i * 0.105, 2.234, -0.084);
       this.scene.add(m);
       this.bulbs.push(m);
     }
   }
 
+  // free vertical band between the title pills (.jp-top) and the bottom panel (.jp-bottom / pass banner), in host px
+  _bandPx() {
+    try {
+      const hr = this.host.getBoundingClientRect();
+      if (!hr.height || !hr.width) return null;
+      const stage = this.host.parentElement;
+      const topEl = stage && stage.querySelector('.jp-top');
+      const botEl = stage && stage.querySelector('.jp-bottom');
+      if (!topEl || !botEl) return null;
+      const tr = topEl.getBoundingClientRect(), br = botEl.getBoundingClientRect();
+      const top = Math.max(0, tr.bottom - hr.top) + 4;
+      const bottom = Math.min(hr.height, br.top - hr.top) - 4;
+      if (!(bottom - top >= 110)) return null;
+      return { top, bottom };
+    } catch (_) { return null; }
+  }
+
+  _screenExtent() {
+    const cam = this.camera, w = this._w, h = this._h;
+    if (!this._hull || !this._hull.length || !w || !h) return null;
+    const P = this._hull; const v = this._pv || (this._pv = new THREE.Vector3());
+    let xMin = 1e9, xMax = -1e9, yMin = 1e9, yMax = -1e9;
+    for (let i = 0; i < P.length; i += 3) {
+      v.set(P[i], P[i + 1], P[i + 2]).project(cam);
+      const px = (v.x * 0.5 + 0.5) * w, py = (1 - (v.y * 0.5 + 0.5)) * h;
+      if (px < xMin) xMin = px; if (px > xMax) xMax = px;
+      if (py < yMin) yMin = py; if (py > yMax) yMax = py;
+    }
+    return (xMin < 1e8) ? { xMin, xMax, yMin, yMax } : null;
+  }
+
   resize() {
     const w = this.host.clientWidth || window.innerWidth;
     const h = this.host.clientHeight || window.innerHeight;
-    this.renderer.setSize(w, h, false);
+    this._w = w; this._h = h;
+    const hostChanged = (this._rw !== w || this._rh !== h);
+    if (hostChanged) {
+      this._rw = w; this._rh = h;
+      this.renderer.setSize(w, h, false);
+    }
+    const rawBand = this._bandPx();
+    // UI hidden (e.g. a full-view QA capture, or a view without the jackpot chrome) → the band is gone:
+    // leave the camera exactly as it is instead of snapping back to the default framing.
+    if (!rawBand && !hostChanged) return;
+    // v3.5.2: the held-bonus ticket rows come and go as spins win/consume tickets, which grows/shrinks .jp-bottom.
+    // Keep the tightest band seen for this host size so the machine never pumps in and out between spins.
+    let band = rawBand;
+    if (rawBand) {
+      const bk = w + 'x' + h;
+      const floor = (this._bandFloor && this._bandFloor.k === bk) ? Math.min(this._bandFloor.b, rawBand.bottom) : rawBand.bottom;
+      this._bandFloor = { k: bk, b: floor };
+      band = { top: rawBand.top, bottom: floor };
+    }
+    const key = [w, h, band ? Math.round(band.top) : -1, band ? Math.round(band.bottom) : -1].join(',');
+    // only skip when the camera was truly fitted for this host + band (before the GLB/hull exists nothing to fit)
+    if (key === this._resizeKey && this._hull && this._hull.length) return; // same host + same band → keep the current camera (no redundant GL resize)
+    this._resizeKey = key;
     this.camera.aspect = w / Math.max(1, h);
     const aspect = this.camera.aspect;
     const halfFov = (this.camera.fov * Math.PI) / 360;
     const needW = 1.36 / Math.max(0.35, aspect); // keep the 1.53m wide machine + lever inside portrait screens
     const needH = 3.85;
-    const dist = Math.max(5.1, (needW / 2) / Math.tan(halfFov) * 1.16, (needH / 2) / Math.tan(halfFov));
-    this.camDist = dist;
+    let dist = Math.max(5.1, (needW / 2) / Math.tan(halfFov) * 1.16, (needH / 2) / Math.tan(halfFov));
     this.camY = 1.6;
+    this.camera.clearViewOffset();
     this.camera.position.set(0, this.camY, dist);
     this.camera.lookAt(0, 1.22, 0);
+    this.camera.updateMatrixWorld(true);
+    this.camera.updateProjectionMatrix();
+    // v3.5.2 (#39259): phones — the 3D stage runs behind the UI. Fit the whole machine (Play Nickels sign →
+    // both coin cups) into the free band between the title pills (.jp-top) and the bottom panel / minigame
+    // pass banner (.jp-bottom), so the machine is never covered by the banner or buttons.
+    if (band) {
+      const r0 = this._screenExtent();
+      if (r0) {
+        const overTop = band.top - r0.yMin, overBot = r0.yMax - band.bottom;
+        const overX = Math.max(6 - r0.xMin, r0.xMax - (w - 6));
+        if (overTop > 6 || overBot > 6 || overX > 6) {
+          const bandH = band.bottom - band.top;
+          let zoom = Math.max(1, (r0.yMax - r0.yMin) / Math.max(1, bandH));
+          if (overX > 6) zoom = Math.max(zoom, (r0.xMax - r0.xMin) / Math.max(1, w - 12));
+          dist = dist * zoom * 1.03;
+          this.camera.position.set(0, this.camY, dist);
+          this.camera.lookAt(0, 1.22, 0);
+          this.camera.updateMatrixWorld(true);
+          this.camera.updateProjectionMatrix();
+          const r1 = this._screenExtent();
+          if (r1) {
+            const want = (band.top + band.bottom) / 2;
+            let shift = Math.round((r1.yMin + r1.yMax) / 2 - want); // > 0 → machine sits too low → lift it up
+            shift = Math.max(-Math.round(h * 0.3), Math.min(Math.round(h * 0.3), shift));
+            if (shift !== 0) this.camera.setViewOffset(w, h, 0, shift, w, h);
+          }
+        }
+      }
+    }
+    this.camDist = dist;
     this.camera.updateProjectionMatrix();
   }
 
@@ -887,6 +1017,10 @@ class JackpotScene {
     this.destroyed = true;
     cancelAnimationFrame(this.raf);
     this.raf = 0;
+    try {
+      const el = this.renderer && this.renderer.domElement;
+      if (el) { el.removeEventListener('webglcontextlost', this._onCtxLost, false); el.removeEventListener('webglcontextrestored', this._onCtxRestored, false); }
+    } catch (_) {}
     try { this.reelTex && this.reelTex.dispose(); } catch (_) {}
     // v3.4.1 perf: free geometry + every texture (GLB maps included) + materials, then force-lose the GL context
     // immediately so repeated #/jackpot entries never pile up WebGL contexts (iPad / phone Safari crash cause).
@@ -1044,6 +1178,8 @@ export function mountJackpot(root, ctx) {
       if (nSkin > 0) items.push(`<button type="button" class="jp-ticket jp-voucher" data-act="redeem-skin">${icon('gift', 11)} 스킨 교환권 <b class="tabular">×${nSkin}</b> · 사용</button>`);
       bar.innerHTML = items.join('');
       bar.classList.toggle('has-pass', nPass > 0);
+      // v3.5.2 (#39259): held-bonus rows change the height of .jp-bottom → refit the 3D machine band (cheap: skipped when the band is unchanged)
+      try { if (scene && scene.ready) scene.resize(); } catch (_) {}
     }
     const replay = root.querySelector('#jpReplayBtn');
     if (replay) replay.disabled = busy || !lastSpin;

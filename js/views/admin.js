@@ -5,13 +5,13 @@
 // Tabs: 칩 관리(self) · 유저 관리(cloud accounts) · 상점 올해금(self) · 계정·보너스(self) ·
 //       공지/점검 배너 · 멀티 방 · 유저 로그 · 버그 제보함
 
-import { icon } from '../core/icons.js?v=3.5.1';
-import { esc, fmt, timeHM } from '../core/util.js?v=3.5.1';
-import { openModal, toast } from '../core/ui.js?v=3.5.1';
-import { GAME_META } from '../core/state.js?v=3.5.1';
-import { SHOP, SHOP_CATS } from '../core/shop.js?v=3.5.1';
-import { loadNotice, saveNotice, clearNotice, cachedNotice } from '../core/notice.js?v=3.5.1';
-import { Net } from '../multi/net.js?v=3.5.1';
+import { icon } from '../core/icons.js?v=3.5.2';
+import { esc, fmt, timeHM } from '../core/util.js?v=3.5.2';
+import { openModal, toast } from '../core/ui.js?v=3.5.2';
+import { GAME_META } from '../core/state.js?v=3.5.2';
+import { SHOP, SHOP_CATS } from '../core/shop.js?v=3.5.2';
+import { loadNotice, saveNotice, clearNotice, cachedNotice } from '../core/notice.js?v=3.5.2';
+import { Net } from '../multi/net.js?v=3.5.2';
 import {
   adminListUsers,
   adminUserPreview,
@@ -28,7 +28,7 @@ import {
   adminDeleteCode,
   normalizeCode,
   adminGrantAll,
-} from '../core/social.js?v=3.5.1';
+} from '../core/social.js?v=3.5.2';
 
 function gameKr(id) {
   return (GAME_META[id] && GAME_META[id].kr) || id || '?';

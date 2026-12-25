@@ -1,21 +1,21 @@
 // BLUFF CLUB v2.0 — Home: living 3D basement backdrop + one focused 3D Buckshot Roulette table.
 // Keeps accounts, nickname pill, chips/streak, daily bonus, bailout, real leaderboard, shop deals & credits.
 
-import { icon } from '../core/icons.js?v=3.5.1';
-import { $, esc, fmt, signed, createScope, animateNumber } from '../core/util.js?v=3.5.1';
-import { fetchLeaderboard, EMPTY_RANK_MSG } from '../core/leaderboard.js?v=3.5.1';
-import { getDailyDeals, SHOP, SHOP_CATS } from '../core/shop.js?v=3.5.1';
-import { loadNotice, subscribeNotice, cachedNotice } from '../core/notice.js?v=3.5.1';
-import { openProfileModal } from './profile.js?v=3.5.1';
-import { avatarHTML } from '../core/identity.js?v=3.5.1';
-import { mountHomeStage } from '../game3d/home.js?v=3.5.1';
-import { presenceBadgeHTML, updatePresenceBadges, subscribePresence, setPresenceStatus, getOnline } from '../core/presence.js?v=3.5.1';
-import { openFriendsModal, updateFriendBadges, refreshFriendsCache, setFriendsChangedHandler, addFriendById, getFriendsCache } from './friends.js?v=3.5.1';
-import { openBugReportModal } from './bugreport.js?v=3.5.1';
-import { openCodeModal } from './codes.js?v=3.5.1';
-import { missionSummary, openMissionsModal } from '../core/missions.js?v=3.5.1';
-import { todayChallenge, challengeClearedToday } from '../core/daily-challenge.js?v=3.5.1';
-import { APP_LABEL } from '../core/update.js?v=3.5.1';
+import { icon } from '../core/icons.js?v=3.5.2';
+import { $, esc, fmt, signed, createScope, animateNumber } from '../core/util.js?v=3.5.2';
+import { fetchLeaderboard, EMPTY_RANK_MSG } from '../core/leaderboard.js?v=3.5.2';
+import { getDailyDeals, SHOP, SHOP_CATS } from '../core/shop.js?v=3.5.2';
+import { loadNotice, subscribeNotice, cachedNotice } from '../core/notice.js?v=3.5.2';
+import { openProfileModal } from './profile.js?v=3.5.2';
+import { avatarHTML } from '../core/identity.js?v=3.5.2';
+import { mountHomeStage } from '../game3d/home.js?v=3.5.2';
+import { presenceBadgeHTML, updatePresenceBadges, subscribePresence, setPresenceStatus, getOnline } from '../core/presence.js?v=3.5.2';
+import { openFriendsModal, updateFriendBadges, refreshFriendsCache, setFriendsChangedHandler, addFriendById, getFriendsCache } from './friends.js?v=3.5.2';
+import { openBugReportModal } from './bugreport.js?v=3.5.2';
+import { openCodeModal } from './codes.js?v=3.5.2';
+import { missionSummary, openMissionsModal } from '../core/missions.js?v=3.5.2';
+import { todayChallenge, challengeClearedToday } from '../core/daily-challenge.js?v=3.5.2';
+import { APP_LABEL } from '../core/update.js?v=3.5.2';
 
 export function mountLobby(root, ctx) {
   const { state, audio, fx, toast } = ctx;

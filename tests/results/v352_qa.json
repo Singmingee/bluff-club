@@ -1,0 +1,131 @@
+{
+ "pass": 25,
+ "fail": 0,
+ "checks": [
+  {
+   "name": "A1 version.json v==31 label==v3.5.2 + new public notes (reel black fix · marquee lamps · phone jackpot framing)",
+   "ok": true,
+   "detail": "(31, 'v3.5.2')"
+  },
+  {
+   "name": "A2 update.js APP_VERSION 31 / APP_LABEL v3.5.2 + WHATS_NEW mirrors the new notes",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "A3 public notes: no admin-only words",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "A4 stale ?v=<3.5.2 == 0 · ?v=3.5.2 in all 54 files · createOscillator == 0 · index.html + jackpot.js carry 3.5.2",
+   "ok": true,
+   "detail": "{'stale': [], 'qv352': 54, 'osc': []}"
+  },
+  {
+   "name": "A5 every symbol draw function has balanced save/restore (incl. _symSkull — the leaked save that pushed bar/shell/chip off-canvas)",
+   "ok": true,
+   "detail": "{'_reelBackdrop': [4, 4], '_symSeven': [1, 1], '_symDiamond': [3, 3], '_symSkull': [4, 4], '_symBar': [1, 1], '_symShell': [2, 2], '_symChip': [1, 1], 'drawSymbolCell': [1, 1]}"
+  },
+  {
+   "name": "A6 makeReelTexture: each cell drawn on its own reset+cleared scratch canvas then copied (drawImage) — isolated from state leaks",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "A7 marquee lamps moved onto the Play Nickels sign top bezel (tiny brass row · no floating dots across the text)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "A8 phone band-fit camera: hull sample · band from .jp-top/.jp-bottom · view offset · repaint hook",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "B1 iPhone 390×844: #/jackpot 3D scene ready · no errors",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "B2 reel strip texture 3072×512: all 6 cells fully drawn (alpha 255 · mean ≥ 20 · std ≥ 15 · max ≥ 120) — no transparent/black cell",
+   "ok": true,
+   "detail": "[{'i': 0, 'w': 3072, 'h': 512, 'alphaMin': 255, 'mean': 54.1, 'std': 48.3, 'max': 242}, {'i': 1, 'w': 3072, 'h': 512, 'alphaMin': 255, 'mean': 68.4, 'std': 69.1, 'max': 255}, {'i': 2, 'w': 3072, 'h': 512, 'alphaMin': 255, 'mean': 49.6, 'std': 49.6, 'max': 242}, {'i': 3, 'w': 3072, 'h': 512, 'alphaMin': 255, 'mean': 53.3, 'std': 55.4, 'max': 245.2}, {'i': 4, 'w': 3072, 'h': 512, 'alphaMin': 255, 'mean': 50.5, 'std': 47.5, 'max': 242.7}, {'i': 5, 'w': 3072, 'h': 512, 'alphaMin': 255, 'mean': 45.1, 'std': 50.2, 'max': 247.3}]"
+  },
+  {
+   "name": "C1 iPhone 390×844: 6 forced spins cover all 6 symbols on all 3 reels — exact landing angle (|Δ| ≤ 0.03 rad) and every pane shows a visible symbol (0 black/empty reels)",
+   "ok": true,
+   "detail": "{'k': 5, 'reels': ['chip', 'seven', 'diamond'], 'dAng': [0, 0, 0], 'vis': [True, True, True], 'stats': [{'mean': 102.0, 'std': 52.8, 'max': 200.0}, {'mean': 106.8, 'std': 53.0, 'max': 198.0}, {'mean': 118.0, 'std': 64.9, 'max': 204.0}]}"
+  },
+  {
+   "name": "C2 IMG_8840 case reproduced: [BAR · 다이아 · 다이아] and [탄피 · 다이아 · 다이아] → left reel shows its symbol (not black) · 3 panes visible",
+   "ok": true,
+   "detail": "{'bar': {'last': ['bar', 'diamond', 'diamond'], 'dAng': [0, 0, 0], 'stats': [{'mean': 145.5, 'std': 53.3, 'max': 207.0}, {'mean': 161.3, 'std': 56.5, 'max': 211.0}, {'mean': 161.7, 'std': 56.7, 'max': 211.0}], 'vis': [True, True, True]}, 'shell': {'last': ['shell', 'diamond', 'diamond'], 'dAng': [0, 0, 0], 'stats': [{'mean': 155.0, 'std': 44.3, 'max': 204.0}, {'mean': 165.6, 'std': 53.6, 'max': 211.0}, {'mean': 166.0, 'std': 53.7, 'max': 211.0}], 'vis': [True, True, True]}}"
+  },
+  {
+   "name": "D1 iPhone 390×844: 20 consecutive spins (rapid triple-click + re-entry) — 20/20 landed on target with all 3 reels showing a visible symbol (0 black/empty, 0 half-landed)",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "D2 camera does not pump between spins: as ticket pills come and go the fitted band floor only shrinks (distance never zooms back in) — zoom steps only when more tickets take room",
+   "ok": true,
+   "detail": "{'cams': [(8.529, 66, 481.1), (8.529, 66, 481.1), (8.529, 66, 481.1), (8.529, 66, 481.1), (8.529, 66, 481.1), (8.529, 66, 481.1), (8.529, 66, 481.1), (9.384, 81, 450.2), (9.384, 81, 450.2), (9.384, 81, 450.2), (9.384, 81, 450.2), (9.384, 81, 450.2), (9.384, 81, 450.2), (9.384, 81, 450.2), (9.384, 81, 450.2), (9.384, 81, 450.2), (9.384, 81, 450.2), (9.384, 81, 450.2), (9.384, 81, 450.2), (9.384, 81, 450.2)], 'pump': []}"
+  },
+  {
+   "name": "E1 iPhone 390×844: whole 3D machine (Play Nickels sign → both coin cups) sits between the title pills and the bottom panel — 0px² overlap with banner · tags · SPIN · bottom panel",
+   "ok": true,
+   "detail": "{'machine': {'l': 97.7, 't': 196.4, 'r': 293.1, 'b': 490.3}, 'top': {'l': 0, 't': 96, 'r': 390, 'b': 185.5}, 'bottom': {'l': 0, 't': 533.1, 'r': 390, 'b': 784}, 'banner': {'l': 15.6, 't': 543.1, 'r': 374.4, 'b': 593.5}, 'overlap': {'gbar': 0, 'top': 0, 'bottom': 0, 'banner': 0, 'spin': 0, 'tickets': 0, 'note': 0}, 'cam': [0, 1.6, 9.38], 'view': {'y': 81}}"
+  },
+  {
+   "name": "E3 iPhone 390×844: no page/console errors · no unhandled rejections after 28 spins",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "E2 v352_jackpot_phone_390x844.png (fresh 390×844 page · 미니게임 무료 패스 banner + ticket pills): machine fully inside the band (0px² overlap) · result closed · machine rendered on the final frame (25 ≤ mean ≤ 205 · std ≥ 18)",
+   "ok": true,
+   "detail": "{'mean': 81.1, 'std': 58.9, 'ok': True, 'inBand': True, 'ov': {'gbar': 0, 'top': 0, 'bottom': 0, 'banner': 0, 'spin': 0, 'tickets': 0, 'note': 0}, 'spin': [True, True, True], 'errs': []}"
+  },
+  {
+   "name": "E4 iPhone 360×780: machine fully visible above the 미니게임 무료 패스 banner (0px² overlap) · forced [칩·BAR·탄피] + [BAR·다이아·다이아] spins show all reels",
+   "ok": true,
+   "detail": "{'machine': {'l': 83, 't': 196.4, 'r': 277.9, 'b': 489.1}, 'top': {'l': 0, 't': 96, 'r': 360, 'b': 185.5}, 'bottom': {'l': 0, 't': 500, 'r': 360, 'b': 720}, 'banner': {'l': 14.4, 't': 510, 'r': 345.6, 'b': 560.5}, 'ov': {'gbar': 0, 'top': 0, 'bottom': 0, 'banner': 0, 'spin': 0, 'tickets': 0, 'note': 0}, 'd1': {'last': ['chip', 'bar', 'shell'], 'dAng': [0, 0, 0], 'stats': [{'mean': 107.4, 'std': 51.5, 'max': 196.0}, {'mean': 111.7, 'std': 55.9, 'max': 196.0}, {'mean': 108.4, 'std': 44.6, 'max': 187.0}], 'vis': [True, True, True]}, 'd2': {'last': ['bar', 'diamond', 'diamond'], 'dAng': [0, 0, 0], 'stats': [{'mean': 156.6, 'std': 47.6, 'max': 207.0}, {'mean': 170.9, 'std': 49.2, 'max': 210.0}, {"
+  },
+  {
+   "name": "E5 iPhone 360×780: no errors",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "F1 iPad 1024×768: 6 forced spins cover all 6 symbols on all 3 reels — every pane shows a visible symbol (0 black reels) · exact landing angle",
+   "ok": true,
+   "detail": "{'k': 5, 'vis': [True, True, True], 'dAng': [0, 0, 0], 'stats': [{'mean': 103.5, 'std': 59.2, 'max': 221.0}, {'mean': 111.3, 'std': 57.7, 'max': 221.0}, {'mean': 122.1, 'std': 71.7, 'max': 223.0}]}"
+  },
+  {
+   "name": "F2 iPad 1024×768 regression: machine inside the band (below title pills · above bottom panel/buttons) · 0px² overlap · side held-bonus card untouched",
+   "ok": true,
+   "detail": "{'machine': {'l': 370.3, 't': 221.3, 'r': 656.2, 'b': 647.6}, 'top': {'l': 0, 't': 93, 'r': 1024, 'b': 210.1}, 'bottom': {'l': 0, 't': 658.8, 'r': 1024, 'b': 768}, 'ov': {'gbar': 0, 'top': 0, 'bottom': 0, 'banner': 0, 'spin': 0, 'tickets': 0, 'note': 0}, 'cam': [0, 1.6, 6.36]}"
+  },
+  {
+   "name": "F3 v352_jackpot_ipad_1024x768.png saved (machine rendered on frame · 25 ≤ mean ≤ 205 · std ≥ 18)",
+   "ok": true,
+   "detail": "{'mean': 74.1}"
+  },
+  {
+   "name": "F4 symbol check sheet built — 6 symbols × 3 reels (all 18 cells) cropped from the live iPad 1024×768 captures",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "F5 iPad 1024×768: no errors",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "G1 final screenshots are not black frames (phone / iPad mean luminance ≥ 10)",
+   "ok": true,
+   "detail": "{'phone': 34.8, 'ipad': 27.0}"
+  }
+ ]
+}
