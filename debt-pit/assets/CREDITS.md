@@ -26,9 +26,12 @@
 | 18 | 바닥 소품 — 낡은 자물쇠와 열쇠 | `assets/3d/old_lock_and_key.glb` (0.16 MB) | **Old Lock and Key** — drobluda | https://sketchfab.com/3d-models/old-lock-and-key-4db4428ca1944142a5185b0223474631 | **CC BY 4.0** |
 | 19 | 잭팟 3D 금화 분수 (InstancedMesh) | `assets/3d/gold_coin.glb` (0.10 MB) | **CC0 - Gold Coin Blank** — plaggy | https://sketchfab.com/3d-models/cc0-gold-coin-blank-79453f714c0e46ce98fdb4f145e06462 | **CC BY 4.0** (Sketchfab API 표기) |
 | 20 | 정면 아케이드 슬롯 캐비닛 (내장 5×3 릴 · LED 전광판 · 붉은 버튼) | `assets/3d/clover_pit_arcade.glb` (0.46 MB) | **Clover Pit Arcade** — zosfas | https://sketchfab.com/3d-models/clover-pit-arcade-62c65f58f52d45b383e492d6973c73fc | **CC BY 4.0** |
+| 21 | 서벽 ATM 키오스크 (v2.2 — CRT 0.574 m 정사각 내장) | `assets/3d/kiosk_atm.glb` (0.72 MB · 원본 무변형) | **Kiosk ATM** — ZwiebelGames | https://sketchfab.com/3d-models (CC BY 4.0) | **CC BY 4.0** |
+| 22 | 동벽 유물 상점 4칸 유리 진열장 (v2.2 · 도감 포함) | `assets/3d/abandoned_cabinet.glb` (0.73 MB · 텍스처 3장 4096→1024 WebP q88 · 지오메트리/버텍스 2488 원본 유지, 감면 0) | **Abandoned Cabinet** — DarkShiftStudios | https://sketchfab.com/3d-models (CC BY 4.0) | **CC BY 4.0** |
 
 CC BY 4.0 표기 예: *"The Room" by brewed-e — https://sketchfab.com/3d-models/the-room-b7e2af229435406782cd0103a22e53ce — CC BY 4.0 (텍스처 WebP 경량화, 형태 유지).*
 모든 모델은 텍스처를 WebP(1024/512/256px)로 경량화하고, 고면수 모델(해골 · 주사위 · 랜턴)은 **UV를 보존하는 경량 감면**(fast-simplification + replay 매핑)을 적용했습니다. 합계 8.9 MB (원본 500 MB+).
+v2.2 `abandoned_cabinet.glb`는 **버텍스 감면 없이**(2488 verts 원본 유지) 텍스처 3장만 1024px WebP q88로 리사이즈했습니다(51.7 MB → 0.73 MB). `kiosk_atm.glb`는 원본 그대로(0.72 MB, UV·지오메트리 100% 보존). `dystopian_atm.glb`는 3D 도감 전용으로 유지됩니다.
 
 ## 효과음 — 전부 신규 **CC0** 실녹음 (OpenGameArt · Kenney) · `createOscillator` 0건
 
@@ -60,6 +63,8 @@ CC BY 4.0 표기 예: *"The Room" by brewed-e — https://sketchfab.com/3d-model
 | `ding_1..4.mp3` | 4 Metal Dings/Rings | StarNinjas — https://opengameart.org/content/4-metal-dingsrings |
 | `fanfare.mp3`, `combo.mp3`, `rise.mp3`, `lose.mp3`, `fx.mp3` | Level up, power up, Coin get (Upper01, Rise03, Rise01, Downer01, FX01) | wobbleboxx — https://opengameart.org/content/level-up-power-up-coin-get-13-sounds |
 | `dice_shake.mp3`, `dice_throw.mp3` | Casino Audio | Kenney — https://kenney.nl/assets/casino-audio |
+| `lever_clack.mp3`, `lever_clack2.mp3`, `reel_stop.mp3` (v2.2 슬롯 레버 철컥 · 정지 텅) | mechanical1 · mechanical2 · lightclunk1 | CG Goldn — https://opengameart.org/content/mechanical-sounds (CC0) |
+| `reel_tick.mp3`, `reel_tick2.mp3`, `reel_stop2.mp3` (v2.2 릴 탁탁 · 무거운 정지) | click.3 · click.6 (10 Clicks and Switches) · clank1 | PFNienow — https://opengameart.org/content/10-clicks-and-switches · CG Goldn — https://opengameart.org/content/mechanical-sounds (CC0) |
 
 ## BGM — v2.1 전용 오리지널 3종 (`assets/bgm/`)
 
@@ -69,14 +74,15 @@ CC BY 4.0 표기 예: *"The Room" by brewed-e — https://sketchfab.com/3d-model
 | `assets/bgm/ingame_bgm.mp3` | 인게임 은은한 배경음 — 80 kbps · 피크 −11.6 dB | 90 s · 0.90 MB |
 | `assets/bgm/escape_bgm.mp3` | D9 `1,000,000` 탈출 엔딩 — 96 kbps · 평균 −19.6 dB | 90 s · 1.08 MB |
 
-- `audio.js`의 **듀얼 `<audio>` 크로스페이드 루프**: 종료 3.5초 전에 다음 회차를 미리 겹쳐 재생(공백 0 ms), 장면 전환(home ↔ ingame ↔ escape)은 1.5초 등파 크로스페이드, 음소거·탭 백그라운드 시 즉시 pause.
-- `<audio loop>` 단순 반복이나 코드 합성(`createOscillator`/`AudioContext`)은 사용하지 않습니다.
+- **v2.2 `audio.js`**: **Web Audio API**(`fetch` → `decodeAudioData` → `AudioBufferSourceNode` + `GainNode`)가 주경로 — iOS Safari의 `HTMLAudioElement.volume` 읽기 전용 제약을 `GainNode` 페이드로 우회. 종료 3.5초 전 다음 회차를 겹쳐 재생(공백 0 ms), 장면 전환(home ↔ ingame ↔ escape)은 1.5초 크로스페이드.
+- 첫 사용자 제스처에서 `AudioContext.resume()` + 3곡 버퍼 로드 + 폴백 `<audio loop playsinline>` unlock. Web Audio 불가/디코드 실패 시 단일 `<audio loop>` 폴백.
+- 소리를 코드로 합성(`createOscillator`)하지 않습니다 — **0건**. (`AudioContext`는 녹음된 MP3 를 디코드·재생하는 용도로만 사용)
 
 ## 폰트 · 라이브러리
 - **Galmuri11** · **IBM Plex Mono** · **Oswald** — 기존 `bluff-club/assets/fonts/` 폰트 파일을 그대로 로드(서브셋).
 - **three.js r160** + `GLTFLoader.js` — MIT License (DEBT PIT 3D 독방 단일 씬 · 1 WebGL 컨텍스트).
 
 ## 런타임 규칙
-- 코드로 소리를 합성(`createOscillator` / `AudioContext`)하지 않습니다 — **0건**.
+- 코드로 소리를 합성(`createOscillator`)하지 않습니다 — **0건**. (`AudioContext`는 v2.2부터 녹음된 BGM MP3 재생 버퍼 전용)
 - 실사 3D 모델은 `.glb`(WebP 텍스처), 소리는 실녹음 `.mp3`만 사용합니다.
 - 3D는 하나의 `WebGLRenderer` · 하나의 씬 · 하나의 WebGL 컨텍스트만 사용하며, 화면을 벗어나면 컨텍스트를 반환합니다.
