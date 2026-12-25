@@ -3,8 +3,8 @@
 // (standalone sub-game of the bluff-club site · localStorage prefix: debtPit_v1_)
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const DP_VERSION = '2.3.0';
-export const DP_LABEL = 'v2.3.0';
+export const DP_VERSION = '2.3.1';
+export const DP_LABEL = 'v2.3.1';
 export const LS = {
   run: 'debtPit_v1_run',
   records: 'debtPit_v1_records',

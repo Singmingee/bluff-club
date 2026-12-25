@@ -1,0 +1,1288 @@
+{
+ "stages": {
+  "static": {
+   "pass": 33,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "static file exists: debt-pit/index.html",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/css/v23.css",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/app.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/data.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/engine.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/icons.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/audio.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/reels.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/room3d.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/fx.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "data.js DP_VERSION '2.3.1' / DP_LABEL 'v2.3.1'",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "index.html v2.3.1 + 전 CSS/JS ?v=2.3.1",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "app.js module imports pinned ?v=2.3.1 (data/engine/audio/reels/room3d/icons/fx)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "no stale 2.3.0 references in debt-pit",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "room3d version 2.3.1",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "유물 120종·더미 0 (BASE 59 + CORE 61)",
+     "ok": true,
+     "detail": "[120, []]"
+    },
+    {
+     "name": "핵심 상수 무회귀: BASE_INTEREST 7 · START_ATM 30 · DEPOSIT_UNIT 0.05 · COUNTDOWN_MS 12000",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "전화 풀 24/9/8",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "createOscillator / OscillatorNode 0 hits",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "BGM 3종 · GainNode · XFADE_LOOP 3.5 · decodeAudioData 유지",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "BGM 단일 소스 트래킹(activeSources/_track/_stopNode) · 전환 시 이전 페이드 씬 즉시 정리 · 루프 B 중복 생성 가드",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "audio unlock 1회성(__dpUnlocked) · 3곡 동시 unlock 제거 · hidden SFX 차단 · 35ms 같은키 디바운스",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "화살표 버튼 #dpLookL/#dpLookR + CSS(.dp-lookarrow ≥44px · 좌우 가장자리)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "rotateRoom() 360° 스테이션 순환 (STATION_ORDER slot→phone→shop→drawer→door→atm)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "드래그 시선: 좌우 360°(wrapPi · ±60 클램프 제거) · 오른쪽 드래그→오른쪽 회전(+ dx) · 3초 자동 복귀 제거 · 8px 데드존 · 멀티터치 무시",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "프리셋 전환 시 자유시선 리셋 · 드래그 pointerup 픽 차단(lookMoved/lookDragGuard)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "전화기: 동벽 선반 배치(rotY −π/2 · scale 0.00105 · shelf/brackets) · phone preset fov 11",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "상점: shop preset t.y 0.92 fov 46 · 아랫줄 price tag y 0.060 (바닥 관통 제거) · 구매 버튼 하단 중앙(bottom 14px)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "성능 코드: frustumCulled=true(컬링) · 방 MeshLambert 전환 · AA 정책(레티나 MSAA off) · 3단계 병렬 로딩(코어→소품→지연) · 적응형 품질 플래그",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "fx.js: 모바일 2D FX 캔버스 dpr 1 제한",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "localStorage prefix debtPit_v1_* only · bluffclub/bluff-club 본체 0접촉",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "bluff-club 루트 0바이트 무변경 (debt-pit/tools/tests/screenshots 외 변경 0)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "bluff-club 루트 untracked/modified 0",
+     "ok": true,
+     "detail": ""
+    }
+   ]
+  },
+  "engine": {
+   "pass": 53,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "BUG1 useFreeSpin: 남은 스핀(3)에 무료 1스핀을 더한다 (1로 덮어쓰지 않음)",
+     "ok": true,
+     "detail": "[4,true]"
+    },
+    {
+     "name": "BUG2 sellCharm: old_deed(+2 슬롯)·gran_pouch(+15%)·old_passbook(+5%) 전부 원복",
+     "ok": true,
+     "detail": "[7,5,12,7,15,0]"
+    },
+    {
+     "name": "BUG3 stopped_clock: 데드라인마다 사용 횟수 리셋 · 한 데드라인 5회째에 폐기",
+     "ok": true,
+     "detail": "[true,true,true,false]"
+    },
+    {
+     "name": "BUG4 성역 진입 후 D7·D3(붉은 전화 차례)에도 백색 전화가 온다",
+     "ok": true,
+     "detail": "[true,\"white\",\"white\"]"
+    },
+    {
+     "name": "BUG5 continueEndless: D10 진입 시 prepareCall 실행 (phase phone · pendingCall 존재)",
+     "ok": true,
+     "detail": "[true,\"phone\",\"normal\",10]"
+    },
+    {
+     "name": "BUG6 999 2배는 이번 스핀 득점까지 포함한 라운드 누적 전체를 다시 지급",
+     "ok": true,
+     "detail": "[true,57,7,114]"
+    },
+    {
+     "name": "BUG7 666 방어: 스핀 무효화(hits=[]) 대신 6을 일반 심볼로 치환하고 득점 계속",
+     "ok": true,
+     "detail": "[true,false,101]"
+    },
+    {
+     "name": "P0-1a 언더스핀: D2 스핀가 2 · 코인 9 → floor(9/2)=4스핀 · 티켓 +1",
+     "ok": true,
+     "detail": "{\"ok\":true,\"spins\":4,\"mode\":\"under\",\"tickets\":1,\"cost\":2,\"under\":true,\"free\":false}"
+    },
+    {
+     "name": "P0-1b 언더스핀: D1 코인 2(3스핀 불가) → 2스핀",
+     "ok": true,
+     "detail": "{\"ok\":true,\"spins\":2,\"mode\":\"under\",\"tickets\":1,\"cost\":1,\"under\":true,\"free\":false}"
+    },
+    {
+     "name": "P0-1c 0코인 → 무료 1스핀 · 티켓 +1",
+     "ok": true,
+     "detail": "{\"ok\":true,\"spins\":1,\"mode\":\"free\",\"tickets\":1,\"cost\":1,\"under\":false,\"free\":true}"
+    },
+    {
+     "name": "P0-2a 시작 상태: 코인 13 · 티켓 2 · D1 빚 75 · ATM 30 선입금 · 이자 7%",
+     "ok": true,
+     "detail": "[13,2,75,30,7]"
+    },
+    {
+     "name": "P0-2b 라운드 종료 이자: floor(30×7%)=2 를 현금(coins)으로 지급 · atm 불변(자동 복리 금지)",
+     "ok": true,
+     "detail": "[30,30,2]"
+    },
+    {
+     "name": "P0-2c 이자 7% floor 검산: 예치 100 → +7 현금",
+     "ok": true,
+     "detail": "[20,100]"
+    },
+    {
+     "name": "P0-3 기본값 성장: 꽝 3연속 → 심볼 +base(2/2/3/3/5/5/7) · 패턴 +base(1/2/3/4/7/8/10)",
+     "ok": true,
+     "detail": "[{\"cherry\":4,\"lemon\":4,\"clover\":6,\"bell\":6,\"diamond\":10,\"vault\":10,\"seven\":14},{\"line3\":2,\"line4\":4,\"full5\":6,\"vee\":8,\"peak\":8,\"x\":12,\"mtn\":14,\"valley\":14,\"eye\""
+    },
+    {
+     "name": "P0-3b 즉발 성장(gold_lighter)도 기본값만큼(+base)",
+     "ok": true,
+     "detail": "{\"cherry\":4,\"lemon\":4,\"clover\":6,\"bell\":6,\"diamond\":10,\"vault\":10,\"seven\":14}"
+    },
+    {
+     "name": "P0-3c Stain(pattern_poster): 4칸 이상 패턴 → 라운드 패턴값 +각자 기본값 (roundPatBaseAdd)",
+     "ok": true,
+     "detail": "1"
+    },
+    {
+     "name": "P0-3d holey_wallet: 보유 티켓 15장마다 패턴 배수 +1 (원작 정렬)",
+     "ok": true,
+     "detail": "3"
+    },
+    {
+     "name": "P0-4a 전화 리롤: 비용 max(1,D−1)=1T → +1씩 증가(2T) · 선택지 재추첨",
+     "ok": true,
+     "detail": "[\"normal\",3,1,2,7]"
+    },
+    {
+     "name": "P0-4b 보류(잠시 후): phase roundChoice 유지 · 보류 상태에서 나중에 계약 선택 가능",
+     "ok": true,
+     "detail": "[true,\"callChosen\",3]"
+    },
+    {
+     "name": "P0-4c 무시(skip): 붉은 전화 스트라이크 없음 / 거절(decline): 스트라이크 +1",
+     "ok": true,
+     "detail": "[\"red\",\"callSkipped\",0,\"callDeclined\",1]"
+    },
+    {
+     "name": "P0-4d 전화 풀 24/9/8 · 선택지 등급 가중 5단(1/0.85/0.65/0.40/0.25)",
+     "ok": true,
+     "detail": "[24,9,8]"
+    },
+    {
+     "name": "P0-5a 심볼 수정자 6종: golden 성장·token 이자 절반·ticket 티켓·repetition 재발동·battery 충전·chain 패턴값 성장",
+     "ok": true,
+     "detail": "[5,7,14,4,1,1]"
+    },
+    {
+     "name": "P0-5b 각인 7종 데이터: 확률 합 10.5% · 가격 보정 +3/+2/−1/+1/+1/+3/+2",
+     "ok": true,
+     "detail": "[7,10.5]"
+    },
+    {
+     "name": "P0-5c 각인 효과: 광기 심볼+2 · 큰 꿈 패턴+1 · 투자 이자+3%p · 불길 저주+0.6%p · 노름 무료리롤+1 · 집념 마지막 패턴 재발동",
+     "ok": true,
+     "detail": "[7,2,10,1.5,2.1,1,[false,false,true]]"
+    },
+    {
+     "name": "P0-5d 전환 속도 1×/1.5×/2×/4× — 속도 배수가 시간 스케일에 반비례 적용",
+     "ok": true,
+     "detail": "[{\"userSpeed\":1,\"speed\":1},{\"userSpeed\":2,\"speed\":0.5},{\"userSpeed\":4,\"speed\":0.25}]"
+    },
+    {
+     "name": "P0-5e 패턴 공개 순서: 작은 값 → 가장 큰 값 (오름차순)",
+     "ok": true,
+     "detail": "[[2,3],2]"
+    },
+    {
+     "name": "P0-5f 66(6%)·6(7.5%)·666 판정 — 더블/싱글 6은 저주 아님(6칸만 배치), 트리플만 666 저주",
+     "ok": true,
+     "detail": "[true,true,true]"
+    },
+    {
+     "name": "경제: D1~D20 빚 표 청사진 §1.3 1:1 일치",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "경제: 스핀 비용 공식 D1~D20 일치 (max(1, 2(D−1)(1+⌊(D−1)/5⌋)))",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "경제: 상점 리롤 기본표 D1~9 일치 · D10+ = floor(빚/20) = 300,000",
+     "ok": true,
+     "detail": "[[],300000]"
+    },
+    {
+     "name": "경제: 상점 리롤 증가 = +max(1, floor(cur/5)) (×1.2) · 데드라인 리셋",
+     "ok": true,
+     "detail": "300"
+    },
+    {
+     "name": "경제: D1 리롤 3코인 → 4코인 (+max(1,floor(3/5))=+1)",
+     "ok": true,
+     "detail": "[3,4]"
+    },
+    {
+     "name": "경제: 데드라인 변경 시 리롤 기본값 리셋 (D2=6코인)",
+     "ok": true,
+     "detail": "6"
+    },
+    {
+     "name": "티켓: 7스핀 완료 +1 / 3스핀 완료 +2 (원작 비율) · Fewer 스핀 손실 4×스핀가 = 4코인",
+     "ok": true,
+     "detail": "[1,2,7,3]"
+    },
+    {
+     "name": "조기 납부: 남은 라운드 2개 × 4티켓 = +8 (스킵 보너스) · 다음 데드라인 3스핀 값 코인 보너스 = 3×2 = 6",
+     "ok": true,
+     "detail": "[2,8,6,8,31]"
+    },
+    {
+     "name": "납부 차감 순서: ATM 예치금 30 → 보유 코인 45 · 초과분(잔돈 5) 유지",
+     "ok": true,
+     "detail": "[30,45,11,0]"
+    },
+    {
+     "name": "납부: 예치금이 빚을 넘지 못하면 모자란 만큼만 코인 차감 · 나머지 코인 그대로 (과납 없음)",
+     "ok": true,
+     "detail": "[30,170,342]"
+    },
+    {
+     "name": "ATM 입금: 빚의 5% 단위(ceil(75×0.05)=4) · 예치금은 현재 빚(75)을 넘을 수 없다",
+     "ok": true,
+     "detail": "[4,5,75,495]"
+    },
+    {
+     "name": "ATM 입금 버튼 단위: 1클릭 = 5% 단위(4코인) 입금",
+     "ok": true,
+     "detail": "[4,34]"
+    },
+    {
+     "name": "서랍 열쇠 드롭: D5→#1 · D6→#2 · D7→#3 · D8→#4 (D4·D9는 열쇠 없음)",
+     "ok": true,
+     "detail": "[null,1,2,3,4]"
+    },
+    {
+     "name": "D10+ 무한 채무 공식: D100·D500·D1000 유한(BigInt 포화 방어 cap 1e300, NaN/Infinity 없음)",
+     "ok": true,
+     "detail": "[1e+300,1e+300,1e+300]"
+    },
+    {
+     "name": "666(D7+): 보유 코인 전액 몰수 · ATM 예치금 120은 보호",
+     "ok": true,
+     "detail": "[\"wallet\",0,120]"
+    },
+    {
+     "name": "666(D3~6): 이번 라운드 수익만 몰수 · 이전 코인/ATM은 안전",
+     "ok": true,
+     "detail": "[\"round\",114,50]"
+    },
+    {
+     "name": "Death Countdown: 라운드 소진 + 빚 미달 → 즉시 gameover 대신 phase=countdown(12초 창)",
+     "ok": true,
+     "detail": "[\"countdown\",\"countdown\",12000]"
+    },
+    {
+     "name": "Countdown 구제①: 녹슨 닻 사용 → 라운드 +2 후 폐기 · phase roundChoice 복귀",
+     "ok": true,
+     "detail": "[\"waiting\",true,5,4]"
+    },
+    {
+     "name": "Countdown 구제②: 창 안에 보유+예치 ≥ 빚 달성 → 해치 닫힘(roundChoice) → ATM 납부 가능",
+     "ok": true,
+     "detail": "[\"countdown\",\"rescued\",\"deadlineClearEarly\",\"phone\",2]"
+    },
+    {
+     "name": "Countdown 만료: 시간 종료 → phase gameover · alive false · deaths +1",
+     "ok": true,
+     "detail": "[\"gameover\",\"gameover\"]"
+    },
+    {
+     "name": "상점 7단계 reroll: [0,10,20,35,50,65,80]% · 최대 100회 재추첨 · sacred/curse 상점 제외",
+     "ok": true,
+     "detail": "[0,10,20,35,50,65,80]"
+    },
+    {
+     "name": "상점 120종 rt 등급 분포: 7개 등급 모두 사용 · common(0%)이 최다",
+     "ok": true,
+     "detail": "{\"0\":38,\"1\":37,\"2\":2,\"3\":24,\"4\":2,\"5\":8,\"6\":7}"
+    },
+    {
+     "name": "유물 판매가 = 재판매가(기본가 + 각인 보정) — +1T 고정 아님",
+     "ok": true,
+     "detail": "[4,1,4,4]"
+    },
+    {
+     "name": "유물 120종 (기존 59 + 코어 61) · kind/charges/tier 메타데이터",
+     "ok": true,
+     "detail": "[120,61]"
+    },
+    {
+     "name": "상점 무료 리롤은 비용 증가 없음 (restockPaidCount 불변)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "engine stage no errors",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "charms": {
+   "pass": 3,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "120종 유물 전수 실효과 호출 — 120/120 PASS",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "charm probe no exception",
+     "ok": true,
+     "detail": "None"
+    },
+    {
+     "name": "charms stage no errors",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "room": {
+   "pass": 17,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "전화기 AABB: 방 안(동벽 x≤2.45 안쪽 7mm+ · z −2.36..−1.91) — 벽 관통 0",
+     "ok": true,
+     "detail": "{'min': [2.1804, 1.0785, -2.3577], 'max': [2.4276, 1.2805, -1.9103]}"
+    },
+    {
+     "name": "전화기: 뒷면 x≈2.42(벽 앞 · 받침대 앞 7mm) · 선반 위 안착(base y≈1.08) · 폭 0.45m 이하",
+     "ok": true,
+     "detail": "{'min': [2.1804, 1.0785, -2.3577], 'max': [2.4276, 1.2805, -1.9103]}"
+    },
+    {
+     "name": "전화기: 코드·수화기 포함 전체가 벽 앞 (min x > 2.1)",
+     "ok": true,
+     "detail": "[2.1804, 1.0785, -2.3577]"
+    },
+    {
+     "name": "전화기: 받침대(2.435~2.45) 앞면과 간격 ≥ 5mm",
+     "ok": true,
+     "detail": "[2.4276, 2.435]"
+    },
+    {
+     "name": "전화기 프리셋: 본체가 화면 중앙(±8%) · 210px↑ · dbgPick → phone",
+     "ok": true,
+     "detail": "[[526, 393, 0.984], [{'name': 'Cube003_Material001_0', 'id': 'phone', 'd': 3.48, 'vis': True}, {'name': 'Cube014_Material001_0', 'id': 'phone', 'd': 3.48, 'vis': True}, {'name': 'Cube014_Material001_0', 'id': 'phone', 'd': 3.61, 'vis': True}]]"
+    },
+    {
+     "name": "kiosk_atm: 서벽 관통 ≤ 3.5cm · 바닥 안착 · 천장 아래",
+     "ok": true,
+     "detail": "{'min': [-2.4825, 0, -1.0713], 'max': [-1.7961, 1.9925, 0.0296]}"
+    },
+    {
+     "name": "abandoned_cabinet: 동벽 밀착(≤1.5cm) · 바닥 안착 · 벽 관통 0",
+     "ok": true,
+     "detail": "{'min': [2.156, 0, -0.4562], 'max': [2.4485, 1.0492, 2.0351]}"
+    },
+    {
+     "name": "wooden_drawer: 남벽 앞(≤2.975) · 바닥 안착",
+     "ok": true,
+     "detail": "{'min': [-0.05, 0, 2.1862], 'max': [1.15, 0.8766, 2.9138]}"
+    },
+    {
+     "name": "solitary_door: 남벽 관통 ≤ 1cm · 바닥 0",
+     "ok": true,
+     "detail": "{'min': [-2.1734, 0, 2.7393], 'max': [-1.0666, 2.3, 2.9807]}"
+    },
+    {
+     "name": "hatch: 바닥 안착(y 0..0.37) · 방 안",
+     "ok": true,
+     "detail": "{'min': [-0.8419, 0, -0.3751], 'max': [0.8419, 0.3643, 1.5751]}"
+    },
+    {
+     "name": "slot(arcade): 바닥 안착 · 방 안",
+     "ok": true,
+     "detail": "{'min': [-0.5949, 0, -1.9193], 'max': [0.7949, 1.6, -0.6807]}"
+    },
+    {
+     "name": "skull_lantern: 천장 매달림(최대 y≈3.15) · 방 안",
+     "ok": true,
+     "detail": "{'min': [1.7452, 2.15, 1.1989], 'max': [2.2969, 3.145, 1.7883]}"
+    },
+    {
+     "name": "posters · clock · charm LED: 벽면 평면(|z|≈2.955 < 2.975)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "상점 priceTags: 바닥 관통 0 (min y ≥ 0) · 4개",
+     "ok": true,
+     "detail": "[[2.146, 0.4675, 0.0985], [2.146, 0.0075, 0.0985], [2.146, 0.4675, 0.3485], [2.146, 0.0075, 0.3485]]"
+    },
+    {
+     "name": "서랍 위 소품 7종: 서랍 상판에 밀착(gap ≈ 0.005 · 부양 0)",
+     "ok": true,
+     "detail": "{'cthulhu': 0.005, 'bell': 0.005, 'goldbar': 0.005, 'horseshoe': 0.005, 'dice': 0.005, 'skey': 0.005, 'diamond': 0.005}"
+    },
+    {
+     "name": "상점 4칸 셀 · reroll 돔 · ATM 캡 · 슬롯 버튼 좌표 존재",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "room stage no errors",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "vp": {
+   "pass": 25,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "vp 360x780: 가로 오버플로 0",
+     "ok": true,
+     "detail": "{'sw': 360, 'iw': 360, 'over': False}"
+    },
+    {
+     "name": "vp 360x780: 상단/하단 패널 + 화살표 겹침 0px²",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "vp 360x780: 화살표 뷰포트 내 · ≥44px",
+     "ok": true,
+     "detail": "[{'x': 4, 'y': 348, 'w': 44, 'h': 84, 'right': 48, 'bottom': 432, 'vw': 360, 'vh': 780}, {'x': 312, 'y': 348, 'w': 44, 'h': 84, 'right': 356, 'bottom': 432, 'vw': 360, 'vh': 780}]"
+    },
+    {
+     "name": "vp 360x780: Countdown 배너 뷰포트 내 · 오버플로 0",
+     "ok": true,
+     "detail": "[{'x': 11, 'y': 96, 'w': 338, 'h': 152, 'right': 349, 'bottom': 248, 'vw': 360, 'vh': 780}, {'sw': 360, 'iw': 360, 'over': False}]"
+    },
+    {
+     "name": "vp 360x780: 에러 0",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "vp 390x844: 가로 오버플로 0",
+     "ok": true,
+     "detail": "{'sw': 390, 'iw': 390, 'over': False}"
+    },
+    {
+     "name": "vp 390x844: 상단/하단 패널 + 화살표 겹침 0px²",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "vp 390x844: 화살표 뷰포트 내 · ≥44px",
+     "ok": true,
+     "detail": "[{'x': 4, 'y': 380, 'w': 44, 'h': 84, 'right': 48, 'bottom': 464, 'vw': 390, 'vh': 844}, {'x': 342, 'y': 380, 'w': 44, 'h': 84, 'right': 386, 'bottom': 464, 'vw': 390, 'vh': 844}]"
+    },
+    {
+     "name": "vp 390x844: Countdown 배너 뷰포트 내 · 오버플로 0",
+     "ok": true,
+     "detail": "[{'x': 12, 'y': 96, 'w': 367, 'h': 152, 'right': 378, 'bottom': 248, 'vw': 390, 'vh': 844}, {'sw': 390, 'iw': 390, 'over': False}]"
+    },
+    {
+     "name": "vp 390x844: 에러 0",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "vp 768x1024: 가로 오버플로 0",
+     "ok": true,
+     "detail": "{'sw': 768, 'iw': 768, 'over': False}"
+    },
+    {
+     "name": "vp 768x1024: 상단/하단 패널 + 화살표 겹침 0px²",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "vp 768x1024: 화살표 뷰포트 내 · ≥44px",
+     "ok": true,
+     "detail": "[{'x': 6, 'y': 473, 'w': 46, 'h': 78, 'right': 52, 'bottom': 551, 'vw': 768, 'vh': 1024}, {'x': 716, 'y': 473, 'w': 46, 'h': 78, 'right': 762, 'bottom': 551, 'vw': 768, 'vh': 1024}]"
+    },
+    {
+     "name": "vp 768x1024: Countdown 배너 뷰포트 내 · 오버플로 0",
+     "ok": true,
+     "detail": "[{'x': 104, 'y': 112, 'w': 560, 'h': 169, 'right': 664, 'bottom': 281, 'vw': 768, 'vh': 1024}, {'sw': 768, 'iw': 768, 'over': False}]"
+    },
+    {
+     "name": "vp 768x1024: 에러 0",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "vp 844x390: 가로 오버플로 0",
+     "ok": true,
+     "detail": "{'sw': 844, 'iw': 844, 'over': False}"
+    },
+    {
+     "name": "vp 844x390: 상단/하단 패널 + 화살표 겹침 0px²",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "vp 844x390: 화살표 뷰포트 내 · ≥44px",
+     "ok": true,
+     "detail": "[{'x': 6, 'y': 118, 'w': 46, 'h': 60, 'right': 52, 'bottom': 178, 'vw': 844, 'vh': 390}, {'x': 792, 'y': 118, 'w': 46, 'h': 60, 'right': 838, 'bottom': 178, 'vw': 844, 'vh': 390}]"
+    },
+    {
+     "name": "vp 844x390: Countdown 배너 뷰포트 내 · 오버플로 0",
+     "ok": true,
+     "detail": "[{'x': 142, 'y': 112, 'w': 560, 'h': 169, 'right': 702, 'bottom': 281, 'vw': 844, 'vh': 390}, {'sw': 844, 'iw': 844, 'over': False}]"
+    },
+    {
+     "name": "vp 844x390: 에러 0",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "vp 1024x768: 가로 오버플로 0",
+     "ok": true,
+     "detail": "{'sw': 1024, 'iw': 1024, 'over': False}"
+    },
+    {
+     "name": "vp 1024x768: 상단/하단 패널 + 화살표 겹침 0px²",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "vp 1024x768: 화살표 뷰포트 내 · ≥44px",
+     "ok": true,
+     "detail": "[{'x': 6, 'y': 345, 'w': 46, 'h': 78, 'right': 52, 'bottom': 423, 'vw': 1024, 'vh': 768}, {'x': 972, 'y': 345, 'w': 46, 'h': 78, 'right': 1018, 'bottom': 423, 'vw': 1024, 'vh': 768}]"
+    },
+    {
+     "name": "vp 1024x768: Countdown 배너 뷰포트 내 · 오버플로 0",
+     "ok": true,
+     "detail": "[{'x': 232, 'y': 112, 'w': 560, 'h': 169, 'right': 792, 'bottom': 281, 'vw': 1024, 'vh': 768}, {'sw': 1024, 'iw': 1024, 'over': False}]"
+    },
+    {
+     "name": "vp 1024x768: 에러 0",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "flow": {
+   "pass": 20,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "새 런 D1: 코인 13 · ATM 30 · 티켓 2 · 빚 75 · 이자 7% · 입금단위 4(5%) · 120유물",
+     "ok": true,
+     "detail": "{'coins': 13, 'atm': 30, 'tickets': 2, 'debt': 75, 'rate': 7, 'phase': 'roundChoice', 'unit': 4, 'chars': 120}"
+    },
+    {
+     "name": "HUD: ATM 7% · 남은 빚 32",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "속도 버튼 1× → 1.5×",
+     "ok": true,
+     "detail": "['1×', ['1.5×', 1.5]]"
+    },
+    {
+     "name": "ATM +1단위 입금: 5% 단위(4코인)",
+     "ok": true,
+     "detail": "[[30, 13], [34, 9]]"
+    },
+    {
+     "name": "ATM -1단위 출금: 4코인",
+     "ok": true,
+     "detail": "[[34, 9], [30, 13]]"
+    },
+    {
+     "name": "조기 납부 → 전화 모달 (D2 normal)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "전화 모달 도구 3종 · 선택지 3개",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "전화 리롤: 1T 차감 · 모달 유지",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "전화 보류: 모달 닫힘 · phase roundChoice",
+     "ok": true,
+     "detail": "{'held': True, 'phase': 'roundChoice', 'modal': None}"
+    },
+    {
+     "name": "보류한 전화 다시 열림",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "계약 선택 → D2 진입(빚 200)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "Death Countdown 배너 표시",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "녹슨 닻 → Countdown 종료 · 라운드 +2",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "상점 툴팁: 진열장 칸 비가림 (툴팁 하단 < 칸 중심)",
+     "ok": true,
+     "detail": "{'hidden': False, 'tipBottom': 297, 'buyHidden': False, 'buyText': '구매: 3T\\n막차 종', 'buy': [440, 699, 600, 754], 'cellY': 430, 'vh': 768}"
+    },
+    {
+     "name": "\"구매: N\" 버튼 표시 + 칸과 비겹침 (버튼 상단 > 아래줄 칸 중심)",
+     "ok": true,
+     "detail": "{'hidden': False, 'tipBottom': 297, 'buyHidden': False, 'buyText': '구매: 3T\\n막차 종', 'buy': [440, 699, 600, 754], 'cellY': 430, 'vh': 768}"
+    },
+    {
+     "name": "\"구매: N\" 클릭 → 유물 구매 (티켓 차감 · 슬롯 증가)",
+     "ok": true,
+     "detail": "[[16, 0], [13, 1]]"
+    },
+    {
+     "name": "기록 모달: 유물 도감 / 120",
+     "ok": true,
+     "detail": "RECORDS · 기록\n지하실의 기록\n✕\n최고 데드라인\nD2\n최고 1스핀 폭발\n0\n최고 자산\n143\n탈출 횟수\n0\n도전 횟수\n3\n총 스핀\n0\n6"
+    },
+    {
+     "name": "도움말: 언더스핀 · 7% · 5% 단위 · Death Countdown · 120종 · 각인",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "아이콘 120종 전부 고유",
+     "ok": true,
+     "detail": "{'total': 120, 'unique': 120, 'maxChars': 998, 'size': 20}"
+    },
+    {
+     "name": "flow stage no errors",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "sfx": {
+   "pass": 14,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "MAP 키 76종 → assets/sfx 파일 전부 존재",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "app.js audio.play 리터럴 키 전부 MAP 에 매핑 (미매핑 0)",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "동적 키(reelTick/reelTick2/reelStop/leverClack*/phoneRing/phoneRed/coin1..12) 매핑 존재",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "교정: 상점 리롤 → leverClack2+mech (diceThrow 제거) · 전화 리롤 → leverClack2 (diceThrow 제거)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "교정: 새 런 시작 → mech+leverClack2 (powerOff/shutdown 제거)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "전화 모달: 두 벨 루프 동시 재생 방지 (phoneRing/phoneRed stopLoop 후 loop) · 홈 이탈 시 스핀 틱/연출 SFX 차단",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "전화 벨 루프: normal→red 전환 시에도 활성 루프 1개 (phoneRed 만) · 닫으면 0개",
+     "ok": true,
+     "detail": "[['phoneRing'], ['phoneRed'], []]"
+    },
+    {
+     "name": "런타임 발화 키 전부 MAP 존재 (미매핑 0)",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "상점 리롤 실제 발화: leverClack2+mech (diceThrow 없음)",
+     "ok": true,
+     "detail": "['leverClack2', 'mech']"
+    },
+    {
+     "name": "상점 구매 실제 발화: purchase+charmGet",
+     "ok": true,
+     "detail": "['purchase', 'charmGet']"
+    },
+    {
+     "name": "ATM 입금 coinSplash · 출금 coin",
+     "ok": true,
+     "detail": "[['coinSplash'], ['coin']]"
+    },
+    {
+     "name": "스핀 발화: leverClack · reelTick/reelTick2 · reelStop/reelStop2 포함",
+     "ok": true,
+     "detail": "['mech', 'leverClack2', 'leverClack', 'reelTick', 'reelTick2', 'reelStop', 'tick', 'reelStop2', 'tick', 'reelStop', 'tick', 'reelStop2']"
+    },
+    {
+     "name": "화살표 회전 사운드 tick 1회",
+     "ok": true,
+     "detail": "['tick']"
+    },
+    {
+     "name": "sfx stage no errors",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "controls": {
+   "pass": 24,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "canvas touch-action none",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "화살표 버튼 뷰포트 내 · 터치 영역 ≥44px (좌/우)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "› 연타 6회: 슬롯→전화→상점→서랍→철문→ATM→슬롯 순환",
+     "ok": true,
+     "detail": "['phone', 'shop', 'drawer', 'door', 'atm', 'slot']"
+    },
+    {
+     "name": "› 연타: 매 탭 오른쪽(시계방향)으로 회전 & 카메라가 프리셋 yaw 에 수렴 (±2.0°)",
+     "ok": true,
+     "detail": "[(('phone', 41, 39.4), 40.8), (('shop', 83.4, 82.2), 42.8), (('drawer', 164.2, 162.3), 80.1), (('door', 215.6, 213.7), 51.4), (('atm', 298.5, 297.1), 83.4), (('slot', 358.6, 357.1), 60.0)]"
+    },
+    {
+     "name": "‹ 연타 6회: 역순으로 되돌아 슬롯 복귀",
+     "ok": true,
+     "detail": "['atm', 'door', 'drawer', 'shop', 'phone', 'slot']"
+    },
+    {
+     "name": "전체(overview)에서 › → 전화 스테이션",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "키보드 ArrowRight → 다음 스테이션",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "키보드 ArrowLeft → 이전 스테이션",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "오른쪽 드래그 +200px → 시선 오른쪽 회전 (lookYaw ≈ +39° ±25%)",
+     "ok": true,
+     "detail": "{'yaw': 38.96, 'pitch': 0, 'dragging': False, 'moved': True}"
+    },
+    {
+     "name": "카메라 yaw 도 함께 오른쪽으로 (프리셋 0° → +30°↑)",
+     "ok": true,
+     "detail": "38.18"
+    },
+    {
+     "name": "아래로 드래그 +120px → 시선 아래 (lookPitch ≈ −23° ±30%)",
+     "ok": true,
+     "detail": "{'yaw': 0, 'pitch': -23.38, 'dragging': False, 'moved': True}"
+    },
+    {
+     "name": "왼쪽 드래그 −200px → 시선 왼쪽 회전",
+     "ok": true,
+     "detail": "{'yaw': -38.96, 'pitch': 0, 'dragging': False, 'moved': True}"
+    },
+    {
+     "name": "오른쪽으로 계속 드래그: ±60° 클램프 없이 360° 자유 회전 (1회 95°↑ · 누적 ≈ 291°)",
+     "ok": true,
+     "detail": "[97.4, -165.2, -67.8, 292.2]"
+    },
+    {
+     "name": "lookYaw 랩 정상 (∈ (−180,180])",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "탭(4px 이동): 시선 회전 없음(lookYaw 0) + 3D 칸 클릭 정상 동작(상점 패널 열림)",
+     "ok": true,
+     "detail": "[True, {'yaw': 0, 'pitch': 0, 'dragging': False, 'moved': False}]"
+    },
+    {
+     "name": "드래그(80px): 시선 회전 O + 픽/패널 열림 X (드래그-탭 분리)",
+     "ok": true,
+     "detail": "[False, {'yaw': 15.58, 'pitch': 0, 'dragging': False, 'moved': True}]"
+    },
+    {
+     "name": "프리셋 전환(›) → 자유시선 오프셋 0 리셋 · 새 프리셋 yaw 에 정확히 안착",
+     "ok": true,
+     "detail": "[{'yaw': 31.17, 'pitch': 0, 'dragging': False, 'moved': True}, {'yaw': 0, 'pitch': 0, 'dragging': False, 'moved': True}, 39.61, 41]"
+    },
+    {
+     "name": "프리셋 전환 직후 드래그: lookYaw ≈ +7.8° (40px) 만 반영 · 당겨진 카메라 점프 없음",
+     "ok": true,
+     "detail": "[48.7, 91.1, {'yaw': 7.79, 'pitch': 0, 'dragging': False, 'moved': True}]"
+    },
+    {
+     "name": "멀티터치: 두 번째 손가락 이동은 무시 · 첫 손가락만 회전",
+     "ok": true,
+     "detail": "{'afterSecond': 2.41, 'afterFirst': 9.63}"
+    },
+    {
+     "name": "화살표 vs 상점: 4칸 아이콘·툴팁·구매버튼 모두 비겹침 (shop)",
+     "ok": true,
+     "detail": "[{'L': [6, 345, 52, 423], 'R': [972, 345, 1018, 423]}, [401, 150, 637, 300.640625], [440, 699, 600, 754], [[450, 399, 494, 443], [452, 557, 496, 601], [542, 402, 586, 446], [539, 562, 583, 606]]]"
+    },
+    {
+     "name": "화살표 vs 전화기 본체: 비겹침",
+     "ok": true,
+     "detail": "[{'L': [6, 345, 52, 423], 'R': [972, 345, 1018, 423]}, [511, 394, 0.984]]"
+    },
+    {
+     "name": "화살표 vs 슬롯 화면: 비겹침",
+     "ok": true,
+     "detail": "[{'L': [6, 345, 52, 423], 'R': [972, 345, 1018, 423]}, [314.6, 341.3, 716.5, 562.3]]"
+    },
+    {
+     "name": "화살표 vs 전체 패널(상단/하단 HUD) 비겹침",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "controls stage no errors",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "bgm": {
+   "pass": 12,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "BGM unlock 후 home 재생 · 3곡 버퍼 로드",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "home→ingame: 크로스페이드 중 최대 2 · 정착 후 1 (같은 트랙 중복 0)",
+     "ok": true,
+     "detail": "{'max': 2, 'maxAt': 'ingame', 'final': 1, 'scene': 'ingame', 'src': {'ingame': {'a': True, 'b': False, 'stopAt': 0, 'gain': 0.85, 'startAt': 7.11, 'dur': 90, 'looping': False}}, 'html': False, 'ctx': 'running', 'attempts': 2}"
+    },
+    {
+     "name": "ingame→home: 최대 2 · 정착 후 1",
+     "ok": true,
+     "detail": "{'max': 2, 'maxAt': 'home', 'final': 1, 'scene': 'home', 'src': {'home': {'a': True, 'b': False, 'stopAt': 0, 'gain': 0.9, 'startAt': 11.41, 'dur': 90, 'looping': False}}, 'html': False, 'ctx': 'running', 'attempts': 3}"
+    },
+    {
+     "name": "home↔ingame 연타 12회: 최대 2 · 정착 후 1",
+     "ok": true,
+     "detail": "{'max': 2, 'maxAt': 'ingame', 'final': 1, 'scene': 'ingame', 'src': {'ingame': {'a': True, 'b': False, 'stopAt': 0, 'gain': 0.85, 'startAt': 17.33, 'dur': 90, 'looping': False}}, 'html': False, 'ctx': 'running', 'attempts': 16}"
+    },
+    {
+     "name": "escape 전환: 최대 2 · 정착 후 1",
+     "ok": true,
+     "detail": "{'max': 2, 'maxAt': 'escape', 'final': 1, 'scene': 'escape', 'src': {'escape': {'a': True, 'b': False, 'stopAt': 0, 'gain': 0.95, 'startAt': 21.25, 'dur': 90, 'looping': False}}, 'html': False, 'ctx': 'running', 'attempts': 18}"
+    },
+    {
+     "name": "escape→home 후 활성 1",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "루프 크로스페이드(끝 3.5초): 같은 트랙 A+B(최대 2) 생성",
+     "ok": true,
+     "detail": "{'sawB': True, 'max': 2, 'cur': {'a': True, 'b': True, 'stopAt': 0, 'gain': 0.9, 'startAt': -59.9, 'dur': 90, 'looping': True}, 'final': 2, 'loopCount': 0}"
+    },
+    {
+     "name": "루프 크로스페이드 종료: A→B 교체 후 정착 1 (누적 없음 · loopCount 증가)",
+     "ok": true,
+     "detail": "{'max': 2, 'cur': {'a': True, 'b': False, 'stopAt': 0, 'gain': 0.9, 'startAt': 26.66, 'dur': 90, 'looping': False}, 'final': 1, 'loopCount': 1}"
+    },
+    {
+     "name": "visibility hidden → ctx suspend · visible 복귀 → 활성 1 (중복 재생 없음)",
+     "ok": true,
+     "detail": "[{'hidden': True, 'ctx': 'suspended'}, {'max': 1, 'maxAt': 'home', 'final': 1, 'scene': 'home', 'src': {'home': {'a': True, 'b': False, 'stopAt': 0, 'gain': 0.9, 'startAt': 26.66, 'dur': 90, 'looping': False}}, 'html': False, 'ctx': 'running', 'attempts': 19}]"
+    },
+    {
+     "name": "visibility 복귀 시 재시작은 최대 1회 (중복 _startScene 없음)",
+     "ok": true,
+     "detail": "[19, 19]"
+    },
+    {
+     "name": "html 폴백 <audio> 동시 재생 0 (webaudio 경로)",
+     "ok": true,
+     "detail": "False"
+    },
+    {
+     "name": "bgm stage no errors",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "shop": {
+   "pass": 18,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "1024x768: 4칸 아이콘 전부 뷰포트 안 (HUD 아래 · 하단 HUD 위)",
+     "ok": true,
+     "detail": "[[474, 418, 0.977], [476, 576, 0.978], [566, 421, 0.976], [563, 581, 0.978]]"
+    },
+    {
+     "name": "1024x768: 4개 가격표 전부 뷰포트 안",
+     "ok": true,
+     "detail": "[[467, 527, 0.976], [470, 675, 0.977], [561, 532, 0.976], [558, 681, 0.977]]"
+    },
+    {
+     "name": "1024x768: 상점 프리셋 yaw 83.4 · fov 46",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "1024x768: 툴팁 표시 · 4칸 아이콘 비가림",
+     "ok": true,
+     "detail": "[[403, 146, 639, 297], [[452, 396, 496, 440], [454, 554, 498, 598], [544, 399, 588, 443], [541, 559, 585, 603]]]"
+    },
+    {
+     "name": "1024x768: 구매 버튼 표시 · 4칸 아이콘 비가림 (아래줄 아이콘 위를 덮지 않음)",
+     "ok": true,
+     "detail": "[[440, 699, 600, 754], [[452, 396, 496, 440], [454, 554, 498, 598], [544, 399, 588, 443], [541, 559, 585, 603]]]"
+    },
+    {
+     "name": "1024x768: 구매 버튼 · 가격표 비가림",
+     "ok": true,
+     "detail": "[[440, 699, 600, 754], [[443, 513, 491, 541], [446, 661, 494, 689], [537, 518, 585, 546], [534, 667, 582, 695]]]"
+    },
+    {
+     "name": "1024x768: 구매 버튼 · 하단 HUD/자막 비가림 (모바일은 자막 숨김 클래스)",
+     "ok": true,
+     "detail": "{'tip': [403, 146, 639, 297], 'buy': [440, 699, 600, 754], 'sub': [14, 602, 434, 634], 'cambar': [14, 552, 434, 582], 'readout': [14, 640, 434, 690], 'ctrls': [14, 702, 434, 754], 'top': [0, 0, 1024, 46], 'hud': [14, 48, 1010, 115], 'sideToggle': [895, 718, 1010, 754], 'L': [6, 345, 52, 423], 'R': [972, 345, 1018, 423], 'buyTxt': '구매: 2T\\n체리 스냅사진', 'bodyCls': 'dp-body dp-v2 dp-buy-on'}"
+    },
+    {
+     "name": "1024x768: 화살표 · 아이콘/툴팁/구매버튼 비가림",
+     "ok": true,
+     "detail": "[[6, 345, 52, 423], [972, 345, 1018, 423]]"
+    },
+    {
+     "name": "1024x768: shop stage no errors",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "390x844: 4칸 아이콘 전부 뷰포트 안 (HUD 아래 · 하단 HUD 위)",
+     "ok": true,
+     "detail": "[[170, 441, 0.977], [172, 543, 0.978], [229, 444, 0.976], [227, 546, 0.978]]"
+    },
+    {
+     "name": "390x844: 4개 가격표 전부 뷰포트 안",
+     "ok": true,
+     "detail": "[[166, 511, 0.976], [168, 606, 0.977], [226, 515, 0.976], [225, 610, 0.977]]"
+    },
+    {
+     "name": "390x844: 상점 프리셋 yaw 83.4 · fov 46",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "390x844: 툴팁 표시 · 4칸 아이콘 비가림",
+     "ok": true,
+     "detail": "[[97, 195, 305, 361], [[148, 419, 192, 463], [150, 521, 194, 565], [207, 422, 251, 466], [205, 524, 249, 568]]]"
+    },
+    {
+     "name": "390x844: 구매 버튼 표시 · 4칸 아이콘 비가림 (아래줄 아이콘 위를 덮지 않음)",
+     "ok": true,
+     "detail": "[[120, 684, 270, 723], [[148, 419, 192, 463], [150, 521, 194, 565], [207, 422, 251, 466], [205, 524, 249, 568]]]"
+    },
+    {
+     "name": "390x844: 구매 버튼 · 가격표 비가림",
+     "ok": true,
+     "detail": "[[120, 684, 270, 723], [[142, 497, 190, 525], [144, 592, 192, 620], [202, 501, 250, 529], [201, 596, 249, 624]]]"
+    },
+    {
+     "name": "390x844: 구매 버튼 · 하단 HUD/자막 비가림 (모바일은 자막 숨김 클래스)",
+     "ok": true,
+     "detail": "{'tip': [97, 195, 305, 361], 'buy': [120, 684, 270, 723], 'sub': [6, 689, 384, 718], 'cambar': [6, 648, 384, 678], 'readout': [6, 728, 384, 772], 'ctrls': [6, 790, 384, 836], 'top': [0, 0, 390, 42], 'hud': [6, 42, 384, 153], 'sideToggle': [279, 606, 382, 638], 'L': [4, 380, 48, 464], 'R': [342, 380, 386, 464], 'buyTxt': '구매: 3T\\n동전 세는 손', 'bodyCls': 'dp-body dp-v2 dp-buy-on'}"
+    },
+    {
+     "name": "390x844: 화살표 · 아이콘/툴팁/구매버튼 비가림",
+     "ok": true,
+     "detail": "[[4, 380, 48, 464], [342, 380, 386, 464]]"
+    },
+    {
+     "name": "390x844: shop stage no errors",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "shots": {
+   "pass": 17,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "shot home non-blank",
+     "ok": true,
+     "detail": "{'std': 28.3, 'mean': 26.8, 'w': 1024, 'h': 768}"
+    },
+    {
+     "name": "home: 슬롯 위 흰 줄 없음 (최대 휘도 < 175)",
+     "ok": true,
+     "detail": "77"
+    },
+    {
+     "name": "shot overview non-blank",
+     "ok": true,
+     "detail": "{'std': 39.8, 'mean': 34.0, 'w': 1024, 'h': 768}"
+    },
+    {
+     "name": "shot slot non-blank",
+     "ok": true,
+     "detail": "{'std': 46.0, 'mean': 54.0, 'w': 1024, 'h': 768}"
+    },
+    {
+     "name": "shot atm non-blank",
+     "ok": true,
+     "detail": "{'std': 23.8, 'mean': 26.4, 'w': 1024, 'h': 768}"
+    },
+    {
+     "name": "shot phone non-blank",
+     "ok": true,
+     "detail": "{'std': 13.2, 'mean': 23.6, 'w': 1024, 'h': 768}"
+    },
+    {
+     "name": "shot drawer non-blank",
+     "ok": true,
+     "detail": "{'std': 20.1, 'mean': 19.7, 'w': 1024, 'h': 768}"
+    },
+    {
+     "name": "shot hatch non-blank",
+     "ok": true,
+     "detail": "{'std': 51.4, 'mean': 66.2, 'w': 1024, 'h': 768}"
+    },
+    {
+     "name": "shot shop_cabinet: 툴팁 비가림 · non-blank",
+     "ok": true,
+     "detail": "[{'hidden': False, 'bottom': 296, 'cellY': 429}, {'std': 37.9, 'mean': 33.8, 'w': 1024, 'h': 768}]"
+    },
+    {
+     "name": "shot shop_cabinet: 4칸 레트로 아이콘 컬러 픽셀 존재(선명)",
+     "ok": true,
+     "detail": "433"
+    },
+    {
+     "name": "shot phone_modal non-blank",
+     "ok": true,
+     "detail": "{'std': 40.5, 'mean': 54.5, 'w': 1024, 'h': 768}"
+    },
+    {
+     "name": "shot panel_shop",
+     "ok": true,
+     "detail": "{'std': 39.2, 'mean': 37.6, 'w': 1024, 'h': 768}"
+    },
+    {
+     "name": "shots no errors",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "shot mobile_390_slot",
+     "ok": true,
+     "detail": "{'std': 43.1, 'mean': 43.7, 'w': 780, 'h': 1688}"
+    },
+    {
+     "name": "shot mobile_390_phone",
+     "ok": true,
+     "detail": "{'std': 12.3, 'mean': 22.7, 'w': 780, 'h': 1688}"
+    },
+    {
+     "name": "shot mobile_390_shop",
+     "ok": true,
+     "detail": "{'std': 37.3, 'mean': 42.5, 'w': 780, 'h': 1688}"
+    },
+    {
+     "name": "shots mobile no errors",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "mega": {
+   "pass": 6,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "T1~T4 티어 임계값 무회귀",
+     "ok": true,
+     "detail": "{'t1': 1, 't2': 2, 't3': 3, 't4': 4}"
+    },
+    {
+     "name": "mega_1~5 스테이지 캡처 전부 non-blank (mega_2 베젤 버스트 포함) · 컨텍스트 복구됨",
+     "ok": true,
+     "detail": "{'stds': {1: 59.3, 2: 72.9, 3: 69.8, 4: 66.2, 5: 26.2}, 'lostTotal': 1}"
+    },
+    {
+     "name": "실제 JACKPOT(T4) 스핀: \"끝장난 잭팟\" 텍스트 · 피날레",
+     "ok": true,
+     "detail": "['끝장난 잭팟 ×12', '끝장난 잭팟 ×12']"
+    },
+    {
+     "name": "T4 연출 파티클: 스플래시·별·콘페티·종이·스피드라인 + 방 메가 플래시",
+     "ok": true,
+     "detail": "[{'circles': 235, 'stars': 344, 'confetti': 240, 'paper': 150, 'lines': 220}, 2.52]"
+    },
+    {
+     "name": "T4 스핀 후: 컨텍스트 정상(손실 시 3D 자동 복구) · 3D 렌더 non-blank · #dpMega 숨김 · busy 해제",
+     "ok": true,
+     "detail": "{'lost': 1, 'lostNow': False, 'megaHidden': True, 'busy': False, 'phase': 'playing', 'q': 2, 'std': 66.4}"
+    },
+    {
+     "name": "mega stage no errors",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  }
+ },
+ "pass": 242,
+ "fail": 0
+}

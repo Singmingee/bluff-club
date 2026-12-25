@@ -26,9 +26,9 @@ export const PIVOT = [0.0, 1.62, 0.60];
 export const PRESETS = {
   overview: { p: PIVOT, t: [0.00, 0.98, -1.10], fov: 84 },   // v2.3(#41033): fov 58→84 — 방 좌우(ATM 일부·전화)까지 여유롭게
   slot:     { p: PIVOT, t: [-0.04, 1.10, -1.04], fov: 42 },   // yaw  -1.4  pitch -17.6
-  shop:     { p: PIVOT, t: [2.16, 1.02, 0.35], fov: 44 },   // yaw +83.4  pitch -15.4
+  shop:     { p: PIVOT, t: [2.16, 0.92, 0.35], fov: 46 },   // v2.3.1: yaw +83.4 pitch -17.8 — 4칸·가격표가 하단 버튼/HUD 위로 모두 들어오게
   atm:      { p: PIVOT, t: [-1.82, 1.19, -0.39], fov: 50 },   // yaw -61.5  pitch -11.7
-  phone:    { p: PIVOT, t: [2.03, 1.44, -2.90], fov: 17 },   // yaw +30.1  pitch  -2.5 (v2.2: 20→17 — 4m 원거리 벽걸이 전화기 확대, 레버 볼 가림 최소화)
+  phone:    { p: PIVOT, t: [2.304, 1.180, -2.05], fov: 11 },    // v2.3.1: 동벽 북측 선반 위 데스크 전화 정면 프레임 (슬롯·레버 볼 시야 밖 · 수화기·다이얼 전체 보임)
   drawer:   { p: PIVOT, t: [0.55, 0.88, 2.55], fov: 44 },   // yaw+164.2  pitch -20.1
   hatch:    { p: PIVOT, t: [0.00, -0.32, -0.80], fov: 70 },  // yaw   0.0  pitch -54.2 (피쉬아이)
   door:     { p: PIVOT, t: [-1.62, 1.20, 2.86], fov: 48 },   // yaw-144.4  pitch  -8.6
@@ -44,8 +44,12 @@ export const LAYOUT = {
   arcade: { crt: [-0.038, 0.971, -1.042], crtSize: [0.687, 0.522], led: [-0.031, 1.464, -1.134], ledSize: [0.686, 0.174], btn: [0.388, 0.66, -0.82] },
   posterL: { c: [-1.78, 1.76, -2.955], size: [0.60, 0.762] },
   posterR: { c: [1.30, 1.80, -2.955], size: [0.66, 0.835] },
-  // v2.2: 4m 원거리 벽걸이 — 실측(0.469×0.212×0.259 @0.0011)의 가시 본체가 0.14m 로 작아 1.6배 확대(0.00176), 앞면 z=-2.78 유지 위해 중심 z -2.987
-  phoneWall: { pos: [2.03, 1.50, -2.987], plate: [2.03, 1.50, -2.962], scale: 0.00176 },
+  // v2.3.1: 모델은 '벽걸이'가 아니라 책상용 다이얼 전화(본체 2.6×2.1×1.9u + 코드 1.6u, 1u=0.105m).
+  //   벽에 파고들던 배치(pos z −2.987 · depth 0.41) → 동벽 북측(z −2.05) 작은 나무 선반 위에 본체·수화기·코드가 전부 벽 앞으로 온전히 놓이게 재배치
+  //   rotY −π/2(다이얼이 방 안쪽 −x) · 본체 중심 (2.33, base 1.08, −2.05) · AABB x 2.220…2.420 · y 1.059…1.301 · z −2.355…−1.914 (동벽 2.45 앞)
+  //   북벽(+x 우측)은 슬롯·레버 볼에 가려져 PIVOT 에서 보이지 않으므로 동벽(상점 진열장 북쪽 빈 벽면)으로 이동
+  phoneWall: { pos: [2.304, 1.1795, -2.134], scale: 0.00105, rotY: -Math.PI / 2,
+    shelf: [2.31, 1.08, -2.13], shelfSize: [0.28, 0.035, 0.54], back: [2.4425, 0.14], brackets: [-2.34, -1.93] },
   wallLampN: { c: [0.10, 2.40, -2.94], size: [0.86, 0.16] },
   // 우측(동) — abandoned_cabinet.
   //   모델은 glTF 노드에 rotX −π/2 가 이미 베이크돼 있어(높이 = +Y, 정면 = +Z) holder 는 rotY −π/2 만 준다.
@@ -56,7 +60,7 @@ export const LAYOUT = {
     pos: [2.30, 0, 0.85], scale: 0.55,
     // 진열 순서 0→3 : 위·북(B) → 아래·북(A) → 위·남(C) → 아래·남(D)
     cells: [[2.28, 0.781, 0.231], [2.28, 0.297, 0.231], [2.28, 0.781, 0.481], [2.28, 0.297, 0.481]],
-    tagY: [0.520, 0.030, 0.520, 0.030], tagX: 2.146, tagSize: [0.265, 0.105],
+    tagY: [0.520, 0.060, 0.520, 0.060], tagX: 2.146, tagSize: [0.265, 0.105],   // v2.3.1: 아랫줄 태그 0.030→0.060 (바닥 관통 제거 · 구매 버튼과 이격)
     reroll: [2.24, 0.520, 1.345], ticketLed: [2.436, 1.50, 1.45], sign: [2.436, 1.42, 0.355], tubeLamp: [2.40, 2.32, 0.52],   // v2.2: sign y 1.62→1.42 — HUD 상단 패널에 가리지 않게
   },
   // 좌측(서) — kiosk_atm (rotY −π/2, scale 0.70, raw). world.x = −1.846 − 0.70·z_model · world.z = −0.60 + 0.70·x_model
@@ -112,9 +116,11 @@ const FILES = {
   cthulhu: 'cthulhu_artifact.glb', lockkey: 'old_lock_and_key.glb', goldcoin: 'gold_coin.glb',
   kiosk: 'kiosk_atm.glb', cabinet: 'abandoned_cabinet.glb',
 };
-// 로딩 우선순위 — 방 껍데기 + 유물 상점 + 키오스크 ATM 먼저 → 슬롯 → 소품 → 도감 전용(dystopian_atm·jennings)
-const LOAD_ORDER = ['room', 'cabinet', 'kiosk', 'arcade', 'lantern', 'phone', 'drawer', 'hatch', 'door', 'coins', 'cthulhu', 'bell',
-  'horseshoe', 'dice', 'skey', 'goldbar', 'diamond', 'lockkey', 'skull', 'goldcoin', 'slot', 'atm'];
+// v2.3.1: 3단계 병렬 로딩 — 코어(첫 3D 프레임에 필요한 방·기기) → 소품(서랍 위 7종·바닥) → 지연(도감 전용·저빈도)
+const LOAD_CORE = ['room', 'arcade', 'kiosk', 'cabinet', 'drawer', 'door', 'hatch', 'lantern', 'phone'];
+const LOAD_PROPS = ['cthulhu', 'bell', 'horseshoe', 'dice', 'skey', 'goldbar', 'diamond', 'coins', 'lockkey'];
+const LOAD_DEFER = ['skull', 'goldcoin', 'slot', 'atm'];
+const LOAD_ORDER = [...LOAD_CORE, ...LOAD_PROPS, ...LOAD_DEFER];
 
 // ── 메인 슬롯 = clover_pit_arcade.glb (v2.1 수치 그대로 유지) ─────────────────
 const SLOT_SCALE = 0.80;
@@ -152,10 +158,16 @@ const fmt = (n) => { try { return Number(n).toLocaleString('en-US'); } catch (_)
 
 function presetAngles(name) {
   const pr = PRESETS[name] || PRESETS.overview;
-  const dx = pr.t[0] - PIVOT[0], dy = pr.t[1] - PIVOT[1], dz = pr.t[2] - PIVOT[2];
+  const p0 = pr.p || PIVOT;
+  const dx = pr.t[0] - p0[0], dy = pr.t[1] - p0[1], dz = pr.t[2] - p0[2];
   const yaw = Math.atan2(dx, -dz);
   const pitch = Math.atan2(dy, Math.hypot(dx, dz));
   return { yaw, pitch, fov: pr.fov };
+}
+// 프리셋 방위각(0~360°, 북=0 → 시계방향) — 화살표 360° 순환 회전용
+function presetYawDeg(name) {
+  const a = presetAngles(name).yaw / D2R;
+  return ((a % 360) + 360) % 360;
 }
 
 // 세로 화면(폰 390×844)에서도 대상이 좌우로 잘리지 않도록 수평 화각 보정
@@ -167,7 +179,11 @@ function portraitFov(baseFov, asp) {
 export async function createRoom(canvas, hooks = {}) {
   const { onPick = () => {}, onLoaded = () => {}, onProgress = () => {} } = hooks;
 
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+  const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '');
+  const _dpr0 = window.devicePixelRatio || 1;
+  // v2.3.1: 레티나(DPR≥1.5) 기기는 렌더 DPR 자체가 슈퍼샘플링이라 MSAA 를 끄고(화질 동일·프래그먼트 비용↓), DPR 1 데스크톱만 MSAA 유지
+  const useAA = !isMobile && _dpr0 < 1.5;
+  const renderer = new T.WebGLRenderer({ canvas, antialias: useAA, alpha: false, powerPreference: 'high-performance' });
   let ctxLost = 0, ctxLostNow = false;
   renderer.setClearColor(0x020302, 1);
   renderer.outputColorSpace = T.SRGBColorSpace;
@@ -175,7 +191,6 @@ export async function createRoom(canvas, hooks = {}) {
   renderer.toneMappingExposure = 0.78;
   renderer.shadowMap.enabled = false;
   let dprCap = 2;
-  const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '');
   if (isMobile) dprCap = 1.75;
   renderer.setPixelRatio(Math.min(dprCap, window.devicePixelRatio || 1));
   let softGpu = false;
@@ -185,7 +200,7 @@ export async function createRoom(canvas, hooks = {}) {
     const rn = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : '');
     softGpu = /swiftshader|llvmpipe|software|basic render/i.test(rn);
   } catch (_) {}
-  let qualityLevel = 0, built = false, forceFrame = true;
+  let qualityLevel = 0, built = false, forceFrame = true, adaptive = true;
   function applyQuality(lv) {
     lv = Math.max(0, Math.min(2, lv | 0));
     if (lv === qualityLevel) return;
@@ -244,7 +259,7 @@ export async function createRoom(canvas, hooks = {}) {
   const shopL = new T.PointLight(0xfff3dd, 1.2, 2.8, 2); shopL.position.set(2.02, 1.05, 0.36); scene.add(shopL);
   // v2.3(#41075): 메가 잭팟 — 슬롯 베젤 노란 네온 발광 + 방 순간 플래시
   const megaLight = new T.PointLight(0xffe14d, 0, 5.5, 1.8); megaLight.position.set(0.10, 1.25, -0.75); scene.add(megaLight);
-  const phoneL = new T.PointLight(0xffb45a, 0, 3.4, 2); phoneL.position.set(1.95, 1.50, -2.72); scene.add(phoneL);
+  const phoneL = new T.PointLight(0xffb45a, 0, 3.4, 2); phoneL.position.set(2.02, 1.42, -2.05); scene.add(phoneL);
   const btnL = new T.PointLight(0xff2a22, 0.9, 1.9, 2); btnL.position.set(0.388, 0.82, -0.70); scene.add(btnL);
   const curseL = new T.PointLight(0xff1822, 0, 6.5, 1.8); curseL.position.set(0.00, 1.65, -0.25); scene.add(curseL);
   const hatchL = new T.PointLight(0xff2a1a, 0, 3.2, 1.8); hatchL.position.set(0.00, 0.10, 0.60); scene.add(hatchL);
@@ -256,23 +271,41 @@ export async function createRoom(canvas, hooks = {}) {
   const fillL = new T.PointLight(0xff9a48, 0.14, 8, 2); fillL.position.set(-1.5, 2.0, 0.9); scene.add(fillL);
   const rimL = new T.PointLight(0x3d4c6e, 0.10, 8, 2); rimL.position.set(1.7, 1.9, 0.6); scene.add(rimL);
 
-  // ── load models sequentially (priority order) — nothing blocks first paint ──
+  // ── load models: 우선순위 풀 병렬(4) — 코어 먼저 → 소품 → 지연. 첫 프레임은 코어 도착 즉시 ──
   const loader = new GLTFLoader();
   const gltfs = {};
   const loaded = [];
-  let loadingDone = false;
-  const loadPromise = (async () => {
-    for (const id of LOAD_ORDER) {
-      try {
-        gltfs[id] = await loader.loadAsync(BASE + FILES[id]);
-        loaded.push(id);
-        onProgress(id, loaded.length, LOAD_ORDER.length);
-      } catch (e) {
-        try { console.warn('[dp-room] load fail', id, e && e.message); } catch (_) {}
-      }
+  const galPending = {};
+  let coreDone = false, propsDone = false, lazyDone = false;
+  const marks = { t0: Math.round(performance.now()) };
+  let progressN = 0; const progressTotal = LOAD_ORDER.length;
+  async function loadOne(id) {
+    try {
+      gltfs[id] = await loader.loadAsync(BASE + FILES[id]);
+      loaded.push(id); progressN++;
+      onProgress(id, progressN, progressTotal);
+    } catch (e) { try { console.warn('[dp-room] load fail', id, e && e.message); } catch (_) {} }
+  }
+  async function loadPool(ids, concurrency) {
+    let i = 0;
+    const workers = [];
+    for (let w = 0; w < Math.min(concurrency, ids.length); w++) {
+      workers.push((async () => { while (i < ids.length) { await loadOne(ids[i++]); } })());
     }
-    loadingDone = true;
+    await Promise.all(workers);
+  }
+  const loadPromise = (async () => {
+    await loadPool(LOAD_CORE, 4);
+    coreDone = true; marks.coreLoaded = Math.round(performance.now());
+    await loadPool(LOAD_PROPS, 4);
+    propsDone = true; marks.propsLoaded = Math.round(performance.now());
   })();
+  // 지연 모델(666 해골 · 잭팟 금화 · 도감 전용 slot/atm) — 첫 프레임을 막지 않고 백그라운드로 합류
+  loadPromise.then(() => loadPool(LOAD_DEFER, 2)).then(() => {
+    lazyDone = true; marks.lazyLoaded = Math.round(performance.now());
+    for (const id of ['skull', 'goldcoin']) { try { attachLateProp(id); } catch (_) {} }
+    forceFrame = true;
+  });
 
   // ── scene objects ───────────────────────────────────────────────────────────
   const H = {};                       // holders by id
@@ -304,6 +337,7 @@ export async function createRoom(canvas, hooks = {}) {
   let hatchTopY = 0.364, hatchOpening = null;
   let fanPivot = null, bulbPivot = null, camLedMat = null, hookPivot = null, flies = null;
   let hoverId = null, hoverCharm = -1;
+  let propsBuilt = false;
   let atmBumpT = -1;
 
   const METAL_PROPS = { hatch: 1, lockkey: 1, dice: 1, coins: 1, goldbar: 1, horseshoe: 1, bell: 1, skey: 1 };
@@ -311,7 +345,7 @@ export async function createRoom(canvas, hooks = {}) {
     const metalProp = !!METAL_PROPS[id];
     obj.traverse((o) => {
       if (o.isMesh) {
-        o.frustumCulled = false;
+        o.frustumCulled = true;
         const mats = Array.isArray(o.material) ? o.material : [o.material];
         for (const m of mats) {
           if (!m) continue;
@@ -901,7 +935,7 @@ export async function createRoom(canvas, hooks = {}) {
   // ════════════════════════════════════════════════════════════════════════════
   //  buildScene — 건축 평면도 §2~§3 그대로
   // ════════════════════════════════════════════════════════════════════════════
-  function buildScene() {
+  function buildSceneCore() {
     // ── 1. 방 껍데기 (the_room.glb · 올리브 틴트 #6d7a5c · roughness 0.95 · lampWithOutlet 숨김) ──
     if (gltfs.room) {
       const r = addHolder('room', gltfs.room, { scale: 0.01, pos: [0, 0, 0], floor: true });
@@ -911,12 +945,21 @@ export async function createRoom(canvas, hooks = {}) {
         if (/theDoor/i.test(o.name || '') || /chair/i.test(o.name || '') || /lampWithOutlet/i.test(o.name || '')) o.visible = false;
         if (o.isMesh) {
           const mats = Array.isArray(o.material) ? o.material : [o.material];
-          for (const m of mats) {
+          for (let mi = 0; mi < mats.length; mi++) {
+            const m = mats[mi];
             if (!m || !m.isMeshStandardMaterial) continue;
-            if (m.color) m.color.multiply(tint);
-            m.roughness = 0.95;
-            m.envMapIntensity = 0.10;
-            m.needsUpdate = true;
+            // v2.3.1: 방 껍데기는 roughness 0.95 순수 디퓨즈(envMapIntensity 0.10) → MeshLambert 로 전환(동일 룩·프래그먼트 비용 대폭 절감)
+            const lm = new T.MeshLambertMaterial({
+              color: (m.color ? m.color.clone() : new T.Color(0xffffff)).multiply(tint),
+              map: m.map || null, emissive: m.emissive ? m.emissive.clone() : new T.Color(0), emissiveMap: m.emissiveMap || null,
+              emissiveIntensity: m.emissiveIntensity != null ? m.emissiveIntensity : 1,
+              normalMap: m.normalMap || null, normalScale: m.normalScale ? m.normalScale.clone() : undefined,
+              aoMap: m.aoMap || null, alphaMap: m.alphaMap || null, lightMap: m.lightMap || null,
+              transparent: !!m.transparent, opacity: m.opacity != null ? m.opacity : 1, side: m.side, fog: true,
+            });
+            lm.name = m.name; lm.depthWrite = m.depthWrite; lm.depthTest = m.depthTest;
+            if (Array.isArray(o.material)) o.material[mi] = lm; else o.material = lm;
+            try { m.dispose(); } catch (_) {}
           }
         }
       });
@@ -1282,47 +1325,28 @@ export async function createRoom(canvas, hooks = {}) {
       // 실측 서랍장 윗판 높이
       d.holder.updateMatrixWorld(true);
       drawerTopY = new T.Box3().setFromObject(d.holder).max.y;      // ≈ 0.877
-      // 서랍 위 소품 7종 (전화기 제외 — 전화기는 북벽 벽걸이로 이사)
-      const placeTop = (id, x, z, opt = {}) => {
-        if (!gltfs[id]) return null;
-        const r = addHolder(id, gltfs[id], Object.assign({ pos: [x, drawerTopY + 0.004, z], floor: true }, opt));
-        r.holder.updateMatrixWorld(true);
-        const bb = new T.Box3().setFromObject(r.holder);
-        r.holder.position.y += (drawerTopY + 0.005) - bb.min.y;
-        r.holder.updateMatrixWorld(true);
-        return r;
-      };
-      const ct = placeTop('cthulhu', 0.10, 2.62, { scale: 0.24, rotY: 2.1 });
-      if (ct) {
-        cthulhuHolder = ct.holder;
-        const ct2 = gltfs.cthulhu.scene.clone(true);
-        curseTotem = new T.Group(); curseTotem.add(ct2); ct2.updateMatrixWorld(true);
-        const cb = new T.Box3().setFromObject(ct2); const cc = cb.getCenter(new T.Vector3()); ct2.position.sub(cc);
-        curseTotem.scale.setScalar(0.5); curseTotem.position.set(LAYOUT.curseTotem[0], LAYOUT.curseTotem[1], LAYOUT.curseTotem[2]); curseTotem.rotation.y = 0.30; curseTotem.visible = false; roomRoot.add(curseTotem);
-        prep(ct2, 'cthulhu');
-      }
-      const bl2 = placeTop('bell', 0.62, 2.74, { scale: 1.5, rotY: 0.3 }); if (bl2) bellHolder = bl2.holder;
-      const gb = placeTop('goldbar', 0.92, 2.55, { scale: 0.08, rotY: 0.35 }); if (gb) goldbarHolder = gb.holder;
-      const hs = placeTop('horseshoe', 0.33, 2.80, { scale: 0.0015, rotY: 1.2 });   // v2.2: 0.36→0.33 — 벨 AABB 겹침 0 if (hs) horseshoeHolder = hs.holder;
-      const dc = placeTop('dice', 0.845, 2.78, { scale: 0.042, rotY: 0.6 });   // v2.2: 0.80→0.845 — 벨 AABB 겹침 0 if (dc) diceHolder = dc.holder;
-      const sk = placeTop('skey', 0.42, 2.46, { scale: 0.00056, rotY: 0.15, rotZ: Math.PI / 2 }); if (sk) skeyHolder = sk.holder;
-      const dm = placeTop('diamond', 0.06, 2.44, { scale: 0.042, rotY: 0.4 }); if (dm) diamondHolder = dm.holder;
       // 벽 시계 · 유물 보관 LED (남벽 z 2.955 · rotY π)
       clockFace = makeScreen({ designW: 256, designH: 256, canvasW: 256, canvasH: 256, w: 0.34, h: 0.34, pos: LAYOUT.drawer.clock, rotY: Math.PI, draw: (g, W, H) => paintClock(g, W, H, { spin: 1, round: 1 }) });
       charmLed = makeScreen({ designW: 384, designH: 96, canvasW: 384, canvasH: 96, w: 0.52, h: 0.12, pos: LAYOUT.drawer.led, rotY: Math.PI, draw: (g, W, H) => paintCharmLed(g, W, H, { count: 0, slots: 5 }) });
     }
 
-    // ── 7. 정면(북) : 벽걸이 전화 (vintage_telephone @ +2.03, 1.50, −2.91) ──────
+    // ── 7. 동벽 북측 : 데스크 전화 + 나무 선반 (v2.3.1 — 벽에 파고들던 배치 수정) ──────
     if (gltfs.phone) {
-      const ph = addHolder('phone', gltfs.phone, { scale: LAYOUT.phoneWall.scale, pos: LAYOUT.phoneWall.pos, rotY: 0 });
+      const pw = LAYOUT.phoneWall;
+      const ph = addHolder('phone', gltfs.phone, { scale: pw.scale, pos: pw.pos, rotY: pw.rotY });
       phoneHolder = ph.holder;
       interactive.push(phoneHolder);
-      const p = LAYOUT.phoneWall.plate;
-      const plate = new T.Mesh(new T.BoxGeometry(0.60, 0.46, 0.03), new T.MeshStandardMaterial({ color: 0x17140f, roughness: 0.62, metalness: 0.55, envMapIntensity: 1.0 }));
-      plate.position.set(p[0], p[1], p[2]); roomRoot.add(plate);
-      // 수화기 코드 (가는 원통)
-      const cord = new T.Mesh(new T.CylinderGeometry(0.009, 0.009, 0.46, 8), new T.MeshStandardMaterial({ color: 0x0e0d0b, roughness: 0.75, metalness: 0.2 }));
-      cord.position.set(2.03, 1.10, -2.945); roomRoot.add(cord);
+      // 작은 나무 선반(상판 + 벽면 받침대 + 브래킷 2개) — 전화 본체·수화기·코드가 전부 벽 앞, 선반 위에 온전히 놓인다
+      const woodMat = new T.MeshStandardMaterial({ color: 0x4a3626, roughness: 0.82, metalness: 0.06, envMapIntensity: 0.35 });
+      const sh = pw.shelf, ss = pw.shelfSize;
+      const board = new T.Mesh(new T.BoxGeometry(ss[0], ss[1], ss[2]), woodMat);
+      board.position.set(sh[0], sh[1] - ss[1] / 2, sh[2]); board.userData.dpId = 'phone'; roomRoot.add(board);
+      const splash = new T.Mesh(new T.BoxGeometry(0.015, pw.back[1], ss[2]), woodMat);
+      splash.position.set(pw.back[0], sh[1] + pw.back[1] / 2, sh[2]); roomRoot.add(splash);
+      for (const bz of pw.brackets) {
+        const br = new T.Mesh(new T.BoxGeometry(0.22, 0.15, 0.035), woodMat);
+        br.position.set(pw.back[0] - 0.115, sh[1] - ss[1] - 0.075, bz); roomRoot.add(br);
+      }
     }
 
     // ── 8. 정면(북) : 실시간 포스터 2종 + 격자 조명등 ──────────────────────────
@@ -1518,46 +1542,47 @@ export async function createRoom(canvas, hooks = {}) {
       chain.position.set(LAYOUT.lantern[0], 3.15 - chLen / 2, LAYOUT.lantern[2]); roomRoot.add(chain);
     }
 
-    // ── 11. 바닥 소품 ──────────────────────────────────────────────────────────
+    setWealth(0);
+    applyQualityToScene();
+    scene.updateMatrixWorld(true);
+  }
+
+  // ── v2.3.1: 소품(서랍 위 7종 · 바닥 coins/lockkey · 666 해골 · 잭팟 금화 · 탈출 금괴) — 코어 첫 프레임 뒤 합류 ──
+  function buildRoomProps() {
+    if (propsBuilt) return false;
+    propsBuilt = true;
+    // 서랍 위 소품 7종 (전화기 제외 — 전화기는 북벽 선반 위)
+    if (drawerHolder) {
+      const placeTop = (id, x, z, opt = {}) => {
+        if (!gltfs[id]) return null;
+        const r = addHolder(id, gltfs[id], Object.assign({ pos: [x, drawerTopY + 0.004, z], floor: true }, opt));
+        r.holder.updateMatrixWorld(true);
+        const bb = new T.Box3().setFromObject(r.holder);
+        r.holder.position.y += (drawerTopY + 0.005) - bb.min.y;
+        r.holder.updateMatrixWorld(true);
+        return r;
+      };
+      const ct = placeTop('cthulhu', 0.10, 2.62, { scale: 0.24, rotY: 2.1 });
+      if (ct) {
+        cthulhuHolder = ct.holder;
+        const ct2 = gltfs.cthulhu.scene.clone(true);
+        curseTotem = new T.Group(); curseTotem.add(ct2); ct2.updateMatrixWorld(true);
+        const cb = new T.Box3().setFromObject(ct2); const cc = cb.getCenter(new T.Vector3()); ct2.position.sub(cc);
+        curseTotem.scale.setScalar(0.5); curseTotem.position.set(LAYOUT.curseTotem[0], LAYOUT.curseTotem[1], LAYOUT.curseTotem[2]); curseTotem.rotation.y = 0.30; curseTotem.visible = false; roomRoot.add(curseTotem);
+        prep(ct2, 'cthulhu');
+      }
+      const bl2 = placeTop('bell', 0.62, 2.74, { scale: 1.5, rotY: 0.3 }); if (bl2) bellHolder = bl2.holder;
+      const gb = placeTop('goldbar', 0.92, 2.55, { scale: 0.08, rotY: 0.35 }); if (gb) goldbarHolder = gb.holder;
+      const hs = placeTop('horseshoe', 0.33, 2.80, { scale: 0.0015, rotY: 1.2 }); if (hs) horseshoeHolder = hs.holder;
+      const dc = placeTop('dice', 0.845, 2.78, { scale: 0.042, rotY: 0.6 }); if (dc) diceHolder = dc.holder;
+      const sk = placeTop('skey', 0.42, 2.46, { scale: 0.00056, rotY: 0.15, rotZ: Math.PI / 2 }); if (sk) skeyHolder = sk.holder;
+      const dm = placeTop('diamond', 0.06, 2.44, { scale: 0.042, rotY: 0.4 }); if (dm) diamondHolder = dm.holder;
+    }
+    // 바닥 소품
     if (gltfs.coins) coinsHolder = addHolder('coins', gltfs.coins, { scale: 0.6, pos: LAYOUT.coins, rotY: 0.4, floor: true }).holder;
     if (gltfs.lockkey) lockHolder = addHolder('lockkey', gltfs.lockkey, { scale: 0.0011, pos: LAYOUT.lockkey, rotY: 0.7, floor: true }).holder;
-    if (gltfs.skull) {
-      skullHolder = addHolder('skull', gltfs.skull, { scale: 0.40, pos: LAYOUT.skull, rotY: 0.30 }).holder;
-      skullHolder.visible = false;
-    }
-    if (gltfs.goldcoin) {
-      const root = gltfs.goldcoin.scene || gltfs.goldcoin.scenes[0];
-      root.updateMatrixWorld(true);
-      let src = null; root.traverse((o) => { if (o.isMesh && !src) src = o; });
-      if (src) {
-        const box = new T.Box3().setFromObject(src);
-        const size = box.getSize(new T.Vector3());
-        const center = box.getCenter(new T.Vector3());
-        const geo = src.geometry.clone();
-        geo.translate(-center.x, -center.y, -center.z);
-        const m4 = new T.Matrix4();
-        if (size.y <= size.x && size.y <= size.z) m4.makeRotationX(Math.PI / 2);
-        else if (size.x <= size.y && size.x <= size.z) m4.makeRotationY(Math.PI / 2);
-        geo.applyMatrix4(m4);
-        geo.computeBoundingBox();
-        const bb = geo.boundingBox;
-        const dia = Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y) || 1;
-        geo.scale(1 / dia, 1 / dia, 1 / dia);
-        const sm = Array.isArray(src.material) ? src.material[0] : src.material;
-        const mat = new T.MeshStandardMaterial({
-          map: sm && sm.map ? sm.map : null, color: new T.Color(0xffdf8a), metalness: 0.75, roughness: 0.28,
-          emissive: new T.Color(0xe0a020), emissiveIntensity: 0.75, side: T.DoubleSide,
-        });
-        goldMesh = new T.InstancedMesh(geo, mat, MAX_COINS);
-        goldMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-        goldMesh.frustumCulled = false;
-        goldMesh.count = 0;
-        const zero = new T.Matrix4().makeScale(0, 0, 0);
-        for (let i = 0; i < MAX_COINS; i++) goldMesh.setMatrixAt(i, zero);
-        roomRoot.add(goldMesh);
-        coinState.mesh = goldMesh; coinState.zero = zero;
-      }
-    }
+    attachLateProp('skull');
+    attachLateProp('goldcoin');
     if (gltfs.goldbar) {
       const gb2 = gltfs.goldbar.scene.clone(true);
       goldbarEscape = new T.Group(); goldbarEscape.add(gb2);
@@ -1567,9 +1592,57 @@ export async function createRoom(canvas, hooks = {}) {
       goldbarEscape.scale.setScalar(0.16); goldbarEscape.position.set(LAYOUT.door.goldbar[0], LAYOUT.door.goldbar[1], LAYOUT.door.goldbar[2]); goldbarEscape.rotation.y = 0.5;
       goldbarEscape.visible = false; roomRoot.add(goldbarEscape);
     }
-    setWealth(0);
-    applyQualityToScene();
+    setWealth(wealth);
+    if (curseTotem) curseTotem.visible = !(screen === 'gallery') && curseOn;
+    applyLights();
     scene.updateMatrixWorld(true);
+    forceFrame = true;
+    return true;
+  }
+  // 지연 모델(666 해골 · 잭팟 금화) 은 소품 빌드 후 도착하면 여기서 합류
+  function attachLateProp(id) {
+    if (!propsBuilt) return false;
+    if (id === 'skull') {
+      if (skullHolder || !gltfs.skull) return false;
+      skullHolder = addHolder('skull', gltfs.skull, { scale: 0.40, pos: LAYOUT.skull, rotY: 0.30 }).holder;
+      skullHolder.visible = screen !== 'gallery' && !!curseOn;
+      return true;
+    }
+    if (id === 'goldcoin') {
+      if (goldMesh || !gltfs.goldcoin) return false;
+      const root = gltfs.goldcoin.scene || gltfs.goldcoin.scenes[0];
+      root.updateMatrixWorld(true);
+      let src = null; root.traverse((o) => { if (o.isMesh && !src) src = o; });
+      if (!src) return false;
+      const box = new T.Box3().setFromObject(src);
+      const size = box.getSize(new T.Vector3());
+      const center = box.getCenter(new T.Vector3());
+      const geo = src.geometry.clone();
+      geo.translate(-center.x, -center.y, -center.z);
+      const m4 = new T.Matrix4();
+      if (size.y <= size.x && size.y <= size.z) m4.makeRotationX(Math.PI / 2);
+      else if (size.x <= size.y && size.x <= size.z) m4.makeRotationY(Math.PI / 2);
+      geo.applyMatrix4(m4);
+      geo.computeBoundingBox();
+      const bb = geo.boundingBox;
+      const dia = Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y) || 1;
+      geo.scale(1 / dia, 1 / dia, 1 / dia);
+      const sm = Array.isArray(src.material) ? src.material[0] : src.material;
+      const mat = new T.MeshStandardMaterial({
+        map: sm && sm.map ? sm.map : null, color: new T.Color(0xffdf8a), metalness: 0.75, roughness: 0.28,
+        emissive: new T.Color(0xe0a020), emissiveIntensity: 0.75, side: T.DoubleSide,
+      });
+      goldMesh = new T.InstancedMesh(geo, mat, MAX_COINS);
+      goldMesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      goldMesh.frustumCulled = false;
+      goldMesh.count = 0;
+      const zero = new T.Matrix4().makeScale(0, 0, 0);
+      for (let i = 0; i < MAX_COINS; i++) goldMesh.setMatrixAt(i, zero);
+      roomRoot.add(goldMesh);
+      coinState.mesh = goldMesh; coinState.zero = zero;
+      return true;
+    }
+    return false;
   }
 
   // ── lighting state / quality budget ──────────────────────────────────────────
@@ -1595,7 +1668,7 @@ export async function createRoom(canvas, hooks = {}) {
     add(hemi, isGal ? 0.22 : (curseOn ? 0.05 : (home ? 0.045 : 0.035)), 100);
     add(spot, isGal ? 0 : (curseOn ? 6 : (home ? 22 : 14)), 99);
     add(bulbL, isGal ? 0 : (home ? 20 : 18), 98);
-    add(phoneL, isGal ? 0 : phoneLVal, boost('phoneL', 97));
+    add(phoneL, isGal ? 0 : (phoneLVal + ((fz === 'phone' && !ringTone) ? 1.15 : 0)), boost('phoneL', 97));
     add(curseL, isGal ? 0 : (curseOn ? (5.2 + Math.sin(curseT * 30) * 1.8 + Math.sin(curseT * 8.5) * 1.4) : 0), 97);
     add(hatchL, isGal ? 0 : (hatchAmt > 0.001 || diveT >= 0 ? 2.4 : 0), 97);
     add(doorL, isGal ? 0 : (escape ? Math.min(12, 12 * dAmt + 0.6 * Math.sin(curseT * 3)) : 0), 96);
@@ -1735,8 +1808,8 @@ export async function createRoom(canvas, hooks = {}) {
     ringTone = tone || null; ringT = 0;
     if (!ringTone) {
       phoneL.intensity = 0; phoneLVal = 0;
-      if (phoneHolder) { phoneHolder.position.x = phoneHolder.userData.baseX != null ? phoneHolder.userData.baseX : phoneHolder.position.x; phoneHolder.rotation.z = 0; }
       if (phoneHolder && phoneHolder.userData.baseX == null) phoneHolder.userData.baseX = phoneHolder.position.x;
+      if (phoneHolder) { phoneHolder.position.x = phoneHolder.userData.baseX; phoneHolder.rotation.z = 0; }
     } else {
       if (phoneHolder && phoneHolder.userData.baseX == null) phoneHolder.userData.baseX = phoneHolder.position.x;
       phoneL.color.setHex(TONE_LIGHT[ringTone] || TONE_LIGHT.normal);
@@ -1752,7 +1825,7 @@ export async function createRoom(canvas, hooks = {}) {
     phoneLVal = on * (5 + 10 * pulse);
     phoneL.intensity = phoneLVal;
     const j = on * 0.012;
-    phoneHolder.position.x = (phoneHolder.userData.baseX || 2.03) + Math.sin(ringT * 61) * j;
+    phoneHolder.position.x = (phoneHolder.userData.baseX || 2.304) + Math.sin(ringT * 61) * j;
     phoneHolder.rotation.z = Math.sin(ringT * 53) * 0.035 * on;
   }
 
@@ -1872,7 +1945,18 @@ export async function createRoom(canvas, hooks = {}) {
     galleryId = id;
     if (galModel) { galleryHolder.remove(galModel); galModel = null; }
     const g = gltfs[id];
-    if (!g) return false;
+    if (!g) {
+      // v2.3.1: 지연 로딩 모델(도감 전용 등)은 도감에서 고를 때 온디맨드로 즉시 로드
+      if (FILES[id] && !galPending[id]) {
+        galPending[id] = true;
+        loader.loadAsync(BASE + FILES[id]).then((gl) => {
+          galPending[id] = false;
+          if (!gltfs[id]) { gltfs[id] = gl; loaded.push(id); progressN++; try { onProgress(id, progressN, progressTotal); } catch (_) {} }
+          if (galleryId === id && screen === 'gallery') { setGallery(id); forceFrame = true; }
+        }).catch(() => { galPending[id] = false; });
+      }
+      return false;
+    }
     if (id === 'goldcoin') {
       const root = (g.scenes && g.scenes[0]) || g.scene;
       galModel = root.clone(true);
@@ -1911,11 +1995,12 @@ export async function createRoom(canvas, hooks = {}) {
     if (isGal && hatchPivot) hatchPivot.rotation.x = 0;
     applyLights();
     if (mode === 'home') focusName = 'home';
-    if (mode === 'room') focusName = 'overview';
+    if (mode === 'room') { focusName = 'overview'; look.yaw = 0; look.pitch = 0; }
     forceFrame = true;
   }
   function focus(name) {
     if (!PRESETS[name]) name = 'overview';
+    if (name !== focusName) { look.yaw = 0; look.pitch = 0; }      // v2.3.1: 프리셋 전환 시 자유시선 오프셋 리셋(제자리 튕김 방지)
     focusName = name;
     if (name === 'overview' && !doorTarget && diveT < 0) { if (hatchTarget && hatchTarget !== 0 && hatchAmt < 0.01) resetHatch(); }
   }
@@ -1998,9 +2083,13 @@ export async function createRoom(canvas, hooks = {}) {
     return out;
   }
 
-  // ── camera: 고정 발판 P0 · yaw/pitch/fov · 자유시선(드래그) ──────────────────
+  // ── camera: 고정 발판 P0 · yaw/pitch/fov · 자유시선(드래그 · 좌우 360°) ─────────
+  // v2.3.1(#41190/#41263/#41274): 드래그 좌우 반전(오른쪽으로 끌면 오른쪽 회전) 수정 · yaw ±60° 클램프 제거(360° 자유 회전)
+  //   · 3초 자동 복귀 제거(프리셋/화살표 전환 시에만 오프셋 리셋) · 멀티터치/우클릭 무시 · 드래그-탭 분리(8px)
   const cam = { yaw: 0, pitch: 0, fov: 58 };
-  const look = { yaw: 0, pitch: 0, dragging: false, lastT: 0, px: 0, py: 0, id: null };
+  const LOOK_PITCH_MIN = -70 * D2R, LOOK_PITCH_MAX = 35 * D2R;
+  const look = { yaw: 0, pitch: 0, dragging: false, moved: false, lastDragEnd: 0, px: 0, py: 0, id: null, sens: 0.0034 };
+  const wrapPi = (a) => { a = ((a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a; };
   const camHomeP = new T.Vector3(-0.12, 1.66, 2.50), camHomeT = new T.Vector3(-0.30, 1.28, -1.45);
   const _dir = new T.Vector3(), _pos = new T.Vector3(), _tgt = new T.Vector3();
   {
@@ -2031,19 +2120,13 @@ export async function createRoom(canvas, hooks = {}) {
       if (Math.abs(camera.fov - cam.fov) > 0.01) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
       return;
     }
-    // ── room: P0 고정 · yaw/pitch/fov 만 ──
+    // ── room: PIVOT 고정 · yaw(360°)/pitch/fov ──
     const name = PRESETS[focusName] ? focusName : 'overview';
     const ga = presetAngles(name);
     const now = performance.now();
-    if (!look.dragging && now - look.lastT > 3000) {
-      const d = Math.exp(-Math.min(0.12, dt) * 3.0);
-      look.yaw *= d; look.pitch *= d;
-      if (Math.abs(look.yaw) < 0.0005) look.yaw = 0;
-      if (Math.abs(look.pitch) < 0.0005) look.pitch = 0;
-    }
     const tYaw = ga.yaw + look.yaw;
     const tPitch = clamp(ga.pitch + look.pitch, -70 * D2R, 35 * D2R);
-    const k = 1 - Math.exp(-Math.min(0.12, dt) * 6.0);
+    const k = 1 - Math.exp(-Math.min(0.12, dt) * (look.dragging ? 26.0 : 7.0));
     cam.yaw += shortAngle((tYaw - cam.yaw) / D2R) * D2R * k;
     cam.pitch += (tPitch - cam.pitch) * k;
     // 어안(자유시선 룩다운) / 룩업 줌
@@ -2070,34 +2153,43 @@ export async function createRoom(canvas, hooks = {}) {
     if (Math.abs(camera.fov - cam.fov) > 0.01) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
   }
 
-  // free-look drag (제자리에서 시선만 돌림) — 휠/드래그 X: yaw ±60°, Y: pitch −70…+35°
-  canvas.addEventListener('pointerdown', (e) => {
+  // free-look drag — 보조 조작(주 조작은 화면 좌/우 화살표 버튼 + 하단 프리셋). 오른쪽으로 끌면 오른쪽으로 360° 회전
+  const LOOK_BLOCK_SEL = 'button:not(.dp-slot-half), a, input, textarea, select, .dp-modal-back, .dp-side, .dp-cambar, .dp-controls, .dp-top, .dp-hud, .dp-readout, .dp-charm-buttons, .dp-side-toggle, .dp-shop-tip, .dp-buynow, .dp-countdown, .dp-lookarrow, .dp-mega';
+  function onLookDown(e) {
     if (screen !== 'room') return;
-    look.id = e.pointerId; look.px = e.clientX; look.py = e.clientY; look.moved = false;
-  });
-  window.addEventListener('pointermove', (e) => {
+    if (look.id != null) return;                                   // 멀티터치: 두 번째 손가락 무시(핀치 점프 방지)
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const t = e.target;
+    if (t && t.closest) {
+      const onSlotHit = t.closest('#dpSlotHit, .dp-slot-half');
+      if (!onSlotHit && t.closest(LOOK_BLOCK_SEL)) return;
+    }
+    look.id = e.pointerId; look.px = e.clientX; look.py = e.clientY; look.moved = false; look.dragging = false;
+    look.sens = (e.pointerType === 'touch' || e.pointerType === 'pen') ? 0.0042 : 0.0034;
+  }
+  function onLookMove(e) {
     if (screen !== 'room' || look.id == null || e.pointerId !== look.id) return;
     const dx = e.clientX - look.px, dy = e.clientY - look.py;
-    if (!look.moved && Math.hypot(dx, dy) < 10) return;
-    look.moved = true; look.dragging = true;
+    if (!look.moved) {
+      if (Math.hypot(dx, dy) < 8) return;                          // 8px 데드존: 탭 vs 드래그 분리
+      look.moved = true; look.dragging = true;
+    }
     look.px = e.clientX; look.py = e.clientY;
-    look.yaw = clamp(look.yaw - dx * 0.0032, -60 * D2R, 60 * D2R);
-    look.pitch = clamp(look.pitch - dy * 0.0028, -70 * D2R, 35 * D2R);
-    look.lastT = performance.now();
+    look.yaw = wrapPi(look.yaw + dx * look.sens);                  // 오른쪽 드래그 → 오른쪽 회전 (1인칭)
+    look.pitch = clamp(look.pitch - dy * look.sens, LOOK_PITCH_MIN, LOOK_PITCH_MAX);
     forceFrame = true;
-  });
+  }
   const endLook = (e) => {
     if (look.id == null || (e && e.pointerId != null && e.pointerId !== look.id)) return;
-    look.id = null; look.dragging = false; look.lastT = performance.now();
+    if (look.moved) { look.lastDragEnd = performance.now(); try { window.dispatchEvent(new Event('dp-lookdrag')); } catch (_) {} }
+    look.id = null; look.dragging = false;
   };
+  window.addEventListener('pointerdown', onLookDown, true);
+  window.addEventListener('pointermove', onLookMove, { passive: true });
   window.addEventListener('pointerup', endLook);
   window.addEventListener('pointercancel', endLook);
-  window.addEventListener('keydown', (e) => {
-    if (screen !== 'room' || document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
-    if (e.key === 'ArrowLeft') { focusName = 'atm'; forceFrame = true; }
-    else if (e.key === 'ArrowRight') { focusName = 'shop'; forceFrame = true; }
-    else if (e.key === 'ArrowUp') { focusName = 'overview'; forceFrame = true; }
-  });
+  // iOS Safari 스크롤/바운스 간섭 차단 — 시선 드래그 중에만
+  window.addEventListener('touchmove', (e) => { if (look.dragging && e.cancelable) e.preventDefault(); }, { passive: false });
 
   function resize() {
     const rect = canvas.getBoundingClientRect();
@@ -2211,7 +2303,8 @@ export async function createRoom(canvas, hooks = {}) {
     frameNo++;
     const t = (now - t0) / 1000;
     const dt = Math.min(0.1, Math.max(0.001, (now - lastT) / 1000)); lastT = now;
-    if (!built && loadingDone) { built = true; buildSceneCalls++; try { buildScene(); } catch (e) { try { console.warn('[dp-room build]', e); } catch (_) {} } onLoaded(loaded.slice()); }
+    if (!built && coreDone) { built = true; buildSceneCalls++; try { buildSceneCore(); } catch (e) { try { console.warn('[dp-room build]', e); } catch (_) {} } marks.built = Math.round(performance.now()); onLoaded(loaded.slice()); }
+    if (built && !propsBuilt && propsDone) { try { buildRoomProps(); } catch (e) { try { console.warn('[dp-room props]', e); } catch (_) {} } marks.propsBuilt = Math.round(performance.now()); }
     try {
       const glc = renderer.getContext();
       const isLost = glc.isContextLost();
@@ -2243,9 +2336,18 @@ export async function createRoom(canvas, hooks = {}) {
     if (reelsMesh && !reelsMesh.own && reelsSpinActive) markReelsDirty();
     applyLights();
 
-    const camMoving = screen === 'room'
-      ? (Math.abs(shortAngle(presetAngles(focusName in PRESETS ? focusName : 'overview').yaw - cam.yaw)) > 0.004 || Math.abs(presetAngles(focusName in PRESETS ? focusName : 'overview').pitch - cam.pitch) > 0.004 || Math.abs(look.yaw) > 0.002 || Math.abs(look.pitch) > 0.002 || Math.abs(camera.fov - cam.fov) > 0.12)
-      : true;
+    let camMoving = true;
+    if (screen === 'room') {
+      const _nm = focusName in PRESETS ? focusName : 'overview';
+      const ga2 = presetAngles(_nm);
+      const ty2 = ga2.yaw + look.yaw;
+      const tp2 = clamp(ga2.pitch + look.pitch, -80 * D2R, 55 * D2R);
+      let gf2 = ga2.fov; const ld2 = look.pitch / D2R;
+      if (ld2 < -8) gf2 += Math.min(18, (-ld2 - 8) * 0.9);
+      if (ld2 > 25) gf2 -= 6;
+      const tf2 = screenFov(gf2, camera.aspect, _nm);
+      camMoving = Math.abs(shortAngle((ty2 - cam.yaw) / D2R)) > 0.12 || Math.abs(tp2 - cam.pitch) > 0.004 || Math.abs(tf2 - cam.fov) > 0.12 || look.dragging;
+    }
     let drawerMoving = false;
     for (const st of drawerParts) if (Math.abs(drawerOpen - st.cur) >= 0.002) { drawerMoving = true; break; }
     const animating = camMoving || curseOn || !!ringTone || hatchTimelineT0 >= 0 || diveT >= 0 || Math.abs(doorTarget - doorAmt) > 0.001
@@ -2257,7 +2359,7 @@ export async function createRoom(canvas, hooks = {}) {
       slowAcc += (now - lastRender); slowN++;
       if (slowN >= 14) {
         const avg = slowAcc / slowN; slowAcc = 0; slowN = 0;
-        if (avg > 52 && qualityLevel < 2) applyQuality(qualityLevel + 1);
+        if (adaptive && avg > 52 && qualityLevel < 2) applyQuality(qualityLevel + 1);
       }
     } else if (!animating) { slowAcc = 0; slowN = 0; }
     const minGap = animating ? (screen === 'home' ? 34 : 16) : 420;
@@ -2270,6 +2372,8 @@ export async function createRoom(canvas, hooks = {}) {
       renderer.render(scene, camera);
       lastRenderMs = performance.now() - _r0;
       perf.n++; perf.msAvg += (lastRenderMs - perf.msAvg) * 0.05; if (lastRenderMs > perf.msMax) perf.msMax = lastRenderMs;
+      if (!marks.firstRender) marks.firstRender = Math.round(performance.now());
+      if (marks.built && !marks.firstRoomFrame) marks.firstRoomFrame = Math.round(performance.now());
       renderCount++;
     }
     raf = requestAnimationFrame(loop);
@@ -2277,11 +2381,12 @@ export async function createRoom(canvas, hooks = {}) {
   raf = requestAnimationFrame(loop);
 
   await loadPromise;
-  if (loadingDone && !built) { built = true; buildSceneCalls++; try { buildScene(); } catch (e) { try { console.warn('[dp-room build2]', e); } catch (_) {} } onLoaded(loaded.slice()); }
+  if (coreDone && !built) { built = true; buildSceneCalls++; try { buildSceneCore(); } catch (e) { try { console.warn('[dp-room build2]', e); } catch (_) {} } onLoaded(loaded.slice()); }
+  if (built && !propsBuilt) { try { buildRoomProps(); } catch (e) { try { console.warn('[dp-room props2]', e); } catch (_) {} } }
 
   return {
     ready: true,
-    version: '2.3.0',
+    version: '2.3.1',
     room: ROOM, pivot: PIVOT, presets: PRESETS,
     gallery: GALLERY,
     loaded: () => loaded.slice(),
@@ -2310,9 +2415,16 @@ export async function createRoom(canvas, hooks = {}) {
     setWealth, setDrawer, setGallery,
     pickAt, hoverAt,
     bumpAtm() { atmBumpT = performance.now(); forceFrame = true; },
-    state: () => ({ screen, focus: focusName, galleryId, curseOn, hatch: hatchAmt, door: doorAmt, drawer: drawerOpen, wealth, ring: ringTone, loaded: loaded.length, btnReady, yaw: +(cam.yaw / D2R).toFixed(2), pitch: +(cam.pitch / D2R).toFixed(2) }),
+    state: () => ({ screen, focus: focusName, galleryId, curseOn, hatch: hatchAmt, door: doorAmt, drawer: drawerOpen, wealth, ring: ringTone, loaded: loaded.length, ready: built, core: coreDone, props: propsBuilt, lazy: lazyDone, btnReady, yaw: +(cam.yaw / D2R).toFixed(2), pitch: +(cam.pitch / D2R).toFixed(2), lookYaw: +(look.yaw / D2R).toFixed(2), lookPitch: +(look.pitch / D2R).toFixed(2) }),
     setDprCap(v) { dprCap = Math.max(0.5, Math.min(2, Number(v) || 2)); resize(); },
     setQuality(lv) { applyQuality(lv); },
+    setAdaptive(v) { adaptive = v !== false; return adaptive; },
+    coreCount: () => LOAD_CORE.length, totalCount: () => LOAD_ORDER.length,
+    presetYawDeg: (n) => +presetYawDeg(n).toFixed(2),
+    presetYawAll: () => { const o = {}; for (const k of Object.keys(PRESETS)) o[k] = +presetYawDeg(k).toFixed(2); return o; },
+    lookMoved: () => look.moved, lastDragEnd: () => look.lastDragEnd,
+    lookState: () => ({ yaw: +(look.yaw / D2R).toFixed(2), pitch: +(look.pitch / D2R).toFixed(2), dragging: look.dragging, moved: look.moved }),
+    resetLook() { look.yaw = 0; look.pitch = 0; forceFrame = true; return true; },
     jumpTo(name) {
       if (name) { if (PRESETS[name]) focusName = name; else if (name === 'home') { screen = 'home'; focusName = 'home'; } }
       look.yaw = 0; look.pitch = 0; look.dragging = false; look.id = null;
@@ -2357,7 +2469,8 @@ export async function createRoom(canvas, hooks = {}) {
       return true;
     },
     renderInfo: () => ({ frames: frameNo, renders: renderCount }),
-    dbgPerf: () => ({ msAvg: +perf.msAvg.toFixed(2), msMax: +perf.msMax.toFixed(2), samples: perf.n, frames: frameNo, renders: renderCount, q: qualityLevel, dpr: dprCap, draws: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, programs: renderer.info.programs ? renderer.info.programs.length : 0, texUploads, texUploadFrames, perfFrames, canvasTex: canvasTexList.length }),
+    marks: () => ({ ...marks }),
+    dbgPerf: () => ({ msAvg: +perf.msAvg.toFixed(2), msMax: +perf.msMax.toFixed(2), samples: perf.n, frames: frameNo, renders: renderCount, q: qualityLevel, dpr: dprCap, adaptive, aa: useAA, draws: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, programs: renderer.info.programs ? renderer.info.programs.length : 0, texUploads, texUploadFrames, perfFrames, canvasTex: canvasTexList.length }),
     dbgHideScreen(v) { if (reelsMesh) reelsMesh.mesh.visible = v !== false; },
     dbgProject(x, y, z) { const v = new T.Vector3(x, y, z).project(camera); const rect = canvas.getBoundingClientRect(); return [Math.round(rect.left + (v.x + 1) / 2 * rect.width), Math.round(rect.top + (1 - v.y) / 2 * rect.height), +v.z.toFixed(3)]; },
     dbgPoster() { const f = (m) => m ? { vis: m.visible, pos: m.position.toArray().map((v) => +v.toFixed(2)), size: [m.geometry.parameters.width, m.geometry.parameters.height], mapok: !!(m.material && m.material.map), img: m.material.map && m.material.map.image ? [m.material.map.image.width, m.material.map.image.height] : null } : null; return { L: f(posterL), R: f(posterR) }; },

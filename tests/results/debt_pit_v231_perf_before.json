@@ -1,0 +1,463 @@
+{
+ "load": {
+  "wall_dcl_s": 0.66,
+  "t_ready_s": 3.58,
+  "t_first_frame_s": 3.58,
+  "t_22_s": 3.58,
+  "t_all_s": 3.58,
+  "t_lazy_done_s": 3.59,
+  "progress": [
+   [
+    0.72,
+    0
+   ],
+   [
+    3.58,
+    22
+   ]
+  ],
+  "nav": {
+   "dcl": 556,
+   "load": 559,
+   "ttfb": 8
+  },
+  "by_ext": {
+   "woff2": {
+    "n": 4,
+    "bytes": 562564
+   },
+   "css": {
+    "n": 5,
+    "bytes": 140050
+   },
+   "js": {
+    "n": 13,
+    "bytes": 1955043
+   },
+   "mp3": {
+    "n": 1,
+    "bytes": 1080886
+   },
+   "glb": {
+    "n": 22,
+    "bytes": 10387184
+   }
+  },
+  "total_bytes": 14125727,
+  "glb_count": 22,
+  "glb_bytes": 10387184,
+  "glb_first_t": 554,
+  "glb_last_end": 1942,
+  "glbs": [
+   {
+    "n": "the_room.glb",
+    "t": 554,
+    "d": 22
+   },
+   {
+    "n": "abandoned_cabinet.glb",
+    "t": 676,
+    "d": 10
+   },
+   {
+    "n": "kiosk_atm.glb",
+    "t": 733,
+    "d": 8
+   },
+   {
+    "n": "clover_pit_arcade.glb",
+    "t": 766,
+    "d": 9
+   },
+   {
+    "n": "skull_lantern.glb",
+    "t": 816,
+    "d": 12
+   },
+   {
+    "n": "vintage_telephone.glb",
+    "t": 861,
+    "d": 5
+   },
+   {
+    "n": "wooden_drawer.glb",
+    "t": 882,
+    "d": 11
+   },
+   {
+    "n": "hatch.glb",
+    "t": 931,
+    "d": 3
+   },
+   {
+    "n": "solitary_door.glb",
+    "t": 943,
+    "d": 5
+   },
+   {
+    "n": "roman_coins.glb",
+    "t": 966,
+    "d": 7
+   },
+   {
+    "n": "cthulhu_artifact.glb",
+    "t": 981,
+    "d": 6
+   },
+   {
+    "n": "reception_bell.glb",
+    "t": 994,
+    "d": 2
+   },
+   {
+    "n": "horseshoe.glb",
+    "t": 1003,
+    "d": 3
+   },
+   {
+    "n": "sapphire_dice.glb",
+    "t": 1011,
+    "d": 8
+   },
+   {
+    "n": "skeleton_key.glb",
+    "t": 1788,
+    "d": 4
+   },
+   {
+    "n": "fine_gold_bar.glb",
+    "t": 1799,
+    "d": 2
+   },
+   {
+    "n": "diamond.glb",
+    "t": 1806,
+    "d": 2
+   },
+   {
+    "n": "old_lock_and_key.glb",
+    "t": 1812,
+    "d": 3
+   },
+   {
+    "n": "skull_salazar.glb",
+    "t": 1826,
+    "d": 9
+   },
+   {
+    "n": "gold_coin.glb",
+    "t": 1882,
+    "d": 4
+   },
+   {
+    "n": "jennings_slot.glb",
+    "t": 1896,
+    "d": 5
+   },
+   {
+    "n": "dystopian_atm.glb",
+    "t": 1936,
+    "d": 6
+   }
+  ],
+  "n_res": 45,
+  "heap": 48
+ },
+ "desktop_q0": {
+  "presets": {
+   "overview": {
+    "frameMs": 354.4,
+    "samples": [
+     354.4,
+     358.2,
+     360.3
+    ],
+    "draws": 227,
+    "tris": 175371,
+    "lights": 12,
+    "q": 0,
+    "dpr": 1,
+    "cw": 1024,
+    "ch": 768,
+    "tex": 85,
+    "geo": 182,
+    "programs": 59
+   },
+   "slot": {
+    "frameMs": 445.2,
+    "samples": [
+     445.2,
+     445.8,
+     450.3
+    ],
+    "draws": 211,
+    "tris": 175051,
+    "lights": 12,
+    "q": 0,
+    "dpr": 1,
+    "cw": 1024,
+    "ch": 768,
+    "tex": 85,
+    "geo": 182,
+    "programs": 59
+   },
+   "atm": {
+    "frameMs": 282.1,
+    "samples": [
+     282.1,
+     283,
+     295.2
+    ],
+    "draws": 210,
+    "tris": 175249,
+    "lights": 12,
+    "q": 0,
+    "dpr": 1,
+    "cw": 1024,
+    "ch": 768,
+    "tex": 87,
+    "geo": 185,
+    "programs": 60
+   },
+   "phone": {
+    "frameMs": 289.7,
+    "samples": [
+     289.7,
+     295.6,
+     306.4
+    ],
+    "draws": 200,
+    "tris": 175059,
+    "lights": 12,
+    "q": 0,
+    "dpr": 1,
+    "cw": 1024,
+    "ch": 768,
+    "tex": 87,
+    "geo": 185,
+    "programs": 60
+   },
+   "shop": {
+    "frameMs": 338.7,
+    "samples": [
+     338.7,
+     341.5,
+     361
+    ],
+    "draws": 218,
+    "tris": 175151,
+    "lights": 12,
+    "q": 0,
+    "dpr": 1,
+    "cw": 1024,
+    "ch": 768,
+    "tex": 99,
+    "geo": 203,
+    "programs": 62
+   },
+   "drawer": {
+    "frameMs": 564.6,
+    "samples": [
+     564.6,
+     570.7,
+     582.7
+    ],
+    "draws": 202,
+    "tris": 175107,
+    "lights": 12,
+    "q": 0,
+    "dpr": 1,
+    "cw": 1024,
+    "ch": 768,
+    "tex": 101,
+    "geo": 205,
+    "programs": 62
+   },
+   "hatch": {
+    "frameMs": 444.9,
+    "samples": [
+     444.9,
+     457.8,
+     468.3
+    ],
+    "draws": 207,
+    "tris": 175033,
+    "lights": 12,
+    "q": 0,
+    "dpr": 1,
+    "cw": 1024,
+    "ch": 768,
+    "tex": 101,
+    "geo": 205,
+    "programs": 62
+   }
+  },
+  "home": {
+   "frameMs": 390.8,
+   "draws": 236,
+   "tris": 175929,
+   "lights": 12
+  },
+  "idle": {
+   "texUp": 2,
+   "renders": 2,
+   "frames": 3
+  },
+  "anim": {
+   "fps": 2.3,
+   "renders": 9,
+   "msAvg": 26,
+   "texUp": 2,
+   "q": 0,
+   "dpr": 1
+  },
+  "ctxLost": 0,
+  "heap": 37,
+  "dpr": 1
+ },
+ "mobile_q0": {
+  "presets": {
+   "overview": {
+    "frameMs": 534.5,
+    "samples": [
+     534.5,
+     540,
+     545.2
+    ],
+    "draws": 175,
+    "tris": 129052,
+    "lights": 12,
+    "q": 0,
+    "dpr": 1.75,
+    "cw": 682,
+    "ch": 1477,
+    "tex": 72,
+    "geo": 171,
+    "programs": 57
+   },
+   "slot": {
+    "frameMs": 1.1,
+    "samples": [
+     1.1,
+     486.3,
+     592.4
+    ],
+    "draws": 164,
+    "tris": 128904,
+    "lights": 12,
+    "q": 0,
+    "dpr": 1.75,
+    "cw": 682,
+    "ch": 1477,
+    "tex": 72,
+    "geo": 171,
+    "programs": 57
+   },
+   "phone": {
+    "frameMs": 0,
+    "samples": [
+     0,
+     0,
+     0
+    ],
+    "draws": 151,
+    "tris": 128878,
+    "lights": 12,
+    "q": 0,
+    "dpr": 1.75,
+    "cw": 682,
+    "ch": 1477,
+    "tex": 72,
+    "geo": 171,
+    "programs": 57
+   },
+   "shop": {
+    "frameMs": 0,
+    "samples": [
+     0,
+     0,
+     0
+    ],
+    "draws": 151,
+    "tris": 128878,
+    "lights": 12,
+    "q": 0,
+    "dpr": 1.75,
+    "cw": 682,
+    "ch": 1477,
+    "tex": 72,
+    "geo": 171,
+    "programs": 57
+   }
+  },
+  "home": {
+   "frameMs": 0,
+   "draws": 151,
+   "tris": 128878,
+   "lights": 12
+  },
+  "idle": {
+   "texUp": 3,
+   "renders": 3,
+   "frames": 33
+  },
+  "anim": {
+   "fps": 4.1,
+   "renders": 22,
+   "msAvg": 25.29,
+   "texUp": 2,
+   "q": 0,
+   "dpr": 1.75
+  },
+  "ctxLost": 1,
+  "heap": 41,
+  "dpr": 2
+ },
+ "roundtrips": [
+  {
+   "heap": 32,
+   "tex": 78,
+   "geo": 180,
+   "programs": 32,
+   "draws": 171,
+   "canvasTex": 22,
+   "lost": 0
+  },
+  {
+   "heap": 35,
+   "tex": 85,
+   "geo": 191,
+   "programs": 33,
+   "draws": 175,
+   "canvasTex": 22,
+   "lost": 0
+  },
+  {
+   "heap": 38,
+   "tex": 90,
+   "geo": 203,
+   "programs": 33,
+   "draws": 161,
+   "canvasTex": 22,
+   "lost": 0
+  },
+  {
+   "heap": 39,
+   "tex": 92,
+   "geo": 206,
+   "programs": 60,
+   "draws": 170,
+   "canvasTex": 22,
+   "lost": 0
+  },
+  {
+   "heap": 35,
+   "tex": 92,
+   "geo": 206,
+   "programs": 60,
+   "draws": 151,
+   "canvasTex": 22,
+   "lost": 0
+  }
+ ]
+}
