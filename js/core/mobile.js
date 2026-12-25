@@ -14,7 +14,7 @@
 //   phone portrait : (max-width: 540px)
 //   phone landscape: (max-height: 460px) and (orientation: landscape)
 
-import { icon } from './icons.js?v=3.5.3';
+import { icon } from './icons.js?v=3.5.4';
 
 const MQ_PORTRAIT = '(max-width: 540px)';
 const MQ_LAND = '(max-height: 460px) and (orientation: landscape)';
@@ -110,6 +110,8 @@ function moreItems() {
     { k: 'challenge', ic: 'sparkles', label: '특수 룰', sub: ch ? `#${ch.no} ${ch.name}` : '오늘의 챌린지', fn: () => H.go('#/play?challenge=1') },
     { k: 'roulette', ic: 'wheel', label: '출석 룰렛', sub: '매일 1회', fn: () => H.go('#/roulette') },
     { k: 'jackpot', ic: 'bolt', label: '잭팟 777', sub: '매일 무료 스핀 · 3릴', fn: () => H.go('#/jackpot') },
+    // v3.5.4: DEBT PIT launcher tile (standalone slot roguelite sub-game at ./debt-pit/)
+    { k: 'debtpit', ic: 'bolt', label: 'DEBT PIT', sub: '슬롯 지옥 · 새 게임', cls: 'is-debtpit', fn: () => { location.href = './debt-pit/'; } },
     { k: 'collection', ic: 'trophy', label: '도감 · 진열장', sub: '3D 전리품 아카이브', fn: () => H.go('#/collection') },
     { k: 'settings', ic: 'sliders', label: '설정', sub: '지하실 4공간 · 조명 3무드 · 자동 열기', fn: () => H.openSettings() },
     { k: 'code', ic: 'gift', label: '코드 입력', sub: '쿠폰 · 선물', fn: () => H.openCode() },

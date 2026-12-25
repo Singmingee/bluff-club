@@ -2,11 +2,11 @@
 // Players type a code (case-insensitive) and redeem chips / a cosmetic once per account.
 // Codes live in Firebase /bluffClub/codes/{CODE}; per-user redemptions in /bluffClub/codeUses/{userId}/{CODE}.
 
-import { icon } from '../core/icons.js?v=3.5.3';
-import { esc, fmt } from '../core/util.js?v=3.5.3';
-import { openModal, toast } from '../core/ui.js?v=3.5.3';
-import { redeemCode, normalizeCode, socialMe } from '../core/social.js?v=3.5.3';
-import { shopItem, SHOP } from '../core/shop.js?v=3.5.3';
+import { icon } from '../core/icons.js?v=3.5.4';
+import { esc, fmt } from '../core/util.js?v=3.5.4';
+import { openModal, toast } from '../core/ui.js?v=3.5.4';
+import { redeemCode, normalizeCode, socialMe } from '../core/social.js?v=3.5.4';
+import { shopItem, SHOP } from '../core/shop.js?v=3.5.4';
 
 function parseRewardItem(rewardItemId) {
   const raw = String(rewardItemId || '').trim();

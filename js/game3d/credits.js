@@ -1,8 +1,12 @@
 // BLUFF CLUB v2.0 — CC BY 4.0 model credits (authors embedded in each Sketchfab GLB)
-import { openModal } from '../core/ui.js?v=3.5.3';
-import { esc } from '../core/util.js?v=3.5.3';
+import { openModal } from '../core/ui.js?v=3.5.4';
+import { esc } from '../core/util.js?v=3.5.4';
 
 export const CREDITS = [
+  // v3.5.4 additions — DEBT PIT 독립 서브 게임 신규 3D 에셋 (CC BY 4.0 · Sketchfab · WebP 경량화)
+  { file: 'debt-pit/assets/3d/vintage_telephone.glb', title: 'Vintage Telephone', author: 'mvrc.art (Maxim Mavrichev)', handle: 'mvrc.art', url: 'https://sketchfab.com/3d-models/vintage-telephone-5b5d2f1ece3745279f2129fff13933d5', license: 'CC BY 4.0' },
+  { file: 'debt-pit/assets/3d/dystopian_atm.glb', title: 'game ready dystopian gritty cash machine', author: 'BatOnDrugs', handle: 'batondrugs', url: 'https://sketchfab.com/3d-models/game-ready-dystopian-gritty-cash-machine-5c16f0a06c0b43e09435186c65dc227f', license: 'CC BY 4.0' },
+  { file: 'debt-pit/assets/3d/gold_coin.glb', title: 'CC0 - Gold Coin Blank', author: 'plaggy', handle: 'plaggy', url: 'https://sketchfab.com/3d-models/cc0-gold-coin-blank-79453f714c0e46ce98fdb4f145e06462', license: 'CC BY 4.0' },
   { file: 'room.glb', title: 'Interogation Room', author: 'denis_cliofas', handle: 'denis_cliofas', url: 'https://sketchfab.com/3d-models/interogation-room-6e9151ec29494469a74081ddc054d569' },
   { file: 'shotgun.glb', title: 'Remington 870 (PBR|GR)', author: 'tris.blend', handle: 'tris09', url: 'https://sketchfab.com/3d-models/remington-870-pbrgr-26e37df4c38c4e8a9da8adeb4b66bff6' },
   { file: 'shell.glb', title: 'Shotgun shell - game-ready', author: 'kamsz', handle: 'kamsz', url: 'https://sketchfab.com/3d-models/shotgun-shell-game-ready-e213dfda76834d1a85dfe9410167cc2c' },

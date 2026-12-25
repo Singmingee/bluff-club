@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>DEBT PIT — 슬롯 지옥 · 빚 탈출 로그라이트</title>
+  <meta name="description" content="DEBT PIT — 콘크리트 밀실의 5×3 슬롯 로그라이트. 레버를 당겨 패턴을 터뜨리고, 이자 ATM과 행운 유물로 빚 75에서 1억까지 탈출하라. 100% 가상 코인 전용.">
+  <meta name="theme-color" content="#0a0807">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <link rel="preload" href="../assets/fonts/Galmuri11.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/fonts/fonts.css">
+  <link rel="stylesheet" href="css/style.css?v=1.0.0">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b0908'/%3E%3Crect x='7' y='14' width='50' height='36' rx='6' fill='%23f2b73a'/%3E%3Crect x='12' y='20' width='12' height='24' rx='2' fill='%23150d07'/%3E%3Crect x='26' y='20' width='12' height='24' rx='2' fill='%23150d07'/%3E%3Crect x='40' y='20' width='12' height='24' rx='2' fill='%23150d07'/%3E%3Ctext x='18' y='39' font-size='20' font-weight='900' fill='%23ffd15c' text-anchor='middle'%3E7%3C/text%3E%3Ctext x='32' y='39' font-size='20' font-weight='900' fill='%23ff4d5e' text-anchor='middle'%3E6%3C/text%3E%3Ctext x='46' y='39' font-size='20' font-weight='900' fill='%23ffd15c' text-anchor='middle'%3E7%3C/text%3E%3C/svg%3E">
+</head>
+<body class="dp-body">
+  <div id="dpApp" class="dp-app">
+    <div class="dp-room" aria-hidden="true">
+      <div class="dp-concrete"></div>
+      <div class="dp-warn-lamp"></div>
+      <div class="dp-beams"></div>
+      <div class="dp-pipes"></div>
+      <div class="dp-floor"></div>
+      <div class="dp-vignette"></div>
+      <div class="dp-grain"></div>
+    </div>
+
+    <header class="dp-top" id="dpTop">
+      <a class="dp-back" id="dpBack" href="../" aria-label="BUCKSHOT ROULETTE로 돌아가기">
+        <span class="dp-back-arrow" aria-hidden="true">‹</span>
+        <span class="dp-back-kr">벅샷 룰렛</span>
+      </a>
+      <div class="dp-brand">
+        <b class="dp-logo en">DEBT <em>PIT</em></b>
+        <small class="dp-logo-sub en">SLOT HELL · v1.0.0</small>
+      </div>
+      <div class="dp-top-actions">
+        <button type="button" class="dp-tbtn" id="dpMute" aria-label="효과음 켜기/끄기" aria-pressed="false">🔊</button>
+        <button type="button" class="dp-tbtn dp-tbtn-txt" id="dpRecords">기록</button>
+        <button type="button" class="dp-tbtn dp-tbtn-txt" id="dpHelp" aria-label="게임 방법">?</button>
+      </div>
+    </header>
+
+    <section class="dp-hud" id="dpHud" aria-label="게임 현황"></section>
+
+    <main class="dp-main">
+      <section class="dp-stage" aria-label="슬롯머신">
+        <div class="dp-cabinet" id="dpCabinet">
+          <div class="dp-marquee" aria-hidden="true">
+            <div class="dp-marquee-bulbs" data-bulbs></div>
+            <div class="dp-marquee-text en"><span>DEBT</span><i>◆</i><em>PIT</em><i>◆</i><span>777</span></div>
+            <div class="dp-marquee-bulbs" data-bulbs></div>
+          </div>
+          <div class="dp-reel-wrap">
+            <div class="dp-reel-window" id="dpReelWindow">
+              <canvas id="dpReels" class="dp-reels" aria-label="5열 3행 슬롯 릴"></canvas>
+              <div class="dp-glass" aria-hidden="true"></div>
+              <canvas id="dpFx3d" class="dp-fx3d" aria-hidden="true"></canvas>
+              <canvas id="dpFx" class="dp-fx" aria-hidden="true"></canvas>
+              <div class="dp-jackpot-burst" id="dpJackpotBurst" aria-hidden="true"><b>JACKPOT</b></div>
+            </div>
+            <button type="button" class="dp-lever" id="dpLever" aria-label="레버 당기기">
+              <span class="dp-lever-base"></span>
+              <span class="dp-lever-arm"><i class="dp-lever-ball"></i></span>
+            </button>
+            <div class="dp-round-choice" id="dpRoundChoice" hidden>
+              <div class="dp-rc-card">
+                <small class="dp-rc-kicker en">ROUND <b id="dpRcRound">1</b> / <span id="dpRcTotal">3</span> · 스핀 선택</small>
+                <b class="dp-rc-title">레버를 몇 번 당길까</b>
+                <p class="dp-rc-hint" id="dpRcHint">레버 1회 1코인</p>
+                <div class="dp-rc-opts">
+                  <button type="button" class="dp-ropt" data-mode="most"><b class="en">7 SPINS</b><small>기본 · 완료 티켓 +1</small><i>MAX</i></button>
+                  <button type="button" class="dp-ropt dp-ropt-fewer" data-mode="fewer"><b class="en">3 SPINS</b><small>완료 티켓 +2</small><i>FEWER</i></button>
+                </div>
+                <button type="button" class="dp-ropt dp-ropt-free" data-mode="free" id="dpRoFree" hidden><b class="en">무료 1 SPIN</b><small>코인 0 · 완료 티켓 +1 · 최후의 한 번</small></button>
+              </div>
+            </div>
+          </div>
+          <div class="dp-cab-foot" aria-hidden="true">
+            <span class="dp-chute"></span>
+            <span class="dp-cab-plate en">MODEL DP-666 · PAYOUT 96%</span>
+            <span class="dp-cab-vents"></span>
+          </div>
+        </div>
+
+        <div class="dp-readout" id="dpReadout">
+          <div class="dp-win-box">
+            <small class="en">WIN THIS SPIN</small>
+            <b id="dpWinAmount" class="tabular">+0</b>
+          </div>
+          <div class="dp-pattern-list" id="dpPatternList"></div>
+          <div class="dp-luck-badge" id="dpLuckBadge" title="Luck이 높으면 같은 심볼이 강제로 맞습니다">LUCK 0</div>
+        </div>
+
+        <div class="dp-controls">
+          <button type="button" class="dp-spin-btn" id="dpSpinBtn">
+            <span class="dp-spin-lbl">레버 당기기</span>
+            <small id="dpSpinSub" class="tabular">-1 코인</small>
+          </button>
+          <button type="button" class="dp-mini-btn dp-free-btn" id="dpFreeSpinBtn" hidden>최후의 무료 스핀 <small>티켓 +1</small></button>
+          <button type="button" class="dp-mini-btn" id="dpEndRoundBtn" hidden>라운드 종료</button>
+        </div>
+        <div class="dp-charm-buttons" id="dpCharmButtons"></div>
+      </section>
+
+      <aside class="dp-side" aria-label="유물 · ATM · 상점">
+        <nav class="dp-tabs" id="dpTabs">
+          <button type="button" class="dp-tab on" data-tab="charms" id="dpTabCharms"><span>유물</span><i id="dpCharmCount" class="tabular">0/5</i></button>
+          <button type="button" class="dp-tab" data-tab="atm" id="dpTabAtm"><span>ATM</span><i id="dpAtmMini" class="tabular">0</i></button>
+          <button type="button" class="dp-tab" data-tab="shop" id="dpTabShop"><span>상점</span><i id="dpShopBadge" class="tabular">4</i></button>
+        </nav>
+        <div class="dp-panes">
+          <div class="dp-pane" id="dpPaneCharms" data-pane="charms"></div>
+          <div class="dp-pane" id="dpPaneAtm" data-pane="atm" hidden></div>
+          <div class="dp-pane" id="dpPaneShop" data-pane="shop" hidden></div>
+        </div>
+      </aside>
+    </main>
+
+    <div id="dpModalRoot"></div>
+    <div id="dpTriggerRoot" class="dp-trigger-root" aria-live="polite"></div>
+    <div id="dpToastRoot" class="dp-toast-root" aria-live="polite"></div>
+  </div>
+  <script type="module" src="js/app.js?v=1.0.0"></script>
+</body>
+</html>

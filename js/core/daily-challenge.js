@@ -3,7 +3,7 @@
 // First clear of the day: big chip reward (+80,000 ~ +120,000; HEAVY MAG +30%) + an exclusive limited title.
 // Replays are always allowed, but the reward + title are granted once per day (00:00 KST reset).
 
-import { kstDay, fmt } from './util.js?v=3.5.3';
+import { kstDay, fmt } from './util.js?v=3.5.4';
 
 export const DAILY_CHALLENGES = [
   {

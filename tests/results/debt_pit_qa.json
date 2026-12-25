@@ -1,0 +1,1397 @@
+{
+ "stages": {
+  "static": {
+   "pass": 44,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "static file exists: debt-pit/index.html",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/css/style.css",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/app.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/data.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/engine.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/audio.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/reels.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/phone3d.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/coin3d.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/assets/CREDITS.md",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/assets/3d/vintage_telephone.glb",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/assets/3d/dystopian_atm.glb",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/assets/3d/gold_coin.glb",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/assets/vendor/three.module.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/assets/vendor/GLTFLoader.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "3D asset lightweight assets/3d/vintage_telephone.glb < 1.5MB",
+     "ok": true,
+     "detail": "0.33 MB"
+    },
+    {
+     "name": "3D asset lightweight assets/3d/dystopian_atm.glb < 1.5MB",
+     "ok": true,
+     "detail": "0.49 MB"
+    },
+    {
+     "name": "3D asset lightweight assets/3d/gold_coin.glb < 0.5MB",
+     "ok": true,
+     "detail": "0.10 MB"
+    },
+    {
+     "name": "createOscillator / AudioContext 0 hits in debt-pit",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "no competitor / original names in debt-pit (cloverpit etc.)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "no bluff-club SFX referenced in debt-pit (jp_* / slot_jackpot_user / phone.mp3)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "debt-pit SFX (58 mp3) contain zero byte-identical copies of bluff-club SFX",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "debt-pit SFX count >= 40 real recordings",
+     "ok": true,
+     "detail": "58"
+    },
+    {
+     "name": "every audio.js MAP file exists on disk",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "debt-pit localStorage prefix debtPit_v1_* only",
+     "ok": true,
+     "detail": "['debtPit_v1_helpSeen', 'debtPit_v1_muted', 'debtPit_v1_records', 'debtPit_v1_run']"
+    },
+    {
+     "name": "debt-pit source never touches bluffclub.* keys",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "credit present: mvrc.art",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "credit present: Maxim Mavrichev",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "credit present: 5b5d2f1ece3745279f2129fff13933d5",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "credit present: BatOnDrugs",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "credit present: 5c16f0a06c0b43e09435186c65dc227f",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "credit present: plaggy",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "credit present: 79453f714c0e46ce98fdb4f145e06462",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "credit present: CC BY 4.0",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "charms >= 40 (actual: 59)",
+     "ok": true,
+     "detail": "59"
+    },
+    {
+     "name": "every charm id has a code path in engine.js",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "version.json v:33 label v3.5.4",
+     "ok": true,
+     "detail": "33 v3.5.4"
+    },
+    {
+     "name": "version notes mention DEBT PIT launcher",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "update.js APP_VERSION 33 / APP_LABEL v3.5.4",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "index.html links css/v354.css?v=3.5.4",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "no stale ?v=3.5.3 left in bluff-club app files",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "lobby has DEBT PIT CTA (#hubDebtPitBtn → ./debt-pit/) + banner (#hubDebtPit)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "mobile MORE drawer has DEBT PIT tile",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "debt-pit is standalone: no imports from ../../js/ of bluff-club",
+     "ok": true,
+     "detail": ""
+    }
+   ]
+  },
+  "engine": {
+   "pass": 73,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "deadline curve D1..D9",
+     "ok": true,
+     "detail": "75,200,666,2222,12500,33333,66666,200000,1000000"
+    },
+    {
+     "name": "deadline D10=6,000,000 D11=144,000,000 D12=13,824,000,000 (exponential)",
+     "ok": true,
+     "detail": "6000000,144000000,13824000000"
+    },
+    {
+     "name": "deadline curve grows forever (D20 > 1e30)",
+     "ok": true,
+     "detail": "1.6584765166115293e+89"
+    },
+    {
+     "name": "lever cost formula D1..D9",
+     "ok": true,
+     "detail": "1,2,4,6,8,20,24,28,32"
+    },
+    {
+     "name": "pattern line3 detected",
+     "ok": true,
+     "detail": "line3,line3,line3,line3,line3,full5,full5"
+    },
+    {
+     "name": "pattern line4 detected",
+     "ok": true,
+     "detail": "line4,line3,full5,full5"
+    },
+    {
+     "name": "pattern full5 detected",
+     "ok": true,
+     "detail": "full5,full5,full5"
+    },
+    {
+     "name": "pattern vee detected",
+     "ok": true,
+     "detail": "vee,line3,line3,line3"
+    },
+    {
+     "name": "pattern peak detected",
+     "ok": true,
+     "detail": "peak,line3,line3,line3"
+    },
+    {
+     "name": "pattern x detected",
+     "ok": true,
+     "detail": "x,eye"
+    },
+    {
+     "name": "pattern mtn detected",
+     "ok": true,
+     "detail": "mtn"
+    },
+    {
+     "name": "pattern valley detected",
+     "ok": true,
+     "detail": "valley"
+    },
+    {
+     "name": "pattern eye detected",
+     "ok": true,
+     "detail": "eye,x"
+    },
+    {
+     "name": "pattern jackpot detected",
+     "ok": true,
+     "detail": "line3,line3,line3,line3,line3,full5,x,mtn,valley,eye,jackpot"
+    },
+    {
+     "name": "FULL-5 suppresses LINE-4/LINE-3",
+     "ok": true,
+     "detail": "full5"
+    },
+    {
+     "name": "MTN suppresses VEE + FULL-5 + LINE-3 (only mtn fires)",
+     "ok": true,
+     "detail": "mtn"
+    },
+    {
+     "name": "JACKPOT fires together with other patterns (additive exception)",
+     "ok": true,
+     "detail": "line3,line3,line3,line3,line3,full5,x,mtn,valley,eye,jackpot"
+    },
+    {
+     "name": "LINE-3 base value 1, cherry base 2 → 2 per hit",
+     "ok": true,
+     "detail": "[\"line3:cherry\"]"
+    },
+    {
+     "name": "score formula = 심볼값 × 심볼배수 × 패턴값 × 패턴배수 (sum over hits)",
+     "ok": true,
+     "detail": "total=66 expected=66 hits=vee:cherry:48,line3:bell:18"
+    },
+    {
+     "name": "Luck 15 → JACKPOT guaranteed (15 same symbols)",
+     "ok": true,
+     "detail": "jackpot:seven,eye:seven,mtn:seven,valley:seven,x:seven,full5:seven,line3:seven,line3:seven,line3:seven,line3:seven,line3:seven"
+    },
+    {
+     "name": "Luck 10 → EYE (10 cells) forced",
+     "ok": true,
+     "detail": "eye,line4,line3"
+    },
+    {
+     "name": "Luck 7 → MTN or VALLEY forced",
+     "ok": true,
+     "detail": "mtn,line3"
+    },
+    {
+     "name": "Luck 5 → VEE/PEAK/X forced",
+     "ok": true,
+     "detail": "x"
+    },
+    {
+     "name": "Pity: 4-streak blank → Luck +5",
+     "ok": true,
+     "detail": "[{\"k\":\"천장(연속 꽝)\",\"v\":5}]"
+    },
+    {
+     "name": "Pity: 5-streak → Luck +6",
+     "ok": true,
+     "detail": "[{\"k\":\"천장(연속 꽝)\",\"v\":6}]"
+    },
+    {
+     "name": "OLS natural luck fires on schedule (D2+) + spark",
+     "ok": true,
+     "detail": "[{\"k\":\"자연 행운 OLS\",\"v\":7}]"
+    },
+    {
+     "name": "ILS natural luck fires at D1 spin 3",
+     "ok": true,
+     "detail": "[{\"k\":\"자연 행운 ILS\",\"v\":7}] spin=3"
+    },
+    {
+     "name": "666 (D3-6) forfeits the round earnings only",
+     "ok": true,
+     "detail": "{\"mode\":\"round\",\"forfeited\":40,\"cells\":[1,6,11],\"chance\":1.5} coins=56"
+    },
+    {
+     "name": "666 marks roundHas666 for red-call eligibility",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "666 (D7+) forfeits ALL wallet coins but ATM deposit stays safe",
+     "ok": true,
+     "detail": "{\"mode\":\"wallet\",\"forfeited\":476,\"cells\":[3,8,13],\"chance\":1.5} atm=300"
+    },
+    {
+     "name": "curse shield negates 666 (consumes 1 charge)",
+     "ok": true,
+     "detail": "저주 방어막"
+    },
+    {
+     "name": "cracked_cross negates 666",
+     "ok": true,
+     "detail": "금 간 십자가"
+    },
+    {
+     "name": "\"6 saw\" charm triggers: ram_horn +10 luck · goat_altar mtn ×2 · bone_ring +3 restock",
+     "ok": true,
+     "detail": "luck=10 mtn=14 fr=3"
+    },
+    {
+     "name": "pit_heart: real 666 → deadline pattern multiplier +1 (cumulative)",
+     "ok": true,
+     "detail": "1"
+    },
+    {
+     "name": "sacred mode: 666 flips to 999 — no curse, round earnings doubled (+77)",
+     "ok": true,
+     "detail": "sacred=true bonus=77"
+    },
+    {
+     "name": "spare_lever: +2 spins per round (7 → 9)",
+     "ok": true,
+     "detail": "9"
+    },
+    {
+     "name": "fewer spins mode = 3 spins & +2 tickets reward",
+     "ok": true,
+     "detail": "3/2"
+    },
+    {
+     "name": "most spins mode = 7 spins & +1 ticket reward",
+     "ok": true,
+     "detail": "7/1"
+    },
+    {
+     "name": "button charm brass_bell: symMult +1, charge consumed",
+     "ok": true,
+     "detail": "{\"ok\":true,\"id\":\"brass_bell\",\"name\":\"놋쇠 방울\",\"emoji\":\"🛎️\",\"text\":\"심볼 배수 +1 (영구)\",\"discarded\":false}"
+    },
+    {
+     "name": "button charm drip_candle: pendingLuck +4",
+     "ok": true,
+     "detail": "4"
+    },
+    {
+     "name": "button charm silver_liner: pendingLuck +7 & pendingBonusSpins +1",
+     "ok": true,
+     "detail": "7/1"
+    },
+    {
+     "name": "button charm stopped_clock: roundsTotal +1",
+     "ok": true,
+     "detail": "4"
+    },
+    {
+     "name": "ATM compound interest 25% (+gran_pouch) → decays -3%p to 22%",
+     "ok": true,
+     "detail": "{\"i\":25,\"atm\":125,\"rate\":22}"
+    },
+    {
+     "name": "round end pays ticket (mode most +1) and interest → ATM",
+     "ok": true,
+     "detail": "{\"t\":1,\"i\":10,\"atm\":110}"
+    },
+    {
+     "name": "early pay debt: pays ATM first, skipped rounds ×4 tickets, +next 3-spin coin bonus",
+     "ok": true,
+     "detail": "{\"out\":{\"type\":\"deadlineClearEarly\",\"paid\":75,\"skipped\":2,\"ticketsBonus\":8,\"coinBonus\":6,\"triggers\":[],\"call\":\"normal\"},\"atm\":215,\"coins\":56,\"phase\":\"phone\"}"
+    },
+    {
+     "name": "tip_jar: tickets >= deadline → +floor(tickets/deadline) (10 + skip 8 = 18 → +18 = 36)",
+     "ok": true,
+     "detail": "36"
+    },
+    {
+     "name": "paid reroll costs coins and grows ×1.2 per use",
+     "ok": true,
+     "detail": "3 -> 4"
+    },
+    {
+     "name": "shop purchase deducts tickets & adds charm (or applies instant)",
+     "ok": true,
+     "detail": "{\"ok\":true,\"id\":\"ram_horn\",\"charm\":{\"id\":\"ram_horn\",\"name\":\"숫양 뿔\",\"en\":\"RAM HORN\",\"rarity\":\"advanced\",\"price\":2,\"emoji\":\"🐏\",\"tags\":[\"저주역이용\""
+    },
+    {
+     "name": "slot full → NO_SLOT (must discard first)",
+     "ok": true,
+     "detail": "{\"error\":\"NO_SLOT\"}"
+    },
+    {
+     "name": "sell charm → +1 ticket · brass_scrub grows all symbol values +1",
+     "ok": true,
+     "detail": "{\"t\":1,\"v0\":2,\"base\":3}"
+    },
+    {
+     "name": "old_deed: slots +2",
+     "ok": true,
+     "detail": "7"
+    },
+    {
+     "name": "old_passbook: interest rate +5%p on acquire (and -5 on sell)",
+     "ok": true,
+     "detail": "15"
+    },
+    {
+     "name": "old_passbook sold → interest rate back -5%p",
+     "ok": true,
+     "detail": "10"
+    },
+    {
+     "name": "gran_pouch: interest rate +15%p on acquire",
+     "ok": true,
+     "detail": "25"
+    },
+    {
+     "name": "instant coupon_scissors: tickets -2 +4 (net +2)",
+     "ok": true,
+     "detail": "22"
+    },
+    {
+     "name": "instant gold_lighter: all symbol values +1 & free restock",
+     "ok": true,
+     "detail": "8/1"
+    },
+    {
+     "name": "loyal_stamp: -1 ticket price on every shop offer",
+     "ok": true,
+     "detail": "tip_jar:1,silver_liner:0,second_verse:1,inked_arcana:1"
+    },
+    {
+     "name": "combo: second_verse retriggers + triple_crown ×2.5 → comboMult 2.5, hits >= 3",
+     "ok": true,
+     "detail": "hits=4 combo=2.5 total=150"
+    },
+    {
+     "name": "seven_amulet ×4 when a scoring pattern uses 7; double_ledger doubles 2nd+ patterns",
+     "ok": true,
+     "detail": "combo=4 hits=28,4"
+    },
+    {
+     "name": "3rd consecutive blank: cheese_crumb (+1 all sym) + train_whistle (+1 all pattern) + small_star pending",
+     "ok": true,
+     "detail": "sym=3 pat=2 small=true scored=0"
+    },
+    {
+     "name": "potato_clock: 2 consecutive blanks → button charms +1 charge",
+     "ok": true,
+     "detail": "1"
+    },
+    {
+     "name": "small_star: blank then next spin forces center FULL-5",
+     "ok": true,
+     "detail": "full5:vault,line3:lemon"
+    },
+    {
+     "name": "0 coins → most/fewer blocked (NO_COINS) & free 1-spin available (ticket +1)",
+     "ok": true,
+     "detail": "[{\"error\":\"NO_COINS\",\"cost\":1},{\"ok\":true,\"spins\":1,\"mode\":\"free\",\"tickets\":1,\"cost\":1}]"
+    },
+    {
+     "name": "clearing D2 → entering D3 = RED call",
+     "ok": true,
+     "detail": "red"
+    },
+    {
+     "name": "3 red declines → WHITE call (sacred)",
+     "ok": true,
+     "detail": "white"
+    },
+    {
+     "name": "white call chosen → sacredMode on, advance to D3",
+     "ok": true,
+     "detail": "3"
+    },
+    {
+     "name": "clearing D1 → entering D2 = normal call",
+     "ok": true,
+     "detail": "normal"
+    },
+    {
+     "name": "normal call → advanceDeadline → roundChoice with fresh debt & shop",
+     "ok": true,
+     "detail": "{\"d\":200,\"ph\":\"roundChoice\",\"offers\":4}"
+    },
+    {
+     "name": "clearing D9 (1,000,000) → ESCAPE ending",
+     "ok": true,
+     "detail": "{\"ending\":true,\"ph\":\"ending\"}"
+    },
+    {
+     "name": "ENDLESS continues at D10 (debt 6,000,000)",
+     "ok": true,
+     "detail": "6000000"
+    },
+    {
+     "name": "rusty_anchor saves from hatch: +2 rounds, charm discarded",
+     "ok": true,
+     "detail": "{\"type\":\"anchor\",\"ticket\":1,\"interest\":0,\"triggers\":[{\"charm\":\"rusty_anchor\",\"name\":\"녹슨 닻\",\"emoji\":\"⚓\",\"text\":\"해치를 붙잡았다 "
+    },
+    {
+     "name": "hatch opens when debt unmet at deadline end → gameover",
+     "ok": true,
+     "detail": "{\"type\":\"gameover\",\"ticket\":1,\"interest\":0,\"triggers\":[],\"round\":2}"
+    },
+    {
+     "name": "engine stage zero errors/rejections",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "lobby": {
+   "pass": 20,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "bluff-club lobby loads clean (v3.5.4) with zero errors",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "DEBT PIT CTA button visible in first viewport (1024×768)",
+     "ok": true,
+     "detail": "{'x': 303, 'y': 415.859375, 'w': 171.578125, 'h': 66, 'right': 474.578125, 'bottom': 481.859375, 'vw': 1024, 'vh': 768}"
+    },
+    {
+     "name": "DEBT PIT lobby banner present (DEBT PIT · 슬롯 지옥)",
+     "ok": true,
+     "detail": "{'x': 22, 'y': 825.859375, 'w': 760, 'h': 76, 'right': 782, 'bottom': 901.859375, 'vw': 1024, 'vh': 768}"
+    },
+    {
+     "name": "CTA label reads DEBT PIT 슬롯 지옥",
+     "ok": true,
+     "detail": "DEBT PIT슬롯 지옥NEW"
+    },
+    {
+     "name": "lobby footer shows v3.5.4",
+     "ok": true,
+     "detail": "\n          BUCKSHOT ROULETTE v3.5.4 · 100% 가상 칩 전용 — 실제 화폐·충전·환전·거래 없음\n         "
+    },
+    {
+     "name": "bluffclub localStorage snapshot has >= 3 keys",
+     "ok": true,
+     "detail": "['bluffclub.whatsnew.shown.v1', 'bluffclub.session.v1', 'bluffclub.accounts.v1', 'bluffclub.update.dismissed.v1', 'bluffclub.migration.statsResetV21', 'bluffclub.dirSync.v1']"
+    },
+    {
+     "name": "CTA navigates to /debt-pit/ (independent sub game)",
+     "ok": true,
+     "detail": "http://127.0.0.1:9471/debt-pit/"
+    },
+    {
+     "name": "DEBT PIT title & back link (< 벅샷 룰렛 → ../)",
+     "ok": true,
+     "detail": "DEBT PIT — 슬롯 지옥 · 빚 탈출 로그라이트"
+    },
+    {
+     "name": "debt-pit loads with zero errors/rejections",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "bluffclub.* localStorage byte-identical while playing DEBT PIT (0 bytes touched)",
+     "ok": true,
+     "detail": "{'bluffclub.accounts.v1': True, 'bluffclub.whatsnew.shown.v1': True, 'bluffclub.update.dismissed.v1': True, 'bluffclub.session.v1': True}"
+    },
+    {
+     "name": "bluffclub snapshot complete (accounts/session present)",
+     "ok": true,
+     "detail": "['bluffclub.whatsnew.shown.v1', 'bluffclub.session.v1', 'bluffclub.accounts.v1', 'bluffclub.update.dismissed.v1']"
+    },
+    {
+     "name": "DEBT PIT writes only debtPit_v1_* keys",
+     "ok": true,
+     "detail": "['debtPit_v1_records', 'debtPit_v1_run']"
+    },
+    {
+     "name": "no debtPit_* value exceeds localStorage budget (save < 200KB)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "< 벅샷 룰렛 back → lobby restored",
+     "ok": true,
+     "detail": "http://127.0.0.1:9471/#/lobby"
+    },
+    {
+     "name": "back navigation zero errors",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "bluff-club body regression: #/play screen renders (no overflow, content present)",
+     "ok": true,
+     "detail": "{'txt': 1232, 'over': False, 'hasStart': False}"
+    },
+    {
+     "name": "bluff-club #/play regression zero errors",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "bluff-club lobby still has all hub buttons + DEBT PIT CTA",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "phone lobby no horizontal overflow (390)",
+     "ok": true,
+     "detail": "{'sw': 390, 'iw': 390, 'over': False}"
+    },
+    {
+     "name": "phone MORE drawer contains debtpit tile (15 tiles)",
+     "ok": true,
+     "detail": "['rank', 'friends', 'bank', 'missions', 'challenge', 'roulette', 'jackpot', 'debtpit', 'collection', 'settings', 'code', 'profile', 'account', 'bug', 'rules']"
+    }
+   ]
+  },
+  "flow": {
+   "pass": 36,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "new run starts at D1 / debt 75 / 13 coins / 2 tickets / 5 slots / roundChoice",
+     "ok": true,
+     "detail": "{'d': 1, 'debt': 75, 'coins': 13, 'atm': 0, 'tickets': 2, 'slots': 5, 'phase': 'roundChoice', 'charms': 0}"
+    },
+    {
+     "name": "round choice overlay visible with 7 & 3 spin buttons",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "charm shop shows 4 offers with buy buttons enabled",
+     "ok": true,
+     "detail": "[{'id': '0', 'sold': False, 'buy': True}, {'id': '1', 'sold': False, 'buy': True}, {'id': '2', 'sold': False, 'buy': True}, {'id': '3', 'sold': False, 'buy': True}]"
+    },
+    {
+     "name": "buying an offer spends tickets and equips (or instantly applies) the charm",
+     "ok": true,
+     "detail": "{'t': 21, 'charms': ['drip_candle'], 'sold': True}"
+    },
+    {
+     "name": "charm trigger popup or toast shown after purchase",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "choosing 7 SPINS → phase playing, 7 spins",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "forced VEE + LINE-3 win scores coins (cost 1 deducted) & records bestSpin",
+     "ok": true,
+     "detail": "{'coins': 23, 'best': 11, 'spins': 6, 'earned': 11}"
+    },
+    {
+     "name": "pattern chips listed sequentially (VEE + LINE-3)",
+     "ok": true,
+     "detail": "['체리 VEE5칸 ×4+8', '종 LINE-33칸 ×1+3']"
+    },
+    {
+     "name": "D3 shows red-curse chance flag in HUD",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "666 curse burst shown on reels",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "666 forfeits the round earnings (D3) & increments curse counter",
+     "ok": true,
+     "detail": "{'c': 88, 'curse': 1, 're': 0, 'has666': True}"
+    },
+    {
+     "name": "curse text shown in readout",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "ATM 3D (dystopian_atm.glb) mounts in ATM pane",
+     "ok": true,
+     "detail": "True"
+    },
+    {
+     "name": "ATM deposit: coins → atm (conserved) & estimated interest updates",
+     "ok": true,
+     "detail": "{'atm': 88, 'coins': 0, 'rate': 10}"
+    },
+    {
+     "name": "ATM screen shows expected round interest",
+     "ok": true,
+     "detail": "+8 vs 8"
+    },
+    {
+     "name": "round end adds compound interest to ATM & advances round (roundChoice)",
+     "ok": true,
+     "detail": "{'a1': {'atm': 88, 'coins': 0, 'rate': 10}, 'a2': {'atm': 96, 'round': 2, 'phase': 'roundChoice', 'tickets': 22}, 'est': 8}"
+    },
+    {
+     "name": "ATM withdraw returns all deposit to coins",
+     "ok": true,
+     "detail": "{'atm': 0, 'coins': 96}"
+    },
+    {
+     "name": "paying off the debt opens the secret phone modal",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "entering D3 = 붉은 전화 (tone-red) with decline button",
+     "ok": true,
+     "detail": "dp-phone tone-red has3d"
+    },
+    {
+     "name": "phone offers 3 choices",
+     "ok": true,
+     "detail": "3"
+    },
+    {
+     "name": "phone 3D (vintage_telephone.glb) mounts",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "declining red call → redRejected 1 & advances to D3 roundChoice",
+     "ok": true,
+     "detail": "{'rej': 1, 'd': 3, 'phase': 'roundChoice'}"
+    },
+    {
+     "name": "3 red declines → entering D7 gives 백색 전화 (tone-white)",
+     "ok": true,
+     "detail": "dp-phone tone-white has3d"
+    },
+    {
+     "name": "accepting white call → sacredMode on & D7 roundChoice",
+     "ok": true,
+     "detail": "{'sacred': True, 'd': 7, 'phase': 'roundChoice'}"
+    },
+    {
+     "name": "HUD shows 성역 · 6→9 flag",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "sacred 999 flip: burst \"999\" shown, curse count unchanged (no forfeit)",
+     "ok": true,
+     "detail": "{'got999': True, 'curse': 1, 'sacred': True, 'coins': 967145, 'before': 1}"
+    },
+    {
+     "name": "debt unmet at deadline end → hatch game over modal",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "game over modal shows stats & retry button",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "records saved: runs & bestDeadline updated",
+     "ok": true,
+     "detail": "{'runs': 1, 'best': 7, 'spin': 22}"
+    },
+    {
+     "name": "restart begins a fresh run (D1 / 13 coins / 2 tickets / 0 charms)",
+     "ok": true,
+     "detail": "{'d': 1, 'coins': 13, 't': 2, 'charms': 0, 'phase': 'roundChoice'}"
+    },
+    {
+     "name": "clearing D9 (1,000,000) → ESCAPE ending modal",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "ENDLESS continue → D10 debt 6,000,000 & ENDLESS tag visible",
+     "ok": true,
+     "detail": "{'d': 10, 'debt': 6000000, 'phase': 'roundChoice', 'tag': True}"
+    },
+    {
+     "name": "records modal opens with saved bests",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "help modal explains core loop (8 steps)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "credits modal lists mvrc.art · BatOnDrugs · plaggy · CC BY 4.0",
+     "ok": true,
+     "detail": "\n    \n    \n      CREDITS · 에셋 출처\n      DEBT PIT 크레딧\n      ✕\n    \n    \n      3D · Vintage Telephonemvrc.art (Maxim Mavric"
+    },
+    {
+     "name": "full UI flow zero console errors/rejections",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "shots": {
+   "pass": 8,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "dp_charm_shop_1024.png saved",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "dp_combo_win_1024.png captured with pattern highlight + 3D gold coin fountain",
+     "ok": true,
+     "detail": "{'chips': 4, 'win': '+920 ×10', 'hl': True}"
+    },
+    {
+     "name": "dp_main_1024.png saved (main slot screen)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "combo spin produced big multi-pattern score",
+     "ok": true,
+     "detail": "{'best': 920, 'combo': '+920 ×10'}"
+    },
+    {
+     "name": "dp_phone_call_1024.png saved with real 3D vintage telephone",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "shots session zero errors",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "dp_main_390.png saved (phone 390×844 main screen)",
+     "ok": true,
+     "detail": "{'coins': True}"
+    },
+    {
+     "name": "390 shots session zero errors",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "vp": {
+   "pass": 90,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "[390x844] round-choice: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 390, 'iw': 390, 'over': False}"
+    },
+    {
+     "name": "[390x844] round-choice overlay inside viewport",
+     "ok": true,
+     "detail": "{'x': 18, 'y': 215.84375, 'w': 354, 'h': 194.390625, 'right': 372, 'bottom': 410.234375, 'vw': 390, 'vh': 844}"
+    },
+    {
+     "name": "[390x844] top bar: back button & logo do not overlap",
+     "ok": true,
+     "detail": "{'ow': 0, 'oh': 21, 'area': 0}"
+    },
+    {
+     "name": "[390x844] top bar: logo & action buttons do not overlap",
+     "ok": true,
+     "detail": "{'ow': 0, 'oh': 21, 'area': 0}"
+    },
+    {
+     "name": "[390x844] playing: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 390, 'iw': 390, 'over': False}"
+    },
+    {
+     "name": "[390x844] spin button & end-round button both visible, no overlap",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "[390x844] after win: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 413, 'iw': 413, 'over': False}"
+    },
+    {
+     "name": "[390x844] zero broken images",
+     "ok": true,
+     "detail": "{'n': 0, 'bad': []}"
+    },
+    {
+     "name": "[390x844] shop tab: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 390, 'iw': 390, 'over': False}"
+    },
+    {
+     "name": "[390x844] shop cards & buy buttons fit viewport width",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "[390x844] ATM tab: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 390, 'iw': 390, 'over': False}"
+    },
+    {
+     "name": "[390x844] ATM pay-debt & deposit buttons visible in pane",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "[390x844] phone modal: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 390, 'iw': 390, 'over': False}"
+    },
+    {
+     "name": "[390x844] phone modal fits viewport",
+     "ok": true,
+     "detail": "{'x': 17.615859985351562, 'y': 216.21920776367188, 'w': 363.158935546875, 'h': 439.5615539550781, 'right': 380.77479553222656, 'bottom': 655.78076171875, 'vw': 390, 'vh': 844}"
+    },
+    {
+     "name": "[390x844] 3 call choices fit modal width",
+     "ok": true,
+     "detail": "[{'l': 33.135860443115234, 'r': 365.25475692749023, 'w': 332.118896484375}, {'l': 33.135860443115234, 'r': 365.25475692749023, 'w': 332.118896484375}, {'l': 33.135860443115234, 'r': 365.25475692749023, 'w': 332.118896484375}]"
+    },
+    {
+     "name": "[390x844] phone modal: zero errors/rejections",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "[390x844] game-over modal fits viewport",
+     "ok": true,
+     "detail": "{'x': 12, 'y': 241.84375, 'w': 374.390625, 'h': 360.3125, 'right': 386.390625, 'bottom': 602.15625, 'vw': 390, 'vh': 844}"
+    },
+    {
+     "name": "[390x844] full sweep zero console errors & unhandled rejections",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "[360x780] round-choice: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 360, 'iw': 360, 'over': False}"
+    },
+    {
+     "name": "[360x780] round-choice overlay inside viewport",
+     "ok": true,
+     "detail": "{'x': 18, 'y': 215.84375, 'w': 324, 'h': 176.390625, 'right': 342, 'bottom': 392.234375, 'vw': 360, 'vh': 780}"
+    },
+    {
+     "name": "[360x780] top bar: back button & logo do not overlap",
+     "ok": true,
+     "detail": "{'ow': 0, 'oh': 21, 'area': 0}"
+    },
+    {
+     "name": "[360x780] top bar: logo & action buttons do not overlap",
+     "ok": true,
+     "detail": "{'ow': 0, 'oh': 21, 'area': 0}"
+    },
+    {
+     "name": "[360x780] playing: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 360, 'iw': 360, 'over': False}"
+    },
+    {
+     "name": "[360x780] spin button & end-round button both visible, no overlap",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "[360x780] after win: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 399, 'iw': 399, 'over': False}"
+    },
+    {
+     "name": "[360x780] zero broken images",
+     "ok": true,
+     "detail": "{'n': 0, 'bad': []}"
+    },
+    {
+     "name": "[360x780] shop tab: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 360, 'iw': 360, 'over': False}"
+    },
+    {
+     "name": "[360x780] shop cards & buy buttons fit viewport width",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "[360x780] ATM tab: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 360, 'iw': 360, 'over': False}"
+    },
+    {
+     "name": "[360x780] ATM pay-debt & deposit buttons visible in pane",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "[360x780] phone modal: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 360, 'iw': 360, 'over': False}"
+    },
+    {
+     "name": "[360x780] phone modal fits viewport",
+     "ok": true,
+     "detail": "{'x': 17.18389892578125, 'y': 184.21920776367188, 'w': 335.2259521484375, 'h': 439.5615539550781, 'right': 352.40985107421875, 'bottom': 623.78076171875, 'vw': 360, 'vh': 780}"
+    },
+    {
+     "name": "[360x780] 3 call choices fit modal width",
+     "ok": true,
+     "detail": "[{'l': 32.70389938354492, 'r': 336.88984298706055, 'w': 304.1859436035156}, {'l': 32.70389938354492, 'r': 336.88984298706055, 'w': 304.1859436035156}, {'l': 32.70389938354492, 'r': 336.88984298706055, 'w': 304.1859436035156}]"
+    },
+    {
+     "name": "[360x780] phone modal: zero errors/rejections",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "[360x780] game-over modal fits viewport",
+     "ok": true,
+     "detail": "{'x': 12, 'y': 209.84375, 'w': 345.59375, 'h': 360.3125, 'right': 357.59375, 'bottom': 570.15625, 'vw': 360, 'vh': 780}"
+    },
+    {
+     "name": "[360x780] full sweep zero console errors & unhandled rejections",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "[844x390] round-choice: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 844, 'iw': 844, 'over': False}"
+    },
+    {
+     "name": "[844x390] round-choice overlay inside viewport",
+     "ok": true,
+     "detail": "{'x': 16, 'y': 81.953125, 'w': 411.59375, 'h': 156, 'right': 427.59375, 'bottom': 237.953125, 'vw': 844, 'vh': 390}"
+    },
+    {
+     "name": "[844x390] top bar: back button & logo do not overlap",
+     "ok": true,
+     "detail": "{'ow': 0, 'oh': 16, 'area': 0}"
+    },
+    {
+     "name": "[844x390] top bar: logo & action buttons do not overlap",
+     "ok": true,
+     "detail": "{'ow': 0, 'oh': 16, 'area': 0}"
+    },
+    {
+     "name": "[844x390] playing: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 844, 'iw': 844, 'over': False}"
+    },
+    {
+     "name": "[844x390] spin button & end-round button both visible, no overlap",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "[844x390] after win: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 844, 'iw': 844, 'over': False}"
+    },
+    {
+     "name": "[844x390] zero broken images",
+     "ok": true,
+     "detail": "{'n': 0, 'bad': []}"
+    },
+    {
+     "name": "[844x390] shop tab: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 844, 'iw': 844, 'over': False}"
+    },
+    {
+     "name": "[844x390] shop cards & buy buttons fit viewport width",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "[844x390] ATM tab: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 844, 'iw': 844, 'over': False}"
+    },
+    {
+     "name": "[844x390] ATM pay-debt & deposit buttons visible in pane",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "[844x390] phone modal: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 844, 'iw': 844, 'over': False}"
+    },
+    {
+     "name": "[844x390] phone modal fits viewport",
+     "ok": true,
+     "detail": "{'x': 102, 'y': 24.15625, 'w': 640, 'h': 341.6875, 'right': 742, 'bottom': 365.84375, 'vw': 844, 'vh': 390}"
+    },
+    {
+     "name": "[844x390] 3 call choices fit modal width",
+     "ok": true,
+     "detail": "[{'l': 115, 'r': 729, 'w': 614}, {'l': 115, 'r': 729, 'w': 614}, {'l': 115, 'r': 729, 'w': 614}]"
+    },
+    {
+     "name": "[844x390] phone modal: zero errors/rejections",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "[844x390] game-over modal fits viewport",
+     "ok": true,
+     "detail": "{'x': 102, 'y': 58.296875, 'w': 640, 'h': 273.390625, 'right': 742, 'bottom': 331.6875, 'vw': 844, 'vh': 390}"
+    },
+    {
+     "name": "[844x390] full sweep zero console errors & unhandled rejections",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "[1024x768] round-choice: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 1024, 'iw': 1024, 'over': False}"
+    },
+    {
+     "name": "[1024x768] round-choice overlay inside viewport",
+     "ok": true,
+     "detail": "{'x': 25, 'y': 199.1875, 'w': 608, 'h': 337.1875, 'right': 633, 'bottom': 536.375, 'vw': 1024, 'vh': 768}"
+    },
+    {
+     "name": "[1024x768] top bar: back button & logo do not overlap",
+     "ok": true,
+     "detail": "{'ow': 0, 'oh': 26.140625, 'area': 0}"
+    },
+    {
+     "name": "[1024x768] top bar: logo & action buttons do not overlap",
+     "ok": true,
+     "detail": "{'ow': 0, 'oh': 26.140625, 'area': 0}"
+    },
+    {
+     "name": "[1024x768] playing: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 1024, 'iw': 1024, 'over': False}"
+    },
+    {
+     "name": "[1024x768] spin button & end-round button both visible, no overlap",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "[1024x768] after win: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 1024, 'iw': 1024, 'over': False}"
+    },
+    {
+     "name": "[1024x768] zero broken images",
+     "ok": true,
+     "detail": "{'n': 0, 'bad': []}"
+    },
+    {
+     "name": "[1024x768] shop tab: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 1024, 'iw': 1024, 'over': False}"
+    },
+    {
+     "name": "[1024x768] shop cards & buy buttons fit viewport width",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "[1024x768] ATM tab: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 1024, 'iw': 1024, 'over': False}"
+    },
+    {
+     "name": "[1024x768] ATM pay-debt & deposit buttons visible in pane",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "[1024x768] phone modal: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 1024, 'iw': 1024, 'over': False}"
+    },
+    {
+     "name": "[1024x768] phone modal fits viewport",
+     "ok": true,
+     "detail": "{'x': 201.5999755859375, 'y': 157.3642120361328, 'w': 620.800048828125, 'h': 481.2716064453125, 'right': 822.4000244140625, 'bottom': 638.6358184814453, 'vw': 1024, 'vh': 768}"
+    },
+    {
+     "name": "[1024x768] 3 call choices fit modal width",
+     "ok": true,
+     "detail": "[{'l': 220.02996826171875, 'r': 803.969970703125, 'w': 583.9400024414062}, {'l': 220.02996826171875, 'r': 803.969970703125, 'w': 583.9400024414062}, {'l': 220.02996826171875, 'r': 803.969970703125, 'w': 583.9400024414062}]"
+    },
+    {
+     "name": "[1024x768] phone modal: zero errors/rejections",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "[1024x768] game-over modal fits viewport",
+     "ok": true,
+     "detail": "{'x': 192, 'y': 231.578125, 'w': 640, 'h': 304.828125, 'right': 832, 'bottom': 536.40625, 'vw': 1024, 'vh': 768}"
+    },
+    {
+     "name": "[1024x768] full sweep zero console errors & unhandled rejections",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "[768x1024] round-choice: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 768, 'iw': 768, 'over': False}"
+    },
+    {
+     "name": "[768x1024] round-choice overlay inside viewport",
+     "ok": true,
+     "detail": "{'x': 25, 'y': 199.1875, 'w': 352, 'h': 183.59375, 'right': 377, 'bottom': 382.78125, 'vw': 768, 'vh': 1024}"
+    },
+    {
+     "name": "[768x1024] top bar: back button & logo do not overlap",
+     "ok": true,
+     "detail": "{'ow': 0, 'oh': 26.140625, 'area': 0}"
+    },
+    {
+     "name": "[768x1024] top bar: logo & action buttons do not overlap",
+     "ok": true,
+     "detail": "{'ow': 0, 'oh': 26.140625, 'area': 0}"
+    },
+    {
+     "name": "[768x1024] playing: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 768, 'iw': 768, 'over': False}"
+    },
+    {
+     "name": "[768x1024] spin button & end-round button both visible, no overlap",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "[768x1024] after win: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 768, 'iw': 768, 'over': False}"
+    },
+    {
+     "name": "[768x1024] zero broken images",
+     "ok": true,
+     "detail": "{'n': 0, 'bad': []}"
+    },
+    {
+     "name": "[768x1024] shop tab: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 768, 'iw': 768, 'over': False}"
+    },
+    {
+     "name": "[768x1024] shop cards & buy buttons fit viewport width",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "[768x1024] ATM tab: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 768, 'iw': 768, 'over': False}"
+    },
+    {
+     "name": "[768x1024] ATM pay-debt & deposit buttons visible in pane",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "[768x1024] phone modal: no horizontal overflow",
+     "ok": true,
+     "detail": "{'sw': 768, 'iw': 768, 'over': False}"
+    },
+    {
+     "name": "[768x1024] phone modal fits viewport",
+     "ok": true,
+     "detail": "{'x': 73.5999755859375, 'y': 285.36419677734375, 'w': 620.800048828125, 'h': 481.27154541015625, 'right': 694.4000244140625, 'bottom': 766.6357421875, 'vw': 768, 'vh': 1024}"
+    },
+    {
+     "name": "[768x1024] 3 call choices fit modal width",
+     "ok": true,
+     "detail": "[{'l': 92.02997589111328, 'r': 675.9699783325195, 'w': 583.9400024414062}, {'l': 92.02997589111328, 'r': 675.9699783325195, 'w': 583.9400024414062}, {'l': 92.02997589111328, 'r': 675.9699783325195, 'w': 583.9400024414062}]"
+    },
+    {
+     "name": "[768x1024] phone modal: zero errors/rejections",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "[768x1024] game-over modal fits viewport",
+     "ok": true,
+     "detail": "{'x': 64, 'y': 359.578125, 'w': 640, 'h': 304.828125, 'right': 704, 'bottom': 664.40625, 'vw': 768, 'vh': 1024}"
+    },
+    {
+     "name": "[768x1024] full sweep zero console errors & unhandled rejections",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  }
+ },
+ "pass": 271,
+ "fail": 0
+}

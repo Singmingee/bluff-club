@@ -1,21 +1,21 @@
 // BLUFF CLUB v2.0 — Home: living 3D basement backdrop + one focused 3D Buckshot Roulette table.
 // Keeps accounts, nickname pill, chips/streak, daily bonus, bailout, real leaderboard, shop deals & credits.
 
-import { icon } from '../core/icons.js?v=3.5.3';
-import { $, esc, fmt, signed, createScope, animateNumber } from '../core/util.js?v=3.5.3';
-import { fetchLeaderboard, EMPTY_RANK_MSG } from '../core/leaderboard.js?v=3.5.3';
-import { getDailyDeals, SHOP, SHOP_CATS } from '../core/shop.js?v=3.5.3';
-import { loadNotice, subscribeNotice, cachedNotice } from '../core/notice.js?v=3.5.3';
-import { openProfileModal } from './profile.js?v=3.5.3';
-import { avatarHTML } from '../core/identity.js?v=3.5.3';
-import { mountHomeStage } from '../game3d/home.js?v=3.5.3';
-import { presenceBadgeHTML, updatePresenceBadges, subscribePresence, setPresenceStatus, getOnline } from '../core/presence.js?v=3.5.3';
-import { openFriendsModal, updateFriendBadges, refreshFriendsCache, setFriendsChangedHandler, addFriendById, getFriendsCache } from './friends.js?v=3.5.3';
-import { openBugReportModal } from './bugreport.js?v=3.5.3';
-import { openCodeModal } from './codes.js?v=3.5.3';
-import { missionSummary, openMissionsModal } from '../core/missions.js?v=3.5.3';
-import { todayChallenge, challengeClearedToday } from '../core/daily-challenge.js?v=3.5.3';
-import { APP_LABEL } from '../core/update.js?v=3.5.3';
+import { icon } from '../core/icons.js?v=3.5.4';
+import { $, esc, fmt, signed, createScope, animateNumber } from '../core/util.js?v=3.5.4';
+import { fetchLeaderboard, EMPTY_RANK_MSG } from '../core/leaderboard.js?v=3.5.4';
+import { getDailyDeals, SHOP, SHOP_CATS } from '../core/shop.js?v=3.5.4';
+import { loadNotice, subscribeNotice, cachedNotice } from '../core/notice.js?v=3.5.4';
+import { openProfileModal } from './profile.js?v=3.5.4';
+import { avatarHTML } from '../core/identity.js?v=3.5.4';
+import { mountHomeStage } from '../game3d/home.js?v=3.5.4';
+import { presenceBadgeHTML, updatePresenceBadges, subscribePresence, setPresenceStatus, getOnline } from '../core/presence.js?v=3.5.4';
+import { openFriendsModal, updateFriendBadges, refreshFriendsCache, setFriendsChangedHandler, addFriendById, getFriendsCache } from './friends.js?v=3.5.4';
+import { openBugReportModal } from './bugreport.js?v=3.5.4';
+import { openCodeModal } from './codes.js?v=3.5.4';
+import { missionSummary, openMissionsModal } from '../core/missions.js?v=3.5.4';
+import { todayChallenge, challengeClearedToday } from '../core/daily-challenge.js?v=3.5.4';
+import { APP_LABEL } from '../core/update.js?v=3.5.4';
 
 export function mountLobby(root, ctx) {
   const { state, audio, fx, toast } = ctx;
@@ -80,6 +80,9 @@ export function mountLobby(root, ctx) {
             <button class="btn btn-gold btn-xl hv2-start" id="hubPlay" data-hub="play" type="button">
               <span class="en">시작하기</span><small>ENTER THE TABLE</small> ${icon('arrowRight', 17)}
             </button>
+            <a class="btn hv2-mini hv2-debtpit-btn" id="hubDebtPitBtn" href="./debt-pit/" aria-label="DEBT PIT · 슬롯 지옥 — 새 독립 게임 시작">
+              <b class="en">DEBT PIT</b><small>슬롯 지옥</small><i class="hdp-new-dot">NEW</i>
+            </a>
             <button class="btn btn-ghost hv2-multi" id="hubMulti" data-hub="multi" type="button">${icon('users', 15)} 멀티 2~4인</button>
             <button class="btn btn-ghost hv2-mini" id="hubFriends" type="button">${icon('users', 15)} 친구 <span class="friend-req-badge" data-friend-req-badge></span></button>
             <button class="btn btn-ghost hv2-mini" id="hubCode" type="button">${icon('gift', 15)} 코드 입력</button>
@@ -125,6 +128,16 @@ export function mountLobby(root, ctx) {
           </span>
           <span class="hcs-go" id="hcsGo">${dchDone ? '재도전' : '도전하기'} ${icon('arrowRight', 12)}</span>
         </button>
+
+        <a class="home-debtpit" id="hubDebtPit" href="./debt-pit/" aria-label="DEBT PIT · 슬롯 지옥 — 새 독립 서브 게임 시작">
+          <span class="hdp-slot" aria-hidden="true"><i>7</i><i>6</i><i>7</i></span>
+          <span class="hdp-txt">
+            <b class="en">NEW SIDE GAME · SLOT HELL <i class="hdp-new">v1.0</i></b>
+            <strong>DEBT PIT <em>· 슬롯 지옥</em></strong>
+            <small>빚 75코인에서 시작하는 5×3 슬롯 로그라이트 — 이자 ATM · 행운 유물 59종 · 비밀 전화로 1억을 탈출하라</small>
+          </span>
+          <span class="hdp-go">입장 <i aria-hidden="true">→</i></span>
+        </a>
 
         <div class="hv2-cards">
           <div class="hv2-info">

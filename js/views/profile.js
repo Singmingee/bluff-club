@@ -2,13 +2,13 @@
 // Opened from the topbar nickname/avatar. Edit nickname, one-line status, avatar (device upload → 128×128
 // compressed data URL, or one of 10 CC0 skull emblems) and equip owned title / avatar frame.
 
-import { icon } from '../core/icons.js?v=3.5.3';
-import { esc, fmt } from '../core/util.js?v=3.5.3';
-import { openModal, toast } from '../core/ui.js?v=3.5.3';
-import { validateNickname, cleanNickname, NICKNAME_MAX } from '../core/storage.js?v=3.5.3';
-import { SKULL_AVATARS, AVATARS_3D, skullUrl, avatar3dUrl, avatarHTML } from '../core/identity.js?v=3.5.3';
-import { SHOP, shopItem, titleBannerUrl } from '../core/shop.js?v=3.5.3';
-import { Net } from '../multi/net.js?v=3.5.3';
+import { icon } from '../core/icons.js?v=3.5.4';
+import { esc, fmt } from '../core/util.js?v=3.5.4';
+import { openModal, toast } from '../core/ui.js?v=3.5.4';
+import { validateNickname, cleanNickname, NICKNAME_MAX } from '../core/storage.js?v=3.5.4';
+import { SKULL_AVATARS, AVATARS_3D, skullUrl, avatar3dUrl, avatarHTML } from '../core/identity.js?v=3.5.4';
+import { SHOP, shopItem, titleBannerUrl } from '../core/shop.js?v=3.5.4';
+import { Net } from '../multi/net.js?v=3.5.4';
 
 // Center-square crop → 128×128 → WebP (q0.85) / JPEG fallback. Returns a compact data URL for RTDB.
 export function compressAvatarFile(file) {

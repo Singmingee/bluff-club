@@ -6,16 +6,16 @@
 
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
-import { icon } from '../core/icons.js?v=3.5.3';
-import { esc, fmt, createScope, animateNumber } from '../core/util.js?v=3.5.3';
-import { openModal, toast } from '../core/ui.js?v=3.5.3';
-import { detectQuality, secondaryDprCap } from '../game3d/quality.js?v=3.5.3';
-import { disposeHomeStage } from '../game3d/home.js?v=3.5.3';
-import { shopItem } from '../core/shop.js?v=3.5.3';
+import { icon } from '../core/icons.js?v=3.5.4';
+import { esc, fmt, createScope, animateNumber } from '../core/util.js?v=3.5.4';
+import { openModal, toast } from '../core/ui.js?v=3.5.4';
+import { detectQuality, secondaryDprCap } from '../game3d/quality.js?v=3.5.4';
+import { disposeHomeStage } from '../game3d/home.js?v=3.5.4';
+import { shopItem } from '../core/shop.js?v=3.5.4';
 import {
   SPIN_COST, LOSS_CEILING, SYMBOLS, SYMBOL_IDS, PAYTABLE, TIER_BY_ID,
   spinReels, evaluateReels, paytableWithOdds, fmtProb, expectedReturn, evPercent, applyTierBonus, tierProbability,
-} from '../core/jackpot.js?v=3.5.3';
+} from '../core/jackpot.js?v=3.5.4';
 
 const SLOT_URL = new URL('../../assets/3d/slot_machine.glb', import.meta.url).href;
 const MODEL_SCALE = 2.35 / 774.95; // normalized machine height 2.35 m

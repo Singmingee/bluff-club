@@ -1,0 +1,94 @@
+/* ============================================================
+   BUCKSHOT ROULETTE v3.5.4 — DEBT PIT launcher (standalone sub-game)
+   ============================================================ */
+
+/* ---------- 1. Lobby launcher banner: DEBT PIT · 슬롯 지옥 ---------- */
+.home-debtpit {
+  position: relative; display: flex; align-items: center; gap: 12px;
+  width: min(760px, 100%); max-width: 100%; padding: 10px 14px; border-radius: 6px;
+  cursor: pointer; text-align: left; color: #f3ecda; overflow: hidden;
+  background: linear-gradient(90deg, rgba(52, 13, 10, 0.88), rgba(22, 12, 9, 0.82) 55%, rgba(8, 8, 10, 0.78));
+  border: 1px solid rgba(255, 110, 70, 0.58);
+  box-shadow: 0 0 28px -12px rgba(255, 95, 50, 0.9), inset 0 0 22px rgba(255, 80, 40, 0.10);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  transition: border-color .15s, transform .12s, box-shadow .15s;
+}
+.home-debtpit::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 36%, rgba(255, 222, 150, 0.16) 50%, transparent 64%);
+  transform: translateX(-120%); animation: hdpSheen 4.8s ease-in-out infinite;
+}
+@keyframes hdpSheen { 0%, 64% { transform: translateX(-120%); } 88%, 100% { transform: translateX(120%); } }
+.home-debtpit:hover {
+  border-color: #ffb15a; transform: translateY(-1px);
+  box-shadow: 0 0 36px -10px rgba(255, 115, 55, 0.98), inset 0 0 26px rgba(255, 90, 40, 0.16);
+}
+.hdp-slot {
+  display: flex; gap: 3px; flex: 0 0 auto; padding: 4px; border-radius: 7px;
+  background: linear-gradient(180deg, #ffe08a, #c9861a); border: 1px solid #7a4a0c;
+  box-shadow: 0 2px 0 #5a2b02, 0 0 14px rgba(255, 180, 60, 0.45);
+}
+.hdp-slot i {
+  width: 18px; height: 24px; display: grid; place-items: center; border-radius: 3px;
+  background: radial-gradient(circle at 40% 25%, #2e1f12, #070504);
+  font-family: var(--font-en); font-weight: 700; font-size: 15px; font-style: normal;
+  color: #ffd15c; text-shadow: 0 0 6px rgba(255, 180, 60, 0.8);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+.hdp-slot i:nth-child(2) { color: #ff4d5e; text-shadow: 0 0 7px rgba(255, 60, 80, 0.95); }
+.hdp-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+.hdp-txt b {
+  font-family: var(--font-mono); font-size: 9.5px; letter-spacing: .14em; color: #ff9a6a;
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+.hdp-new {
+  font-style: normal; font-family: var(--font-kr); font-size: 8.5px; letter-spacing: 0;
+  padding: 1px 5px; border-radius: 3px; background: #ffd15c; color: #2a1400; font-weight: 800;
+}
+.hdp-txt strong {
+  font-size: 15px; font-weight: 900; color: #fff2d6; letter-spacing: -.01em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.hdp-txt strong em { font-style: normal; color: #ffb15a; }
+.hdp-txt small { font-size: 11px; font-weight: 700; color: #e8d6b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hdp-go { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; color: #ffd15c; white-space: nowrap; flex: 0 0 auto; }
+.hdp-go i { font-style: normal; font-family: var(--font-en); }
+
+@media (max-width: 560px) {
+  .home-debtpit { width: 100%; padding: 8px 10px; gap: 9px; }
+  .hdp-txt small { font-size: 10px; }
+  .hdp-txt strong { font-size: 13.5px; }
+  .hdp-go { font-size: 11px; }
+  .hdp-slot i { width: 15px; height: 20px; font-size: 12px; }
+  .hdp-slot { padding: 3px; gap: 2px; }
+}
+
+/* ---------- 1b. Lobby CTA row: compact DEBT PIT launcher button ---------- */
+.hv2-debtpit-btn {
+  display: inline-flex !important; align-items: center; gap: 6px; position: relative;
+  min-height: 50px !important; padding: 0 15px !important; border-radius: 8px !important;
+  border: 1px solid #ff9560 !important;
+  background: linear-gradient(180deg, #ff9a5a 0%, #c3281f 58%, #5e0b09 100%) !important;
+  color: #fff5e6 !important; box-shadow: 0 0 24px -8px rgba(255, 110, 60, 0.95), inset 0 1px 0 rgba(255, 230, 200, 0.4) !important;
+  transition: filter .12s, transform .12s;
+}
+.hv2-debtpit-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.hv2-debtpit-btn b { font-family: var(--font-en); font-size: 15px; letter-spacing: .08em; line-height: 1; }
+.hv2-debtpit-btn small { font-family: var(--font-kr); font-size: 10px; font-weight: 700; opacity: .92; margin-left: -2px; }
+.hdp-new-dot {
+  font-style: normal; font-family: var(--font-mono); font-size: 8px; font-weight: 800; letter-spacing: .04em;
+  padding: 1px 4px; border-radius: 3px; background: #ffe08a; color: #2a1400;
+  box-shadow: 0 0 8px rgba(255, 220, 130, 0.8);
+}
+@media (max-width: 560px) {
+  html.is-phone .hv2-debtpit-btn { min-height: 44px !important; flex: 1 1 100%; justify-content: center; }
+}
+
+/* ---------- 2. Phone MORE drawer — DEBT PIT tile accent ---------- */
+html.is-phone .pm-tile.is-debtpit {
+  border-color: rgba(255, 110, 70, 0.62) !important;
+  background: linear-gradient(180deg, rgba(62, 17, 12, 0.88), rgba(20, 10, 8, 0.88)) !important;
+  box-shadow: 0 0 18px -8px rgba(255, 100, 55, 0.85);
+}
+html.is-phone .pm-tile.is-debtpit .pm-ic { color: #ff8a5a !important; }
+html.is-phone .pm-tile.is-debtpit b { color: #ffe2c8 !important; }
