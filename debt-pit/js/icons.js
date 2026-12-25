@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// DEBT PIT v2.3 — 120종 레트로 CRT / 도트 아이콘 스프라이트 (런타임 생성 · 파일 0B 추가 다운로드)
-//   · 20×20 도트 캔버스 → NearestFilter(pixelated) 확대 · id 해시로 120종 전부 고유 패턴
-//   · 등급 테두리 색 · 태그 팔레트 · 스캔라인 · 종류별 코너 마크(버튼=■, 즉발=★, 성역=✚)
+// DEBT PIT v2.4 — 176종 레트로 CRT / 도트 아이콘 스프라이트 (런타임 생성 · 파일 0B 추가 다운로드)
+//   · 일반 160 + 성역 11 + 시체 조각 5 = 176종 · id 해시로 전부 고유 패턴 (20×20 도트)
+//   · 등급 테두리 색 · 태그 팔레트 · 스캔라인 · 종류별 코너 마크(버튼=■, 즉발=★, 성역=✚, 시체=≍)
 // ─────────────────────────────────────────────────────────────────────────────
 import { CHARM, RARITY } from './data.js';
 
@@ -13,7 +13,8 @@ const TAG_PALETTE = {
   '상점': '#ffa3d1', '전화': '#9fd0ff', '저주': '#ff5c6a', '저주방어': '#a8e6ff', '저주역이용': '#ff7a8a', '충전': '#ffe98a',
   '슬롯': '#b7c4d6', '콤보': '#ffad5c', '폭발': '#ff6b4a', '도박': '#ff7d7d', '재롤': '#9ae6c8', '생존': '#7fe6b0',
   '성역': '#fff3c4', '즉발': '#ffd15c', '라운드': '#ffc88a', '데드라인': '#ffb36b', '폐기': '#b08cff', '7주기': '#9bd0ff',
-  '역발상': '#c9a6ff',
+  '역발상': '#c9a6ff', '수정자': '#c8a2ff', '시체': '#d9c9a3', '잭팟': '#ff6b4a', '반복': '#8be3ff', '축전': '#ffe98a',
+  '연쇄': '#6ef0c8', '징표': '#ffd76a', '황금': '#ffd15c', '권표': '#c7ff6a', '각인': '#d0a6ff',
 };
 
 function h32(str) { let h = 2166136261 >>> 0; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
@@ -64,12 +65,13 @@ export function charmIconCanvas(id) {
   g.strokeStyle = rcol; g.lineWidth = 1; g.strokeRect(0.5, 0.5, S - 1, S - 1);
   g.fillStyle = rcol; g.fillRect(0, 0, 2, 1); g.fillRect(0, 0, 1, 2); g.fillRect(S - 2, S - 1, 2, 1); g.fillRect(S - 1, S - 2, 1, 2);
   // kind mark (top-right 3×3)
-  const k = def.kind || 'passive';
-  g.fillStyle = k === 'button' ? '#ff5c4a' : k === 'instant' ? '#ffe066' : k === 'sacred' ? '#fffbe0' : k === 'curse' ? '#ff2a3c' : '#6f7680';
+  const k = def.type === 'button' ? 'button' : (def.kind || 'passive');
+  g.fillStyle = k === 'button' ? '#ff5c4a' : k === 'instant' ? '#ffe066' : k === 'sacred' ? '#fffbe0' : k === 'curse' ? '#ff2a3c' : k === 'corpse' ? '#d9c9a3' : '#6f7680';
   if (k === 'button') { g.fillRect(S - 5, 2, 3, 3); }
   else if (k === 'instant') { g.fillRect(S - 4, 2, 1, 3); g.fillRect(S - 5, 3, 3, 1); }
   else if (k === 'sacred') { g.fillRect(S - 4, 2, 1, 3); g.fillRect(S - 5, 3, 3, 1); g.fillStyle = '#ffe9a3'; g.fillRect(S - 4, 3, 1, 1); }
   else if (k === 'curse') { g.fillRect(S - 5, 2, 3, 1); g.fillRect(S - 5, 4, 3, 1); }
+  else if (k === 'corpse') { g.fillRect(S - 5, 2, 1, 3); g.fillRect(S - 3, 2, 1, 3); }
   return c;
 }
 

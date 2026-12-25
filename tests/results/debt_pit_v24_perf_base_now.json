@@ -1,0 +1,215 @@
+{
+ "tag": "base_now",
+ "views": [
+  {
+   "label": "ipad_1024x768",
+   "vp": [
+    1024,
+    768
+   ],
+   "mobile": false,
+   "presets": {
+    "overview": {
+     "draws": 63,
+     "tris": 17182,
+     "ms": 18.14,
+     "textures": 62,
+     "geometries": 114,
+     "programs": 28,
+     "dpr": 2,
+     "q": 0
+    },
+    "slot": {
+     "draws": 31,
+     "tris": 12840,
+     "ms": 18.14,
+     "textures": 62,
+     "geometries": 114,
+     "programs": 28,
+     "dpr": 2,
+     "q": 0
+    },
+    "drawer": {
+     "draws": 40,
+     "tris": 71903,
+     "ms": 18.14,
+     "textures": 79,
+     "geometries": 129,
+     "programs": 33,
+     "dpr": 2,
+     "q": 0
+    },
+    "shop": {
+     "draws": 51,
+     "tris": 4758,
+     "ms": 18.14,
+     "textures": 88,
+     "geometries": 152,
+     "programs": 42,
+     "dpr": 2,
+     "q": 0
+    },
+    "phone": {
+     "draws": 30,
+     "tris": 9365,
+     "ms": 18.14,
+     "textures": 88,
+     "geometries": 152,
+     "programs": 42,
+     "dpr": 2,
+     "q": 0
+    },
+    "atm": {
+     "draws": 32,
+     "tris": 13872,
+     "ms": 18.14,
+     "textures": 90,
+     "geometries": 155,
+     "programs": 42,
+     "dpr": 2,
+     "q": 0
+    },
+    "hatch": {
+     "draws": 31,
+     "tris": 13660,
+     "ms": 18.14,
+     "textures": 90,
+     "geometries": 155,
+     "programs": 42,
+     "dpr": 2,
+     "q": 0
+    }
+   },
+   "idle_2s": {
+    "renders": 0,
+    "skips": 120
+   },
+   "memory": {
+    "mem": {
+     "used": 40839641,
+     "total": 53233753
+    },
+    "textures": 90,
+    "geometries": 155,
+    "programs": 42,
+    "ctxlost": 0
+   },
+   "spin": {
+    "ms": 1.89,
+    "msMax": 437.3,
+    "draws": 32,
+    "tris": 12842
+   },
+   "ctx": {
+    "lost": 0,
+    "lostLogs": 0
+   },
+   "dpversion": "2.3.2"
+  },
+  {
+   "label": "mobile_390x844",
+   "vp": [
+    390,
+    844
+   ],
+   "mobile": true,
+   "presets": {
+    "overview": {
+     "draws": 45,
+     "tris": 13824,
+     "ms": 2.23,
+     "textures": 44,
+     "geometries": 61,
+     "programs": 21,
+     "dpr": 2,
+     "q": 0
+    },
+    "slot": {
+     "draws": 35,
+     "tris": 12888,
+     "ms": 2.23,
+     "textures": 44,
+     "geometries": 61,
+     "programs": 21,
+     "dpr": 2,
+     "q": 0
+    },
+    "drawer": {
+     "draws": 40,
+     "tris": 68677,
+     "ms": 2.23,
+     "textures": 61,
+     "geometries": 76,
+     "programs": 26,
+     "dpr": 2,
+     "q": 0
+    },
+    "shop": {
+     "draws": 57,
+     "tris": 4744,
+     "ms": 2.23,
+     "textures": 75,
+     "geometries": 110,
+     "programs": 37,
+     "dpr": 2,
+     "q": 0
+    },
+    "phone": {
+     "draws": 30,
+     "tris": 9365,
+     "ms": 2.23,
+     "textures": 78,
+     "geometries": 125,
+     "programs": 38,
+     "dpr": 2,
+     "q": 0
+    },
+    "atm": {
+     "draws": 32,
+     "tris": 10187,
+     "ms": 2.23,
+     "textures": 82,
+     "geometries": 135,
+     "programs": 38,
+     "dpr": 2,
+     "q": 0
+    },
+    "hatch": {
+     "draws": 31,
+     "tris": 12840,
+     "ms": 2.23,
+     "textures": 82,
+     "geometries": 135,
+     "programs": 38,
+     "dpr": 2,
+     "q": 0
+    }
+   },
+   "idle_2s": {
+    "renders": 0,
+    "skips": 120
+   },
+   "memory": {
+    "mem": {
+     "used": 35616556,
+     "total": 53493828
+    },
+    "textures": 82,
+    "geometries": 135,
+    "programs": 38,
+    "ctxlost": 0
+   },
+   "spin": {
+    "ms": 1.23,
+    "msMax": 44.1,
+    "draws": 33,
+    "tris": 12884
+   },
+   "ctx": {
+    "lost": 0,
+    "lostLogs": 0
+   },
+   "dpversion": "2.3.2"
+  }
+ ]
+}

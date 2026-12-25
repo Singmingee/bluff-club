@@ -1,0 +1,1470 @@
+{
+ "stages": {
+  "static": {
+   "pass": 49,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "static file exists: debt-pit/index.html",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/css/v24.css",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/css/v232.css",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/app.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/data.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/engine.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/audio.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/reels.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/room3d.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/fx.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/icons.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "data.js DP_VERSION '2.4.0' / DP_LABEL 'v2.4.0'",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "index.html ?v=2.4.0 (style/v2/v22/v23/v232/v24/app) + v2.4.0 표기",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "app.js module imports pinned ?v=2.4.0 (data/engine/audio/reels/room3d/icons/fx)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "room3d version 2.4.0",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "index.html: 기억 카드·하드 모드 홈 버튼 + css v24 링크",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "유물 176종 상수: CHARMS = BASE + CORE + EXT + SACRED + CORPSE",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "BASE_SLOTS = 7 · MAX_SLOTS = 20 · HARD_DEBT_STEP 0.25 · CORPSE_DEBT 0.05",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "11패턴: X-CROSS(x) 제거 · PATTERNS 에 x 없음 · BASE_PATTERN_IDS",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "상점 rt 명시 고정 표 RT_FIXED + rtFor() (rarity+price 자동 if/else 제거)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "CALLS 일반 24 · 붉은 8(r_debt 제거) · 백색 8",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "기억 카드 20종 MEMORY_CARDS + CARD_GRADE_W + CARD_BANNED_CHARMS(8)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "성역 유물 11종(angel_hand·god_eye·holy_spirit·sacred_heart·halo_glow·blood·flesh·rib·wheel + white_candle·halo_ring)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "시체 조각 5종(corpse_arm_l/r · corpse_leg_l/r · skull) · kind corpse",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "수정자 부여 유물 30종(MOD_CHARM_DEFS 6 + modCharm 24) + MOD_SCALERS",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "기존 유물 수정: snap_* charges 4 · cracked_mirror EYE +4 · black_candle +3%p/+2 · goats_bell 심볼×2 · ash_circle 과일 재발동 · main_valve 15패턴",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "createOscillator / OscillatorNode 0 hits",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "원작 고유명 미복사 — 코드(주석 제외)에 위키 영문 고유명(cloverpit 등) 문자열 0",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "engine: 전화 종류는 집는 순간(pickUpCall/decisionTone) · prepareCall 은 ringing 예약만",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "engine: 붉은 버튼 발동 시 충전 전부 소모(alive.charge = 0) · 라운드 종료 chargeAll(1)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "engine: 서랍 4칸(storeToDrawer/takeFromDrawer) · 시체 조각(_spawnCorpsePiece/_skullDeadlineStart) · 엔딩(finishEnding/acceptKey/openDoorWithKey)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "engine: 기억 카드/메모리 팩/하드 모드(canMemoryPack/claimMemoryPack/_drawMemoryCard/debtFor)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "engine: 심볼 수정자 획득 경로(modTable/MOD_GRANTS/MOD_SCALER_BY_CHARM) · fortuneList(최대 15/25/25)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "engine: 성역 방어 스킵(if (r.sacredMode) { sacred999 = true; }) · base luck 유물 기준(rel = relicLuck)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "engine: D9 자동 엔딩 제거 (deadlineIdx >= DEADLINES.length) clearDeadline 안에 없음",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "engine: r_debt 처리 제거 · CALLS.red 8종",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "engine: X-CROSS/LUCK_SHAPES 참조 0",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "app: 기억 카드 모달 · 하드 토글 · 메모리 팩 · 열쇠/엔딩 모달",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "app: 서랍 UI(보관/꺼내기 data-store/data-take) · 라운드 중 비활성",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "app: HUD 신규 플래그(전화 울림 · 기억 카드 · 하드 · 시체 · 서랍 · 열쇠)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "app: 시작 가이드/도움말/기록 v2.4 갱신 (176종 · 7칸 · 2칸 패턴 · 기억 카드 20)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "icons.js: 176종 주석 · corpse 마크 · 수정자 태그 팔레트",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "css v24: 서랍 · 카드 모달 · 열쇠 · 엔딩 스타일",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "무회귀: audio BGM_VOL 1.0 · SFX_MASTER 1.35 · DynamicsCompressor · activeSources",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "무회귀: room3d 온디맨드 렌더 · DPR 1.5 · 서랍장 병합 · frustumCulled",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "무회귀: < 홈 확인 모달 · 자동저장 · 인트로 전화",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "localStorage prefix debtPit_v1_* only",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "bluff-club 루트 0바이트 무변경 (debt-pit/tests/screenshots 외 변경 0)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "bluff-club 루트 untracked/modified 0",
+     "ok": true,
+     "detail": ""
+    }
+   ]
+  },
+  "engine": {
+   "pass": 138,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "P1-7 X-CROSS 제거 — PATTERNS 에 x 없음",
+     "ok": true,
+     "detail": "[\"line3\",\"line4\",\"full5\",\"vee\",\"peak\",\"mtn\",\"valley\",\"eye\",\"jackpot\",\"s2\"]"
+    },
+    {
+     "name": "P1-7 X자 배치 → X-CROSS 히트 없음",
+     "ok": true,
+     "detail": "[\"eye:clover\"]"
+    },
+    {
+     "name": "v2.4 기본 패턴 = line3·line4·full5·vee·peak·mtn·valley·eye·jackpot (+숨김 s2)",
+     "ok": true,
+     "detail": "[\"line3\",\"line4\",\"full5\",\"vee\",\"peak\",\"mtn\",\"valley\",\"eye\",\"jackpot\"]"
+    },
+    {
+     "name": "P1-8 Luck 7 → 클로버 7칸 (모양 강제 없음)",
+     "ok": true,
+     "detail": "[7,\"lemon,lemon,lemon,clover,clover,clover,clover,clover,clover,clover,lemon,lemon,lemon,lemon,lemon\"]"
+    },
+    {
+     "name": "P1-8 Luck 10 → 다이아 10칸 · EYE 확정 아님",
+     "ok": true,
+     "detail": "diamond,diamond,diamond,diamond,diamond,diamond,diamond,diamond,diamond,diamond,cherry,cherry,cherry,cherry,cherry"
+    },
+    {
+     "name": "Luck 15 → 잭팟 확정(전칸 같은 심볼)",
+     "ok": true,
+     "detail": "[\"line3\",\"line3\",\"line3\",\"line3\",\"line3\",\"full5\",\"mtn\",\"valley\",\"eye\",\"jackpot\"]"
+    },
+    {
+     "name": "P1-9 데드라인 클리어 → 전화는 울림만 (pendingCall null · ringing true)",
+     "ok": true,
+     "detail": "{\"ring\":true,\"pc\":null,\"ph\":\"roundChoice\",\"dl\":4}"
+    },
+    {
+     "name": "P1-9 (a) D4 — 집기 전 이 데드라인 666 목격 → 붉은 전화",
+     "ok": true,
+     "detail": "red"
+    },
+    {
+     "name": "P1-9 (b) 붉은 전화 확인 — phase phone · 옵션 3개",
+     "ok": true,
+     "detail": "[\"r_ticket2\",\"r_halfprem\",\"r_shop_trait\"]"
+    },
+    {
+     "name": "P1-9 (c) D5 — 울림만 있고 종류 미정",
+     "ok": true,
+     "detail": "{\"ring\":true,\"pc\":null,\"dl\":5}"
+    },
+    {
+     "name": "P1-9 (d) D5, 666 없음 → 일반 전화",
+     "ok": true,
+     "detail": "normal"
+    },
+    {
+     "name": "P1-9 (e) 집어 들면 ringing 소거 · phase phone",
+     "ok": true,
+     "detail": "[false,\"phone\"]"
+    },
+    {
+     "name": "P1-9 (f) 직전 라운드 666 → 다음 데드라인 붉은 전화",
+     "ok": true,
+     "detail": "{\"tone\":\"red\",\"lr\":true,\"dl\":5,\"ph\":\"phone\"}"
+    },
+    {
+     "name": "P1-10 (a) 성역 + 조건 없음(D5) → 일반 전화",
+     "ok": true,
+     "detail": "{\"tone\":\"normal\",\"dl\":5,\"h666\":false,\"h999\":false,\"l666\":false,\"l999\":false}"
+    },
+    {
+     "name": "P1-10 (b) 성역 + 999(666 자리) 목격 → 백색 전화",
+     "ok": true,
+     "detail": "{\"tone\":\"white\",\"s999\":true}"
+    },
+    {
+     "name": "P1-10 (c) 성역 + D7(붉은 차례) → 성스러운(백색) 전화",
+     "ok": true,
+     "detail": "{\"tone\":\"white\",\"dl\":7}"
+    },
+    {
+     "name": "D3·D7 3회 거절 → 백색 전화(성역 진입)",
+     "ok": true,
+     "detail": "white"
+    },
+    {
+     "name": "백색 전화 계약 → sacredMode true · phase roundChoice 유지(데드라인 유지)",
+     "ok": true,
+     "detail": "{\"sacred\":true,\"ph\":\"roundChoice\",\"dl\":7}"
+    },
+    {
+     "name": "D3 강제 붉은 전화 + 낡은 수첩 → 선택지 4개",
+     "ok": true,
+     "detail": "{\"tone\":\"red\",\"n\":4}"
+    },
+    {
+     "name": "P1-14 (a) 버튼 발동 시 충전 전부 소모 (2 → 0)",
+     "ok": true,
+     "detail": "[true,0]"
+    },
+    {
+     "name": "P1-14 (b) 라운드 종료 시 버튼 유물 +1 충전 (chargeAll(99) 제거)",
+     "ok": true,
+     "detail": "1"
+    },
+    {
+     "name": "P1-14 (c) 사진 유물 요구 충전 4",
+     "ok": true,
+     "detail": "[4,4]"
+    },
+    {
+     "name": "P1-14 (d) 신규 사진 2종(금고·7) 충전 4",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "★16 빨간 대단추 — 버튼 유물 1회 더 발동 (Luck +4 ×2 = +8)",
+     "ok": true,
+     "detail": "[true,8,\"다음 스핀 Luck +4 · 다음 스핀 Luck +4\"]"
+    },
+    {
+     "name": "149 성스러운 심장 — 50% 충전 미소모",
+     "ok": true,
+     "detail": "[true,2,\"다음 스핀 Luck +4 · 성스러운 심장 · 충전 미소모!\"]"
+    },
+    {
+     "name": "P1-13 (a) drip_pipe — 1패턴(단일 라인)으론 발동 안 함",
+     "ok": true,
+     "detail": "[\"line3\"]"
+    },
+    {
+     "name": "P1-13 (b) main_valve — 1패턴이면 발동 안 함",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "P1-13 (c) 3~6패턴 그리드 — drip_pipe 미발동 (7패턴 미만)",
+     "ok": true,
+     "detail": "4"
+    },
+    {
+     "name": "P1-15 (a) 성역 — 금 간 십자가 방어 건너뛰고 999",
+     "ok": true,
+     "detail": "[true,false,true]"
+    },
+    {
+     "name": "P1-15 (b) 성역 — 저주 방어막도 소모되지 않음",
+     "ok": true,
+     "detail": "[true,2]"
+    },
+    {
+     "name": "P1-15 (c) 자연 행운만 있을 때 Luck = ILS 값 그대로 (베이스 보너스 없음)",
+     "ok": true,
+     "detail": "{\"luck\":6,\"ils\":{\"k\":\"자연 행운 ILS\",\"v\":6}}"
+    },
+    {
+     "name": "P1-15 (d) 유물 Luck 7 + rand 0.5(≥1/6) → 7 그대로",
+     "ok": true,
+     "detail": "[7,[{\"k\":\"저장된 Luck\",\"v\":7}]]"
+    },
+    {
+     "name": "P1-15 (e) 유물 Luck 7 + rand 0.1(<1/6) → 베이스 보너스 +1 = 8",
+     "ok": true,
+     "detail": "[8,false]"
+    },
+    {
+     "name": "P1-15 (f) 라운드 초과(구원 후) startRound 차단",
+     "ok": true,
+     "detail": "{\"error\":\"DEADLINE_END\"}"
+    },
+    {
+     "name": "녹슨 닻 — 라운드 +2 (roundsLeft 2) 후 폐기",
+     "ok": true,
+     "detail": "[4,5]"
+    },
+    {
+     "name": "서랍 열쇠 D5 → #1 열쇠 획득 · 영구 해금 (다음 데드라인 D6)",
+     "ok": true,
+     "detail": "{\"key\":1,\"keys\":[true,false,false,false],\"dl\":6}"
+    },
+    {
+     "name": "서랍 열쇠 런당 1개 — D6 클리어해도 추가 열쇠 없음",
+     "ok": true,
+     "detail": "{\"key\":null,\"keys\":[true,false,false,false]}"
+    },
+    {
+     "name": "이미 열린 서랍 #2 는 다시 지급하지 않음 (열쇠 없음)",
+     "ok": true,
+     "detail": "[null,[true,true,false,false]]"
+    },
+    {
+     "name": "이번 런 첫 열쇠는 D6 → 서랍 #2",
+     "ok": true,
+     "detail": "[2,[true,true,false,false]]"
+    },
+    {
+     "name": "P1-12 상점 160종 전부 rt 명시(0..6 정수)",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "P1-12 sticky_label rt 5 (전설 65%) · RT_FIXED 표 사용",
+     "ok": true,
+     "detail": "[5]"
+    },
+    {
+     "name": "P1-12 rt 분포 기록",
+     "ok": true,
+     "detail": "{\"0\":17,\"1\":31,\"2\":47,\"3\":40,\"4\":7,\"5\":16,\"6\":2}"
+    },
+    {
+     "name": "P1-16 CALLS.red 8종 · r_debt 제거",
+     "ok": true,
+     "detail": "[\"r_shop_trait\",\"r_ticket2\",\"r_shopfree\",\"r_headache\",\"r_coin2\",\"r_halffruit\",\"r_halfmid\",\"r_halfprem\"]"
+    },
+    {
+     "name": "P0-3 유물 슬롯 기본 7 · 상한 20",
+     "ok": true,
+     "detail": "7"
+    },
+    {
+     "name": "슬롯 상한 20 클램프",
+     "ok": true,
+     "detail": "20"
+    },
+    {
+     "name": "★16·★18 슬롯 -1 페널티 (7→6→5)",
+     "ok": true,
+     "detail": "5"
+    },
+    {
+     "name": "P0-4 성역 유물 = 10종 이상 (원작 #146~#155 + 백색 초)",
+     "ok": true,
+     "detail": "[\"white_candle\",\"halo_ring\",\"angel_hand\",\"god_eye\",\"holy_spirit\",\"sacred_heart\",\"halo_glow\",\"blood\",\"flesh\",\"rib\",\"wheel\"]"
+    },
+    {
+     "name": "P0-4 성역 진입만으론 S형 2연 미개방",
+     "ok": true,
+     "detail": "[\"line3\",\"line3\",\"line3\",\"line3\",\"line3\",\"full5\",\"mtn\",\"valley\",\"eye\",\"jackpot\"]"
+    },
+    {
+     "name": "천사의 손 — 버튼 유물(충전 1)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "천사의 손 3회 → S형 2연 3종 영구 개방 · 4회째 MAX",
+     "ok": true,
+     "detail": "[[\"hs\",\"ds\",\"vs\"],{\"error\":\"MAX\"}]"
+    },
+    {
+     "name": "S형 2연 — 잭팟 안에선 무용",
+     "ok": true,
+     "detail": "0"
+    },
+    {
+     "name": "S형 2연 — 개방한 종류만 · 큰 패턴 없으면 인접 2연 발동(×0.5)",
+     "ok": true,
+     "detail": "[0,5]"
+    },
+    {
+     "name": "148 성령 — 999 득점 시 장착 유물에 무작위 각인",
+     "ok": true,
+     "detail": "[null,\"invest\"]"
+    },
+    {
+     "name": "153 빛의 고리 — 999 득점 시 이번 라운드 패턴 재발동 +1",
+     "ok": true,
+     "detail": "1"
+    },
+    {
+     "name": "154 갈비뼈 — 999 득점 시 이번 라운드 패턴 배수 ×2",
+     "ok": true,
+     "detail": "2"
+    },
+    {
+     "name": "155 수레바퀴 — 999 후 다음 스핀 잭팟 확정",
+     "ok": true,
+     "detail": "[1,[\"line3\",\"line3\",\"line3\",\"line3\",\"line3\",\"full5\",\"mtn\",\"valley\",\"eye\",\"jackpot\"]]"
+    },
+    {
+     "name": "147 신의 눈 — EYE 득점마다 이번 런 EYE 수익 전액 재획득",
+     "ok": true,
+     "detail": "[16,32,32]"
+    },
+    {
+     "name": "150 후광 — 1패턴이면 인접 심볼 변환(패턴 증가)",
+     "ok": true,
+     "detail": "[5,5]"
+    },
+    {
+     "name": "수정자 유물 — 황금 7 → 7에 황금 +30%p",
+     "ok": true,
+     "detail": "{\"golden\":30,\"token\":0,\"ticket\":0,\"repetition\":0,\"battery\":0,\"chain\":0}"
+    },
+    {
+     "name": "수정자 유물 — 반복/축전/연쇄 부여",
+     "ok": true,
+     "detail": "{\"cherry\":{\"golden\":0,\"token\":0,\"ticket\":0,\"repetition\":15,\"battery\":0,\"chain\":0},\"lemon\":{\"golden\":0,\"token\":0,\"ticket\":0,\"repetition\":15,\"battery\":0,\"chain\":0},\"clover\":{\"golden\":0,\"token\":0,\"ticket\":0,\"repetition\":0,\"battery\":6,\"chain\":0},\"bell\":{\"golden\":0"
+    },
+    {
+     "name": "수정자 유물 — 징표·권표·황금",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "111 속이는 딜러 — 7패턴 이상 발동마다 징표 +1%p (5→6)",
+     "ok": true,
+     "detail": "[5,7,6]"
+    },
+    {
+     "name": "112 욕심쟁이 왕 — 조기 완료 스킵 2 → 황금 +4%p (3→7)",
+     "ok": true,
+     "detail": "[2,7]"
+    },
+    {
+     "name": "113 성난 자본가 — 유물 구매마다 권표 +1%p (5→6)",
+     "ok": true,
+     "detail": "[true,1,6]"
+    },
+    {
+     "name": "114~116 감소형 — 라운드 종료마다 -5/-1/-5%p · 0%면 폐기",
+     "ok": true,
+     "detail": "[25,[true,true,true],1,[false,false,false]]"
+    },
+    {
+     "name": "수정자 황금 발동 — 득점 심볼 기본값 성장 (레몬 2→4)",
+     "ok": true,
+     "detail": "[4,{\"golden\":[\"lemon\"],\"token\":0,\"ticket\":0,\"repetition\":[],\"battery\":0,\"chain\":[]}]"
+    },
+    {
+     "name": "수정자 권표 — 심볼 1개당 티켓 +1 (칸 수 아님)",
+     "ok": true,
+     "detail": "[1,11]"
+    },
+    {
+     "name": "P0-6 기억 카드 20종",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "M04 꺼지지 않는 모니터 — 코인 27·티켓 5·라운드 1·최대 21스핀",
+     "ok": true,
+     "detail": "[27,5,1,21]"
+    },
+    {
+     "name": "M03 멈춘 손가락 — 7라운드·라운드당 1스핀·스킵 티켓 +2",
+     "ok": true,
+     "detail": "{\"ok\":true,\"spins\":1,\"mode\":\"most\",\"tickets\":1,\"cost\":1,\"under\":false,\"free\":false}"
+    },
+    {
+     "name": "M05 식은 손등 — 시작 티켓 12 · 라운드 종료 티켓 0",
+     "ok": true,
+     "detail": "[12,12]"
+    },
+    {
+     "name": "M06 오래된 흉터 — 빚 50%(38) · ATM 15 · 코인 0",
+     "ok": true,
+     "detail": "[38,15,0]"
+    },
+    {
+     "name": "M08 빛나는 망상 — 빚 2배(150)",
+     "ok": true,
+     "detail": "150"
+    },
+    {
+     "name": "M13 빼앗긴 자리 — 기본 슬롯 6 · 상점 -1T",
+     "ok": true,
+     "detail": "[6,0]"
+    },
+    {
+     "name": "M15 낙제생 책상 — 무작위 2종 확률 반감",
+     "ok": true,
+     "detail": "2"
+    },
+    {
+     "name": "M02 찢긴 쇼핑 목록 — 상점 3칸 · 데드라인 시작 무료 리롤 +2",
+     "ok": true,
+     "detail": "[3,2]"
+    },
+    {
+     "name": "M18 첫 설렘 — 시작 상점 비어 있음",
+     "ok": true,
+     "detail": "0"
+    },
+    {
+     "name": "M18 첫 설렘 — 전화 능력 1회 더 발동 (티켓 +5 → +10)",
+     "ok": true,
+     "detail": "[2,99,109,\"티켓 +5 · 티켓 +5\"]"
+    },
+    {
+     "name": "M19 비싼 마음 — 시작 티켓 4 · 상점 전부 각인",
+     "ok": true,
+     "detail": "[4,[\"mania\",\"obsess\",\"gamble\",\"obsess\"]]"
+    },
+    {
+     "name": "M17 잠긴 서랍 — 금지 8종 상점 풀 제외",
+     "ok": true,
+     "detail": "153"
+    },
+    {
+     "name": "M16 찢어진 편지 — D3 마지막 라운드 마지막 스핀 666 보장",
+     "ok": true,
+     "detail": "[true,true]"
+    },
+    {
+     "name": "M10 재활 노트 — 666 확률 2배",
+     "ok": true,
+     "detail": "3"
+    },
+    {
+     "name": "M10 재활 노트 — 잭팟으로 666 손실 전액 회수",
+     "ok": true,
+     "detail": "[500,500]"
+    },
+    {
+     "name": "M09 첫 번째 선택 — Most 666 ×2 · Fewer ×0.5",
+     "ok": true,
+     "detail": "[3,0.75]"
+    },
+    {
+     "name": "M12 저축 통장 — 라운드 종료 이자 지급 안 함(현금 0)",
+     "ok": true,
+     "detail": "[0]"
+    },
+    {
+     "name": "M12 저축 통장 — 데드라인 종료 시 이자 지급 + 다음 이자 +2%p",
+     "ok": true,
+     "detail": "[0,2]"
+    },
+    {
+     "name": "M12 저축 통장 — 데드라인 종료 이자(7+4=11%) 지급",
+     "ok": true,
+     "detail": "[\"저축 통장 · 데드라인 종료 이자 11% +101\"]"
+    },
+    {
+     "name": "M07 놀이터 표적 — 유물 6개 이상이면 1개 폐기 → 무료 리롤 +2",
+     "ok": true,
+     "detail": "[6,5,2]"
+    },
+    {
+     "name": "M11 칠판 낙서 — 장착 1개 [불길] + 서랍 1개 무작위 각인",
+     "ok": true,
+     "detail": "[[null,\"omen\"],\"invest\"]"
+    },
+    {
+     "name": "M20 마지막 주사 — 버튼 1회 더 발동(Luck +8) · 라운드 종료 충전 없음",
+     "ok": true,
+     "detail": "[true,0,\"다음 스핀 Luck +4 · 다음 스핀 Luck +4\"]"
+    },
+    {
+     "name": "하드 모드 — D1 0% · D2 +25%(250) · D3 +50%(999)",
+     "ok": true,
+     "detail": "[75,250,999]"
+    },
+    {
+     "name": "시체 조각 — 장착 1개 빚 +5% (+하드 25% → 200×1.05×1.25=263)",
+     "ok": true,
+     "detail": "263"
+    },
+    {
+     "name": "서랍 — 라운드 중 보관 불가 (PLAYING)",
+     "ok": true,
+     "detail": "{\"error\":\"PLAYING\"}"
+    },
+    {
+     "name": "서랍 — 잠긴 칸 보관 불가 (LOCKED)",
+     "ok": true,
+     "detail": "{\"error\":\"LOCKED\"}"
+    },
+    {
+     "name": "서랍 #1 보관 성공 (장착 0 · 서랍 1)",
+     "ok": true,
+     "detail": "{\"ok\":true,\"id\":\"lucky_wire\",\"slot\":0}"
+    },
+    {
+     "name": "서랍 — 가득 찬 칸에는 보관 불가 (FULL)",
+     "ok": true,
+     "detail": "{\"error\":\"FULL\"}"
+    },
+    {
+     "name": "서랍 — 꺼내기 성공",
+     "ok": true,
+     "detail": "{\"ok\":true,\"id\":\"lucky_wire\",\"slot\":0}"
+    },
+    {
+     "name": "서랍 — 패시브 유물이 보관 중엔 효과 정지(이자 12→7→12)",
+     "ok": true,
+     "detail": "[12,7,12,{\"ok\":true,\"id\":\"old_passbook\",\"slot\":0},{\"ok\":true,\"id\":\"old_passbook\",\"slot\":0}]"
+    },
+    {
+     "name": "P0-2 666 → 빈 서랍에 시체 조각 생성",
+     "ok": true,
+     "detail": "[[\"corpse_arm_l\"],[\"corpse_arm_l\"]]"
+    },
+    {
+     "name": "666 → 빈 서랍 없으면 서랍 유물 1개가 시체 조각으로 치환",
+     "ok": true,
+     "detail": "[\"corpse_arm_l\"]"
+    },
+    {
+     "name": "666 → 서랍 미해금이면 대기 큐(corpseQueue)",
+     "ok": true,
+     "detail": "[\"corpse_arm_l\"]"
+    },
+    {
+     "name": "서랍 속 시체 조각은 데드라인 종료 시 삭제",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "해골 — 데드라인 시작 시 다른 시체 조각 수만큼 빈 서랍에 무료 유물",
+     "ok": true,
+     "detail": "[\"car_battery\"]"
+    },
+    {
+     "name": "시체 조각 — 폐기 불가(UNSELLABLE)",
+     "ok": true,
+     "detail": "{\"error\":\"UNSELLABLE\"}"
+    },
+    {
+     "name": "시체 조각 5종 등록 (사지 4 + 해골)",
+     "ok": true,
+     "detail": "[\"corpse_arm_l\",\"corpse_arm_r\",\"corpse_leg_l\",\"corpse_leg_r\",\"skull\"]"
+    },
+    {
+     "name": "P0-5 D9 클리어 → 자동 엔딩 제거 · D10(ENDLESS)로 진행",
+     "ok": true,
+     "detail": "{\"ph\":\"roundChoice\",\"dl\":10}"
+    },
+    {
+     "name": "P0-5 조건 완성(D4) → keyOfferAt = 7",
+     "ok": true,
+     "detail": "[7,null]"
+    },
+    {
+     "name": "P0-5 D7 클리어 → 해골 열쇠 제안 (배드)",
+     "ok": true,
+     "detail": "[\"skeleton\",\"skeleton\"]"
+    },
+    {
+     "name": "열쇠 수락 → keyTaken · keyType skeleton",
+     "ok": true,
+     "detail": "{\"ok\":true,\"keyType\":\"skeleton\"}"
+    },
+    {
+     "name": "문 열기 → 배드 엔딩 · badEndings +1",
+     "ok": true,
+     "detail": "{\"type\":\"ending\",\"kind\":\"bad\",\"card\":null,\"hard\":false}"
+    },
+    {
+     "name": "P0-5 성역 상태 → 신성한 열쇠 제안 (굿)",
+     "ok": true,
+     "detail": "holy"
+    },
+    {
+     "name": "문 열기 → 굿 엔딩 · goodEndings +1 (벽 거대 숫자)",
+     "ok": true,
+     "detail": "{\"type\":\"ending\",\"kind\":\"good\",\"card\":null,\"hard\":false}"
+    },
+    {
+     "name": "열쇠를 안 받고 성역 진입 → 다음 제안은 신성한 열쇠",
+     "ok": true,
+     "detail": "[\"skeleton\",\"holy\"]"
+    },
+    {
+     "name": "카드로 엔딩 → 골든 홀로그래픽 · 하드 모드 해금",
+     "ok": true,
+     "detail": "[{\"owned\":true,\"golden\":true},true]"
+    },
+    {
+     "name": "P0-5 엔딩 후 ENDLESS 무한 모드 계속 (phase ending → roundChoice · D+1)",
+     "ok": true,
+     "detail": "[\"ending\",\"advanceCall\",\"roundChoice\",9]"
+    },
+    {
+     "name": "P0-6 메모리 팩 — 서랍 #2 해금 전 불가 · 해금 후 조건 충족 시 수락",
+     "ok": true,
+     "detail": "[false,true,1,[\"M07\"],1]"
+    },
+    {
+     "name": "메모리 팩 수락 → 다음 데드라인으로 넘어감 (D3)",
+     "ok": true,
+     "detail": "3"
+    },
+    {
+     "name": "메모리 팩 → 새 기억 카드 1장 해금",
+     "ok": true,
+     "detail": "[1,[\"M07\"]]"
+    },
+    {
+     "name": "메모리 팩 — 예치금이 있으면(보유 코인만으로 완납 불가) 불가",
+     "ok": true,
+     "detail": "false"
+    },
+    {
+     "name": "메모리 팩 — 하드 모드 2배 지급",
+     "ok": true,
+     "detail": "2"
+    },
+    {
+     "name": "★30 구겨진 서류가방 — 현재 빚의 30% 획득 (+60)",
+     "ok": true,
+     "detail": "160"
+    },
+    {
+     "name": "★31 찢어진 달력 — 스킵+1 만큼 심볼 배수 +1",
+     "ok": true,
+     "detail": "[1,3]"
+    },
+    {
+     "name": "★37 수집가의 앨범 — 각인 유물 1개당 패턴 배수 +1",
+     "ok": true,
+     "detail": "3"
+    },
+    {
+     "name": "★47 쇼핑 카트 — 무료 리롤 1개당 심볼 배수 +2",
+     "ok": true,
+     "detail": "7"
+    },
+    {
+     "name": "★47 쇼핑 카트 — 매 데드라인 시작 무료 리롤 +1",
+     "ok": true,
+     "detail": "1"
+    },
+    {
+     "name": "통조림 정어리 — 재판매가 2배 (1T→2T)",
+     "ok": true,
+     "detail": "2"
+    },
+    {
+     "name": "녹음된 음성 메시지 — 전화 리롤 횟수만큼 심볼 배수 +1",
+     "ok": true,
+     "detail": "4"
+    },
+    {
+     "name": "★18 동네 방송 마이크 — 전화 능력 1회 더 발동 (times 2)",
+     "ok": true,
+     "detail": "[2,\"[단골] 각인 → 동네 방송 마이크 · 각인할 유물 없음\"]"
+    },
+    {
+     "name": "★3 황동 자물쇠 고리 — 다음 스핀 무작위 확률 유물 전부 발동 시도 플래그",
+     "ok": true,
+     "detail": "[true,true,\"다음 스핀 · 무작위 확률 유물 전부 발동 시도\"]"
+    },
+    {
+     "name": "황동 자물쇠 고리 — 다음 스핀 20% 후추통도 확정 발동",
+     "ok": true,
+     "detail": "[\"후추통\"]"
+    },
+    {
+     "name": "흡수된 기존 유물 설명 갱신 (cracked_mirror EYE +4)",
+     "ok": true,
+     "detail": "[0]"
+    },
+    {
+     "name": "금 간 거울 — EYE 패턴값 +4",
+     "ok": true,
+     "detail": "12"
+    },
+    {
+     "name": "87 검은 초 — 패턴 배수 +2 · 666 +3%p",
+     "ok": true,
+     "detail": "[3,3]"
+    },
+    {
+     "name": "93 염소 방울 — 6 목격 시 심볼 배수 ×2 (라운드)",
+     "ok": true,
+     "detail": "[2,2]"
+    },
+    {
+     "name": "95 재 뿌린 원 — 6 목격 후 이번 라운드 레몬·체리 패턴 1회 추가 발동",
+     "ok": true,
+     "detail": "[1,2]"
+    },
+    {
+     "name": "8·7 터진 배관/메인 밸브 설명 = 패턴 수 기준",
+     "ok": true,
+     "detail": "[\"한 스핀 7패턴 이상 발동 시 현재 라운드 이자의 2배 보너스\"]"
+    },
+    {
+     "name": "런타임: DP_VERSION 2.4.0 · CHARMS 176(일반 160 · 성역 11 · 시체 5) · 카드 20 · 기본 슬롯 7",
+     "ok": true,
+     "detail": "{'v': '2.4.0', 'total': 176, 'general': 160, 'sacred': 11, 'corpse': 5, 'shop': 161, 'cards': 20, 'byKind': {'passive': 138, 'button': 15, 'instant': 7, 'sacred': 11, 'corpse': 5}, 'slots': 7}"
+    },
+    {
+     "name": "engine stage no errors",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "charms": {
+   "pass": 3,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "유물 176종 전수 실효과 호출 — 176/176 PASS (더미 0)",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "charm probe no exception",
+     "ok": true,
+     "detail": "None"
+    },
+    {
+     "name": "charm probe no errors",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "icons": {
+   "pass": 2,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "CRT 도트 아이콘 176종 — 전부 고유(unique 176) · 20×20",
+     "ok": true,
+     "detail": "{'total': 176, 'unique': 176, 'maxChars': 998, 'size': 20}"
+    },
+    {
+     "name": "icons stage no errors",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "flow": {
+   "pass": 35,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "홈: 기억 카드 · 하드 모드 버튼 + 선택 상태 표시",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "기억 카드 모달: 20장 카드(잠금 18 · 보유 2) · 하드 모드 토글",
+     "ok": true,
+     "detail": "{'n': 20, 'locked': 18, 'on': 0, 'hardBtn': True, 'txt': True}"
+    },
+    {
+     "name": "기억 카드 선택(M04) → 선택 상태 저장 · 새 런에 카드 적용",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "하드 모드 토글 → ON (해금 상태)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "홈 기억 카드 상태 표시 갱신 (2/20 · HARD)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "새 게임 → 인트로 전화 대기(introActive) · 카메라 전화기 고정",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "인트로 전화기 시점 고정(focus=phone)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "인트로 전화 받기 → 감시자 모달",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "인트로 완료 → D1 시작: 코인 13 · 티켓 2 · 슬롯 7 · 빚 75",
+     "ok": true,
+     "detail": "{'ph': 'roundChoice', 'coins': 13, 'tickets': 2, 'slots': 7, 'debt': 75, 'spins': 0, 'modal': None}"
+    },
+    {
+     "name": "› 화살표 회전 → 시점 이동(focus 변경)",
+     "ok": true,
+     "detail": "['overview', 'phone']"
+    },
+    {
+     "name": "‹ 화살표 역회전 → 이전 스테이션으로 이동 (360° 순환)",
+     "ok": true,
+     "detail": "['overview', 'phone', 'slot']"
+    },
+    {
+     "name": "HUD 유물 0/7 · 슬롯 7칸 표시",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "라운드 시작(7스핀) → phase playing · 남은 스핀 7",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "스핀 1회 실행 (spinNum 1 · 코인 변화 · 애니메이션 종료)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "라운드 종료 → 티켓 획득 · 다음 라운드(roundChoice)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "상점 진열 4칸 · 구매 버튼 렌더",
+     "ok": true,
+     "detail": "{'n': 4, 'btns': 4, 'first': 'loyal_stamp', 'price': 2}"
+    },
+    {
+     "name": "상점 구매 클릭 → 유물 장착 +1",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "서랍 UI: 4칸 렌더 (해금 2 · 잠김 2) · 보관 버튼",
+     "ok": true,
+     "detail": "{'slots': 4, 'locked': 2, 'store': 8, 'hasDrawerHead': True}"
+    },
+    {
+     "name": "서랍 보관 클릭 → 서랍 #1 에 유물 1개 · 장착 -1",
+     "ok": true,
+     "detail": "{'d0': ['loyal_stamp'], 'n': 3}"
+    },
+    {
+     "name": "서랍 꺼내기 클릭 → 장착 복귀 · 서랍 비움",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "라운드 중(playing) 서랍 보관 버튼 비표시 · 꺼내기 비활성",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "데드라인 클리어 → 전화 울림만(종류 미정 · pendingCall null) · HUD \"전화 울림\" 플래그 · 모달 자동 안 뜸",
+     "ok": true,
+     "detail": "{'ringing': True, 'pc': None, 'dl': 5, 'ph': 'roundChoice', 'flag': True, 'modal': None}"
+    },
+    {
+     "name": "전화기를 집는 순간 일반 전화(normal) 결정 · 3카드 · 재배정/잠시만요/무시",
+     "ok": true,
+     "detail": "{'modal': 'phone', 'tone': 'normal', 'cls': 'dp-modal-back dp-modal-phone tone-normal open', 'cards': 3, 'tools': 3}"
+    },
+    {
+     "name": "\"잠시만요\" 보류 → 모달 닫힘 · callHeld · roundChoice",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "666 목격 후 집기 → 붉은 전화(3카드 · 끊는다 거절 버튼)",
+     "ok": true,
+     "detail": "{'tone': 'red', 'red': True, 'decline': True, 'cards': 3}"
+    },
+    {
+     "name": "전화 무시 → roundChoice 유지(데드라인 유지)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "ATM 패널: 메모리 팩 버튼 활성 (조건 충족)",
+     "ok": true,
+     "detail": "{'has': True, 'dis': False, 'txt': '메모리 팩 받기 (수락 0회)'}"
+    },
+    {
+     "name": "메모리 팩 수락 → 팩 1개 · 카드 해금 · 다음 데드라인(D3) 진행",
+     "ok": true,
+     "detail": "{'packs': 2, 'cards': 3, 'dl': 3, 'packAccepted': 1}"
+    },
+    {
+     "name": "엔딩 조건(서랍 4 + 시체 5 + 성역) → 신성한 열쇠 제안 모달",
+     "ok": true,
+     "detail": "{'modal': 'key', 'holy': True, 'txt': '\\n      SACRED KEY · 엔딩 열쇠 제안\\n      신성한 열쇠가 빛난다\\n      성역에 들어선', 'btns': 3, 'offer': 'holy'}"
+    },
+    {
+     "name": "신성한 열쇠로 철문 열기 → 굿 엔딩 모달 · goodEndings +1 · phase ending",
+     "ok": true,
+     "detail": "{'modal': 'ending', 'good': True, 'txt': '\\n    \\n      \\n        \\n        GOOD ENDING · 신성한 열쇠\\n        구덩이를 벗어났다 — 성역의 문\\n   ', 'ph': 'ending', 'kind': 'good', 'goodN': 1}"
+    },
+    {
+     "name": "무한 모드 계속하기 → phase roundChoice · D+1",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "< 홈 확인 모달 (저장하고 나가기 / 끝내기 / 계속하기)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "저장하고 나가기 → 홈 · 이어하기 활성",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "기록 모달: 굿 · 배드 엔딩 · 기억 카드 · 하드 모드 · 시체 조각 도감 표시",
+     "ok": true,
+     "detail": "\n    \n    \n      RECORDS · 기록\n      지하실의 기록\n      ✕\n    \n    \n      최고 데드라인D9\n      최고 1스핀 폭발2\n      최고 자산99,800,083\n   "
+    },
+    {
+     "name": "flow stage no errors",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "sweep": {
+   "pass": 13,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "sweep: 저장 후 홈 · 이어하기 활성",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "sweep: 저장된 런이 있으면 새 게임 → 덮어쓰기 확인 모달",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "sweep: 새 게임 시작 → 인트로 전화 대기(새 런)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "sweep: 붉은 전화 3회 거절 → 백색 전화(성역) 집기",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "sweep: 백색 전화 w_help → 성역 유물 1종 지급 · 성역 모드 진입",
+     "ok": true,
+     "detail": "{'ok': True, 'sacred': ['holy_spirit'], 'sacredMode': True, 'ph': 'roundChoice'}"
+    },
+    {
+     "name": "sweep: 붉은 전화 끊기(decline) → redRejected +1 · roundChoice",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "sweep: 배드 엔딩 모달(bad · 무한 모드 계속 버튼)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "sweep: 엔딩 → 새 런 시작 → 인트로 전화(새 런 D1)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "sweep: 새로고침 후 홈 이어하기 활성",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "sweep: 이어하기 → 런 복원(코인·성역·S2 개방·서랍·열쇠·전화 울림)",
+     "ok": true,
+     "detail": "{'scr': 'room', 'dl': 4, 'coins': 99999, 'ring': True, 'sacred': True, 's2': ['hs'], 'd0': ['lucky_wire'], 'charm': ['angel_hand'], 'keys': [True, True, False, False], 'ph': 'roundChoice', 'ringFlag': True}"
+    },
+    {
+     "name": "sweep: 이어하기 후 울리는 전화 집기 → 성역+666 없는 D5 → 일반 전화",
+     "ok": true,
+     "detail": "{'tone': 'normal', 'modal': 'phone', 'white': False}"
+    },
+    {
+     "name": "sweep: 메모리 팩 — 카드 20장 전부 보유 시 새 카드 없음 · 수락은 진행",
+     "ok": true,
+     "detail": "{'type': 'memoryPack', 'paid': 200, 'paidAtm': 0, 'paidCoins': 200, 'skipped': 2, 'ticketsBonus': 8, 'coinBonus': 12, 'key': None, 'triggers': [], 'call': None, 'ringing': True, 'packs': 1, 'cards': []}"
+    },
+    {
+     "name": "sweep stage no errors",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "perf": {
+   "pass": 10,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "perf ipad_1024x768: 프리셋 draws ≤ 70 · tris ≤ 100k 실측",
+     "ok": true,
+     "detail": "{'overview': (63, 17182), 'slot': (32, 12842), 'drawer': (40, 71903), 'shop': (51, 4758), 'phone': (30, 9365), 'atm': (32, 13872), 'hatch': (30, 13658)}"
+    },
+    {
+     "name": "perf ipad_1024x768: 정지 2초 renderer.render() 0회 · rAF 스킵 ≥ 30",
+     "ok": true,
+     "detail": "{'renders': 0, 'skips': 120}"
+    },
+    {
+     "name": "perf ipad_1024x768: WebGL 컨텍스트 손실 0 · 지오메트리/텍스처 누수 없음 (≤ 160/≤ 110)",
+     "ok": true,
+     "detail": "{'heapMB': 33, 'textures': 90, 'geometries': 156, 'ctxlost': 0}"
+    },
+    {
+     "name": "perf ipad_1024x768 no errors",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "perf mobile_390x844: 프리셋 draws ≤ 70 · tris ≤ 100k 실측",
+     "ok": true,
+     "detail": "{'overview': (45, 13824), 'slot': (36, 12890), 'drawer': (40, 68677), 'shop': (57, 4744), 'phone': (30, 9365), 'atm': (32, 10187), 'hatch': (31, 12840)}"
+    },
+    {
+     "name": "perf mobile_390x844: 정지 2초 renderer.render() 0회 · rAF 스킵 ≥ 30",
+     "ok": true,
+     "detail": "{'renders': 0, 'skips': 121}"
+    },
+    {
+     "name": "perf mobile_390x844: WebGL 컨텍스트 손실 0 · 지오메트리/텍스처 누수 없음 (≤ 160/≤ 110)",
+     "ok": true,
+     "detail": "{'heapMB': 33, 'textures': 82, 'geometries': 135, 'ctxlost': 0}"
+    },
+    {
+     "name": "perf mobile_390x844 no errors",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "모바일(768×1024 · DPR 2): 렌더 DPR ≤ 1.5 · 터치 캔버스 filter none",
+     "ok": true,
+     "detail": "{'dpr': 1, 'filter': 'none', 'dprDev': 2}"
+    },
+    {
+     "name": "perf mobile stage no errors",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "vp": {
+   "pass": 20,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "vp 1024x768 홈: 가로 오버플로 0",
+     "ok": true,
+     "detail": "{'sw': 1024, 'iw': 1024, 'over': False}"
+    },
+    {
+     "name": "vp 1024x768 방: 가로 오버플로 0",
+     "ok": true,
+     "detail": "{'sw': 1024, 'iw': 1024, 'over': False}"
+    },
+    {
+     "name": "vp 1024x768 방: 주요 패널 겹침 0",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "vp 1024x768 기억 카드 모달이 화면 안에 맞음",
+     "ok": true,
+     "detail": "{'w': 854, 'h': 685, 'vw': 1024, 'vh': 768, 'fit': True}"
+    },
+    {
+     "name": "vp 1024x768 no errors",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "vp 390x844 홈: 가로 오버플로 0",
+     "ok": true,
+     "detail": "{'sw': 390, 'iw': 390, 'over': False}"
+    },
+    {
+     "name": "vp 390x844 방: 가로 오버플로 0",
+     "ok": true,
+     "detail": "{'sw': 390, 'iw': 390, 'over': False}"
+    },
+    {
+     "name": "vp 390x844 방: 주요 패널 겹침 0",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "vp 390x844 기억 카드 모달이 화면 안에 맞음",
+     "ok": true,
+     "detail": "{'w': 374, 'h': 776, 'vw': 390, 'vh': 844, 'fit': True}"
+    },
+    {
+     "name": "vp 390x844 no errors",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "vp 768x1024 홈: 가로 오버플로 0",
+     "ok": true,
+     "detail": "{'sw': 768, 'iw': 768, 'over': False}"
+    },
+    {
+     "name": "vp 768x1024 방: 가로 오버플로 0",
+     "ok": true,
+     "detail": "{'sw': 768, 'iw': 768, 'over': False}"
+    },
+    {
+     "name": "vp 768x1024 방: 주요 패널 겹침 0",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "vp 768x1024 기억 카드 모달이 화면 안에 맞음",
+     "ok": true,
+     "detail": "{'w': 737, 'h': 766, 'vw': 768, 'vh': 1024, 'fit': True}"
+    },
+    {
+     "name": "vp 768x1024 no errors",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "vp 844x390 홈: 가로 오버플로 0",
+     "ok": true,
+     "detail": "{'sw': 844, 'iw': 844, 'over': False}"
+    },
+    {
+     "name": "vp 844x390 방: 가로 오버플로 0",
+     "ok": true,
+     "detail": "{'sw': 844, 'iw': 844, 'over': False}"
+    },
+    {
+     "name": "vp 844x390 방: 주요 패널 겹침 0",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "vp 844x390 기억 카드 모달이 화면 안에 맞음",
+     "ok": true,
+     "detail": "{'w': 810, 'h': 359, 'vw': 844, 'vh': 390, 'fit': True}"
+    },
+    {
+     "name": "vp 844x390 no errors",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "shots": {
+   "pass": 12,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "shot home.png",
+     "ok": true,
+     "detail": "{'std': 28.1, 'mean': 26.5, 'w': 1024, 'h': 768}"
+    },
+    {
+     "name": "shot memory_cards.png",
+     "ok": true,
+     "detail": "{'std': 19.9, 'mean': 25.6, 'w': 1024, 'h': 768}"
+    },
+    {
+     "name": "shot slot_7_charms.png (유물 7/7)",
+     "ok": true,
+     "detail": "{'std': 27.5, 'mean': 26.7, 'w': 356, 'h': 702}"
+    },
+    {
+     "name": "유물 7/7 표시",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "shot drawer_4_slots.png (서랍 4칸 · 보관 2 + 시체 1 + 잠김 1)",
+     "ok": true,
+     "detail": "{'std': 25.3, 'mean': 23.7, 'w': 356, 'h': 702}"
+    },
+    {
+     "name": "서랍 4칸 상태: 0·1·2 보관 / 3 잠김",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "shot shop_cabinet_1024.png",
+     "ok": true,
+     "detail": "{'std': 37.9, 'mean': 37.6, 'w': 1024, 'h': 768}"
+    },
+    {
+     "name": "굿 엔딩 모달 열림",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "shot ending_good_or_bad.png",
+     "ok": true,
+     "detail": "{'std': 29.1, 'mean': 31.6, 'w': 1024, 'h': 768}"
+    },
+    {
+     "name": "shots stage no errors (1024)",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "shot mobile_390_overview.png",
+     "ok": true,
+     "detail": "{'std': 41.7, 'mean': 44.6, 'w': 780, 'h': 1688}"
+    },
+    {
+     "name": "shots stage no errors (390)",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  }
+ },
+ "pass": 282,
+ "fail": 0
+}

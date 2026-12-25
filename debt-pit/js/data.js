@@ -1,10 +1,12 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// DEBT PIT v2.2 — 100% original data definitions
+// DEBT PIT v2.4 — 100% original data definitions
 // (standalone sub-game of the bluff-club site · localStorage prefix: debtPit_v1_)
+//   v2.4: 공식 위키 1:1 완전체 — 유물 160(+성역 10·시체 5) · 서랍 4칸 · 기억 카드 20 · 하드 모드
+//         · 심볼 수정자 6종 획득 경로 · 11패턴(X-CROSS 제거) · Luck 무작위 N칸 · 끝없는 전화
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const DP_VERSION = '2.3.2';
-export const DP_LABEL = 'v2.3.2';
+export const DP_VERSION = '2.4.0';
+export const DP_LABEL = 'v2.4.0';
 export const LS = {
   run: 'debtPit_v1_run',
   records: 'debtPit_v1_records',
@@ -51,7 +53,10 @@ export function spinCostFor(idx) {
 export const ROUNDS_PER_DEADLINE = 3;
 export const SPINS_MOST = 7;
 export const SPINS_FEWER = 3;
-export const BASE_SLOTS = 5;
+export const BASE_SLOTS = 7;      // v2.4 (원작 1:1): 기본 7칸 · 상한 20 · -1 페널티 유물 3종
+export const MAX_SLOTS = 20;
+export const HARD_DEBT_STEP = 0.25; // 하드 모드: 데드라인마다 누적 +25% (D1 0%)
+export const CORPSE_DEBT = 0.05;    // 장착 시체 조각 1개당 빚 +5%
 export const BASE_INTEREST = 7; // % — v2.3 원작 정렬 (7%)
 export const CURSE_FROM = 3; // red 6 appears from deadline 3
 export const CURSE_BASE = 1.5; // %
@@ -104,49 +109,39 @@ for (let r = 0; r < 3; r++) for (let c = 0; c <= 1; c++) LINE4.push(rowCells(r, 
 const FULL5 = [rowCells(0, [0, 1, 2, 3, 4]), rowCells(1, [0, 1, 2, 3, 4]), rowCells(2, [0, 1, 2, 3, 4])];
 const VEE = fromRC([[0, 2], [1, 1], [1, 3], [2, 0], [2, 4]]);
 const PEAK = fromRC([[0, 0], [0, 4], [1, 1], [1, 3], [2, 2]]);
-const XCROSS = fromRC([[0, 0], [0, 4], [1, 2], [2, 0], [2, 4]]);
 const MTN = fromRC([[0, 2], [1, 1], [1, 3], [2, 0], [2, 1], [2, 2], [2, 3], [2, 4]]);
 const VALLEY = fromRC([[0, 0], [0, 1], [0, 2], [0, 3], [0, 4], [1, 1], [1, 3], [2, 2]]);
 const EYE = fromRC([[0, 1], [0, 2], [0, 3], [1, 0], [1, 1], [1, 3], [1, 4], [2, 1], [2, 2], [2, 3]]);
 const ALL15 = Array.from({ length: 15 }, (_, i) => i);
 
-// adjacent 2-cell pairs — HOR-S (horizontal), VER-S (vertical), DIAG-S (diagonal), for the sacred S형 2연 pattern
-export const S2 = (() => {
-  const out = [];
-  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) out.push([r * 5 + c, r * 5 + c + 1]);
-  for (let r = 0; r < 2; r++) for (let c = 0; c < 5; c++) out.push([r * 5 + c, (r + 1) * 5 + c]);
-  for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) { out.push([r * 5 + c, (r + 1) * 5 + c + 1]); out.push([r * 5 + c + 1, (r + 1) * 5 + c]); }
-  return out;
-})();
+// S형 2연 3종 — HOR-S(가로) · VER-S(세로) · DIAG-S(대각) ×0.5
+//   v2.4 (원작 1:1): 성역 진입 시 상시 개방이 아니라 [천사의 손](angel_hand) 버튼으로 1종씩 영구 개방.
+//   판정: 더 큰 패턴(잭팟 포함)에 덮이지 않은 모든 인접 2연.
+export const S2_TYPES = {
+  hs: (() => { const out = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) out.push([r * 5 + c, r * 5 + c + 1]); return out; })(),
+  vs: (() => { const out = []; for (let r = 0; r < 2; r++) for (let c = 0; c < 5; c++) out.push([r * 5 + c, (r + 1) * 5 + c]); return out; })(),
+  ds: (() => { const out = []; for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) { out.push([r * 5 + c, (r + 1) * 5 + c + 1]); out.push([r * 5 + c + 1, (r + 1) * 5 + c]); } return out; })(),
+};
+export const S2_IDS = ['hs', 'vs', 'ds'];
+export const S2 = [...S2_TYPES.hs, ...S2_TYPES.vs, ...S2_TYPES.ds];
+// 원작 기본 패턴 11종 (HOR · VER · DIAG ×1 / HOR-L ×2 / HOR-XL ×3 / ZIG ×4 / ZAG ×4 / ABOVE ×7 / BELOW ×7 / EYE ×8 / JACKPOT ×10)
+//   — v2.4: 원작에 없는 X-CROSS(12번째 패턴) 제거.
 export const PATTERNS = [
   { id: 'line3', name: 'LINE-3', kr: '라인 3', val: 1, placements: LINE3 },
   { id: 'line4', name: 'LINE-4', kr: '라인 4', val: 2, placements: LINE4 },
   { id: 'full5', name: 'FULL-5', kr: '풀라인', val: 3, placements: FULL5 },
   { id: 'vee', name: 'VEE', kr: 'V자', val: 4, placements: [VEE] },
   { id: 'peak', name: 'PEAK', kr: '역V', val: 4, placements: [PEAK] },
-  { id: 'x', name: 'X-CROSS', kr: 'X자', val: 6, placements: [XCROSS] },
   { id: 'mtn', name: 'MTN', kr: '산', val: 7, placements: [MTN] },
   { id: 'valley', name: 'VALLEY', kr: '골', val: 7, placements: [VALLEY] },
   { id: 'eye', name: 'EYE', kr: '눈', val: 8, placements: [EYE] },
   { id: 'jackpot', name: 'JACKPOT', kr: '잭팟', val: 10, placements: [ALL15] },
-  // S형 2연 (HOR-S · VER-S · DIAG-S · ×0.5) — 상위 패턴이 없는 심볼에만, 성역(백색 전화) 모드에서만 발동
-  { id: 's2', name: 'S형 2연', kr: '2연', val: 0.5, placements: S2, sacredOnly: true },
+  // S형 2연 (HOR-S · VER-S · DIAG-S · ×0.5) — [천사의 손] 버튼으로 개방된 종류만 발동 (hidden: 기본 패턴 목록 아님)
+  { id: 's2', name: 'S형 2연', kr: '2연', val: 0.5, placements: S2, hidden: true },
 ];
 export const PATTERN = Object.fromEntries(PATTERNS.map((p) => [p.id, p]));
 export const PATTERN_IDS = PATTERNS.map((p) => p.id);
-
-// luck shapes (for forcing `n Luck` matches)
-export const LUCK_SHAPES = [
-  { id: 'eye', cells: EYE },
-  { id: 'mtn', cells: MTN },
-  { id: 'valley', cells: VALLEY },
-  { id: 'vee', cells: VEE },
-  { id: 'peak', cells: PEAK },
-  { id: 'x', cells: XCROSS },
-  { id: 'full5', cells: FULL5[1] },
-  { id: 'line4', cells: LINE4[2] },
-  { id: 'line3', cells: LINE3[1] },
-];
+export const BASE_PATTERN_IDS = PATTERNS.filter((p) => !p.hidden).map((p) => p.id);
 
 // ── Rarity ───────────────────────────────────────────────────────────────────
 export const RARITY = {
@@ -156,11 +151,24 @@ export const RARITY = {
   legend: { label: '전설', cls: 'r-legend', weight: 6, color: '#ffcc5c' },
 };
 
-// ── v2.3 상점 7단계 등급 reroll 모델 (원작 §2.8) ──────────────────────────────
+// ── v2.4 상점 7단계 등급 reroll 모델 (원작 §2.8) ──────────────────────────────
 // 상점에서 유물을 뽑은 뒤, 그 유물의 내부 등급 확률만큼 "다시 굴림" → 등급이 높을수록 등장이 희귀해진다.
-// rt 0 Common(0%) · 1 Uncommon1(10%) · 2 Mildly Rare2(20%) · 3 Rare1(35%) · 4 Very Rare2(50%) · 5 Legendary1(65%) · 6 Ultra Legendary2(80%)
+// rt 0 Common(0%) · 1 Uncommon(10%) · 2 Mildly Rare(20%) · 3 Rare(35%) · 4 Very Rare(50%) · 5 Legendary(65%) · 6 Ultra Legendary(80%)
 export const REROLL_TIER_PCT = [0, 10, 20, 35, 50, 65, 80];
 export const SHOP_REROLL_MAX = 100;
+// v2.4 (P1 #12): rarity+price 자동 추정 제거 → 명시 고정 표. 각 유물에 rt 를 직접 지정(override)할 수도 있다.
+export const RT_FIXED = {
+  normal:   { 0: 1, 1: 0, 2: 1, 3: 1, 4: 2, 5: 2, 6: 2 },
+  advanced: { 0: 1, 1: 1, 2: 2, 3: 2, 4: 3, 5: 3, 6: 4 },
+  rare:     { 0: 2, 1: 2, 2: 3, 3: 3, 4: 4, 5: 4, 6: 5 },
+  legend:   { 0: 4, 1: 4, 2: 5, 3: 5, 4: 5, 5: 5, 6: 6 },
+};
+export function rtFor(def) {
+  if (Number.isFinite(def.rt)) return Math.max(0, Math.min(6, def.rt));
+  const row = RT_FIXED[def.rarity] || RT_FIXED.normal;
+  const p = Math.max(0, Math.min(6, Math.round(Number(def.price) || 0)));
+  return row[p] !== undefined ? row[p] : 0;
+}
 
 // ── v2.3 심볼 수정자 6종 (원작 §3.4 E) ───────────────────────────────────────
 export const MODIFIERS = {
@@ -240,7 +248,7 @@ const BASE_CHARMS = [
   { id: 'old_passbook', name: '낡은 통장', en: 'OLD PASSBOOK', rarity: 'normal', price: 2, emoji: '📘', tags: ['이자'], desc: '이자율 +5%p' },
   { id: 'gran_pouch', name: '할머니 돈주머니', en: "GRANDMA'S POUCH", rarity: 'normal', price: 2, emoji: '👛', tags: ['이자'], desc: '이자율 +15%p · 라운드마다 -3%p (0 이하가 되면 폐기)' },
   { id: 'drip_tap', name: '새는 수도꼭지', en: 'DRIPPING TAP', rarity: 'normal', price: 1, emoji: '🚰', tags: ['이자', '패턴'], desc: '3패턴 이상 득점 시 현재 라운드 이자만큼 보너스 코인' },
-  { id: 'drip_pipe', name: '터진 배관', en: 'BURST PIPE', rarity: 'advanced', price: 2, emoji: '🔧', tags: ['이자', '패턴'], desc: '7칸 이상 패턴 득점 시 현재 라운드 이자의 2배 보너스' },
+  { id: 'drip_pipe', name: '터진 배관', en: 'BURST PIPE', rarity: 'advanced', price: 2, emoji: '🔧', tags: ['이자', '패턴'], desc: '한 스핀 7패턴 이상 발동 시 현재 라운드 이자의 2배 보너스' },
   { id: 'holey_wallet', name: '구멍 난 지갑', en: 'HOLEY WALLET', rarity: 'normal', price: 1, emoji: '👝', tags: ['이자', '배수'], desc: '보유 티켓 15장마다 패턴 배수 +1' },
 
   // G. tickets · shop · phone
@@ -289,11 +297,11 @@ export const CORE_CHARMS = [
   { id: 'black_cat_tail', name: '검은 고양이 꼬리', en: 'BLACK CAT TAIL', rarity: 'advanced', price: 3, emoji: '🐈‍⬛', tags: ['행운', '7주기'], kind: 'passive', desc: '7의 배수 스핀에서 Luck +4 추가' },
 
   // C. 심볼 확률 · 스냅사진 (6)
-  { id: 'snap_lemon', name: '레몬 스냅사진', en: 'LEMON SNAP', rarity: 'normal', price: 2, emoji: '📸', tags: ['확률', '충전'], kind: 'button', charges: 1, desc: '[버튼] 이번 데드라인까지 레몬 확률 +2' },
-  { id: 'snap_cherry', name: '체리 스냅사진', en: 'CHERRY SNAP', rarity: 'normal', price: 2, emoji: '📷', tags: ['확률', '충전'], kind: 'button', charges: 1, desc: '[버튼] 이번 데드라인까지 체리 확률 +2' },
-  { id: 'snap_clover', name: '클로버 스냅사진', en: 'CLOVER SNAP', rarity: 'advanced', price: 3, emoji: '🖼️', tags: ['확률', '충전'], kind: 'button', charges: 1, desc: '[버튼] 이번 데드라인까지 클로버 확률 +2' },
-  { id: 'snap_bell', name: '종 스냅사진', en: 'BELL SNAP', rarity: 'advanced', price: 3, emoji: '🎞️', tags: ['확률', '충전'], kind: 'button', charges: 1, desc: '[버튼] 이번 데드라인까지 종 확률 +2' },
-  { id: 'snap_diamond', name: '다이아 스냅사진', en: 'DIAMOND SNAP', rarity: 'advanced', price: 4, emoji: '🗂️', tags: ['확률', '충전'], kind: 'button', charges: 1, desc: '[버튼] 이번 데드라인까지 다이아 확률 +2' },
+  { id: 'snap_lemon', name: '레몬 스냅사진', en: 'LEMON SNAP', rarity: 'normal', price: 2, emoji: '📸', tags: ['확률', '충전'], kind: 'button', charges: 4, desc: '[버튼] 이번 데드라인까지 레몬 확률 +2 · 충전 4' },
+  { id: 'snap_cherry', name: '체리 스냅사진', en: 'CHERRY SNAP', rarity: 'normal', price: 2, emoji: '📷', tags: ['확률', '충전'], kind: 'button', charges: 4, desc: '[버튼] 이번 데드라인까지 체리 확률 +2 · 충전 4' },
+  { id: 'snap_clover', name: '클로버 스냅사진', en: 'CLOVER SNAP', rarity: 'advanced', price: 3, emoji: '🖼️', tags: ['확률', '충전'], kind: 'button', charges: 4, desc: '[버튼] 이번 데드라인까지 클로버 확률 +2 · 충전 4' },
+  { id: 'snap_bell', name: '종 스냅사진', en: 'BELL SNAP', rarity: 'advanced', price: 3, emoji: '🎞️', tags: ['확률', '충전'], kind: 'button', charges: 4, desc: '[버튼] 이번 데드라인까지 종 확률 +2 · 충전 4' },
+  { id: 'snap_diamond', name: '다이아 스냅사진', en: 'DIAMOND SNAP', rarity: 'advanced', price: 4, emoji: '🗂️', tags: ['확률', '충전'], kind: 'button', charges: 4, desc: '[버튼] 이번 데드라인까지 다이아 확률 +2 · 충전 4' },
   { id: 'bent_scale', name: '비뚤어진 저울', en: 'BENT SCALE', rarity: 'advanced', price: 2, emoji: '⚖️', tags: ['확률'], kind: 'passive', desc: '가장 낮은 확률의 심볼 확률 2배 (동률 시 전부)' },
 
   // D. 심볼 가치 성장 (7)
@@ -310,7 +318,7 @@ export const CORE_CHARMS = [
   { id: 'bent_crown', name: '찌그러진 왕관', en: 'BENT CROWN', rarity: 'rare', price: 3, emoji: '👑', tags: ['패턴'], kind: 'passive', desc: '5패턴 이상 득점 시 이번 라운드 모든 패턴값 ×1.5' },
   { id: 'matchbox_theatre', name: '성냥갑 극장', en: 'MATCHBOX THEATRE', rarity: 'advanced', price: 2, emoji: '🎭', tags: ['패턴'], kind: 'passive', desc: '2패턴 이상 득점 시 이번 데드라인 패턴 배수 +1 누적' },
   { id: 'rusty_compass', name: '녹슨 나침반', en: 'RUSTY COMPASS', rarity: 'normal', price: 2, emoji: '🧭', tags: ['패턴'], kind: 'passive', desc: 'V자·역V자 패턴값 +2 영구' },
-  { id: 'cracked_mirror', name: '금 간 거울', en: 'CRACKED MIRROR', rarity: 'advanced', price: 2, emoji: '🪞', tags: ['패턴'], kind: 'passive', desc: 'X자 패턴값 +3 영구' },
+  { id: 'cracked_mirror', name: '금 간 거울', en: 'CRACKED MIRROR', rarity: 'advanced', price: 2, emoji: '🪞', tags: ['패턴'], kind: 'passive', desc: 'EYE 패턴값 +4 영구' },
   { id: 'torn_dictionary', name: '찢긴 사전', en: 'TORN DICTIONARY', rarity: 'rare', price: 4, emoji: '📕', tags: ['패턴'], kind: 'passive', desc: '4패턴 이상 득점 시 이번 데드라인 패턴 배수 +1 (라운드당 1회)' },
   { id: 'bell_jar', name: '종 항아리', en: 'BELL JAR', rarity: 'legend', price: 4, emoji: '🔔', tags: ['콤보', '폭발'], kind: 'passive', desc: '같은 심볼로 한 스핀 3패턴 이상 득점 시 최종 점수 ×1.5' },
   { id: 'sowing_seed', name: '씨 뿌리기', en: 'SOWING SEED', rarity: 'advanced', price: 2, emoji: '🌱', tags: ['패턴확정', '천장'], kind: 'passive', desc: '라운드 첫 스핀이 꽝이면 다음 스핀 LINE-4 확정' },
@@ -321,7 +329,7 @@ export const CORE_CHARMS = [
   { id: 'loan_shark_pen', name: '사채업자 펜', en: 'LOAN SHARK PEN', rarity: 'rare', price: 4, emoji: '🖊️', tags: ['이자'], kind: 'passive', desc: '보유 코인 100개 이상일 때 이자율 +5%p' },
   { id: 'cash_register', name: '낡은 금전등록기', en: 'OLD CASH REGISTER', rarity: 'advanced', price: 3, emoji: '🧾', tags: ['이자', '코인'], kind: 'passive', desc: '득점 스핀마다 현재 이자의 25%를 보너스 코인 (올림)' },
   { id: 'glass_jar', name: '유리 단지', en: 'GLASS JAR', rarity: 'rare', price: 3, emoji: '🫙', tags: ['이자'], kind: 'passive', desc: '이자 지급 시 10% 확률로 이자 2배' },
-  { id: 'main_valve', name: '메인 밸브', en: 'MAIN VALVE', rarity: 'legend', price: 3, emoji: '🛞', tags: ['이자', '폭발'], kind: 'passive', desc: '10칸 이상 패턴(EYE·잭팟) 득점 시 현재 이자 4배 보너스' },
+  { id: 'main_valve', name: '메인 밸브', en: 'MAIN VALVE', rarity: 'legend', price: 3, emoji: '🛞', tags: ['이자', '폭발'], kind: 'passive', desc: '한 스핀 15패턴 이상 발동 시 현재 이자 4배 보너스' },
 
   // G. 티켓 · 상점 · 전화 (6)
   { id: 'phone_booth_key', name: '공중전화 열쇠', en: 'PAYPHONE KEY', rarity: 'advanced', price: 3, emoji: '🔑', tags: ['전화'], kind: 'passive', desc: '전화 리롤 1회 무료 (데드라인당 1회)' },
@@ -332,10 +340,10 @@ export const CORE_CHARMS = [
   { id: 'mini_crowbar', name: '작은 쇠지렛대', en: 'MINI CROWBAR', rarity: 'advanced', price: 2, emoji: '🪝', tags: ['상점', '즉발'], kind: 'instant', desc: '[즉발] 공간 0 · 무료 리롤 +3' },
 
   // H. 666 · 저주 (6)
-  { id: 'black_candle', name: '검은 초', en: 'BLACK CANDLE', rarity: 'advanced', price: 2, emoji: '🕯️', tags: ['저주역이용', '배수'], kind: 'passive', desc: '저주 확률 +1%p · 패턴 배수 +1' },
+  { id: 'black_candle', name: '검은 초', en: 'BLACK CANDLE', rarity: 'advanced', price: 2, emoji: '🕯️', tags: ['저주역이용', '배수'], kind: 'passive', desc: '저주 확률 +3%p · 패턴 배수 +2' },
   { id: 'cursed_diary', name: '저주받은 일기', en: 'CURSED DIARY', rarity: 'rare', price: 2, emoji: '📓', tags: ['저주역이용', '스핀'], kind: 'passive', desc: '저주 확률 +1.5%p · 6이 나오면 스핀 +3→+2→+1→+0 (라운드 리셋)' },
-  { id: 'goats_bell', name: '염소 방울', en: 'GOAT BELL', rarity: 'advanced', price: 2, emoji: '🔔', tags: ['저주역이용', '패턴'], kind: 'passive', desc: '6이 나오면 이번 라운드 모든 패턴값 +2 (라운드 리셋)' },
-  { id: 'ash_circle', name: '재 뿌린 원', en: 'ASH CIRCLE', rarity: 'rare', price: 3, emoji: '⭕', tags: ['저주역이용', '재발동'], kind: 'passive', desc: '저주 확률 +1%p · 6이 나오면 다음 스핀 첫 패턴 1회 추가 발동' },
+  { id: 'goats_bell', name: '염소 방울', en: 'GOAT BELL', rarity: 'advanced', price: 2, emoji: '🔔', tags: ['저주역이용', '패턴'], kind: 'passive', desc: '6이 나오면 이번 라운드까지 심볼 배수 ×2 (라운드마다 누적 · 라운드 리셋)' },
+  { id: 'ash_circle', name: '재 뿌린 원', en: 'ASH CIRCLE', rarity: 'rare', price: 3, emoji: '⭕', tags: ['저주역이용', '재발동'], kind: 'passive', desc: '저주 확률 +1%p · 6이 나오면 이번 라운드까지 레몬·체리 패턴 1회 추가 발동' },
   { id: 'iron_mask', name: '무쇠 가면', en: 'IRON MASK', rarity: 'advanced', price: 3, emoji: '🤿', tags: ['저주방어'], kind: 'passive', desc: '666 저주 방어막 +1 (7스핀마다 재충전)' },
   { id: 'iron_knuckle', name: '무쇠 너클', en: 'IRON KNUCKLE', rarity: 'rare', price: 3, emoji: '🥊', tags: ['저주방어', '충전'], kind: 'button', charges: 2, desc: '[버튼] 3번째 데드라인부터 666 차단 1회 부여 (누적)' },
 
@@ -356,38 +364,174 @@ export const CORE_CHARMS = [
 
   // L. 성역 · 서약 (2) — 백색 전화 "도와줘!" 로만 등장
   { id: 'white_candle', name: '백색 초', en: 'WHITE CANDLE', rarity: 'legend', price: 0, emoji: '🕯️', tags: ['성역'], kind: 'sacred', desc: '백색 전화 전용 — 성역에서 999 발동 시 티켓 +3 · 모든 심볼 기본값 +1 영구' },
-  { id: 'halo_ring', name: '빛의 고리', en: 'HALO RING', rarity: 'legend', price: 0, emoji: '💫', tags: ['성역'], kind: 'sacred', desc: '백색 전화 전용 — 성역에서 모든 패턴 1회 추가 발동 (영구)' },
+  { id: 'halo_ring', name: '빛의 고리', en: 'HALO RING', rarity: 'legend', price: 0, emoji: '💫', tags: ['성역'], kind: 'sacred', desc: '백색 전화 전용 — 999를 득점할 때마다 이번 라운드까지 모든 패턴 1회 추가 발동 누적' },
 ];
 
-function normalizeCharm(c) {
+// ═══ v2.4 확장 유물 42종 — 감사 문서 ★40(감수 문서 §8-4) + 2차 후보 2종(#35·#41) — 100% 오리지널 명칭 ═══
+//   · 160종 일반/상점 유물 = 기존 118종 + 확장 42종
+//   · 수정자 부여 32종(사진 2 + 토글 3 + 스케일링 3 + 황금 7 + 징표 7 + 권표 7 + 반복/축전/연쇄 3종 중 스케일링 3 포함)
+const MOD_NAME = Object.fromEntries(Object.entries(MODIFIERS).map(([k, v]) => [k, v.name]));
+const modGrant = (mod, syms, pct) => ({ mod, syms, pct });
+const modCharm = (id, name, en, rarity, price, emoji, grants) => ({
+  id, name, en, rarity, price, emoji, tags: ['수정자', MOD_NAME[grants[0].mod]], kind: 'passive',
+  modGrants: grants,
+  desc: grants.map((g) => `${g.syms.map((s) => SYMB[s].name).join('·')}에 ${MOD_NAME[g.mod]} 수정자 부여 확률 +${g.pct}%p`).join(' · '),
+});
+const ALL_SYMS = ['lemon', 'cherry', 'clover', 'bell', 'diamond', 'vault', 'seven'];
+export const MOD_CHARM_DEFS = [
+  // ★ 수정자 토글 3종 (스케일링)
+  { id: 'dealing_dealer', name: '속이는 딜러', en: 'TRICKY DEALER', rarity: 'rare', price: 3, emoji: '🃏', tags: ['수정자', '징표'], kind: 'passive', modScale: 'dealer', desc: '모든 심볼에 징표 수정자 부여 확률 +5%p · 한 스핀 7패턴 이상 발동마다 +1%p (최대 15%)' },
+  { id: 'greedy_king', name: '욕심쟁이 왕', en: 'GREEDY KING', rarity: 'rare', price: 3, emoji: '👑', tags: ['수정자', '황금'], kind: 'passive', modScale: 'king', desc: '모든 심볼에 황금 수정자 부여 확률 +3%p · 데드라인 조기 완료 시 건너뛴 라운드당 +2%p (최대 25%)' },
+  { id: 'angry_boss', name: '성난 자본가', en: 'ANGRY CAPITALIST', rarity: 'rare', price: 3, emoji: '💰', tags: ['수정자', '권표'], kind: 'passive', modScale: 'boss', desc: '모든 심볼에 권표 수정자 부여 확률 +5%p · 유물 구매마다 +1%p (최대 25%)' },
+  // ★ 강한 친화도 감소형 3종
+  { id: 'private_tutor', name: '개인 교사', en: 'PRIVATE TUTOR', rarity: 'rare', price: 3, emoji: '🧑‍🏫', tags: ['수정자', '반복'], kind: 'passive', modScale: 'tutor', desc: '모든 심볼에 반복 수정자 +25%p · 라운드 종료마다 -5%p · 0%가 되면 폐기' },
+  { id: 'electrician', name: '전기공', en: 'ELECTRICIAN', rarity: 'rare', price: 3, emoji: '🔌', tags: ['수정자', '축전'], kind: 'passive', modScale: 'electric', desc: '모든 심볼에 축전 수정자 +5%p · 라운드 종료마다 -1%p · 0%가 되면 폐기' },
+  { id: 'fortune_teller', name: '점술가', en: 'FORTUNE TELLER', rarity: 'rare', price: 3, emoji: '🔮', tags: ['수정자', '연쇄'], kind: 'passive', modScale: 'fortune', desc: '모든 심볼에 연쇄 수정자 +25%p · 라운드 종료마다 -5%p · 0%가 되면 폐기' },
+];
+
+export const EXT_CHARMS = [
+  // ★ 다용도 핵심 8종
+  { id: 'brass_lockring', name: '황동 자물쇠 고리', en: 'BRASS LOCKRING', rarity: 'legend', price: 4, emoji: '🔐', tags: ['행운', '충전'], kind: 'button', charges: 1, desc: '[버튼] 다음 스핀에 "무작위 확률 발동" 유물 전부 발동 시도 · 한 라운드 5회 이상 사용 시 10% 폐기 · 충전 전부 소모 · 라운드 종료 +1 충전' },
+  { id: 'red_big_button', name: '빨간 대단추', en: 'BIG RED BUTTON', rarity: 'legend', price: 4, emoji: '🔴', tags: ['충전', '슬롯'], kind: 'passive', slotAdj: -1, desc: '붉은 버튼 유물이 1회 더 발동 · 유물 슬롯 -1' },
+  { id: 'town_mic', name: '동네 방송 마이크', en: 'TOWN MICROPHONE', rarity: 'legend', price: 7, emoji: '🎙️', tags: ['전화', '슬롯'], kind: 'passive', slotAdj: -1, desc: '전화에서 고른 능력이 1회 더 발동 · 유물 슬롯 -1' },
+  { id: 'crumpled_briefcase', name: '구겨진 서류가방', en: 'CRUMPLED BRIEFCASE', rarity: 'normal', price: 2, emoji: '💼', tags: ['코인', '즉발'], kind: 'instant', desc: '[즉발] 슬롯 0 · 현재 빚의 30% 획득' },
+  { id: 'torn_calendar', name: '찢어진 벽걸이 달력', en: 'TORN WALL CALENDAR', rarity: 'rare', price: 3, emoji: '📅', tags: ['데드라인', '배수'], kind: 'passive', desc: '데드라인 종료 시 그 데드라인에서 건너뛴 라운드 수 +1 만큼 심볼 배수 +1' },
+  { id: 'collector_album', name: '수집가의 앨범', en: "COLLECTOR'S ALBUM", rarity: 'legend', price: 3, emoji: '📔', tags: ['각인', '배수'], kind: 'passive', desc: '장착 중인 각인(특성) 유물 1개당 패턴 배수 +1' },
+  { id: 'raffle_box', name: '참가 상자', en: 'RAFFLE BOX', rarity: 'normal', price: 2, emoji: '🎁', tags: ['성장', '도박'], kind: 'passive', desc: '[무작위 25%] 이번 스핀이 꽝일 때만: 모든 심볼이 기본값만큼 영구 성장' },
+  { id: 'shopping_cart', name: '밀어 온 쇼핑 카트', en: 'PUSHED SHOPPING CART', rarity: 'rare', price: 3, emoji: '🛒', tags: ['상점', '배수'], kind: 'passive', desc: '보유 무료 리롤 1개당 심볼 배수 +2 · 매 데드라인 시작 시 무료 리롤 +1' },
+  // ★ 사진 2종 (충전 4)
+  { id: 'snap_vault', name: '금고 그림', en: 'VAULT PICTURE', rarity: 'advanced', price: 4, emoji: '🖼️', tags: ['확률', '충전'], kind: 'button', charges: 4, desc: '[버튼] 이번 데드라인까지 금고 확률 +2 · 충전 4' },
+  { id: 'snap_seven', name: '일곱 그림', en: 'SEVEN PICTURE', rarity: 'rare', price: 4, emoji: '🖼️', tags: ['확률', '충전'], kind: 'button', charges: 4, desc: '[버튼] 이번 데드라인까지 7 확률 +2 · 충전 4' },
+  // ★ 2차 후보 2종
+  { id: 'canned_sardine', name: '통조림 정어리', en: 'CANNED SARDINES', rarity: 'legend', price: 1, emoji: '🐟', tags: ['상점', '티켓'], kind: 'passive', desc: '이 유물의 재판매가 2배' },
+  { id: 'recorded_voicemail', name: '녹음된 음성 메시지', en: 'RECORDED VOICEMAIL', rarity: 'rare', price: 2, emoji: '📼', tags: ['전화', '배수'], kind: 'passive', desc: '이번 런에서 전화 리롤을 한 횟수만큼 심볼 배수 +1' },
+  // ★ 수정자 부여 30종 (황금 7 · 칭표 7 · 권표 7 + 반복/축전/연쇄 3 + 추가 사진 2)
+  modCharm('gold_lemon', '황금 레몬', 'GOLDEN LEMON', 'rare', 3, '🍋', [modGrant('golden', ['lemon'], 20)]),
+  modCharm('gold_cherry', '황금 체리', 'GOLDEN CHERRY', 'rare', 3, '🍒', [modGrant('golden', ['cherry'], 20)]),
+  modCharm('gold_clover', '황금 클로버', 'GOLDEN CLOVER', 'advanced', 3, '🍀', [modGrant('golden', ['clover'], 20)]),
+  modCharm('gold_bell', '황금 종', 'GOLDEN BELL', 'advanced', 3, '🔔', [modGrant('golden', ['bell'], 20)]),
+  modCharm('gold_diamond', '황금 다이아', 'GOLDEN DIAMOND', 'normal', 2, '💎', [modGrant('golden', ['diamond'], 25)]),
+  modCharm('gold_vault', '황금 금고', 'GOLDEN VAULT', 'normal', 2, '🗄️', [modGrant('golden', ['vault'], 25)]),
+  modCharm('gold_seven', '황금 7', 'GOLDEN SEVEN', 'normal', 1, '7️⃣', [modGrant('golden', ['seven'], 30)]),
+  modCharm('tile_brick', '벽돌', 'BRICK', 'normal', 1, '🧱', [modGrant('token', ['lemon'], 20)]),
+  modCharm('tile_log', '통나무', 'LOG', 'normal', 1, '🪵', [modGrant('token', ['cherry'], 20)]),
+  modCharm('tile_wool', '양털', 'WOOL', 'advanced', 2, '🐑', [modGrant('token', ['clover'], 15)]),
+  modCharm('tile_wheat', '밀 이삭', 'WHEAT', 'advanced', 2, '🌾', [modGrant('token', ['bell'], 15)]),
+  modCharm('tile_ore', '광석', 'ORE', 'advanced', 2, '⛏️', [modGrant('token', ['diamond'], 10)]),
+  modCharm('tile_harbor', '항구', 'HARBOR', 'advanced', 2, '⚓', [modGrant('token', ['vault'], 10)]),
+  modCharm('tile_thief', '도둑', 'THIEF', 'advanced', 2, '🥷', [modGrant('token', ['seven'], 10)]),
+  modCharm('piece_wheelbarrow', '외바퀴 손수레', 'WHEELBARROW', 'rare', 4, '🛺', [modGrant('ticket', ['lemon'], 20)]),
+  modCharm('piece_shoe', '구두', 'SHOE', 'rare', 4, '👞', [modGrant('ticket', ['cherry'], 20)]),
+  modCharm('piece_thimble', '골무', 'THIMBLE', 'normal', 2, '🪡', [modGrant('ticket', ['clover'], 20)]),
+  modCharm('piece_iron', '다리미', 'IRON', 'normal', 2, '🧲', [modGrant('ticket', ['bell'], 20)]),
+  modCharm('piece_toycar', '장난감 자동차', 'TOY CAR', 'rare', 3, '🚗', [modGrant('ticket', ['diamond'], 20)]),
+  modCharm('piece_sailboat', '돛단배', 'SAILBOAT', 'rare', 3, '🛥️', [modGrant('ticket', ['vault'], 20)]),
+  modCharm('piece_tuba', '튜바 모자', 'TUBA HAT', 'rare', 3, '🎺', [modGrant('ticket', ['seven'], 20)]),
+  modCharm('finger_counter', '손가락 카운터', 'FINGER COUNTER', 'advanced', 3, '🖐️', [modGrant('repetition', ['lemon', 'cherry'], 15)]),
+  modCharm('two_batteries', '건전지 두 알', 'TWO BATTERIES', 'rare', 3, '🔋', [modGrant('battery', ['clover', 'bell'], 6)]),
+  modCharm('crystal_ball', '수정 구슬', 'CRYSTAL BALL', 'advanced', 3, '🔮', [modGrant('chain', ['diamond', 'vault', 'seven'], 12)]),
+  ...MOD_CHARM_DEFS,
+];
+
+// ═══ v2.4 성역 유물 8종 추가 (원작 #146~#155 완성 · 기존 white_candle·halo_ring 포함 10종) ═══
+//   [전화 "도와줘!" 전용 · 가격 0 · 오리지널 명칭]
+export const SACRED_CHARMS = [
+  { id: 'angel_hand', name: '천사의 손', en: "ANGEL'S HAND", rarity: 'legend', price: 0, emoji: '🤲', tags: ['성역', '패턴', '충전'], kind: 'sacred', type: 'button', charges: 1, desc: '백색 전화 전용 — [버튼] 이번 라운드까지 2칸 패턴(HOR-S/VER-S/DIAG-S) 중 무작위 1종을 패턴 목록에 영구 추가 (최대 3종) · 충전 전부 소모 · 라운드 종료 +1 충전' },
+  { id: 'god_eye', name: '신의 눈', en: "GOD'S EYE", rarity: 'legend', price: 0, emoji: '👁️', tags: ['성역', '패턴'], kind: 'sacred', desc: '백색 전화 전용 — EYE 패턴을 득점할 때마다 이번 런에서 EYE로 번 코인 전액을 다시 획득' },
+  { id: 'holy_spirit', name: '성령', en: 'HOLY SPIRIT', rarity: 'legend', price: 0, emoji: '🕊️', tags: ['성역', '각인'], kind: 'sacred', desc: '백색 전화 전용 — 999를 득점할 때마다 테이블 위 모든 유물에 무작위 각인 부여' },
+  { id: 'sacred_heart', name: '성스러운 심장', en: 'SACRED HEART', rarity: 'legend', price: 0, emoji: '❤️‍🔥', tags: ['성역', '충전'], kind: 'sacred', desc: '백색 전화 전용 — 붉은 버튼 사용 시 50% 확률로 충전 미소모' },
+  { id: 'halo_glow', name: '후광', en: 'HALO GLOW', rarity: 'legend', price: 0, emoji: '😇', tags: ['성역', '패턴'], kind: 'sacred', desc: '백색 전화 전용 — 한 스핀에 패턴 1개만 나오면 인접 심볼이 그 패턴의 심볼로 변환' },
+  { id: 'blood', name: '피', en: 'BLOOD', rarity: 'legend', price: 0, emoji: '🩸', tags: ['성역', '수정자'], kind: 'sacred', modGrants: [modGrant('repetition', ['lemon', 'cherry'], 15), modGrant('battery', ['clover', 'bell'], 5), modGrant('chain', ['diamond', 'vault', 'seven'], 15)], desc: '백색 전화 전용 — 레몬·체리 반복 +15%p · 클로버·종 축전 +5%p · 다이아·금고·7 연쇄 +15%p' },
+  { id: 'flesh', name: '몸', en: 'FLESH', rarity: 'legend', price: 0, emoji: '🧍', tags: ['성역', '수정자'], kind: 'sacred', modGrants: [modGrant('token', ['lemon', 'cherry'], 15), modGrant('ticket', ['clover', 'bell'], 15), modGrant('golden', ['diamond', 'vault', 'seven'], 15)], desc: '백색 전화 전용 — 레몬·체리 징표 +15%p · 클로버·종 권표 +15%p · 다이아·금고·7 황금 +15%p' },
+  { id: 'rib', name: '갈비뼈', en: 'RIBCAGE', rarity: 'legend', price: 0, emoji: '🦴', tags: ['성역', '배수'], kind: 'sacred', desc: '백색 전화 전용 — 999를 득점할 때마다 이번 라운드까지 패턴 배수 ×2' },
+  { id: 'wheel', name: '수레바퀴', en: 'WHEEL', rarity: 'legend', price: 0, emoji: '☸️', tags: ['성역', '잭팟'], kind: 'sacred', desc: '백색 전화 전용 — 999를 득점할 때마다 다음 스핀 잭팟 확정 (적립 가능)' },
+];
+
+// ═══ v2.4 시체 조각 5종 — 슬롯 1 · 폐기 불가 · 빚 +5% · 해골은 상점 등장 ═══
+const CORPSE_DESC = '시체 조각 — 슬롯 1 · 폐기 불가 · 빚 +5% · 데드라인 종료 시 서랍에 있으면 삭제';
+export const CORPSE_CHARMS = [
+  { id: 'corpse_arm_l', name: '시체 조각 · 왼팔', en: 'CADAVER · LEFT ARM', rarity: 'legend', price: 0, emoji: '🦴', tags: ['시체'], kind: 'corpse', desc: CORPSE_DESC },
+  { id: 'corpse_arm_r', name: '시체 조각 · 오른팔', en: 'CADAVER · RIGHT ARM', rarity: 'legend', price: 0, emoji: '🦴', tags: ['시체'], kind: 'corpse', desc: CORPSE_DESC },
+  { id: 'corpse_leg_l', name: '시체 조각 · 왼다리', en: 'CADAVER · LEFT LEG', rarity: 'legend', price: 0, emoji: '🦴', tags: ['시체'], kind: 'corpse', desc: CORPSE_DESC },
+  { id: 'corpse_leg_r', name: '시체 조각 · 오른다리', en: 'CADAVER · RIGHT LEG', rarity: 'legend', price: 0, emoji: '🦴', tags: ['시체'], kind: 'corpse', desc: CORPSE_DESC },
+  { id: 'skull', name: '해골', en: 'SKULL', rarity: 'normal', price: 1, emoji: '💀', tags: ['시체', '상점'], kind: 'corpse', shop: true, desc: '해골 — 슬롯 1 · 폐기 불가 · 빚 +5% · 매 데드라인 시작 시 장착된 다른 시체 조각 수만큼 빈 서랍에 무료 유물 생성' },
+];
+export const CORPSE_IDS = CORPSE_CHARMS.map((c) => c.id);
+export const CORPSE_LIMB_IDS = CORPSE_CHARMS.filter((c) => c.id !== 'skull').map((c) => c.id);
+
+// 수정자 부여 유물 메타데이터 (engine 모듈 사용)
+export const MOD_GRANTS = {};
+export const MOD_SCALERS = {
+  dealer:   { charm: 'dealing_dealer', mod: 'token',      base: 5,  cap: 15, bonusKey: 'dealer', step: 1 },
+  king:     { charm: 'greedy_king',    mod: 'golden',     base: 3,  cap: 25, bonusKey: 'king',   step: 2 },
+  boss:     { charm: 'angry_boss',     mod: 'ticket',     base: 5,  cap: 25, bonusKey: 'boss',   step: 1 },
+  tutor:    { charm: 'private_tutor',  mod: 'repetition', base: 25, cap: 25, decay: 5 },
+  electric: { charm: 'electrician',    mod: 'battery',    base: 5,  cap: 5,  decay: 1 },
+  fortune:  { charm: 'fortune_teller', mod: 'chain',      base: 25, cap: 25, decay: 5 },
+};
+for (const c of [...EXT_CHARMS, ...SACRED_CHARMS]) if (Array.isArray(c.modGrants)) MOD_GRANTS[c.id] = c.modGrants;
+export const MOD_SCALER_BY_CHARM = Object.fromEntries(Object.entries(MOD_SCALERS).map(([k, v]) => [v.charm, { key: k, ...v }]));
+
+// ═══ v2.4 기억 카드 20종 — 새 런 시작 시 1장 선택 · 런 전체 지속 (오리지널 명칭) ═══
+export const MEMORY_CARDS = [
+  { id: 'M01', name: '얼룩진 기억', en: 'STAINED MEMORY', grade: 'common', desc: '효과 없음 — 기본 카드' },
+  { id: 'M02', name: '찢긴 쇼핑 목록', en: 'TORN SHOPPING LIST', grade: 'uncommon', desc: '상점 진열 3칸(보통 4칸) · 매 데드라인 시작 무료 리롤 +2' },
+  { id: 'M03', name: '멈춘 손가락', en: 'STOPPED FINGER', grade: 'rare', desc: '데드라인 7라운드 · 라운드당 1스핀 · 조기 완료 티켓은 건너뛴 라운드당 +2' },
+  { id: 'M04', name: '꺼지지 않는 모니터', en: 'MONITOR NEVER OFF', grade: 'epic', desc: '데드라인 1라운드 · 라운드 최대 21스핀 · 시작 코인 27 · 티켓 5 · 라운드 완료 티켓 +2' },
+  { id: 'M05', name: '식은 손등', en: 'COLD HAND', grade: 'uncommon', desc: '시작 티켓 12 · 라운드 종료 티켓 0' },
+  { id: 'M06', name: '오래된 흉터', en: 'OLD SCAR', grade: 'rare', desc: '빚 50% 경감 · 시작 예치금 15 · 보유 코인 0' },
+  { id: 'M07', name: '놀이터 표적', en: 'PLAYGROUND TARGET', grade: 'uncommon', desc: '데드라인 종료 시 장착 유물 6개 이상이면 무작위 1개 폐기 → 무료 리롤 +2' },
+  { id: 'M08', name: '빛나는 망상', en: 'SHINING DELUSION', grade: 'rare', desc: '빚 2배' },
+  { id: 'M09', name: '첫 번째 선택', en: 'FIRST CHOICE', grade: 'rare', desc: 'Most Spins 라운드는 666 확률 2배 · Fewer Spins 라운드는 666 확률 절반' },
+  { id: 'M10', name: '재활 노트', en: 'REHAB NOTE', grade: 'epic', desc: '666 확률 2배 · 잭팟이 터질 때마다 이번 라운드 666으로 잃은 코인 전액 회수' },
+  { id: 'M11', name: '칠판 낙서', en: 'BLACKBOARD DOODLE', grade: 'rare', desc: '데드라인 종료 시 무작위 장착 유물 1개에 [불길] 각인 → 서랍 속 무작위 유물 1개에 무작위 각인' },
+  { id: 'M12', name: '저축 통장', en: 'SAVINGS BOOK', grade: 'uncommon', desc: '데드라인 종료마다 이자 +2%p (최대 16%) · 이자 코인은 데드라인 종료 시에만 지급' },
+  { id: 'M13', name: '빼앗긴 자리', en: 'TAKEN SEAT', grade: 'common', desc: '기본 유물 슬롯 6 · 상점 유물 영구 -1T' },
+  { id: 'M14', name: '동전 던지기', en: 'COIN FLIP', grade: 'rare', desc: '데드라인 종료 시 50%: 서랍 유물 전부 폐기 / 50%: 서랍 유물 전부 무작위 각인' },
+  { id: 'M15', name: '낙제생 책상', en: 'FAILED DESK', grade: 'common', desc: '시작 시 무작위 심볼 2종 확률 반감 (영구)' },
+  { id: 'M16', name: '찢어진 편지', en: 'TORN LETTER', grade: 'epic', desc: 'D3부터 매 데드라인 마지막 라운드에 666 최소 1개 보장' },
+  { id: 'M17', name: '잠긴 서랍', en: 'LOCKED DRAWER', grade: 'common', desc: '정해진 유물 8종 영구 등장 금지' },
+  { id: 'M18', name: '첫 설렘', en: 'FIRST FLUTTER', grade: 'uncommon', desc: '전화 능력 1회 더 발동 · 매 데드라인 시작 시 상점 진열 비어 있음' },
+  { id: 'M19', name: '비싼 마음', en: 'EXPENSIVE HEART', grade: 'rare', desc: '상점 유물 전부 무작위 각인(강제 확률표) · 시작 티켓 4' },
+  { id: 'M20', name: '마지막 주사', en: 'LAST INJECTION', grade: 'epic', desc: '버튼 유물 1회 더 발동 · 라운드 종료 충전 없음' },
+];
+export const MEMORY_CARD = Object.fromEntries(MEMORY_CARDS.map((c) => [c.id, c]));
+export const CARD_GRADE_W = { common: 1.0, uncommon: 0.85, rare: 0.65, epic: 0.5 };
+export const CARD_BANNED_CHARMS = ['dust_pepper', 'chili_tin', 'lucky_wire', 'bent_clip', 'broken_zipper', 'pocket_notebook', 'coupon_scissors', 'tip_jar'];
+// 강제 각인 확률표 (비싼 마음 카드) — 9.5 / 14.3 / 14.3 / 19 / 19 / 4.5 / 14.3
+export const TRAIT_FORCED_PCT = { dream: 9.5, mania: 14.3, omen: 14.3, regular: 19, gamble: 19, obsess: 4.5, invest: 14.3 };
+
+export function normalizeCharm(c) {
   const kind = c.kind || c.type || 'passive';
   const out = Object.assign({}, c, { kind, tier: c.tier || 'base' });
   out.type = kind === 'button' ? 'button' : (kind === 'instant' ? 'instant' : (c.type || kind));
   if (kind === 'button' && !out.charges) out.charges = 1;
   if (kind === 'sacred') { out.sellable = false; out.shop = false; }
   if (kind === 'curse') { out.sellable = false; }
-  if (!out.slot) out.slot = (kind === 'instant' || kind === 'sacred') ? 0 : 1;
-  // 상점 7단계 reroll 등급 (rt) — 등급·가격으로 배정
-  if (out.rt === undefined) {
-    if (out.rarity === 'normal') out.rt = out.price >= 4 ? 1 : 0;
-    else if (out.rarity === 'advanced') out.rt = out.price >= 4 ? 2 : 1;
-    else if (out.rarity === 'rare') out.rt = out.price >= 4 ? 4 : 3;
-    else out.rt = out.price >= 5 ? 6 : 5;
-  }
+  if (kind === 'corpse') { out.sellable = false; if (out.shop !== true) out.shop = false; }
+  if (!out.slot && out.slot !== 0) out.slot = (kind === 'instant' || kind === 'sacred') ? 0 : 1;
+  if (out.slotAdj) out.slotAdj = out.slotAdj;
+  // v2.4 (P1 #12): rt 명시 고정 표(RT_FIXED) 또는 유물별 override
+  if (out.rt === undefined) out.rt = rtFor(out);
   return out;
 }
 
-export const CHARMS = [...BASE_CHARMS, ...CORE_CHARMS].map(normalizeCharm);
+export function isButtonCharm(def) { return !!def && (def.kind === 'button' || def.type === 'button'); }
+
+export const CHARMS = [...BASE_CHARMS, ...CORE_CHARMS, ...EXT_CHARMS, ...SACRED_CHARMS, ...CORPSE_CHARMS].map(normalizeCharm);
 export const CHARM = Object.fromEntries(CHARMS.map((c) => [c.id, c]));
 export const CHARM_IDS = CHARMS.map((c) => c.id);
 export const CORE_CHARM_IDS = CORE_CHARMS.map((c) => c.id);
-export const SHOP_CHARMS = CHARMS.filter((c) => c.kind !== 'sacred' && c.kind !== 'curse');
+export const EXT_CHARM_IDS = EXT_CHARMS.map((c) => c.id);
+export const SACRED_CHARM_IDS = CHARMS.filter((c) => c.kind === 'sacred').map((c) => c.id);
+export const GENERAL_CHARMS = CHARMS.filter((c) => c.kind !== 'sacred' && c.kind !== 'corpse' && c.kind !== 'curse');
+export const SHOP_CHARMS = CHARMS.filter((c) => (c.kind !== 'sacred' && c.kind !== 'curse' && c.kind !== 'corpse') || (c.kind === 'corpse' && c.shop === true));
 
 // ── 전화 계약 풀 (일반 24 · 붉은 9 · 백색 8) — 100% 오리지널 문구 ──────────────
 export const CALL_META = {
   normal: { title: '저당 전화', en: 'DEBT CALL', sub: '수화기 너머에서 누군가 계약을 속삭인다', tone: 'normal' },
   red: { title: '붉은 전화', en: 'RED CALL', sub: '끊으면 살아남는다. 받으면 부자가 된다 — 대신 무언가를 잃는다', tone: 'red' },
-  white: { title: '백색 전화', en: 'WHITE CALL', sub: '세 번의 거절 끝에 찾아온 성역 — 666이 999로 뒤집히고 S형 2연(×0.5) 패턴이 열린다', tone: 'white' },
+  white: { title: '백색 전화', en: 'WHITE CALL', sub: '세 번의 거절 끝에 찾아온 성역 — 666이 999로 뒤집히고, 성역 유물로 2칸 패턴이 열린다', tone: 'white' },
 };
 
 export const CALLS = {
@@ -426,7 +570,6 @@ export const CALLS = {
     { id: 'r_halffruit', grade: 'ultra', q: '"여기엔 먹을 게 곰팡이뿐이야"', desc: '체리·레몬 확률 반감 (영구) + 아무 유물 하나에 [불길] 각인', tag: '저주', risk: true },
     { id: 'r_halfmid', grade: 'rare', q: '"오늘이 며칠이지?"', desc: '클로버·종 확률 반감 (영구)', tag: '저주', risk: true },
     { id: 'r_halfprem', grade: 'uncommon', q: '"난 이미 전부 다 걸었어"', desc: '다이아·금고·7 확률 반감 (영구)', tag: '저주', risk: true },
-    { id: 'r_debt', grade: 'uncommon', q: '"빚을 20% 깎아줄게"', desc: '다음 데드라인 빚 -20% · 티켓 절반', tag: '거래', risk: true },
   ],
   white: [
     { id: 'w_sym3', grade: 'common', q: '"머릿속을 정리하고 있어"', desc: '심볼 배수 +3', tag: '성역' },

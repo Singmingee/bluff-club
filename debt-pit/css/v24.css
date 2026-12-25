@@ -1,0 +1,91 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   DEBT PIT v2.4.0 — 공식 위키 1:1 완전체
+   1) 서랍 4칸 (보관/꺼내기 · 잠김 상태 · 라운드 중 비활성)
+   2) 메모리 팩 (ATM 패널) · 기억 카드 20종 모달 + 하드 모드 토글 (홈)
+   3) 엔딩 열쇠 제안 모달 · 배드/굿 엔딩 모달
+   4) HUD 신규 플래그 (전화 울림 · 기억 카드 · 하드 · 시체 · 서랍 · 열쇠)
+   ───────────────────────────────────────────────────────────────────────────── */
+:root { --dp24-gold: #ffd15c; --dp24-orange: #ff8a1e; --dp24-crimson: #ff2a36; --dp24-cream: #f2ede2; --dp24-holy: #fff3c4; }
+
+/* ── 1. HUD 플래그 ─────────────────────────────────────────────────────────── */
+.dp-flag-ring { border-color: #ff8a1e !important; color: #ffd15c !important; animation: dp24ring 1.1s steps(2, end) infinite; }
+@keyframes dp24ring { 50% { opacity: .45; } }
+.dp-flag-card { border-color: #6b5a2a; color: #ffe7a6; }
+.dp-flag-hard { border-color: #7a2030; color: #ff7a86; }
+.dp-flag-corpse { border-color: #5b5140; color: #d9c9a3; }
+.dp-flag-drawer { border-color: #3b4a5a; color: #a9c6e0; }
+.dp-flag-key { border-color: #ffd15c; color: #ffe9a3; }
+
+/* ── 2. 서랍 4칸 (유물 탭 하단) ───────────────────────────────────────────── */
+.dp-drawer-block { margin-top: 10px; padding-top: 8px; border-top: 1px solid #1b1713; }
+.dp-drawer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.dp-drawer-slot { background: #0b0a09; border: 1px solid #221c15; padding: 7px 8px; min-height: 76px; display: flex; flex-direction: column; gap: 5px; }
+.dp-drawer-slot.locked { opacity: .55; border-style: dashed; }
+.dp-drawer-slot.has { border-color: #6b5a2a; }
+.dp-drawer-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.dp-drawer-head b { font-size: 11.5px; color: var(--dp24-cream); }
+.dp-drawer-head small { font-size: 9.5px; color: #8b867c; }
+.dp-drawer-lock { font-size: 20px; text-align: center; padding: 8px 0; opacity: .7; }
+.dp-drawer-empty { font-size: 10px; color: #7d786e; line-height: 1.45; }
+.dp-drawer-item { display: flex; gap: 6px; align-items: flex-start; }
+.dp-drawer-item img { width: 26px; height: 26px; flex: 0 0 auto; image-rendering: pixelated; }
+.dp-drawer-item span { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.dp-drawer-item b { font-size: 11px; color: var(--dp24-cream); }
+.dp-drawer-item small { font-size: 9px; color: #8b867c; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dp-charm-actions { flex-wrap: wrap; row-gap: 5px; }
+
+/* ── 3. 메모리 팩 (ATM 패널) ──────────────────────────────────────────────── */
+.dp-pack { margin-top: 8px; border: 1px solid #2a2216; background: #090807; padding: 8px 9px; display: flex; flex-direction: column; gap: 6px; }
+.dp-pack-head b { font-size: 12px; color: var(--dp24-gold); }
+.dp-pack-head small { display: block; font-size: 9.5px; color: #8b867c; line-height: 1.5; margin-top: 2px; }
+.dp-pack-btn { width: 100%; }
+
+/* ── 4. 기억 카드 모달 + 하드 모드 토글 (홈) ─────────────────────────────── */
+.dp-modal-back.dp-modal-cards .dp-modal { width: min(880px, 96vw); max-height: 92dvh; overflow: auto; }
+.dp-mc-count { color: var(--dp24-gold); font-size: 14px; }
+.dp-hard-row { display: flex; flex-direction: column; gap: 5px; margin: 6px 0 10px; }
+.dp-hard-toggle { width: 100%; padding: 10px 12px; background: #0a0908; border: 1px solid #3a2c18; color: #d8c9a8; font-family: var(--font-kr); font-size: 12.5px; font-weight: 800; cursor: pointer; text-align: left; }
+.dp-hard-toggle.on { border-color: var(--dp24-crimson); color: #ff8a96; background: #150809; }
+.dp-hard-toggle:disabled { opacity: .5; cursor: not-allowed; }
+.dp-hard-row small { font-size: 10px; color: #8b867c; }
+.dp-card-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.dp-card { position: relative; text-align: left; background: #0a0908; border: 1px solid #241d15; color: var(--dp24-cream); padding: 9px 9px 8px; display: flex; flex-direction: column; gap: 3px; cursor: pointer; font-family: var(--font-kr); transition: border-color .1s, box-shadow .1s; }
+.dp-card:hover:not(:disabled) { border-color: var(--dp24-orange); box-shadow: inset 0 0 0 1px var(--dp24-gold); }
+.dp-card.on { border-color: var(--dp24-gold); box-shadow: inset 0 0 0 2px var(--dp24-gold), 0 0 18px -8px rgba(255, 209, 92, .8); background: #12100a; }
+.dp-card.locked { opacity: .42; cursor: not-allowed; }
+.dp-card.g-epic:not(.locked) { border-color: #6a3a7a; }
+.dp-card.g-rare:not(.locked) { border-color: #2f4a6a; }
+.dp-card-badge { position: absolute; top: 6px; right: 7px; font-size: 13px; line-height: 1; }
+.dp-card b { font-size: 12.5px; color: var(--dp24-cream); padding-right: 18px; }
+.dp-card small.en { font-size: 8.5px; letter-spacing: .04em; color: #8b867c; }
+.dp-card p { margin: 3px 0 0; font-size: 10px; line-height: 1.45; color: #b8b0a2; }
+.dp-home-mods { display: block; font-size: 10px; color: #b9a780; letter-spacing: .02em; margin-top: 2px; }
+
+/* ── 5. 엔딩 열쇠 제안 모달 ───────────────────────────────────────────────── */
+.dp-modal-back.dp-modal-key .dp-modal { width: min(560px, 94vw); }
+.dp-key { text-align: center; padding: 6px 4px 2px; }
+.dp-key h3 { margin: 4px 0 8px; font-size: 22px; color: var(--dp24-cream); font-family: 'Galmuri11', var(--font-kr, sans-serif); }
+.dp-key.holy h3 { color: var(--dp24-holy); text-shadow: 0 0 16px rgba(255, 240, 170, .4); }
+.dp-key.skeleton h3 { color: #ffb3a0; }
+.dp-key p { font-size: 12.5px; line-height: 1.65; color: #b8b0a2; margin: 0 0 8px; }
+.dp-key-sub { font-size: 10.5px !important; color: #8b867c !important; }
+.dp-key .dp-modal-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+
+/* ── 6. 배드 / 굿 엔딩 ───────────────────────────────────────────────────── */
+.dp-ending.is-good .dp-ending-glow { background: radial-gradient(circle at 50% 30%, rgba(255, 240, 170, .28), transparent 62%); }
+.dp-ending.is-good h3 { color: var(--dp24-holy); text-shadow: 0 0 18px rgba(255, 240, 170, .35); }
+.dp-ending.is-bad h3 { color: #ff9a8c; }
+.dp-ending.is-bad .dp-ending-glow { background: radial-gradient(circle at 50% 30%, rgba(255, 42, 54, .22), transparent 62%); }
+.dp-ending-card { font-size: 11px; color: #b9a780; margin: 8px 0 0; }
+
+/* ── 7. 모바일 ───────────────────────────────────────────────────────────── */
+@media (max-width: 759px) {
+  .dp-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dp-card p { font-size: 9.5px; }
+  .dp-drawer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dp-key h3 { font-size: 18px; }
+}
+@media (max-height: 460px) and (orientation: landscape) {
+  .dp-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dp-key h3 { font-size: 16px; }
+}
