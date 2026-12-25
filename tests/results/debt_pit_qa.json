@@ -227,7 +227,7 @@
    ]
   },
   "engine": {
-   "pass": 73,
+   "pass": 75,
    "fail": 0,
    "checks": [
     {
@@ -316,6 +316,16 @@
      "detail": "line3,line3,line3,line3,line3,full5,x,mtn,valley,eye,jackpot"
     },
     {
+     "name": "S형 2연 ×0.5 — fires only in sacred (백색 전화) mode, for symbols with no higher pattern",
+     "ok": true,
+     "detail": "s2:lemon,s2:clover,s2:bell,s2:seven"
+    },
+    {
+     "name": "S형 2연 never overrides a symbol that already scored (cherry keeps LINE-3, only lemons add S형)",
+     "ok": true,
+     "detail": "line3:cherry,line3:lemon,line3:lemon,line3:lemon,line3:lemon,full5:lemon,full5:lemon"
+    },
+    {
      "name": "LINE-3 base value 1, cherry base 2 → 2 per hit",
      "ok": true,
      "detail": "[\"line3:cherry\"]"
@@ -333,17 +343,17 @@
     {
      "name": "Luck 10 → EYE (10 cells) forced",
      "ok": true,
-     "detail": "eye,line4,line3"
+     "detail": "eye"
     },
     {
      "name": "Luck 7 → MTN or VALLEY forced",
      "ok": true,
-     "detail": "mtn,line3"
+     "detail": "valley,line3"
     },
     {
      "name": "Luck 5 → VEE/PEAK/X forced",
      "ok": true,
-     "detail": "x"
+     "detail": "vee"
     },
     {
      "name": "Pity: 4-streak blank → Luck +5",
@@ -358,17 +368,17 @@
     {
      "name": "OLS natural luck fires on schedule (D2+) + spark",
      "ok": true,
-     "detail": "[{\"k\":\"자연 행운 OLS\",\"v\":7}]"
+     "detail": "[{\"k\":\"자연 행운 OLS\",\"v\":8}]"
     },
     {
      "name": "ILS natural luck fires at D1 spin 3",
      "ok": true,
-     "detail": "[{\"k\":\"자연 행운 ILS\",\"v\":7}] spin=3"
+     "detail": "[{\"k\":\"자연 행운 ILS\",\"v\":6}] spin=3"
     },
     {
      "name": "666 (D3-6) forfeits the round earnings only",
      "ok": true,
-     "detail": "{\"mode\":\"round\",\"forfeited\":40,\"cells\":[1,6,11],\"chance\":1.5} coins=56"
+     "detail": "{\"mode\":\"round\",\"forfeited\":40,\"cells\":[11,12,13],\"chance\":1.5} coins=56"
     },
     {
      "name": "666 marks roundHas666 for red-call eligibility",
@@ -378,7 +388,7 @@
     {
      "name": "666 (D7+) forfeits ALL wallet coins but ATM deposit stays safe",
      "ok": true,
-     "detail": "{\"mode\":\"wallet\",\"forfeited\":476,\"cells\":[3,8,13],\"chance\":1.5} atm=300"
+     "detail": "{\"mode\":\"wallet\",\"forfeited\":476,\"cells\":[12,13,14],\"chance\":1.5} atm=300"
     },
     {
      "name": "curse shield negates 666 (consumes 1 charge)",
@@ -468,7 +478,7 @@
     {
      "name": "shop purchase deducts tickets & adds charm (or applies instant)",
      "ok": true,
-     "detail": "{\"ok\":true,\"id\":\"ram_horn\",\"charm\":{\"id\":\"ram_horn\",\"name\":\"숫양 뿔\",\"en\":\"RAM HORN\",\"rarity\":\"advanced\",\"price\":2,\"emoji\":\"🐏\",\"tags\":[\"저주역이용\""
+     "detail": "{\"ok\":true,\"id\":\"holey_wallet\",\"charm\":{\"id\":\"holey_wallet\",\"name\":\"구멍 난 지갑\",\"en\":\"HOLEY WALLET\",\"rarity\":\"normal\",\"price\":1,\"emoji\":\"👝\",\"t"
     },
     {
      "name": "slot full → NO_SLOT (must discard first)",
@@ -513,7 +523,7 @@
     {
      "name": "loyal_stamp: -1 ticket price on every shop offer",
      "ok": true,
-     "detail": "tip_jar:1,silver_liner:0,second_verse:1,inked_arcana:1"
+     "detail": "iron_star:2,bent_pass:0,small_star:2,coupon_scissors:1"
     },
     {
      "name": "combo: second_verse retriggers + triple_crown ×2.5 → comboMult 2.5, hits >= 3",
@@ -538,7 +548,7 @@
     {
      "name": "small_star: blank then next spin forces center FULL-5",
      "ok": true,
-     "detail": "full5:vault,line3:lemon"
+     "detail": "full5:vault,line3:vault"
     },
     {
      "name": "0 coins → most/fewer blocked (NO_COINS) & free 1-spin available (ticket +1)",
@@ -634,7 +644,7 @@
     {
      "name": "CTA navigates to /debt-pit/ (independent sub game)",
      "ok": true,
-     "detail": "http://127.0.0.1:9471/debt-pit/"
+     "detail": "http://127.0.0.1:9473/debt-pit/"
     },
     {
      "name": "DEBT PIT title & back link (< 벅샷 룰렛 → ../)",
@@ -649,7 +659,7 @@
     {
      "name": "bluffclub.* localStorage byte-identical while playing DEBT PIT (0 bytes touched)",
      "ok": true,
-     "detail": "{'bluffclub.accounts.v1': True, 'bluffclub.whatsnew.shown.v1': True, 'bluffclub.update.dismissed.v1': True, 'bluffclub.session.v1': True}"
+     "detail": "{'bluffclub.update.dismissed.v1': True, 'bluffclub.accounts.v1': True, 'bluffclub.session.v1': True, 'bluffclub.whatsnew.shown.v1': True}"
     },
     {
      "name": "bluffclub snapshot complete (accounts/session present)",
@@ -669,7 +679,7 @@
     {
      "name": "< 벅샷 룰렛 back → lobby restored",
      "ok": true,
-     "detail": "http://127.0.0.1:9471/#/lobby"
+     "detail": "http://127.0.0.1:9473/#/lobby"
     },
     {
      "name": "back navigation zero errors",
@@ -725,7 +735,7 @@
     {
      "name": "buying an offer spends tickets and equips (or instantly applies) the charm",
      "ok": true,
-     "detail": "{'t': 21, 'charms': ['drip_candle'], 'sold': True}"
+     "detail": "{'t': 20, 'charms': ['glass_eyeball'], 'sold': True}"
     },
     {
      "name": "charm trigger popup or toast shown after purchase",
@@ -785,7 +795,7 @@
     {
      "name": "round end adds compound interest to ATM & advances round (roundChoice)",
      "ok": true,
-     "detail": "{'a1': {'atm': 88, 'coins': 0, 'rate': 10}, 'a2': {'atm': 96, 'round': 2, 'phase': 'roundChoice', 'tickets': 22}, 'est': 8}"
+     "detail": "{'a1': {'atm': 88, 'coins': 0, 'rate': 10}, 'a2': {'atm': 96, 'round': 2, 'phase': 'roundChoice', 'tickets': 21}, 'est': 8}"
     },
     {
      "name": "ATM withdraw returns all deposit to coins",
@@ -835,7 +845,7 @@
     {
      "name": "sacred 999 flip: burst \"999\" shown, curse count unchanged (no forfeit)",
      "ok": true,
-     "detail": "{'got999': True, 'curse': 1, 'sacred': True, 'coins': 967145, 'before': 1}"
+     "detail": "{'got999': True, 'curse': 1, 'sacred': True, 'coins': 967147, 'before': 1}"
     },
     {
      "name": "debt unmet at deadline end → hatch game over modal",
@@ -850,7 +860,7 @@
     {
      "name": "records saved: runs & bestDeadline updated",
      "ok": true,
-     "detail": "{'runs': 1, 'best': 7, 'spin': 22}"
+     "detail": "{'runs': 1, 'best': 7, 'spin': 24}"
     },
     {
      "name": "restart begins a fresh run (D1 / 13 coins / 2 tickets / 0 charms)",
@@ -1007,12 +1017,12 @@
     {
      "name": "[390x844] phone modal fits viewport",
      "ok": true,
-     "detail": "{'x': 17.615859985351562, 'y': 216.21920776367188, 'w': 363.158935546875, 'h': 439.5615539550781, 'right': 380.77479553222656, 'bottom': 655.78076171875, 'vw': 390, 'vh': 844}"
+     "detail": "{'x': 12, 'y': 195.421875, 'w': 374.390625, 'h': 453.15625, 'right': 386.390625, 'bottom': 648.578125, 'vw': 390, 'vh': 844}"
     },
     {
      "name": "[390x844] 3 call choices fit modal width",
      "ok": true,
-     "detail": "[{'l': 33.135860443115234, 'r': 365.25475692749023, 'w': 332.118896484375}, {'l': 33.135860443115234, 'r': 365.25475692749023, 'w': 332.118896484375}, {'l': 33.135860443115234, 'r': 365.25475692749023, 'w': 332.118896484375}]"
+     "detail": "[{'l': 28, 'r': 370.390625, 'w': 342.390625}, {'l': 28, 'r': 370.390625, 'w': 342.390625}, {'l': 28, 'r': 370.390625, 'w': 342.390625}]"
     },
     {
      "name": "[390x844] phone modal: zero errors/rejections",
@@ -1392,6 +1402,6 @@
    ]
   }
  },
- "pass": 271,
+ "pass": 273,
  "fail": 0
 }

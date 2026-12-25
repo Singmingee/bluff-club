@@ -267,6 +267,11 @@ async () => {
     ok('MTN suppresses VEE + FULL-5 + LINE-3 (only mtn fires)', h.join(',') === 'mtn', h.join(',')); }
   { const g = blank('cherry'); let h = findPatterns(g).map(x => x.id);
     ok('JACKPOT fires together with other patterns (additive exception)', h.includes('jackpot') && h.includes('eye') && h.includes('mtn') && h.includes('valley') && h.includes('full5'), h.join(',')); }
+  { let bg = null; for (let k = 0; k < 4000 && !bg; k++) { const t = Array.from({length:15}, () => ['cherry','lemon','clover','bell','diamond','vault','seven'][Math.floor(Math.random()*7)]); if (!findPatterns(t).length && findPatterns(t, { sacred: true }).length) bg = t; }
+    const h0 = findPatterns(bg), h1 = findPatterns(bg, { sacred: true });
+    ok('S형 2연 ×0.5 — fires only in sacred (백색 전화) mode, for symbols with no higher pattern', h0.length === 0 && h1.length > 0 && h1.every(h => h.id === 's2' && h.val === 0.5 && h.cells.length === 2), h1.map(h => h.id + ':' + h.symbol).join(',')); }
+  { const g = blank('lemon'); put(g, [0,1,2], 'cherry'); const hs = findPatterns(g, { sacred: true });
+    ok('S형 2연 never overrides a symbol that already scored (cherry keeps LINE-3, only lemons add S형)', !hs.some(h => h.id === 's2' && h.symbol === 'cherry') && hs.some(h => h.symbol === 'cherry' && h.id === 'line3'), hs.map(h => h.id + ':' + h.symbol).join(',')); }
   // scoring formula: 심볼값 × 심볼배수 × 패턴값 × 패턴배수
   { const g = new E.Game(E.defaultRecords()); g.newRun(); g.run.phase = 'playing'; g.run.spinsLeft = 5;
     g.force = { grid: ['lemon','lemon','lemon','bell','bell','bell','bell','bell','bell','bell','bell','bell','bell','bell','bell'], curse: false, luck: 0 };

@@ -81,18 +81,31 @@ function isSubset(a, b) {
   return true;
 }
 
-export function findPatterns(grid) {
+export function findPatterns(grid, opts) {
+  const sacred = !!(opts && opts.sacred);
   const hits = [];
   for (const s of SYMBOL_IDS) {
     const matched = [];
     for (const p of PATTERNS) {
+      if (p.sacredOnly) continue;
       for (const cells of p.placements) {
         let ok = true;
         for (let k = 0; k < cells.length; k++) if (grid[cells[k]] !== s) { ok = false; break; }
         if (ok) matched.push({ id: p.id, symbol: s, cells: cells.slice(), val: p.val });
       }
     }
-    if (!matched.length) continue;
+    if (!matched.length) {
+      // 성역 모드: 상위 패턴이 없는 심볼에 한해 S형 2연 (가로 → 세로 → 대각, ×0.5) 이 붙는다
+      if (sacred) {
+        for (const cells of PATTERN.s2.placements) {
+          if (grid[cells[0]] === s && grid[cells[1]] === s) {
+            hits.push({ id: 's2', symbol: s, cells: cells.slice(), val: PATTERN.s2.val });
+            break;
+          }
+        }
+      }
+      continue;
+    }
     const nonJp = matched.filter((m) => m.id !== 'jackpot');
     // a smaller pattern swallowed by a bigger pattern of the same symbol does not fire (JACKPOT is the exception)
     const filtered = nonJp.filter((a) => !nonJp.some((b) => b !== a && b.val > a.val && isSubset(a.cells, b.cells)));
@@ -429,7 +442,7 @@ export class Game {
     const curseBlocked = !!curse;
 
     // ── 4) Hits & retriggers ─────────────────────────────────────────────────
-    let hits = curseBlocked ? [] : findPatterns(grid);
+    let hits = curseBlocked ? [] : findPatterns(grid, { sacred: r.sacredMode });
     if (!curseBlocked && hits.length) {
       if (this.has('second_verse') && r.roundSpinIndex === 1) {
         const base = hits.slice();

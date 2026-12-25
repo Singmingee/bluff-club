@@ -179,7 +179,7 @@ function showHelpModal() {
       <p><b>4.</b> <b>Luck</b>은 같은 심볼 n개를 강제로 맞춥니다. D1은 ILS, D2부터 OLS 자연 행운이 주기적으로 터지고, 4연속 꽝이면 천장 <b>Luck +5</b>(이후 +1씩). Luck 15 이상은 <b>잭팟 확정</b>.</p>
       <p><b>5.</b> <b>붉은 6</b>은 D3부터 1.5% — 666이 터지면 D3~6은 이번 라운드 수익, D7부터는 보유 코인 전액을 몰수합니다. <b>ATM에 넣은 예치금은 안전</b>합니다.</p>
       <p><b>6.</b> <b>이자 ATM</b>에 입금하면 라운드 종료마다 복리 <b>10%</b>(유물로 강화)가 붙습니다. 모은 돈(보유+예치)이 목표 빚을 넘으면 데드라인 클리어!</p>
-      <p><b>7.</b> 클리어할 때마다 <b>비밀 전화</b>가 울립니다 — 3지선다 계약. D3·D7·직전 666에는 <b>붉은 전화</b>, 붉은 전화를 3번 거절하면 <b>백색 전화(성역)</b>가 찾아와 666을 999로 뒤집습니다.</p>
+      <p><b>7.</b> 클리어할 때마다 <b>비밀 전화</b>가 울립니다 — 3지선다 계약. D3·D7·직전 666에는 <b>붉은 전화</b>, 붉은 전화를 3번 거절하면 <b>백색 전화(성역)</b>가 찾아와 666을 999로 뒤집고 <b>S형 2연(×0.5)</b> 패턴을 열어 줍니다.</p>
       <p><b>8.</b> <b>티켓</b>으로 상점의 <b>행운 유물</b>을 사서 슬롯에 장착하세요(기본 5칸). 유물은 스핀 · Luck · 배수 · 이자를 폭발적으로 바꿉니다.</p>
       <p class="dp-help-credit">3D: “Vintage Telephone” by mvrc.art · “CC0 - Gold Coin Blank” by plaggy · “game ready dystopian gritty cash machine” by BatOnDrugs — Sketchfab · CC BY 4.0<br>효과음: OpenGameArt · Kenney (CC0) · <button type="button" class="dp-inline-link" data-credits="1">전체 크레딧 보기</button></p>
     </div>
@@ -916,7 +916,7 @@ function openPhoneModal() {
         <p>${esc(meta.sub)}</p>
       </div>
       ${tone === 'red' && r.redRejected > 0 ? `<div class="dp-red-callout">붉은 전화 거절 ${Math.min(3, r.redRejected)}/3 — 세 번 거절하면 다음 붉은 전화가 <b>백색 전화(성역)</b>로 바뀐다</div>` : ''}
-      ${tone === 'white' ? `<div class="dp-white-callout">성역 모드 진입 — 이번 런에서 붉은 6은 <b>999</b>로 뒤집혀 라운드 수익이 2배가 된다</div>` : ''}
+      ${tone === 'white' ? `<div class="dp-white-callout">성역 모드 진입 — 이번 런에서 붉은 6은 <b>999</b>로 뒤집히고 라운드 수익이 2배, <b>S형 2연(×0.5)</b> 보너스 패턴이 열린다</div>` : ''}
       <div class="dp-call-opts">${cards}</div>
       ${redLine}
     </div>

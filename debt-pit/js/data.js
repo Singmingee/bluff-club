@@ -86,6 +86,14 @@ const VALLEY = fromRC([[0, 0], [0, 1], [0, 2], [0, 3], [0, 4], [1, 1], [1, 3], [
 const EYE = fromRC([[0, 1], [0, 2], [0, 3], [1, 0], [1, 1], [1, 3], [1, 4], [2, 1], [2, 2], [2, 3]]);
 const ALL15 = Array.from({ length: 15 }, (_, i) => i);
 
+// adjacent 2-cell pairs — HOR-S (horizontal), VER-S (vertical), DIAG-S (diagonal), for the sacred S형 2연 pattern
+export const S2 = (() => {
+  const out = [];
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) out.push([r * 5 + c, r * 5 + c + 1]);
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 5; c++) out.push([r * 5 + c, (r + 1) * 5 + c]);
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) { out.push([r * 5 + c, (r + 1) * 5 + c + 1]); out.push([r * 5 + c + 1, (r + 1) * 5 + c]); }
+  return out;
+})();
 export const PATTERNS = [
   { id: 'line3', name: 'LINE-3', kr: '라인 3', val: 1, placements: LINE3 },
   { id: 'line4', name: 'LINE-4', kr: '라인 4', val: 2, placements: LINE4 },
@@ -97,6 +105,8 @@ export const PATTERNS = [
   { id: 'valley', name: 'VALLEY', kr: '골', val: 7, placements: [VALLEY] },
   { id: 'eye', name: 'EYE', kr: '눈', val: 8, placements: [EYE] },
   { id: 'jackpot', name: 'JACKPOT', kr: '잭팟', val: 10, placements: [ALL15] },
+  // S형 2연 (HOR-S · VER-S · DIAG-S · ×0.5) — 상위 패턴이 없는 심볼에만, 성역(백색 전화) 모드에서만 발동
+  { id: 's2', name: 'S형 2연', kr: '2연', val: 0.5, placements: S2, sacredOnly: true },
 ];
 export const PATTERN = Object.fromEntries(PATTERNS.map((p) => [p.id, p]));
 export const PATTERN_IDS = PATTERNS.map((p) => p.id);
@@ -210,7 +220,7 @@ export const CHARM_IDS = CHARMS.map((c) => c.id);
 export const CALL_META = {
   normal: { title: '저당 전화', en: 'DEBT CALL', sub: '수화기 너머에서 누군가 계약을 속삭인다', tone: 'normal' },
   red: { title: '붉은 전화', en: 'RED CALL', sub: '끊으면 살아남는다. 받으면 부자가 된다 — 대신 무언가를 잃는다', tone: 'red' },
-  white: { title: '백색 전화', en: 'WHITE CALL', sub: '세 번의 거절 끝에 찾아온 성역 — 666이 999로 뒤집힌다', tone: 'white' },
+  white: { title: '백색 전화', en: 'WHITE CALL', sub: '세 번의 거절 끝에 찾아온 성역 — 666이 999로 뒤집히고 S형 2연(×0.5) 패턴이 열린다', tone: 'white' },
 };
 
 export const CALLS = {
