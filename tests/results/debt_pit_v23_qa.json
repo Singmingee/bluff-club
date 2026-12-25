@@ -1,0 +1,948 @@
+{
+ "stages": {
+  "static": {
+   "pass": 42,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "static file exists: debt-pit/index.html",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/css/v23.css",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/app.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/data.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/engine.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/icons.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/audio.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/reels.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/room3d.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "static file exists: debt-pit/js/fx.js",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "data.js DP_VERSION '2.3.0' / DP_LABEL 'v2.3.0'",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "index.html v2.3.0 + css/v23.css?v=2.3.0 + js/app.js?v=2.3.0",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "app.js module imports pinned ?v=2.3.0 (data/engine/audio/reels/room3d/icons)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "no stale 2.2.0 references in debt-pit",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "room3d version 2.3.0",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "유물 120종 = 기존 59 + 코어 61 (코어 ID 61종 고유)",
+     "ok": true,
+     "detail": "61"
+    },
+    {
+     "name": "BASE_CHARMS 59 + CORE_CHARMS 61 = 120",
+     "ok": true,
+     "detail": "156"
+    },
+    {
+     "name": "모든 유물 kind/tier 메타데이터 · sacred/instant slot 0 · button charges 1~5",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "더미 유물 0건 — 120종 ID 전부 engine.js hook 참조 (120종 · BASE 59 + CORE 61)",
+     "ok": true,
+     "detail": "[120, 59, 61, []]"
+    },
+    {
+     "name": "핵심 신규 메커니즘 상수: BASE_INTEREST 7 · START_ATM 30 · DEPOSIT_UNIT 0.05 · COUNTDOWN_MS 12000 · KEY_DROPS 5~8 · SIX_DOUBLE 6 · SIX_SINGLE 7.5",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "각인 7종 · 수정자 6종 · 전화 5등급 가중 데이터",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "전화 풀 24/9/8 (normal/red/white)",
+     "ok": true,
+     "detail": "[24, 9, 8]"
+    },
+    {
+     "name": "레트로 CRT 도트 아이콘 모듈 (20×20 캔버스 · 픽셀 · 등급 테두리 · kind 마크)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "v23.css: dp-ci · 각인 배지 · 전화 도구 · Countdown 배너 · 구매 버튼",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "index.html: 속도 버튼 #dpSpeed · 구매 버튼 #dpBuyNow · Countdown 배너 #dpCountdown",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "createOscillator / OscillatorNode 0 hits in debt-pit code",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "BGM 3종 무회귀: WebAudio decode + GainNode + XFADE_LOOP 3.5 + 3 mp3 존재",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "슬롯 SFX 교체 무회귀 (reelTick/reelStop/leverClack)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "audio.js/reels.js 무변경 (v2.2 대비 git diff 0)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "room3d: overview fov 58→84 (방 좌우 여유)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "room3d: home 흰 줄 원인 wallLampN → 어두운 웜 글랜드(#6b5f47)+금속 하우징",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "room3d: 상점 유리 opacity 0.26→0.05 · 탁한 유리 map 제거",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "room3d: 4칸 백라이트 패널 + 레트로 아이콘 빌보드 + 희귀도 표 + 캐비닛 덮개",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "room3d: 상점 스포트/포인트광 쇼케이스 조정 (6.5 / 1.2)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "#41075 fx.js 파티클 풀 (MAX 900 상한 · lowQ 45% · 스플래시/별/스피드라인/콘페티/종이/도형)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "#41075 index.html: 풀스크린 캔버스 #dpMegaFx + 메가 텍스트 #dpMega/#dpMegaTitle/#dpMegaFinal (구 #dpFx 릴 캔버스와 ID 분리)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "#41075 v23.css: 메가 슬램/펄스/적색 폰트 + fx 캔버스 z-index 44 / 메가 45",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "#41075 room3d: 베젤 네온 글로우 플레인 + megaLight(노란) + mega(amt,flash) API · 톤맵 노출 플래시",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "#41075 app.js: 메가 판정(5+패턴/×10/JACKPOT/999) · 스플래시·버스트·스피드라인·콘페티·피날레 · 대형 수 과학표기",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "localStorage prefix debtPit_v1_* only · bluffclub/bluff-club 본체 0접촉",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "bluff-club 루트 0바이트 무변경 (debt-pit/tools/tests/screenshots 외 변경 0)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "bluff-club 루트 untracked/modified 0",
+     "ok": true,
+     "detail": ""
+    }
+   ]
+  },
+  "engine": {
+   "pass": 53,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "BUG1 useFreeSpin: 남은 스핀(3)에 무료 1스핀을 더한다 (1로 덮어쓰지 않음)",
+     "ok": true,
+     "detail": "[4,true]"
+    },
+    {
+     "name": "BUG2 sellCharm: old_deed(+2 슬롯)·gran_pouch(+15%)·old_passbook(+5%) 전부 원복",
+     "ok": true,
+     "detail": "[7,5,12,7,15,0]"
+    },
+    {
+     "name": "BUG3 stopped_clock: 데드라인마다 사용 횟수 리셋 · 한 데드라인 5회째에 폐기",
+     "ok": true,
+     "detail": "[true,true,true,false]"
+    },
+    {
+     "name": "BUG4 성역 진입 후 D7·D3(붉은 전화 차례)에도 백색 전화가 온다",
+     "ok": true,
+     "detail": "[true,\"white\",\"white\"]"
+    },
+    {
+     "name": "BUG5 continueEndless: D10 진입 시 prepareCall 실행 (phase phone · pendingCall 존재)",
+     "ok": true,
+     "detail": "[true,\"phone\",\"normal\",10]"
+    },
+    {
+     "name": "BUG6 999 2배는 이번 스핀 득점까지 포함한 라운드 누적 전체를 다시 지급",
+     "ok": true,
+     "detail": "[true,59,9,118]"
+    },
+    {
+     "name": "BUG7 666 방어: 스핀 무효화(hits=[]) 대신 6을 일반 심볼로 치환하고 득점 계속",
+     "ok": true,
+     "detail": "[true,false,101]"
+    },
+    {
+     "name": "P0-1a 언더스핀: D2 스핀가 2 · 코인 9 → floor(9/2)=4스핀 · 티켓 +1",
+     "ok": true,
+     "detail": "{\"ok\":true,\"spins\":4,\"mode\":\"under\",\"tickets\":1,\"cost\":2,\"under\":true,\"free\":false}"
+    },
+    {
+     "name": "P0-1b 언더스핀: D1 코인 2(3스핀 불가) → 2스핀",
+     "ok": true,
+     "detail": "{\"ok\":true,\"spins\":2,\"mode\":\"under\",\"tickets\":1,\"cost\":1,\"under\":true,\"free\":false}"
+    },
+    {
+     "name": "P0-1c 0코인 → 무료 1스핀 · 티켓 +1",
+     "ok": true,
+     "detail": "{\"ok\":true,\"spins\":1,\"mode\":\"free\",\"tickets\":1,\"cost\":1,\"under\":false,\"free\":true}"
+    },
+    {
+     "name": "P0-2a 시작 상태: 코인 13 · 티켓 2 · D1 빚 75 · ATM 30 선입금 · 이자 7%",
+     "ok": true,
+     "detail": "[13,2,75,30,7]"
+    },
+    {
+     "name": "P0-2b 라운드 종료 이자: floor(30×7%)=2 를 현금(coins)으로 지급 · atm 불변(자동 복리 금지)",
+     "ok": true,
+     "detail": "[30,30,2]"
+    },
+    {
+     "name": "P0-2c 이자 7% floor 검산: 예치 100 → +7 현금",
+     "ok": true,
+     "detail": "[20,100]"
+    },
+    {
+     "name": "P0-3 기본값 성장: 꽝 3연속 → 심볼 +base(2/2/3/3/5/5/7) · 패턴 +base(1/2/3/4/7/8/10)",
+     "ok": true,
+     "detail": "[{\"cherry\":4,\"lemon\":4,\"clover\":6,\"bell\":6,\"diamond\":10,\"vault\":10,\"seven\":14},{\"line3\":2,\"line4\":4,\"full5\":6,\"vee\":8,\"peak\":8,\"x\":12,\"mtn\":14,\"valley\":14,\"eye\""
+    },
+    {
+     "name": "P0-3b 즉발 성장(gold_lighter)도 기본값만큼(+base)",
+     "ok": true,
+     "detail": "{\"cherry\":4,\"lemon\":4,\"clover\":6,\"bell\":6,\"diamond\":10,\"vault\":10,\"seven\":14}"
+    },
+    {
+     "name": "P0-3c Stain(pattern_poster): 4칸 이상 패턴 → 라운드 패턴값 +각자 기본값 (roundPatBaseAdd)",
+     "ok": true,
+     "detail": "1"
+    },
+    {
+     "name": "P0-3d holey_wallet: 보유 티켓 15장마다 패턴 배수 +1 (원작 정렬)",
+     "ok": true,
+     "detail": "3"
+    },
+    {
+     "name": "P0-4a 전화 리롤: 비용 max(1,D−1)=1T → +1씩 증가(2T) · 선택지 재추첨",
+     "ok": true,
+     "detail": "[\"normal\",3,1,2,7]"
+    },
+    {
+     "name": "P0-4b 보류(잠시 후): phase roundChoice 유지 · 보류 상태에서 나중에 계약 선택 가능",
+     "ok": true,
+     "detail": "[true,\"callChosen\",3]"
+    },
+    {
+     "name": "P0-4c 무시(skip): 붉은 전화 스트라이크 없음 / 거절(decline): 스트라이크 +1",
+     "ok": true,
+     "detail": "[\"red\",\"callSkipped\",0,\"callDeclined\",1]"
+    },
+    {
+     "name": "P0-4d 전화 풀 24/9/8 · 선택지 등급 가중 5단(1/0.85/0.65/0.40/0.25)",
+     "ok": true,
+     "detail": "[24,9,8]"
+    },
+    {
+     "name": "P0-5a 심볼 수정자 6종: golden 성장·token 이자 절반·ticket 티켓·repetition 재발동·battery 충전·chain 패턴값 성장",
+     "ok": true,
+     "detail": "[5,7,14,4,1,1]"
+    },
+    {
+     "name": "P0-5b 각인 7종 데이터: 확률 합 10.5% · 가격 보정 +3/+2/−1/+1/+1/+3/+2",
+     "ok": true,
+     "detail": "[7,10.5]"
+    },
+    {
+     "name": "P0-5c 각인 효과: 광기 심볼+2 · 큰 꿈 패턴+1 · 투자 이자+3%p · 불길 저주+0.6%p · 노름 무료리롤+1 · 집념 마지막 패턴 재발동",
+     "ok": true,
+     "detail": "[7,2,10,1.5,2.1,1,[false,false,true]]"
+    },
+    {
+     "name": "P0-5d 전환 속도 1×/1.5×/2×/4× — 속도 배수가 시간 스케일에 반비례 적용",
+     "ok": true,
+     "detail": "[{\"userSpeed\":1,\"speed\":1},{\"userSpeed\":2,\"speed\":0.5},{\"userSpeed\":4,\"speed\":0.25}]"
+    },
+    {
+     "name": "P0-5e 패턴 공개 순서: 작은 값 → 가장 큰 값 (오름차순)",
+     "ok": true,
+     "detail": "[[2,3],2]"
+    },
+    {
+     "name": "P0-5f 66(6%)·6(7.5%)·666 판정 — 더블/싱글 6은 저주 아님(6칸만 배치), 트리플만 666 저주",
+     "ok": true,
+     "detail": "[true,true,true]"
+    },
+    {
+     "name": "경제: D1~D20 빚 표 청사진 §1.3 1:1 일치",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "경제: 스핀 비용 공식 D1~D20 일치 (max(1, 2(D−1)(1+⌊(D−1)/5⌋)))",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "경제: 상점 리롤 기본표 D1~9 일치 · D10+ = floor(빚/20) = 300,000",
+     "ok": true,
+     "detail": "[[],300000]"
+    },
+    {
+     "name": "경제: 상점 리롤 증가 = +max(1, floor(cur/5)) (×1.2) · 데드라인 리셋",
+     "ok": true,
+     "detail": "300"
+    },
+    {
+     "name": "경제: D1 리롤 3코인 → 4코인 (+max(1,floor(3/5))=+1)",
+     "ok": true,
+     "detail": "[3,4]"
+    },
+    {
+     "name": "경제: 데드라인 변경 시 리롤 기본값 리셋 (D2=6코인)",
+     "ok": true,
+     "detail": "6"
+    },
+    {
+     "name": "티켓: 7스핀 완료 +1 / 3스핀 완료 +2 (원작 비율) · Fewer 스핀 손실 4×스핀가 = 4코인",
+     "ok": true,
+     "detail": "[1,2,7,3]"
+    },
+    {
+     "name": "조기 납부: 남은 라운드 2개 × 4티켓 = +8 (스킵 보너스) · 다음 데드라인 3스핀 값 코인 보너스 = 3×2 = 6",
+     "ok": true,
+     "detail": "[2,8,6,8,31]"
+    },
+    {
+     "name": "납부 차감 순서: ATM 예치금 30 → 보유 코인 45 · 초과분(잔돈 5) 유지",
+     "ok": true,
+     "detail": "[30,45,11,0]"
+    },
+    {
+     "name": "납부: 예치금이 빚을 넘지 못하면 모자란 만큼만 코인 차감 · 나머지 코인 그대로 (과납 없음)",
+     "ok": true,
+     "detail": "[30,170,342]"
+    },
+    {
+     "name": "ATM 입금: 빚의 5% 단위(ceil(75×0.05)=4) · 예치금은 현재 빚(75)을 넘을 수 없다",
+     "ok": true,
+     "detail": "[4,5,75,495]"
+    },
+    {
+     "name": "ATM 입금 버튼 단위: 1클릭 = 5% 단위(4코인) 입금",
+     "ok": true,
+     "detail": "[4,34]"
+    },
+    {
+     "name": "서랍 열쇠 드롭: D5→#1 · D6→#2 · D7→#3 · D8→#4 (D4·D9는 열쇠 없음)",
+     "ok": true,
+     "detail": "[null,1,2,3,4]"
+    },
+    {
+     "name": "D10+ 무한 채무 공식: D100·D500·D1000 유한(BigInt 포화 방어 cap 1e300, NaN/Infinity 없음)",
+     "ok": true,
+     "detail": "[1e+300,1e+300,1e+300]"
+    },
+    {
+     "name": "666(D7+): 보유 코인 전액 몰수 · ATM 예치금 120은 보호",
+     "ok": true,
+     "detail": "[\"wallet\",0,120]"
+    },
+    {
+     "name": "666(D3~6): 이번 라운드 수익만 몰수 · 이전 코인/ATM은 안전",
+     "ok": true,
+     "detail": "[\"round\",114,50]"
+    },
+    {
+     "name": "Death Countdown: 라운드 소진 + 빚 미달 → 즉시 gameover 대신 phase=countdown(12초 창)",
+     "ok": true,
+     "detail": "[\"countdown\",\"countdown\",12000]"
+    },
+    {
+     "name": "Countdown 구제①: 녹슨 닻 사용 → 라운드 +2 후 폐기 · phase roundChoice 복귀",
+     "ok": true,
+     "detail": "[\"waiting\",true,5,4]"
+    },
+    {
+     "name": "Countdown 구제②: 창 안에 보유+예치 ≥ 빚 달성 → 해치 닫힘(roundChoice) → ATM 납부 가능",
+     "ok": true,
+     "detail": "[\"countdown\",\"rescued\",\"deadlineClearEarly\",\"phone\",2]"
+    },
+    {
+     "name": "Countdown 만료: 시간 종료 → phase gameover · alive false · deaths +1",
+     "ok": true,
+     "detail": "[\"gameover\",\"gameover\"]"
+    },
+    {
+     "name": "상점 7단계 reroll: [0,10,20,35,50,65,80]% · 최대 100회 재추첨 · sacred/curse 상점 제외",
+     "ok": true,
+     "detail": "[0,10,20,35,50,65,80]"
+    },
+    {
+     "name": "상점 120종 rt 등급 분포: 7개 등급 모두 사용 · common(0%)이 최다",
+     "ok": true,
+     "detail": "{\"0\":38,\"1\":37,\"2\":2,\"3\":24,\"4\":2,\"5\":8,\"6\":7}"
+    },
+    {
+     "name": "유물 판매가 = 재판매가(기본가 + 각인 보정) — +1T 고정 아님",
+     "ok": true,
+     "detail": "[4,1,4,4]"
+    },
+    {
+     "name": "유물 120종 (기존 59 + 코어 61) · kind/charges/tier 메타데이터",
+     "ok": true,
+     "detail": "[120,61]"
+    },
+    {
+     "name": "상점 무료 리롤은 비용 증가 없음 (restockPaidCount 불변)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "engine stage no errors",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "charms": {
+   "pass": 4,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "120종 유물 전수 실효과 호출 테스트 — 120/120 PASS (더미 0건)",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "테스트 그리드 세트(blank/line3/2hit/4hit/5hit/line4/full5/mtn/eye/seven/same3) 확보",
+     "ok": true,
+     "detail": "{'id': '__grids', 'ok': True, 'note': '{\"b\":true,\"one3\":true,\"two\":true,\"four\":true,\"five\":true,\"l4\":true,\"f5\":true,\"mtn\":true,\"e'}"
+    },
+    {
+     "name": "charm probe no exception",
+     "ok": true,
+     "detail": "None"
+    },
+    {
+     "name": "charms stage no errors",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "flow": {
+   "pass": 29,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "새 런 D1 UI: 코인 13 · ATM 선입금 30 · 티켓 2 · 빚 75 · 이자 7% · 입금 단위 4(5%)",
+     "ok": true,
+     "detail": "{'coins': 13, 'atm': 30, 'tickets': 2, 'debt': 75, 'rate': 7, 'phase': 'roundChoice', 'unit': 4, 'chars': 120}"
+    },
+    {
+     "name": "HUD 표시: ATM 7% · 남은 빚 32",
+     "ok": true,
+     "detail": "['7%', '남은 빚 32']"
+    },
+    {
+     "name": "전환 속도 버튼: 1× → 1.5× → 2× → 4× → 1× 순환 · localStorage 저장",
+     "ok": true,
+     "detail": "['1×', ['1.5×', 1.5, 1], ['2×', 2], ['4×', 4], ['1×', 1, '1']]"
+    },
+    {
+     "name": "ATM 패널 버튼: dep5/dep25/dep50/depmax/wd5/wd25/wdmax/pay",
+     "ok": true,
+     "detail": "['dep5', 'dep25', 'dep50', 'depmax', 'wd5', 'wd25', 'wdmax', 'pay']"
+    },
+    {
+     "name": "ATM +1단위 입금 버튼: 5% 단위(4코인) 입금",
+     "ok": true,
+     "detail": "[[30, 13], [34, 9]]"
+    },
+    {
+     "name": "ATM -1단위 출금 버튼: 4코인 출금",
+     "ok": true,
+     "detail": "[[34, 9], [30, 13]]"
+    },
+    {
+     "name": "조기 납부(pay) → 데드라인 클리어 → 전화 모달 (D2 normal · callForDeadline 2)",
+     "ok": true,
+     "detail": "['phone', 'normal', 2]"
+    },
+    {
+     "name": "전화 모달 도구 버튼: 리롤 · 보류 · 무시 3종 존재 + 등급 옵션 3개",
+     "ok": true,
+     "detail": "[{'t': '🔄 전화 리롤 · 1T', 'd': False}, {'t': '⏸ 잠시 후 (보류)', 'd': False}, {'t': '✕ 무시하고 넘기기', 'd': False}]"
+    },
+    {
+     "name": "전화 리롤 버튼: D2 리롤 비용 1T 차감 · 선택지 재추첨",
+     "ok": true,
+     "detail": "[16, 15]"
+    },
+    {
+     "name": "전화 보류 버튼: 모달 닫힘 · callHeld · phase roundChoice",
+     "ok": true,
+     "detail": "{'held': True, 'phase': 'roundChoice', 'modal': None}"
+    },
+    {
+     "name": "보류한 전화: 전화기 클릭으로 다시 열림",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "보류 후 계약 선택 → D2 진입(빚 200) · phase roundChoice",
+     "ok": true,
+     "detail": "[2, 'roundChoice', None]"
+    },
+    {
+     "name": "D3 붉은 전화 모달: 거절 버튼 + 무시 버튼 공존",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "붉은 전화 무시(skip): 스트라이크 0 유지 · D3 진입",
+     "ok": true,
+     "detail": "[0, 3]"
+    },
+    {
+     "name": "Death Countdown UI: 실패 → 배너 표시 · 12초 카운트다운 감소",
+     "ok": true,
+     "detail": "[True, '12', '11', {'hidden': False, 'phase': 'countdown', 'coins': 0, 'atm': 0, 'debt': 200, 'left': 10156}]"
+    },
+    {
+     "name": "Countdown 중 녹슨 닻 버튼 표시",
+     "ok": true,
+     "detail": "{'phase': 'countdown', 'has': True, 'hidden': False, 'cdHidden': False}"
+    },
+    {
+     "name": "녹슨 닻 클릭 → Countdown 종료 · 라운드 +2 · phase roundChoice",
+     "ok": true,
+     "detail": "['roundChoice', 5]"
+    },
+    {
+     "name": "Countdown 만료 → 해치 추락 → gameover 모달",
+     "ok": true,
+     "detail": "['gameover', 'gameover']"
+    },
+    {
+     "name": "상점 툴팁: 진열장 칸을 가리지 않는다 (툴팁 하단 < 칸 중심)",
+     "ok": true,
+     "detail": "[183, 334, 469]"
+    },
+    {
+     "name": "상점 툴팁: 화면 중앙 부근 · 블랙 1px 스타일",
+     "ok": true,
+     "detail": "[520, 1024]"
+    },
+    {
+     "name": "하단 중앙 \"구매: N\" 버튼 표시 (진열장 hover)",
+     "ok": true,
+     "detail": "구매: 2T\n검은 초"
+    },
+    {
+     "name": "상점 4칸 전부 레트로 아이콘 빌보드 표시",
+     "ok": true,
+     "detail": "[True, True, True, True]"
+    },
+    {
+     "name": "\"구매: N\" 버튼 클릭 → 유물 구매 (티켓 차감 · 슬롯 증가)",
+     "ok": true,
+     "detail": "[[16, 0], [14, 1]]"
+    },
+    {
+     "name": "상점 패널 카드 4칸 아이콘 이미지 렌더",
+     "ok": true,
+     "detail": "4"
+    },
+    {
+     "name": "기록 모달: 유물 도감 x / 120 · 서랍 열쇠 · 해치 추락",
+     "ok": true,
+     "detail": "RECORDS · 기록\n지하실의 기록\n✕\n최고 데드라인\nD3\n최고 1스핀 폭발\n0\n최고 자산\n143\n탈출 횟수\n0\n도전 횟수\n3\n총 스핀\n0\n666 목격\n0\n유물 도감\n2 / 120\n서랍 열쇠\n0 / 4\n해치 추락\n"
+    },
+    {
+     "name": "도움말 모달: 언더스핀 · 7% 현금 이자 · 5% 단위 · Death Countdown · 120종 · 각인",
+     "ok": true,
+     "detail": "HOW TO PLAY · 규칙\n빚을 갚고 해치를 탈출하라\n✕\n\n1. 데드라인마다 3라운드가 주어지고, 라운드 시작마다 7스핀(티켓 +1) 또는 3스핀(티켓 +2)을 고릅니다. 코인이 모자라면 언더스핀(⌊코인÷스핀가⌋스핀 · 티켓 +1), 0코인이면 무료 1스핀.\n\n2. 독방 정면의 Jennings 슬롯머신을 클릭하거나 레버 당기기를 누르면 5×3 릴이 돌고"
+    },
+    {
+     "name": "overview 프리셋 fov 84",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "아이콘 120종 전부 고유(canvas 20×20 → dataURL, 최대 1KB)",
+     "ok": true,
+     "detail": "{'total': 120, 'unique': 120, 'maxChars': 998, 'size': 20}"
+    },
+    {
+     "name": "flow stage no errors",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "mega": {
+   "pass": 19,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "#41075 대형 수 과학 표기: 11901000000000→1.1901E+013 · 425920000000000→4.2592E+014 · 1e9→1.0000E+009 · 999는 일반",
+     "ok": true,
+     "detail": "['1.1901E+013', '4.2592E+014', '999', '1.0000E+009']"
+    },
+    {
+     "name": "#41114 티어 테스트 그리드 (T2 3패턴 · T3 5패턴) 확보",
+     "ok": true,
+     "detail": "[True, True]"
+    },
+    {
+     "name": "#41114 T1 일반(1패턴): CRT 스플래시 0 · 폭죽/스피드라인/방 플래시 0 · 메가 텍스트 없음",
+     "ok": true,
+     "detail": "({'circles': 0, 'stars': 0, 'confetti': 0, 'paper': 0, 'lines': 0, 'shapes': 0, 'parts': 0}, 0.0, 0.0, False)"
+    },
+    {
+     "name": "#41114 T2 중박(3패턴): CRT 노란/핑크 스플래시 소량 O · 콘페티/스피드라인/베젤/방 플래시/텍스트 X",
+     "ok": true,
+     "detail": "({'circles': 63, 'stars': 54, 'confetti': 0, 'paper': 0, 'lines': 0, 'shapes': 0, 'parts': 117}, 0.0, 0.0, False)"
+    },
+    {
+     "name": "#41114 T3 대박(5패턴): 베젤 네온(megaAmt>0.35) + 3D 별 몇 개 · 스피드라인/콘페티/종이/방 플래시/대형 텍스트 X",
+     "ok": true,
+     "detail": "({'circles': 164, 'stars': 148, 'confetti': 0, 'paper': 0, 'lines': 0, 'shapes': 0, 'parts': 312}, 0.89, 0.0, False)"
+    },
+    {
+     "name": "#41114 megaTierOf 임계값: 1~2→T1 · 3~4/×1.5→T2 · 5+/×5→T3 · (×10+5연쇄)/15칸 전체→T4 (×10 단독 2패턴은 T3)",
+     "ok": true,
+     "detail": "{'t1_2hit': 1, 't2_3hit': 2, 't2_15x': 2, 't3_5hit': 3, 't3_5x': 3, 't2_4hit': 2, 'x10_2hit': 3, 't4_x10_5hit': 4, 't4_jack': 4}"
+    },
+    {
+     "name": "#41075 실제 JACKPOT 스핀 → 메가 연출: \"끝장난 잭팟 ×N\" 텍스트 표시",
+     "ok": true,
+     "detail": "['끝장난 잭팟 ×1', '끝장난 잭팟 ×1']"
+    },
+    {
+     "name": "#41075 ① CRT 스플래시(노란 원·핑크 별) + ② 화면 밖 별 버스트 + 스피드라인 + 콘페티 + ③ 피날레 종이 콘페티",
+     "ok": true,
+     "detail": "{'parts': 900, 'stars': 344, 'circles': 235, 'confetti': 240, 'paper': 150, 'lines': 220, 'shapes': 1}"
+    },
+    {
+     "name": "#41075 ② 슬롯 베젤/방 조명 메가 발광 (megaAmt+megaFlash > 0.5 관측)",
+     "ok": true,
+     "detail": "2.52"
+    },
+    {
+     "name": "#41075 ④ 피날레 \"전체 / +총합\" 표시됨",
+     "ok": true,
+     "detail": "['+230', '+230']"
+    },
+    {
+     "name": "#41075 연출 종료 후 #dpMega 숨김 · busy 해제",
+     "ok": true,
+     "detail": "[True]"
+    },
+    {
+     "name": "#41075 Q0 저사양: 파티클 자동 45% 감쇠 (60fps 유지 · 상한 900)",
+     "ok": true,
+     "detail": "[281, 620, True, False]"
+    },
+    {
+     "name": "#41075 사용자 속도 2×/4× 연동: fx.speed = userSpeed",
+     "ok": true,
+     "detail": "{'a': 4, 'b': 1}"
+    },
+    {
+     "name": "#41075 shot mega_1_splash",
+     "ok": true,
+     "detail": "{'std': 55.7, 'mean': 99.6, 'w': 1024, 'h': 768}"
+    },
+    {
+     "name": "#41075 shot mega_2_bezel_burst",
+     "ok": true,
+     "detail": "{'std': 5.1, 'mean': 14.2, 'w': 1024, 'h': 768}"
+    },
+    {
+     "name": "#41075 shot mega_3_jackpot_text",
+     "ok": true,
+     "detail": "{'std': 66.5, 'mean': 134.5, 'w': 1024, 'h': 768}"
+    },
+    {
+     "name": "#41075 shot mega_4_confetti_flash",
+     "ok": true,
+     "detail": "{'std': 63.4, 'mean': 142.9, 'w': 1024, 'h': 768}"
+    },
+    {
+     "name": "#41075 shot mega_5_finale",
+     "ok": true,
+     "detail": "{'std': 61.1, 'mean': 113.6, 'w': 1024, 'h': 768}"
+    },
+    {
+     "name": "mega stage no errors",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "vp": {
+   "pass": 20,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "vp 360x780: 가로 오버플로 0",
+     "ok": true,
+     "detail": "{'sw': 360, 'iw': 360, 'over': False}"
+    },
+    {
+     "name": "vp 360x780: 상단 패널 겹침 0px²",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "vp 360x780: Countdown 배너 뷰포트 내 · 오버플로 0",
+     "ok": true,
+     "detail": "[{'x': 11, 'y': 96, 'w': 338, 'h': 152, 'right': 349, 'bottom': 248, 'vw': 360, 'vh': 780}, {'sw': 360, 'iw': 360, 'over': False}]"
+    },
+    {
+     "name": "vp 360x780: 에러 0",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "vp 390x844: 가로 오버플로 0",
+     "ok": true,
+     "detail": "{'sw': 390, 'iw': 390, 'over': False}"
+    },
+    {
+     "name": "vp 390x844: 상단 패널 겹침 0px²",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "vp 390x844: Countdown 배너 뷰포트 내 · 오버플로 0",
+     "ok": true,
+     "detail": "[{'x': 12, 'y': 96, 'w': 367, 'h': 152, 'right': 378, 'bottom': 248, 'vw': 390, 'vh': 844}, {'sw': 390, 'iw': 390, 'over': False}]"
+    },
+    {
+     "name": "vp 390x844: 에러 0",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "vp 768x1024: 가로 오버플로 0",
+     "ok": true,
+     "detail": "{'sw': 768, 'iw': 768, 'over': False}"
+    },
+    {
+     "name": "vp 768x1024: 상단 패널 겹침 0px²",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "vp 768x1024: Countdown 배너 뷰포트 내 · 오버플로 0",
+     "ok": true,
+     "detail": "[{'x': 104, 'y': 112, 'w': 560, 'h': 169, 'right': 664, 'bottom': 281, 'vw': 768, 'vh': 1024}, {'sw': 768, 'iw': 768, 'over': False}]"
+    },
+    {
+     "name": "vp 768x1024: 에러 0",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "vp 844x390: 가로 오버플로 0",
+     "ok": true,
+     "detail": "{'sw': 844, 'iw': 844, 'over': False}"
+    },
+    {
+     "name": "vp 844x390: 상단 패널 겹침 0px²",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "vp 844x390: Countdown 배너 뷰포트 내 · 오버플로 0",
+     "ok": true,
+     "detail": "[{'x': 142, 'y': 112, 'w': 560, 'h': 169, 'right': 702, 'bottom': 281, 'vw': 844, 'vh': 390}, {'sw': 844, 'iw': 844, 'over': False}]"
+    },
+    {
+     "name": "vp 844x390: 에러 0",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "vp 1024x768: 가로 오버플로 0",
+     "ok": true,
+     "detail": "{'sw': 1024, 'iw': 1024, 'over': False}"
+    },
+    {
+     "name": "vp 1024x768: 상단 패널 겹침 0px²",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "vp 1024x768: Countdown 배너 뷰포트 내 · 오버플로 0",
+     "ok": true,
+     "detail": "[{'x': 232, 'y': 112, 'w': 560, 'h': 169, 'right': 792, 'bottom': 281, 'vw': 1024, 'vh': 768}, {'sw': 1024, 'iw': 1024, 'over': False}]"
+    },
+    {
+     "name": "vp 1024x768: 에러 0",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "shots": {
+   "pass": 13,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "shot home non-blank",
+     "ok": true,
+     "detail": "{'std': 27.8, 'mean': 26.9, 'w': 1024, 'h': 768}"
+    },
+    {
+     "name": "home: 슬롯 위 떠 있던 흰 가로 줄 제거 (영역 최대 휘도 < 175 · 밝은 픽셀 0)",
+     "ok": true,
+     "detail": "[69, 0]"
+    },
+    {
+     "name": "shot overview non-blank (fov 84)",
+     "ok": true,
+     "detail": "{'std': 41.5, 'mean': 37.8, 'w': 1024, 'h': 768}"
+    },
+    {
+     "name": "shot slot non-blank",
+     "ok": true,
+     "detail": "{'std': 46.7, 'mean': 55.4, 'w': 1024, 'h': 768}"
+    },
+    {
+     "name": "shot shop_cabinet: 툴팁 비가림 · non-blank",
+     "ok": true,
+     "detail": "[{'hidden': False, 'bottom': 333, 'cellY': 472}, {'std': 37.6, 'mean': 37.7, 'w': 1024, 'h': 768}]"
+    },
+    {
+     "name": "shot shop_cabinet: 4칸 레트로 아이콘 컬러 픽셀 존재(채도) — 선명",
+     "ok": true,
+     "detail": "442"
+    },
+    {
+     "name": "shot phone_modal non-blank",
+     "ok": true,
+     "detail": "{'std': 17.9, 'mean': 20.7, 'w': 1024, 'h': 768}"
+    },
+    {
+     "name": "shot countdown banner",
+     "ok": true,
+     "detail": "{'std': 48.2, 'mean': 53.8, 'w': 1024, 'h': 768}"
+    },
+    {
+     "name": "shot panel_shop",
+     "ok": true,
+     "detail": "{'std': 37.4, 'mean': 37.6, 'w': 1024, 'h': 768}"
+    },
+    {
+     "name": "shot records modal",
+     "ok": true,
+     "detail": "{'std': 18.1, 'mean': 22.8, 'w': 1024, 'h': 768}"
+    },
+    {
+     "name": "shots no errors",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "shot mobile_390_slot",
+     "ok": true,
+     "detail": "{'std': 45.1, 'mean': 47.0, 'w': 390, 'h': 844}"
+    },
+    {
+     "name": "shots mobile no errors",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  }
+ },
+ "pass": 180,
+ "fail": 0
+}
