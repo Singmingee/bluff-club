@@ -51,9 +51,18 @@ const XFADE_SCENE = 1.5;  // scene transition crossfade
 class AudioBus {
   constructor() {
     this.muted = false;
-    this.pools = new Map();
+    this.pools = new Map();        // HTMLAudio 폴백 풀 (Web Audio 사용 불가/디코드 실패 시만)
     this.loops = new Map();
     this.unlocked = false;
+    // v2.4.1 (#41756): SFX 도 Web Audio(AudioBufferSourceNode→Gain→BGM master)로 재생.
+    //   iOS Safari 는 하드웨어 무음 스위치에서 <audio> 엘리먼트를 음소거하지만 Web Audio(AudioContext)는 계속 재생한다.
+    //   예전 SFX(HTMLAudio 풀)는 BGM(WebAudio)과 다른 경로라 '기계 소리만 안 들림' 현상이 났다.
+    this.ctx = null; this.out = null; this._ownCtx = false;
+    this.sfxBuffers = new Map();   // key → AudioBuffer
+    this.sfxLoading = new Set();   // key (로딩/실패 포함 — 재시도 폭주 방지)
+    this.sfxFailed = new Set();    // key → 디코드 실패
+    this.activeSfx = 0;            // 현재 재생 중인 SFX 소스 수 (QA/누수 추적)
+    this.sfxPlays = 0; this.sfxHtmlPlays = 0;
     try { this.muted = localStorage.getItem(LS.muted) === '1'; } catch (_) {}
   }
 
@@ -61,6 +70,80 @@ class AudioBus {
     this.muted = !!m;
     try { localStorage.setItem(LS.muted, this.muted ? '1' : '0'); } catch (_) {}
     if (this.muted) this.stopAllLoops();
+  }
+
+  // ── Web Audio 경로 (BGM 컨텍스트 공유 · master → compressor → destination) ──
+  _ensureCtx() {
+    if (this.ctx && this.out) return this.ctx;
+    try {
+      let ctx = null;
+      if (typeof bgm !== 'undefined' && bgm && bgm._ensureCtx) ctx = bgm._ensureCtx();
+      if (ctx && bgm.master && !this._ownCtx) { this.ctx = ctx; this.out = bgm.master; }
+      else {
+        if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC(); this._ownCtx = true; }
+        this.ctx = ctx;
+        this.bus = this.bus || ctx.createGain();
+        this.bus.gain.value = 1;
+        try { (bgm && bgm.comp) ? this.bus.connect(bgm.comp) : this.bus.connect(ctx.destination); } catch (_) {}
+        this.out = this.bus;
+      }
+      if (ctx.state === 'suspended' || ctx.state === 'interrupted') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
+    } catch (_) { this.ctx = null; this.out = null; }
+    return this.ctx;
+  }
+  _loadBuf(key) {
+    if (this.sfxBuffers.has(key) || this.sfxLoading.has(key) || this.sfxFailed.has(key)) return;
+    const file = MAP[key];
+    if (!file) return;
+    const ctx = this._ensureCtx();
+    if (!ctx) { this.sfxFailed.add(key); return; }
+    this.sfxLoading.add(key);
+    (async () => {
+      try {
+        const res = await fetch(BASE + file);
+        if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + file);
+        const ab = await res.arrayBuffer();
+        const buf = await new Promise((resolve, reject) => {
+          try {
+            const p = ctx.decodeAudioData(ab, resolve, reject);
+            if (p && p.then) p.then(resolve).catch(reject);
+          } catch (e) { reject(e); }
+        });
+        if (!buf || !buf.duration) throw new Error('empty buffer ' + file);
+        this.sfxBuffers.set(key, buf);
+      } catch (_) {
+        this.sfxFailed.add(key);
+      } finally { this.sfxLoading.delete(key); }
+    })();
+  }
+  _preloadAll() {
+    // 첫 제스처 뒤 SFX 전체를 백그라운드로 디코드 (작은 mp3 60여 개 · 순차 2개씩)
+    const keys = Object.keys(MAP);
+    let i = 0; const run = async () => {
+      while (i < keys.length) {
+        const k = keys[i++];
+        if (this.sfxBuffers.has(k) || this.sfxLoading.has(k) || this.sfxFailed.has(k)) continue;
+        this._loadBuf(k);
+        await new Promise((r) => setTimeout(r, 15));
+      }
+    };
+    run(); run();
+  }
+  _playBuf(buf, rate, vol, delay) {
+    const ctx = this.ctx; if (!ctx || !this.out) return null;
+    try {
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.playbackRate.value = Math.max(0.5, Math.min(2.5, rate));
+      const g = ctx.createGain();
+      g.gain.value = Math.max(0, Math.min(1.6, vol));
+      src.connect(g); g.connect(this.out);
+      const t0 = ctx.currentTime + (delay > 0 ? delay / 1000 : 0);
+      src.onended = () => { this.activeSfx = Math.max(0, this.activeSfx - 1); try { src.disconnect(); } catch (_) {} try { g.disconnect(); } catch (_) {} };
+      src.start(t0);
+      this.activeSfx++; this.sfxPlays++;
+      return src;
+    } catch (_) { return null; }
   }
 
   _mk(file) {
@@ -84,10 +167,11 @@ class AudioBus {
     return arr;
   }
 
-  // iOS: 첫 제스처에서 만들어진 풀 엘리먼트를 play()→pause() 로 미리 해금
-  // v2.3.2: 제스처(pointerdown+click…)마다 전 풀을 재생/정지하던 것 → 엘리먼트당 1회만 해금(불필요한 블립·중복음 방지)
+  // iOS: 첫 제스처에서 만들어진 풀 엘리먼트를 play()→pause() 로 미리 해금 (폴백 전용)
   unlock() {
     this.unlocked = true;
+    try { this._ensureCtx(); } catch (_) {}
+    try { this._preloadAll(); } catch (_) {}
     for (const arr of this.pools.values()) {
       for (const a of arr) {
         if (a.__dpUnlocked) continue;
@@ -106,8 +190,7 @@ class AudioBus {
   play(key, opts = {}) {
     if (this.muted) return null;
     if (typeof document !== 'undefined' && document.hidden) return null;   // v2.3.2: 비활성 탭에서 SFX 발화 금지
-    const arr = this._pool(key);
-    if (!arr) return null;
+    if (!MAP[key]) return null;
     const { rate = 1, vol = 0.62, delay = 0 } = opts;
     // v2.3.2: SFX_MASTER 배율 적용 (vol * 1.35 · 상한 1.0 — 찢어짐 없이 시원하게)
     const outVol = Math.max(0, Math.min(1, vol * SFX_MASTER * (opts.boost != null ? opts.boost : 1)));
@@ -116,11 +199,22 @@ class AudioBus {
     this._lastAt = this._lastAt || {};
     if (!delay && this._lastAt[key] != null && nowMs - this._lastAt[key] < 35) return null;
     if (!delay) this._lastAt[key] = nowMs;
+    // 1순위: Web Audio 버퍼 재생 (iOS 무음 스위치에서도 BGM 과 같은 경로로 재생)
+    const buf = this.sfxBuffers.get(key);
+    if (buf && this.ctx && this.out) {
+      const src = this._playBuf(buf, rate, outVol, delay);
+      if (src) return src;
+    }
+    if (!this.sfxBuffers.has(key) && !this.sfxFailed.has(key)) this._loadBuf(key);   // 다음 재생부터 Web Audio
+    // 2순위: HTMLAudio 폴백 (컨텍스트 없음/디코드 실패/버퍼 로딩 전)
+    const arr = this._pool(key);
+    if (!arr) return null;
     const a = arr.find((x) => x.paused || x.ended) || arr[0];
     try {
       a.currentTime = 0;
       a.playbackRate = Math.max(0.5, Math.min(2.5, rate));
       a.volume = outVol;
+      this.sfxHtmlPlays++;
       if (delay > 0) setTimeout(() => { try { if (this.muted || (typeof document !== 'undefined' && document.hidden)) return; const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (_) {} }, delay);
       else { const p = a.play(); if (p && p.catch) p.catch(() => {}); }
     } catch (_) {}
@@ -145,9 +239,24 @@ class AudioBus {
     if (this.loops.has(key)) return;
     const file = MAP[key];
     if (!file) return;
+    const vol = opts.vol != null ? opts.vol : 0.5;
+    // Web Audio 루프 우선 (버퍼가 준비돼 있으면) — 없으면 버퍼 로드 + HTMLAudio 폴백
+    const buf = this.sfxBuffers.get(key);
+    if (buf && this.ctx && this.out) {
+      try {
+        const src = this.ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+        src.playbackRate.value = Math.max(0.5, Math.min(2.5, opts.rate || 1));
+        const g = this.ctx.createGain(); g.gain.value = Math.max(0, Math.min(1.6, vol * SFX_MASTER));
+        src.connect(g); g.connect(this.out);
+        src.start();
+        this.loops.set(key, { wa: true, src, gain: g });
+        return;
+      } catch (_) {}
+    }
+    if (!this.sfxBuffers.has(key) && !this.sfxFailed.has(key)) this._loadBuf(key);
     const a = this._mk(file);
     a.loop = true;
-    a.volume = opts.vol != null ? opts.vol : 0.5;
+    a.volume = vol;
     this.loops.set(key, a);
     try { const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
   }
@@ -155,7 +264,10 @@ class AudioBus {
   stopLoop(key) {
     const a = this.loops.get(key);
     if (!a) return;
-    try { a.pause(); a.currentTime = 0; } catch (_) {}
+    try {
+      if (a.wa) { try { a.src.stop(); } catch (_) {} try { a.src.disconnect(); } catch (_) {} try { a.gain.disconnect(); } catch (_) {} }
+      else { a.pause(); a.currentTime = 0; }
+    } catch (_) {}
     this.loops.delete(key);
   }
 
@@ -547,7 +659,7 @@ export const bgm = new BgmBus();
 try {
   window.__dpDebug = Object.assign(window.__dpDebug || {}, {
     bgmState: () => bgm.state(),
-    audioState: () => ({ muted: audio.muted, unlocked: audio.unlocked, loops: Array.from(audio.loops.keys()), pools: audio.pools.size }),
+    audioState: () => ({ muted: audio.muted, unlocked: audio.unlocked, loops: Array.from(audio.loops.keys()), pools: audio.pools.size, wa: !!audio.ctx, waState: audio.ctx ? audio.ctx.state : 'none', sfxReady: audio.sfxBuffers.size, sfxFailed: audio.sfxFailed.size, activeSfx: audio.activeSfx, sfxPlays: audio.sfxPlays, sfxHtmlPlays: audio.sfxHtmlPlays }),
     bgmFiles: BGM_FILES, bgmVol: BGM_VOL, sfxMaster: SFX_MASTER,
   });
 } catch (_) {}

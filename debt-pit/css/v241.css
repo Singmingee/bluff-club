@@ -1,0 +1,72 @@
+/* DEBT PIT v2.4.1 — 인트로 2선택지(간략/세세) · 포스터 고대비 확대 · 도감 실루엣 · 완료율 · 번쩍임 감소 토글 */
+
+/* ── 인트로 전화 2선택지 ─────────────────────────────────────────────── */
+.dp-intro-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.dp-intro-opt { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 10px; line-height: 1.2; }
+.dp-intro-opt b { font-size: 15px; letter-spacing: .02em; }
+.dp-intro-opt small { font-size: 10px; font-weight: 500; opacity: .82; }
+.dp-intro-brief .dp-intro-list { margin: 10px 0 4px; padding: 0 0 0 4px; list-style: none; display: grid; gap: 9px; }
+.dp-intro-list li { position: relative; padding-left: 18px; font-size: 12.5px; line-height: 1.55; color: #d8c9ae; }
+.dp-intro-list li::before { content: '▸'; position: absolute; left: 0; top: 0; color: #f5d90a; }
+.dp-intro-list b { color: #ffe066; }
+.dp-guide-head h3 { margin: 4px 0 10px; font-size: 17px; color: #ffe4ad; letter-spacing: .01em; }
+.dp-guide-body p { margin: 0 0 9px; font-size: 12.5px; line-height: 1.62; color: #d8c9ae; }
+.dp-guide-body p b { color: #ffe066; }
+.dp-guide-body code { font-size: 11px; color: #ffd15c; }
+.dp-guide-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #221c15; }
+.dp-guide-dots { display: inline-flex; gap: 5px; }
+.dp-guide-dots i { width: 6px; height: 6px; border-radius: 50%; background: #3a332a; display: block; }
+.dp-guide-dots i.on { background: #f5d90a; box-shadow: 0 0 8px rgba(245, 217, 10, .5); }
+.dp-guide-foot .dp-modal-actions { margin: 0; flex-wrap: nowrap; }
+.dp-guide-foot .dp-btn { padding: 9px 14px; font-size: 12px; white-space: nowrap; }
+
+/* ── 포스터 고대비 확대 보기 ─────────────────────────────────────────── */
+.dp-modal-back.dp-modal-poster .dp-modal { width: min(720px, 96vw); }
+.dp-poster-zoom { display: flex; justify-content: center; padding: 4px 0 8px; background: #050403; border: 1px solid #2a2620; border-radius: 3px; }
+.dp-poster-zoom img { display: block; width: auto; max-width: 100%; max-height: 66dvh; height: auto; image-rendering: auto; }
+
+/* ── 유물 도감 실루엣 ───────────────────────────────────────────────── */
+.dp-codex-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 12px 2px 6px; }
+.dp-codex-head b { font-size: 12.5px; color: #ffe4ad; }
+.dp-codex-head small { font-size: 9.5px; color: #9a8a70; }
+.dp-codex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 4px; padding: 6px; background: #060504; border: 1px solid #221c15; border-radius: 3px; max-height: 40dvh; overflow-y: auto; }
+.dp-cx { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid #26221c; background: #0c0a08; }
+.dp-cx .dp-ci { display: block; image-rendering: pixelated; }
+.dp-cx.locked { border-color: #171512; background: #070605; }
+.dp-cx.locked .dp-ci.sil { filter: brightness(0) invert(.16); opacity: .9; }
+.dp-cx.locked i { position: absolute; right: 1px; bottom: 0; font-style: normal; font-size: 10px; line-height: 1; color: #6b6151; font-weight: 900; }
+.dp-cx.on.r-advanced { border-color: rgba(94, 230, 168, .5); }
+.dp-cx.on.r-rare { border-color: rgba(180, 139, 255, .55); }
+.dp-cx.on.r-legend { border-color: rgba(255, 204, 92, .6); }
+.dp-rec-comp b { color: #ffd15c; }
+
+/* ── 홈 / 도감 완료율 ───────────────────────────────────────────────── */
+.dp-home-comp { color: #a8997d; letter-spacing: .02em; }
+.dp-gal-info .dp-gal-comp { display: block; margin-top: 4px; font-size: 9.5px; color: #d9c07a; }
+
+/* ── 화면 번쩍임 감소 토글 ──────────────────────────────────────────── */
+#dpFlashCut.on { border-color: #5a5220; color: #ffe066; }
+body.dp-flashcut .dp-jackpot-burst { animation-duration: .01s !important; }
+
+/* ── 카운트다운 액션 줄바꿈 방어 ────────────────────────────────────── */
+.dp-countdown .dp-cd-actions { flex-wrap: wrap; justify-content: center; }
+
+/* ── 모바일/아이패드 겹침 방어 ──────────────────────────────────────── */
+@media (max-width: 759px) {
+  .dp-top-actions { gap: 4px; }
+  .dp-top-actions .dp-tbtn { width: 25px; min-width: 25px; height: 26px; padding: 0 4px; font-size: 11px; }
+  .dp-top-actions .dp-tbtn-txt { width: auto; padding: 0 6px; font-size: 9.5px; }
+  .dp-intro-actions { gap: 8px; }
+  .dp-intro-opt { padding: 12px 6px; }
+  .dp-intro-opt b { font-size: 13.5px; }
+  .dp-intro-opt small { font-size: 9px; }
+  .dp-guide-body p { font-size: 12px; }
+  .dp-poster-zoom img { max-height: 58dvh; }
+  .dp-codex-grid { max-height: 34dvh; grid-template-columns: repeat(auto-fill, minmax(32px, 1fr)); }
+  .dp-cx { width: 32px; height: 32px; }
+}
+@media (max-height: 460px) {
+  .dp-poster-zoom img { max-height: 55dvh; }
+  .dp-codex-grid { max-height: 30dvh; }
+  .dp-guide-body p { margin-bottom: 6px; font-size: 11.5px; }
+}

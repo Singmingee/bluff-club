@@ -233,6 +233,9 @@ function paintSymbol(id, S) {
   return cv;
 }
 
+// v2.4.1: 포스터(벽면 심볼 아이콘)용 — 릴 스프라이트와 같은 화가를 그대로 사용
+export function symbolIcon(id, size = 96) { return paintSymbol(id, size); }
+
 // ── Reels ────────────────────────────────────────────────────────────────────
 export class Reels {
   constructor({ canvas, fxCanvas, onColumnStop }) {

@@ -65,7 +65,7 @@
      "detail": ""
     },
     {
-     "name": "index.html ?v=2.4.0 (style/v2/v22/v23/v232/v24/app) + v2.4.0 표기",
+     "name": "index.html ?v=2.4.1 (style/v2/v22/v23/v232/v24/v241/app) + v2.4.1 표기",
      "ok": true,
      "detail": ""
     },
@@ -75,7 +75,7 @@
      "detail": ""
     },
     {
-     "name": "room3d version 2.4.0",
+     "name": "room3d version 2.4.1",
      "ok": true,
      "detail": ""
     },
@@ -90,7 +90,7 @@
      "detail": ""
     },
     {
-     "name": "BASE_SLOTS = 7 · MAX_SLOTS = 20 · HARD_DEBT_STEP 0.25 · CORPSE_DEBT 0.05",
+     "name": "BASE_SLOTS = 7 · MAX_SLOTS = 33(v2.4.1) · HARD_DEBT_STEP 0.25 · CORPSE_DEBT 0.05",
      "ok": true,
      "detail": ""
     },
@@ -252,7 +252,7 @@
    ]
   },
   "engine": {
-   "pass": 138,
+   "pass": 139,
    "fail": 0,
    "checks": [
     {
@@ -298,7 +298,7 @@
     {
      "name": "P1-9 (b) 붉은 전화 확인 — phase phone · 옵션 3개",
      "ok": true,
-     "detail": "[\"r_ticket2\",\"r_halfprem\",\"r_shop_trait\"]"
+     "detail": "[\"r_ticket2\",\"r_coin2\",\"r_halfmid\"]"
     },
     {
      "name": "P1-9 (c) D5 — 울림만 있고 종류 미정",
@@ -471,14 +471,14 @@
      "detail": "[\"r_shop_trait\",\"r_ticket2\",\"r_shopfree\",\"r_headache\",\"r_coin2\",\"r_halffruit\",\"r_halfmid\",\"r_halfprem\"]"
     },
     {
-     "name": "P0-3 유물 슬롯 기본 7 · 상한 20",
+     "name": "P0-3 유물 슬롯 기본 7 · 상한 33 (v2.4.1 1.1 패치)",
      "ok": true,
      "detail": "7"
     },
     {
-     "name": "슬롯 상한 20 클램프",
+     "name": "슬롯 상한 33 클램프",
      "ok": true,
-     "detail": "20"
+     "detail": "33"
     },
     {
      "name": "★16·★18 슬롯 -1 페널티 (7→6→5)",
@@ -503,7 +503,7 @@
     {
      "name": "천사의 손 3회 → S형 2연 3종 영구 개방 · 4회째 MAX",
      "ok": true,
-     "detail": "[[\"hs\",\"ds\",\"vs\"],{\"error\":\"MAX\"}]"
+     "detail": "[[\"ds\",\"vs\",\"hs\"],{\"error\":\"MAX\"}]"
     },
     {
      "name": "S형 2연 — 잭팟 안에선 무용",
@@ -648,7 +648,7 @@
     {
      "name": "M19 비싼 마음 — 시작 티켓 4 · 상점 전부 각인",
      "ok": true,
-     "detail": "[4,[\"mania\",\"obsess\",\"gamble\",\"obsess\"]]"
+     "detail": "[4,[\"gamble\",\"regular\",\"invest\",\"gamble\"]]"
     },
     {
      "name": "M17 잠긴 서랍 — 금지 8종 상점 풀 제외",
@@ -768,7 +768,7 @@
     {
      "name": "해골 — 데드라인 시작 시 다른 시체 조각 수만큼 빈 서랍에 무료 유물",
      "ok": true,
-     "detail": "[\"car_battery\"]"
+     "detail": "[\"piece_iron\"]"
     },
     {
      "name": "시체 조각 — 폐기 불가(UNSELLABLE)",
@@ -786,12 +786,12 @@
      "detail": "{\"ph\":\"roundChoice\",\"dl\":10}"
     },
     {
-     "name": "P0-5 조건 완성(D4) → keyOfferAt = 7",
+     "name": "P0-5 조건 완성(D4) → keyOfferAt = 8",
      "ok": true,
-     "detail": "[7,null]"
+     "detail": "[8,null]"
     },
     {
-     "name": "P0-5 D7 클리어 → 해골 열쇠 제안 (배드)",
+     "name": "P0-5 D8 클리어 → 해골 열쇠 제안 (배드)",
      "ok": true,
      "detail": "[\"skeleton\",\"skeleton\"]"
     },
@@ -806,7 +806,7 @@
      "detail": "{\"type\":\"ending\",\"kind\":\"bad\",\"card\":null,\"hard\":false}"
     },
     {
-     "name": "P0-5 성역 상태 → 신성한 열쇠 제안 (굿)",
+     "name": "P0-5 성역 상태 + 시체 5종 장착 → 신성한 열쇠 제안 (굿)",
      "ok": true,
      "detail": "holy"
     },
@@ -814,6 +814,11 @@
      "name": "문 열기 → 굿 엔딩 · goodEndings +1 (벽 거대 숫자)",
      "ok": true,
      "detail": "{\"type\":\"ending\",\"kind\":\"good\",\"card\":null,\"hard\":false}"
+    },
+    {
+     "name": "P0-5 성역이어도 시체 5종 미장착 → 해골 열쇠 (배드 조건)",
+     "ok": true,
+     "detail": "skeleton"
     },
     {
      "name": "열쇠를 안 받고 성역 진입 → 다음 제안은 신성한 열쇠",
@@ -833,7 +838,7 @@
     {
      "name": "P0-6 메모리 팩 — 서랍 #2 해금 전 불가 · 해금 후 조건 충족 시 수락",
      "ok": true,
-     "detail": "[false,true,1,[\"M07\"],1]"
+     "detail": "[false,true,1,[\"M04\"],1]"
     },
     {
      "name": "메모리 팩 수락 → 다음 데드라인으로 넘어감 (D3)",
@@ -843,7 +848,7 @@
     {
      "name": "메모리 팩 → 새 기억 카드 1장 해금",
      "ok": true,
-     "detail": "[1,[\"M07\"]]"
+     "detail": "[1,[\"M04\"]]"
     },
     {
      "name": "메모리 팩 — 예치금이 있으면(보유 코인만으로 완납 불가) 불가",
@@ -893,7 +898,7 @@
     {
      "name": "★18 동네 방송 마이크 — 전화 능력 1회 더 발동 (times 2)",
      "ok": true,
-     "detail": "[2,\"[단골] 각인 → 동네 방송 마이크 · 각인할 유물 없음\"]"
+     "detail": "[2,\"7 등장 확률 +1 (영구) · 7 등장 확률 +1 (영구)\"]"
     },
     {
      "name": "★3 황동 자물쇠 고리 — 다음 스핀 무작위 확률 유물 전부 발동 시도 플래그",
@@ -938,7 +943,7 @@
     {
      "name": "런타임: DP_VERSION 2.4.0 · CHARMS 176(일반 160 · 성역 11 · 시체 5) · 카드 20 · 기본 슬롯 7",
      "ok": true,
-     "detail": "{'v': '2.4.0', 'total': 176, 'general': 160, 'sacred': 11, 'corpse': 5, 'shop': 161, 'cards': 20, 'byKind': {'passive': 138, 'button': 15, 'instant': 7, 'sacred': 11, 'corpse': 5}, 'slots': 7}"
+     "detail": "{'v': '2.4.1', 'total': 176, 'general': 160, 'sacred': 11, 'corpse': 5, 'shop': 161, 'cards': 20, 'byKind': {'passive': 138, 'button': 15, 'instant': 7, 'sacred': 11, 'corpse': 5}, 'slots': 7}"
     },
     {
      "name": "engine stage no errors",
@@ -985,7 +990,7 @@
    ]
   },
   "flow": {
-   "pass": 35,
+   "pass": 36,
    "fail": 0,
    "checks": [
     {
@@ -1024,7 +1029,12 @@
      "detail": ""
     },
     {
-     "name": "인트로 전화 받기 → 감시자 모달",
+     "name": "인트로 전화 받기 → 2선택지 모달(간략/세세)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "간략한 설명 페이지 → 바로 시작 버튼",
      "ok": true,
      "detail": ""
     },
@@ -1036,12 +1046,12 @@
     {
      "name": "› 화살표 회전 → 시점 이동(focus 변경)",
      "ok": true,
-     "detail": "['overview', 'phone']"
+     "detail": "['overview', 'atm']"
     },
     {
      "name": "‹ 화살표 역회전 → 이전 스테이션으로 이동 (360° 순환)",
      "ok": true,
-     "detail": "['overview', 'phone', 'slot']"
+     "detail": "['overview', 'atm', 'slot']"
     },
     {
      "name": "HUD 유물 0/7 · 슬롯 7칸 표시",
@@ -1066,7 +1076,7 @@
     {
      "name": "상점 진열 4칸 · 구매 버튼 렌더",
      "ok": true,
-     "detail": "{'n': 4, 'btns': 4, 'first': 'loyal_stamp', 'price': 2}"
+     "detail": "{'n': 4, 'btns': 4, 'first': 'spring_coil', 'price': 3}"
     },
     {
      "name": "상점 구매 클릭 → 유물 장착 +1",
@@ -1081,7 +1091,7 @@
     {
      "name": "서랍 보관 클릭 → 서랍 #1 에 유물 1개 · 장착 -1",
      "ok": true,
-     "detail": "{'d0': ['loyal_stamp'], 'n': 3}"
+     "detail": "{'d0': ['spring_coil'], 'n': 3}"
     },
     {
      "name": "서랍 꺼내기 클릭 → 장착 복귀 · 서랍 비움",
@@ -1156,7 +1166,7 @@
     {
      "name": "기록 모달: 굿 · 배드 엔딩 · 기억 카드 · 하드 모드 · 시체 조각 도감 표시",
      "ok": true,
-     "detail": "\n    \n    \n      RECORDS · 기록\n      지하실의 기록\n      ✕\n    \n    \n      최고 데드라인D9\n      최고 1스핀 폭발2\n      최고 자산99,800,083\n   "
+     "detail": "\n    \n    \n      RECORDS · 기록\n      지하실의 기록\n      ✕\n    \n    \n      완료율4%\n      최고 데드라인D9\n      최고 1스핀 폭발2\n      최고 자산99"
     },
     {
      "name": "flow stage no errors",
@@ -1192,7 +1202,7 @@
     {
      "name": "sweep: 백색 전화 w_help → 성역 유물 1종 지급 · 성역 모드 진입",
      "ok": true,
-     "detail": "{'ok': True, 'sacred': ['holy_spirit'], 'sacredMode': True, 'ph': 'roundChoice'}"
+     "detail": "{'ok': True, 'sacred': ['god_eye'], 'sacredMode': True, 'ph': 'roundChoice'}"
     },
     {
      "name": "sweep: 붉은 전화 끊기(decline) → redRejected +1 · roundChoice",
@@ -1465,6 +1475,6 @@
    ]
   }
  },
- "pass": 282,
+ "pass": 284,
  "fail": 0
 }

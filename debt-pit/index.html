@@ -3,20 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>DEBT PIT v2.4.0 — 3D 밀실 슬롯 지옥 · 빚 탈출 로그라이트 · 176종 유물 · 기억 카드</title>
-  <meta name="description" content="DEBT PIT v2.4 — 콘크리트 독방에 갇힌 1인칭 3D 슬롯 로그라이트. 유물 176종 · 심볼 수정자 6종 · 서랍 4칸 · 시체 조각 5종 · 기억 카드 20종 · 하드 모드 · 배드/굿 엔딩. 100% 가상 코인 전용.">
+  <title>DEBT PIT v2.4.1 — 3D 밀실 슬롯 지옥 · 빚 탈출 로그라이트 · 176종 유물 · 기억 카드</title>
+  <meta name="description" content="DEBT PIT v2.4.1 — 콘크리트 독방에 갇힌 1인칭 3D 슬롯 로그라이트. 유물 176종 · 심볼 수정자 6종 · 서랍 4칸 · 시체 조각 5종 · 기억 카드 20종 · 하드 모드 · 배드/굿 엔딩. 100% 가상 코인 전용.">
   <meta name="theme-color" content="#0a0807">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <link rel="preload" href="../assets/fonts/Galmuri11.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../assets/fonts/fonts.css">
-  <link rel="stylesheet" href="css/style.css?v=2.4.0">
-  <link rel="stylesheet" href="css/v2.css?v=2.4.0">
-  <link rel="stylesheet" href="css/v22.css?v=2.4.0">
-  <link rel="stylesheet" href="css/v23.css?v=2.4.0">
-  <link rel="stylesheet" href="css/v232.css?v=2.4.0">
-  <link rel="stylesheet" href="css/v24.css?v=2.4.0">
+  <link rel="stylesheet" href="css/style.css?v=2.4.1">
+  <link rel="stylesheet" href="css/v2.css?v=2.4.1">
+  <link rel="stylesheet" href="css/v22.css?v=2.4.1">
+  <link rel="stylesheet" href="css/v23.css?v=2.4.1">
+  <link rel="stylesheet" href="css/v232.css?v=2.4.1">
+  <link rel="stylesheet" href="css/v24.css?v=2.4.1">
+  <link rel="stylesheet" href="css/v241.css?v=2.4.1">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b0908'/%3E%3Crect x='7' y='14' width='50' height='36' rx='6' fill='%23f2b73a'/%3E%3Crect x='12' y='20' width='12' height='24' rx='2' fill='%23150d07'/%3E%3Crect x='26' y='20' width='12' height='24' rx='2' fill='%23150d07'/%3E%3Crect x='40' y='20' width='12' height='24' rx='2' fill='%23150d07'/%3E%3Ctext x='18' y='39' font-size='20' font-weight='900' fill='%23ffd15c' text-anchor='middle'%3E7%3C/text%3E%3Ctext x='32' y='39' font-size='20' font-weight='900' fill='%23ff4d5e' text-anchor='middle'%3E6%3C/text%3E%3Ctext x='46' y='39' font-size='20' font-weight='900' fill='%23ffd15c' text-anchor='middle'%3E7%3C/text%3E%3C/svg%3E">
 </head>
 <body class="dp-body dp-v2">
@@ -28,7 +29,7 @@
     <!-- ══ HOME ═══════════════════════════════════════════════════════════ -->
     <section class="dp-home" id="dpHome" aria-label="DEBT PIT 홈">
       <div class="dp-home-top">
-        <span class="dp-home-ver en">DEBT PIT · v2.4.0</span>
+        <span class="dp-home-ver en">DEBT PIT · v2.4.1</span>
       </div>
       <div class="dp-home-center">
         <small class="dp-home-kicker en">SLOT HELL · FIRST-PERSON 3D CELL</small>
@@ -49,6 +50,7 @@
       </div>
       <div class="dp-home-foot">
         <span id="dpHomeStatus" class="en">3D CELL LOADING…</span>
+        <span id="dpHomeCompletion" class="dp-home-comp en">완료율 0%</span>
         <span id="dpHomeRunMods" class="dp-home-mods">기본 카드 (효과 없음)</span>
         <span class="dp-home-credit">
           <span>100% 가상 코인 · 독립 게임</span>
@@ -65,10 +67,11 @@
         </button>
         <div class="dp-brand">
           <b class="dp-logo en">DEBT <em>PIT</em></b>
-          <small class="dp-logo-sub en">SLOT HELL · v2.4.0</small>
+          <small class="dp-logo-sub en">SLOT HELL · v2.4.1</small>
         </div>
         <div class="dp-top-actions">
           <button type="button" class="dp-tbtn on" id="dpRetro" aria-label="레트로 필터 켜기/끄기" aria-pressed="true" title="레트로 필터 ON/OFF">▦</button>
+          <button type="button" class="dp-tbtn dp-tbtn-txt" id="dpFlashCut" aria-label="화면 번쩍임 감소" aria-pressed="false" title="화면 번쩍임 감소 OFF">⚡</button>
           <button type="button" class="dp-tbtn" id="dpMute" aria-label="효과음 켜기/끄기" aria-pressed="false">🔊</button>
           <button type="button" class="dp-tbtn dp-tbtn-txt" id="dpSpeed" aria-label="전환 속도" title="전환 속도 1× / 1.5× / 2× / 4×">1×</button>
           <button type="button" class="dp-tbtn dp-tbtn-txt" id="dpRecords">기록</button>
@@ -137,6 +140,7 @@
         <div class="dp-cd-sub">상점 리롤 · 보류한 전화 · ATM 납부 · 녹슨 닻으로 빚을 메워라!</div>
         <div class="dp-cd-actions">
           <button type="button" class="dp-cd-btn dp-cd-anchor" id="dpCdAnchor" hidden>⚓ 녹슨 닻 사용 (라운드 +2)</button>
+          <button type="button" class="dp-cd-btn" id="dpCdDrawer">▤ 서랍 열기</button>
           <button type="button" class="dp-cd-btn" id="dpCdShop">◈ 상점 열기</button>
           <button type="button" class="dp-cd-btn dp-cd-pay" id="dpCdPay" hidden>빚 납부</button>
         </div>
@@ -159,11 +163,10 @@
       <div class="dp-focus-tip" id="dpFocusTip" aria-live="polite"></div>
     </div>
 
-    <!-- v2.1: 3D 슬롯 스크린 투명 히트 영역 + 인트로 전화 버튼 -->
+    <!-- v2.1: 3D 슬롯 스크린 투명 히트 영역 + 인트로 전화 버튼 (v2.4.1: 건너뛰기 없음 — 전화를 받아 설명을 선택해야 한다) -->
     <div id="dpSlotHit" class="dp-slot-hit" aria-hidden="true"></div>
     <div class="dp-intro-btns" id="dpIntroBtns">
       <button type="button" class="dp-intro-answer" id="dpIntroAnswer" hidden>☎ 전화 받기</button>
-      <button type="button" class="dp-intro-skip" id="dpIntroSkip" hidden>건너뛰기 ✕</button>
     </div>
 
     <!-- ══ 3D SHOWCASE (도감) ═════════════════════════════════════════════ -->
@@ -190,6 +193,6 @@
     <canvas id="dpReels"></canvas>
     <canvas id="dpFx"></canvas>
   </div>
-  <script type="module" src="js/app.js?v=2.4.0"></script>
+  <script type="module" src="js/app.js?v=2.4.1"></script>
 </body>
 </html>

@@ -44,9 +44,11 @@ export class MegaFX {
     this.last = performance.now();
     const step = (now) => {
       this.raf = 0;
-      const dt = Math.min(0.05, Math.max(0.001, (now - this.last) / 1000)) * this.speed;
-      this.last = now;
-      this.update(dt); this.draw();
+      try {
+        const dt = Math.min(0.05, Math.max(0.001, (now - this.last) / 1000)) * this.speed;
+        this.last = now;
+        this.update(dt); this.draw();
+      } catch (_) { this.parts.length = 0; this.lines.length = 0; }
       if ((this.parts.length || this.lines.length) && !this.pinned) this.raf = requestAnimationFrame(step);
     };
     this.raf = requestAnimationFrame(step);
@@ -61,6 +63,8 @@ export class MegaFX {
       }
     }
     if (this.parts.length < this.MAX) this.parts.push(p);
+    // v2.4.1: 파티클이 추가되면 반드시 애니메이션 루프를 깨운다 (v2.4.0 누수: _kick 미호출 → 파티클이 영원히 쌓이고 그려지지 않음)
+    this._kick();
   }
 
   // CRT 화면 안 스플래시: 노란 원 + 별 (ref f_0/f_1)
@@ -111,6 +115,7 @@ export class MegaFX {
         sp: rnd(900, 2100) * strength, w: rnd(1.5, 5.5), life: rnd(0.28, 0.62), max: 0.62, col: Math.random() < 0.5 ? '#ff2140' : '#ffe94d' });
     }
     if (this.lines.length > 220) this.lines.splice(0, this.lines.length - 220);
+    this._kick();
   }
 
   // 빨강/노랑 콘페티 폭죽 + 종이 콘페티 (ref f_3~f_5)

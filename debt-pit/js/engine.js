@@ -64,7 +64,7 @@ function freshRun() {
     patVal, patMult: 1, roundPatAdd: 0, roundPatBaseAdd: 0, roundPatDouble: 1, roundPatMul: 1, deadlinePatBonus: 0,
     contractSpins: 0, pendingLuck: 0, pendingBonusSpins: 0, jackpotMult: 1,
     retriggerAll: 0, curseChanceMult: 1, curseChanceAdd: 0, curseShield: 0, chargeCost: 1,
-    freeRestocks: 0, restockPaidCount: 0, shopOffers: [], shopDisc: 0,
+    freeRestocks: 0, restockPaidCount: 0, shopOffers: [], shopDisc: 0, lighterPrice: 1,
     blankStreak: 0, scoreStreak: 0, spinNum: 0, ilsOffset: Math.floor(Math.random() * 5), olsNext: null,
     lastSpinBlank: false, smallStarPending: false, seedPending: false, ashPending: false, strayPending: false,
     lastRoundHad666: false, roundHas666: false, curseCount: 0,
@@ -254,18 +254,25 @@ export class Game {
     return Math.min(CURSE_CAP, CURSE_BASE * mult + r.curseChanceAdd + this.traitCount('omen') * 0.6);
   }
 
-  // v2.4: 빚 = 기본 × 카드 배수 × 시체 조각(+5%/개) × 하드 모드(+25%/데드라인 누적, D1 0%)
+  // v2.4.1 (공식 교차검증 A1): 빚 = 기본 → 기억 카드 → 하드(+25%/데드라인 누적, D1 0%) → 시체 조각(+5%/개) → 유물
   equippedCorpseCount() { const r = this.run; return r ? r.charms.filter((c) => CHARM[c.id] && CHARM[c.id].kind === 'corpse').length : 0; }
   debtFor(idx) {
     const r = this.run;
     let v = deadlineDebt(idx);
     if (r) {
-      if (r.card === 'M08') v *= 2;
+      if (r.card === 'M08') v *= 2;                                  // 1) 기억 카드
       if (r.card === 'M06') v *= 0.5;
-      v *= (1 + CORPSE_DEBT * this.equippedCorpseCount());
-      if (r.hard) v *= (1 + HARD_DEBT_STEP * (idx - 1));
+      if (r.hard) v *= (1 + HARD_DEBT_STEP * (idx - 1));             // 2) 하드 모드 (+25% 누적)
+      v *= (1 + CORPSE_DEBT * this.equippedCorpseCount());           // 3) 시체 조각 (+5%/개)
     }
     return Math.max(1, Math.round(v));
+  }
+  // v2.4.1 (A4): 굿 엔딩 전제 — 서랍 4칸 모두 해금 + 시체 조각 5종 모두 장착
+  canGoodEnding() {
+    const r = this.run; if (!r) return false;
+    const allDrawers = !!(this.records.drawerKeys && this.records.drawerKeys.every(Boolean));
+    const allCorpsesEquipped = CORPSE_IDS.every((id) => r.charms.some((c) => c.id === id));
+    return allDrawers && allCorpsesEquipped;
   }
 
   // v2.4: 심볼 수정자 부여 확률표 — QA setMod(r.symMod) + 유물(MOD_GRANTS) + 스케일링/감소형(MOD_SCALERS)
@@ -1355,16 +1362,17 @@ export class Game {
       out.stalledRed = true; out.redRejected = r.redRejected;
       trig(null, `붉은 전화 미선택 종료 — 666 디스크 X ${r.redRejected}/3`);
     }
-    // v2.4 엔딩 조건 (원작 §6): 서랍 4칸 영구 해금 + 이번 런에서 시체 조각 5종 모두 발견 → 3 데드라인 뒤(최소 D7) 열쇠 제안
-    //   · 성역 상태면 신성한 열쇠(굿 엔딩) / 아니면 해골 열쇠(배드 엔딩) · D9 자동 엔딩 제거
+    // v2.4.1 (A2): 엔딩 열쇠 제안 시점 = max(8, 시체 5종 완성 데드라인 + 3) — 구버전 D7 조기 제시 제거
+    //   · (A4) 신성한 열쇠(굿 엔딩)는 성역 상태 + 서랍 4칸 해금 + 시체 조각 5종 '장착'을 모두 만족해야 한다 · D9 자동 엔딩 제거
     const allDrawers = this.records.drawerKeys.every(Boolean);
     const allCorpses = CORPSE_IDS.every((id) => r.corpseFound && r.corpseFound[id]);
     if (!r.keyOfferAt && allDrawers && allCorpses) {
-      r.keyOfferAt = Math.max(7, r.deadlineIdx + 3);
+      r.keyOfferAt = Math.max(8, r.deadlineIdx + 3);
       trig(null, `봉인된 문이 들썩인다 — D${r.keyOfferAt} 데드라인 이후 열쇠가 제안된다 (서랍 4 · 시체 조각 5 완성)`);
     }
     if (r.keyOfferAt && !r.keyTaken && r.deadlineIdx >= r.keyOfferAt) {
-      r.keyOffer = r.sacredMode ? 'holy' : 'skeleton';
+      const goodOk = !!r.sacredMode && allDrawers && CORPSE_IDS.every((id) => r.charms.some((c) => c.id === id));
+      r.keyOffer = goodOk ? 'holy' : 'skeleton';
       out.keyOffer = r.keyOffer;
       trig(null, r.keyOffer === 'holy' ? '성역 상태 — 신성한 열쇠가 제안된다 (굿 엔딩)' : '해골 열쇠가 제안된다 (배드 엔딩)');
     }
@@ -1462,7 +1470,10 @@ export class Game {
     r.phoneRerollCount = (r.phoneRerollCount || 0) + 1;
     r.phoneRerollTotal = (r.phoneRerollTotal || 0) + 1;   // v2.4 녹음된 음성 메시지: 이번 런 전화 리롤 누적
     r.callOptions = this.drawCallOptions(r.pendingCall);
-    return { ok: true, free, cost: free ? 0 : cost, options: r.callOptions.slice() };
+    // v2.4.1 (E7): 전화 리롤도 Restock 범위에 포함 (계량기 등)
+    const triggers = [];
+    this._fireRestock('phone', (cid, tx) => triggers.push({ charm: cid, name: CHARM[cid].name, emoji: CHARM[cid].emoji, text: tx }));
+    return { ok: true, free, cost: free ? 0 : cost, options: r.callOptions.slice(), triggers };
   }
 
   holdCall() {
@@ -1520,7 +1531,7 @@ export class Game {
     return null;
   }
 
-  // v2.4 강제 각인 확률표 (비싼 마음 카드 M19) — 9.5/14.3/14.3/19/19/4.5/14.3
+  // v2.4.1: 강제 각인 확률표 (비싼 마음 카드 M19) — 9.5/14.3/14.3/19/19/9.5/14.3
   pickTraitForced() {
     const roll = this.rand() * 100;
     let acc = 0;
@@ -1680,6 +1691,7 @@ export class Game {
     r.roundTopSym = {}; r.seedPending = false; r.ashPending = false; r.strayPending = false; r.smallStarPending = false;
     r.shopDisc = 0; r.underSpins = 0;
     r.phase = 'roundChoice';
+    r.lighterPrice = 1;          // v2.4.1 (1.3 규칙): 담배(금박 라이터) 상점 가격 — 데드라인 종료 시 1T 로 리셋
     // 각인 [노름] — 데드라인마다 무료 리롤 +1
     const gambleN = this.traitCount('gamble');
     if (gambleN > 0) r.freeRestocks = (r.freeRestocks || 0) + gambleN;
@@ -1764,13 +1776,20 @@ export class Game {
     return Math.max(0, price);
   }
 
-  // v2.4: 상점 풀 — 보유(장착+서랍) 제외 · 잠긴 서랍(M17) 금지
-  shopPool() {
+  // v2.4: 상점 풀 — 보유(장착+서랍) 제외 · 잠긴 서랍(M17) 금지 · opts.excludeId 제외(강제 리롤)
+  shopPool(excludeId = null) {
     const r = this.run;
     const owned = new Set(r.charms.map((c) => c.id));
     for (let i = 0; i < 4; i++) for (const c of (r.drawers[i] || [])) owned.add(c.id);
     const banned = new Set(r.card === 'M17' ? CARD_BANNED_CHARMS : []);
-    return SHOP_CHARMS.filter((c) => !owned.has(c.id) && !banned.has(c.id));
+    return SHOP_CHARMS.filter((c) => !owned.has(c.id) && !banned.has(c.id) && c.id !== excludeId);
+  }
+  // v2.4.1 (E7 · 1.3 규칙): Restock 발동 범위 — 상점 리롤·전화 리롤 포함, 강제 리롤(담배 등)은 제외
+  _fireRestock(source, trig) {
+    const r = this.run; if (!r) return;
+    if (!this.has('meter_box')) return;
+    const target = this.chargeRandomButton(1);
+    if (target && trig) trig('meter_box', `${source === 'phone' ? '전화' : '상점'} 리롤 · ${CHARM[target].name} 충전 +1`);
   }
 
   refreshShop(free = false, opts = {}) {
@@ -1783,9 +1802,15 @@ export class Game {
         r.coins -= cost; r.restockPaidCount = (r.restockPaidCount || 0) + 1;
       }
     }
-    const pool = this.shopPool();
+    const pool = this.shopPool(opts.excludeId || null);
     const slots = r.card === 'M02' ? 3 : 4;
     const offers = [];
+    // v2.4.1 (1.3 규칙): 담배(금박 라이터) — 한 번이라도 해금(charmsSeen)되면 상점에 100% 등장 · 가격 r.lighterPrice(1T 시작, 살 때마다 +1T)
+    const lighterUnlocked = !!(this.records.charmsSeen && this.records.charmsSeen.gold_lighter);
+    if (lighterUnlocked && opts.excludeId !== 'gold_lighter') {
+      const li = pool.findIndex((c) => c.id === 'gold_lighter');
+      if (li >= 0) { pool.splice(li, 1); offers.push({ id: 'gold_lighter', price: Math.max(0, r.lighterPrice || 1), sold: false, trait: null, fixed: true }); }
+    }
     while (offers.length < slots && pool.length) {
       const pick = this._rollOffer(pool);
       pool.splice(pool.indexOf(pick), 1);
@@ -1797,9 +1822,8 @@ export class Game {
     }
     r.shopOffers = offers;
     r.shopDisc = 0;
-    if (!opts.silent) {
-      // Restock 훅: 계량기 — 상점 리롤마다 무작위 버튼 유물 1개 +1 충전
-      if (this.has('meter_box')) { if (this.chargeRandomButton(1)) opts.trig?.('meter_box', '상점 리롤 · 버튼 유물 +1 충전'); }
+    if (!opts.silent && !opts.forced) {
+      this._fireRestock('shop', opts.trig);
     }
     return { ok: true, offers };
   }
@@ -1847,9 +1871,11 @@ export class Game {
     const r = this.run;
     if (id === 'split_cassette') { r.roundsTotal += 1; trig('split_cassette', '이번 데드라인 라운드 +1'); }
     else if (id === 'gold_lighter') {
+      // v2.4.1 (1.3 규칙): 전 심볼 기본값만큼 영구 성장 → 이 유물과 함께 상점 즉시 리롤(강제 리롤 · Restock 발동 제외)
       for (const s of SYMBOLS) r.symVal[s.id] += s.base;
-      r.freeRestocks += 1;
-      trig('gold_lighter', '모든 심볼 기본값만큼 영구 성장 · 상점 무료 리롤');
+      r.lighterPrice = Math.min(99, (r.lighterPrice || 1) + 1);
+      this.refreshShop(true, { silent: true, forced: true, excludeId: 'gold_lighter' });
+      trig('gold_lighter', `모든 심볼 기본값만큼 영구 성장 · 상점 즉시 리롤 (다음 가격 ${r.lighterPrice}T)`);
     } else if (id === 'coupon_scissors') { r.tickets += 4; trig('coupon_scissors', '티켓 +4'); }
     else if (id === 'cardboard_box') { r.slots = Math.min(MAX_SLOTS, r.slots + 1); trig('cardboard_box', '유물 슬롯 +1'); }
     else if (id === 'mini_crowbar') { r.freeRestocks += 3; trig('mini_crowbar', '무료 리롤 +3'); }
@@ -1926,7 +1952,10 @@ export class Game {
   // ── v2.4: 시체 조각 — 666 드롭(빈 서랍 → 없으면 서랍 유물 1개 치환 · 서랍 미해금이면 대기) ──
   _spawnCorpsePiece(trig) {
     const r = this.run;
-    const limb = CORPSE_LIMB_IDS[Math.floor(this.rand() * CORPSE_LIMB_IDS.length)];
+    // v2.4.1 (C10): 666 드롭은 사지 4종만 (해골은 상점 전용) · 아직 장착하지 않은 사지 중에서 고른다
+    const missing = CORPSE_LIMB_IDS.filter((id) => !r.charms.some((c) => c.id === id));
+    const limbPool = missing.length ? missing : CORPSE_LIMB_IDS;
+    const limb = limbPool[Math.floor(this.rand() * limbPool.length)];
     const piece = () => ({ id: limb, charge: 0, trait: null, uses: 0 });
     const empty = [0, 1, 2, 3].filter((i) => this.drawerUnlocked(i) && !(r.drawers[i] && r.drawers[i].length));
     if (empty.length) {
@@ -2031,7 +2060,9 @@ export class Game {
   openDoorWithKey() {
     const r = this.run;
     if (!r || !r.keyTaken) return { error: 'NO_KEY' };
-    return this.finishEnding(r.keyType === 'holy' ? 'good' : 'bad');
+    // v2.4.1 (A4): 신성한 열쇠여도 서랍 4칸 + 시체 조각 5종 '장착'을 모두 갖추지 못했으면 굿 엔딩이 아니다
+    const good = r.keyType === 'holy' && this.canGoodEnding();
+    return this.finishEnding(good ? 'good' : 'bad');
   }
 
   finishEnding(kind = 'bad') {

@@ -165,15 +165,15 @@ def stage_static():
     for p in glob.glob(f'{DP}/js/*.js') + glob.glob(f'{DP}/css/*.css') + [f'{DP}/index.html']:
         srcs += open(p, encoding='utf-8').read() + '\n'
 
-    ck("data.js DP_VERSION '2.4.0' / DP_LABEL 'v2.4.0'", "DP_VERSION = '2.4.0'" in dataj and "DP_LABEL = 'v2.4.0'" in dataj)
-    ck('index.html ?v=2.4.0 (style/v2/v22/v23/v232/v24/app) + v2.4.0 표기', all(f'{f}?v=2.4.0' in idx for f in ['css/style.css', 'css/v2.css', 'css/v22.css', 'css/v23.css', 'css/v232.css', 'css/v24.css', 'js/app.js']) and idx.count('v2.4.0') >= 3)
-    ck('app.js module imports pinned ?v=2.4.0 (data/engine/audio/reels/room3d/icons/fx)', all(f"'./{m}.js?v=2.4.0'" in appjs for m in ['data', 'engine', 'audio', 'reels', 'room3d', 'icons', 'fx']))
-    ck('room3d version 2.4.0', "version: '2.4.0'" in r3)
+    ck("data.js DP_VERSION '2.4.0' / DP_LABEL 'v2.4.0'", "DP_VERSION = '2.4.1'" in dataj and "DP_LABEL = 'v2.4.1'" in dataj)
+    ck('index.html ?v=2.4.1 (style/v2/v22/v23/v232/v24/v241/app) + v2.4.1 표기', all(f'{f}?v=2.4.1' in idx for f in ['css/style.css', 'css/v2.css', 'css/v22.css', 'css/v23.css', 'css/v232.css', 'css/v24.css', 'css/v241.css', 'js/app.js']) and idx.count('v2.4.1') >= 3)
+    ck('app.js module imports pinned ?v=2.4.0 (data/engine/audio/reels/room3d/icons/fx)', all(f"'./{m}.js?v=2.4.1'" in appjs for m in ['data', 'engine', 'audio', 'reels', 'room3d', 'icons', 'fx']))
+    ck('room3d version 2.4.1', "version: '2.4.1'" in r3)
     ck('index.html: 기억 카드·하드 모드 홈 버튼 + css v24 링크', 'dpHomeCards' in idx and 'dpHomeRunMods' in idx and 'css/v24.css' in idx)
 
     # 유물 구성 (정적 파싱)
     ck('유물 176종 상수: CHARMS = BASE + CORE + EXT + SACRED + CORPSE', "export const CHARMS = [...BASE_CHARMS, ...CORE_CHARMS, ...EXT_CHARMS, ...SACRED_CHARMS, ...CORPSE_CHARMS].map(normalizeCharm);" in dataj)
-    ck('BASE_SLOTS = 7 · MAX_SLOTS = 20 · HARD_DEBT_STEP 0.25 · CORPSE_DEBT 0.05', 'export const BASE_SLOTS = 7;' in dataj and 'export const MAX_SLOTS = 20;' in dataj and 'export const HARD_DEBT_STEP = 0.25;' in dataj and 'export const CORPSE_DEBT = 0.05;' in dataj)
+    ck('BASE_SLOTS = 7 · MAX_SLOTS = 33(v2.4.1) · HARD_DEBT_STEP 0.25 · CORPSE_DEBT 0.05', 'export const BASE_SLOTS = 7;' in dataj and 'export const MAX_SLOTS = 33;' in dataj and 'export const HARD_DEBT_STEP = 0.25;' in dataj and 'export const CORPSE_DEBT = 0.05;' in dataj)
     ck('11패턴: X-CROSS(x) 제거 · PATTERNS 에 x 없음 · BASE_PATTERN_IDS', "const XCROSS" not in dataj and "{ id: 'x'," not in dataj and 'BASE_PATTERN_IDS' in dataj and 'S2_TYPES' in dataj and 'LUCK_SHAPES' not in dataj)
     ck("상점 rt 명시 고정 표 RT_FIXED + rtFor() (rarity+price 자동 if/else 제거)", 'export const RT_FIXED' in dataj and 'export function rtFor(def)' in dataj and "out.rarity === 'normal' ? 0" not in dataj.replace(' ', ''))
     ck('CALLS 일반 24 · 붉은 8(r_debt 제거) · 백색 8', len(re.findall(r"\{ id: 'n_", dataj)) == 24 and len(re.findall(r"\{ id: 'r_", dataj)) == 8 and len(re.findall(r"\{ id: 'w_", dataj)) == 8 and "id: 'r_debt'" not in dataj)
@@ -213,7 +213,7 @@ def stage_static():
     # 무회귀 마커 (v2.3.2)
     ck('무회귀: audio BGM_VOL 1.0 · SFX_MASTER 1.35 · DynamicsCompressor · activeSources', 'const BGM_VOL = { home: 1.0, ingame: 1.0, escape: 1.0 };' in aud and 'const SFX_MASTER = 1.35;' in aud and 'createDynamicsCompressor()' in aud and 'this.activeSources = new Set()' in aud)
     ck('무회귀: room3d 온디맨드 렌더 · DPR 1.5 · 서랍장 병합 · frustumCulled', all(s in r3 for s in ['if (!forceFrame && !sceneAnimating(now)) { idleSkips++;', 'if (isMobile) dprCap = 1.5;', 'function mergeStaticDrawerMeshes(model)', 'o.frustumCulled = true;']))
-    ck('무회귀: < 홈 확인 모달 · 자동저장 · 인트로 전화', all(s in appjs for s in ['function requestExitHome()', 'data-exit="save"', "window.addEventListener('pagehide'", 'function lockIntroCamera()']) and 'dpIntroAnswer' in idx and 'dpIntroSkip' in idx)
+    ck('무회귀: < 홈 확인 모달 · 자동저장 · 인트로 전화', all(s in appjs for s in ['function requestExitHome()', 'data-exit="save"', "window.addEventListener('pagehide'", 'function lockIntroCamera()']) and 'dpIntroAnswer' in idx)
     ck('localStorage prefix debtPit_v1_* only', 'debtPit_v1_run' in srcs and 'bluffclub.' not in srcs)
     try:
         out = subprocess.run(['git', '-C', ROOT, 'diff', '--name-only', 'HEAD', '--', '.', ':!debt-pit', ':!tests', ':!screenshots'], capture_output=True, text=True).stdout.strip()
@@ -236,7 +236,7 @@ def stage_engine(b):
     # 데이터 상수 (런타임 실측)
     info = pg.evaluate('''()=>{ const d=window.__DP__; const D=d.data; const byKind={}; for (const c of D.CHARMS) byKind[c.kind]=(byKind[c.kind]||0)+1;
         return { v:d.version, total:D.CHARMS.length, general:D.GENERAL_CHARMS.length, sacred:D.SACRED_CHARM_IDS.length, corpse:D.CORPSE_IDS.length, shop:D.SHOP_CHARMS.length, cards:D.MEMORY_CARDS.length, byKind, slots:d.state().slots }; }''')
-    ck('런타임: DP_VERSION 2.4.0 · CHARMS 176(일반 160 · 성역 11 · 시체 5) · 카드 20 · 기본 슬롯 7', info['v'] == '2.4.0' and info['total'] == 176 and info['general'] == 160 and info['sacred'] == 11 and info['corpse'] == 5 and info['cards'] == 20 and info['slots'] == 7, info)
+    ck('런타임: DP_VERSION 2.4.0 · CHARMS 176(일반 160 · 성역 11 · 시체 5) · 카드 20 · 기본 슬롯 7', info['v'] == '2.4.1' and info['total'] == 176 and info['general'] == 160 and info['sacred'] == 11 and info['corpse'] == 5 and info['cards'] == 20 and info['slots'] == 7, info)
     ck('engine stage no errors', *noerrs(pg, errs))
     ctx.close(); flush()
 
@@ -269,7 +269,7 @@ def stage_charms(b):
     ctx, pg, errs = newpage(b, 1024, 768, False, 'icons')
     pg.goto(DP_URL, wait_until='domcontentloaded'); time.sleep(2.2)
     st = pg.evaluate('()=>window.__DP__.engine ? null : null')
-    ic = pg.evaluate('''async()=>{ const m = await import('./js/icons.js?v=2.4.0'); const s = m.iconStats(); return s; }''')
+    ic = pg.evaluate('''async()=>{ const m = await import('./js/icons.js?v=2.4.1'); const s = m.iconStats(); return s; }''')
     ck('CRT 도트 아이콘 176종 — 전부 고유(unique 176) · 20×20', ic['total'] == 176 and ic['unique'] == 176 and ic['size'] == 20, ic)
     ck('icons stage no errors', *noerrs(pg, errs))
     ctx.close(); flush()
@@ -300,7 +300,9 @@ def stage_flow(b):
     ck('새 게임 → 인트로 전화 대기(introActive) · 카메라 전화기 고정', pg.evaluate('()=>window.__DP__.screen()==="room" && window.__DP__.introActive()===true'))
     ck('인트로 전화기 시점 고정(focus=phone)', pg.evaluate('()=>window.__DP__.room().state().focus==="phone"'))
     pg.click('#dpIntroAnswer'); time.sleep(0.4)
-    ck('인트로 전화 받기 → 감시자 모달', pg.evaluate('()=>window.__DP__.modalKind()==="intro"'))
+    ck('인트로 전화 받기 → 2선택지 모달(간략/세세)', pg.evaluate('()=>window.__DP__.modalKind()==="intro" && !!document.querySelector(\'[data-intro="brief"]\') && !!document.querySelector(\'[data-intro="detail"]\') && !document.querySelector(\'.dp-modal [data-intro="skip"]\')'))
+    pg.click('[data-intro="brief"]'); time.sleep(0.35)
+    ck('간략한 설명 페이지 → 바로 시작 버튼', pg.evaluate('()=>!!document.querySelector(\'[data-intro="start"]\')'))
     pg.click('[data-intro="start"]'); time.sleep(0.35)
     st = pg.evaluate('()=>{ const r=window.__DP__.state(); return { ph:r.phase, coins:r.coins, tickets:r.tickets, slots:r.slots, debt:r.debt, spins:r.spinsLeft, modal:window.__DP__.modalKind() }; }')
     ck('인트로 완료 → D1 시작: 코인 13 · 티켓 2 · 슬롯 7 · 빚 75', st['ph'] == 'roundChoice' and st['coins'] == 13 and st['tickets'] == 2 and st['slots'] == 7 and st['debt'] == 75 and st['modal'] is None, st)
@@ -369,7 +371,7 @@ def stage_flow(b):
 
     # 열쇠 제안 → 열쇠 받고 문 열기 → 굿 엔딩 (성역)
     pg.evaluate('''()=>{ const d=window.__DP__; const r=d.state(); const D=d.data; d.closeSide();
-        d.records().drawerKeys=[true,true,true,true]; for (const id of D.CORPSE_IDS) r.corpseFound[id]=true; r.keyOfferAt=7; r.deadlineIdx=7; r.deadlineReached=8; r.debt=200000; r.coins=99999999; r.atm=0; r.round=1; r.roundsTotal=3; r.phase="roundChoice"; r.sacredMode=true; r.keyTaken=false; r.keyOffer=null;
+        d.records().drawerKeys=[true,true,true,true]; for (const id of D.CORPSE_IDS) { r.corpseFound[id]=true; if (!r.charms.some(c=>c.id===id)) r.charms.push({id,charge:0,trait:null,uses:0}); } r.slots=Math.max(r.slots, 33); r.keyOfferAt=7; r.deadlineIdx=7; r.deadlineReached=8; r.debt=200000; r.coins=99999999; r.atm=0; r.round=1; r.roundsTotal=3; r.phase="roundChoice"; r.sacredMode=true; r.keyTaken=false; r.keyOffer=null;
         const out=d.game.payDebtNow(); d.handleDeadlineClear(out); }''')
     time.sleep(1.1); wait_idle(pg, 30); time.sleep(0.4)
     key = pg.evaluate('()=>{ const m=document.querySelector(".dp-key"); return { modal: window.__DP__.modalKind(), holy: m ? m.classList.contains("holy") : false, txt: m ? m.textContent.slice(0,60) : "", btns: document.querySelectorAll("[data-key]").length, offer: window.__DP__.state().keyOffer }; }')
@@ -512,7 +514,7 @@ def stage_shots(b):
     go_preset(pg, 'shop', 0.6)
     p = shot(pg, 'shop_cabinet_1024.png'); ck('shot shop_cabinet_1024.png', os.path.exists(p) and img_stats(p)['std'] > 8, img_stats(p))
     # 6) ending_good_or_bad — 굿 엔딩 모달
-    pg.evaluate('''()=>{ const d=window.__DP__; const r=d.state(); const D=d.data; d.records().drawerKeys=[true,true,true,true]; for (const id of D.CORPSE_IDS) r.corpseFound[id]=true; r.keyOfferAt=7; r.deadlineIdx=7; r.debt=200000; r.coins=99999999; r.atm=0; r.phase="roundChoice"; r.sacredMode=true; r.keyTaken=false; r.keyOffer=null; r.charms=[{id:'angel_hand',charge:1,trait:null,uses:0},{id:'god_eye',charge:0,trait:null,uses:0}]; d.records().cards.M04={owned:true,golden:true}; r.card='M04';
+    pg.evaluate('''()=>{ const d=window.__DP__; const r=d.state(); const D=d.data; d.records().drawerKeys=[true,true,true,true]; for (const id of D.CORPSE_IDS) { r.corpseFound[id]=true; if (!r.charms.some(c=>c.id===id)) r.charms.push({id,charge:0,trait:null,uses:0}); } r.slots=Math.max(r.slots, 33); r.keyOfferAt=7; r.deadlineIdx=7; r.debt=200000; r.coins=99999999; r.atm=0; r.phase="roundChoice"; r.sacredMode=true; r.keyTaken=false; r.keyOffer=null; r.charms=[{id:'angel_hand',charge:1,trait:null,uses:0},{id:'god_eye',charge:0,trait:null,uses:0}]; d.records().cards.M04={owned:true,golden:true}; r.card='M04';
         const out=d.game.payDebtNow(); d.handleDeadlineClear(out); }''')
     time.sleep(1.2); wait_idle(pg, 30); time.sleep(0.4)
     pg.evaluate('()=>{ document.querySelector("[data-key=\\"accept-open\\"]").click(); }'); time.sleep(0.9)
@@ -548,6 +550,7 @@ def stage_sweep(b):
     pg.evaluate('()=>{ document.querySelector("[data-confirm=\\"new\\"]").click(); }'); time.sleep(0.8)
     ck('sweep: 새 게임 시작 → 인트로 전화 대기(새 런)', pg.evaluate('()=>{ const d=window.__DP__; const r=d.state(); return d.screen()==="room" && r.deadlineIdx===1 && r.coins===13 && r.phase==="roundChoice"; }'))
     pg.evaluate('()=>{ document.querySelector("#dpIntroAnswer").click(); }'); time.sleep(0.35)
+    pg.evaluate('()=>{ const b=document.querySelector("[data-intro=\\"brief\\"]"); if (b) b.click(); }'); time.sleep(0.3)
     pg.evaluate('()=>{ document.querySelector("[data-intro=\\"start\\"]").click(); }'); time.sleep(0.35)
     # 백색 전화(성역) → w_help 성역 유물 무작위 지급
     pg.evaluate('()=>{ const d=window.__DP__; const r=d.state(); r.deadlineIdx=7; r.sacredMode=false; r.redRejected=3; r.acceptedRed=false; r.ringing=true; r.callForDeadline=7; r.phase="roundChoice"; r.pendingCall=null; r.callViewed=false; d.updateRoomDisplays(); d.renderAll(); }'); time.sleep(0.25)
@@ -567,6 +570,7 @@ def stage_sweep(b):
     pg.evaluate('()=>{ document.querySelector("[data-ending=\\"restart\\"]").click(); }'); time.sleep(0.8)
     ck('sweep: 엔딩 → 새 런 시작 → 인트로 전화(새 런 D1)', pg.evaluate('()=>{ const d=window.__DP__; const r=d.state(); return d.screen()==="room" && r.deadlineIdx===1 && r.debt===75 && d.introActive()===true; }'))
     pg.evaluate('()=>{ document.querySelector("#dpIntroAnswer").click(); }'); time.sleep(0.3)
+    pg.evaluate('()=>{ const b=document.querySelector("[data-intro=\\"brief\\"]"); if (b) b.click(); }'); time.sleep(0.3)
     pg.evaluate('()=>{ document.querySelector("[data-intro=\\"start\\"]").click(); }'); time.sleep(0.35)
     # 저장 → 새로고침 → 이어하기 복원 (전화 울림 상태 포함)
     pg.evaluate('()=>{ const d=window.__DP__; const r=d.state(); r.deadlineIdx=4; r.deadlineReached=4; r.debt=12500; r.coins=99999; r.round=1; r.roundsTotal=3; r.phase="roundChoice"; r.ringing=true; r.callForDeadline=4; r.pendingCall=null; r.sacredMode=true; r.charms.push({id:"angel_hand",charge:1,trait:null,uses:0}); r.s2Unlocked=["hs"]; d.records().drawerKeys=[true,true,false,false]; r.drawers[0]=[{id:"lucky_wire",charge:0,trait:null,uses:0}]; d.save(); }'); time.sleep(0.3)

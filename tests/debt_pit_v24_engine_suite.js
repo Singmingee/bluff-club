@@ -151,9 +151,9 @@
     rec('P1-16 CALLS.red 8종 · r_debt 제거', DATA.CALLS.red.length === 8 && !DATA.CALLS.red.some((c) => c.id === 'r_debt') && !DATA.CALL_BY_ID.r_debt, DATA.CALLS.red.map((c) => c.id));
 
     // ═══ P0 #3: 슬롯 기본 7 · 상한 20 ═══
-    { g.newRun(); rec('P0-3 유물 슬롯 기본 7 · 상한 20', g.run.slots === 7 && DATA.BASE_SLOTS === 7 && DATA.MAX_SLOTS === 20, g.run.slots);
-      const r = fresh(); for (let k = 0; k < 10; k++) add(r, 'old_deed'); add(r, 'old_cabinet_key'); add(r, 'tin_shed');
-      rec('슬롯 상한 20 클램프', r.slots === 20, r.slots);
+    { g.newRun(); rec('P0-3 유물 슬롯 기본 7 · 상한 33 (v2.4.1 1.1 패치)', g.run.slots === 7 && DATA.BASE_SLOTS === 7 && DATA.MAX_SLOTS === 33, g.run.slots);
+      const r = fresh(); for (let k = 0; k < 20; k++) add(r, 'old_deed'); add(r, 'old_cabinet_key'); add(r, 'tin_shed');
+      rec('슬롯 상한 33 클램프', r.slots === 33, r.slots);
       const r2 = fresh(); add(r2, 'red_big_button'); add(r2, 'town_mic'); rec('★16·★18 슬롯 -1 페널티 (7→6→5)', r2.slots === 5, r2.slots); }
 
     // ═══ P0 #4: 성역 유물 10종+ · S형 2연 천사의 손 ═══
@@ -334,23 +334,28 @@
     { // 조건: 서랍 4 해금 + 시체 5 발견 → 3 데드라인 뒤(최소 D7)
       const r = fresh({ deadlineIdx: 4, debt: 12500, coins: 99999 }); g.records.drawerKeys = [true, true, true, true];
       for (const id of DATA.CORPSE_IDS) r.corpseFound[id] = true;
-      const o = g.clearDeadline(0);   // D5 → keyOfferAt = max(7, 4+3)=7
-      rec('P0-5 조건 완성(D4) → keyOfferAt = 7', r.keyOfferAt === 7 && !o.keyOffer, [r.keyOfferAt, o.keyOffer]);
-      r.deadlineIdx = 7; r.debt = 200000; r.coins = 9999999;
-      const o2 = g.clearDeadline(0);   // D7 클리어 → 제안
-      rec('P0-5 D7 클리어 → 해골 열쇠 제안 (배드)', r.keyOffer === 'skeleton' && o2.keyOffer === 'skeleton', [r.keyOffer, o2.keyOffer]);
+      const o = g.clearDeadline(0);   // D5 → keyOfferAt = max(8, 4+3)=8 (v2.4.1 A2)
+      rec('P0-5 조건 완성(D4) → keyOfferAt = 8', r.keyOfferAt === 8 && !o.keyOffer, [r.keyOfferAt, o.keyOffer]);
+      r.deadlineIdx = 8; r.debt = 200000; r.coins = 9999999;
+      const o2 = g.clearDeadline(0);   // D8 클리어 → 제안
+      rec('P0-5 D8 클리어 → 해골 열쇠 제안 (배드)', r.keyOffer === 'skeleton' && o2.keyOffer === 'skeleton', [r.keyOffer, o2.keyOffer]);
       const acc = g.acceptKey(); rec('열쇠 수락 → keyTaken · keyType skeleton', acc.ok && r.keyTaken && r.keyType === 'skeleton', acc);
       const fin = g.openDoorWithKey(); rec('문 열기 → 배드 엔딩 · badEndings +1', fin.type === 'ending' && fin.kind === 'bad' && r.phase === 'ending' && g.records.badEndings === 1, fin); }
-    { const r = fresh({ deadlineIdx: 7, debt: 200000, coins: 9999999 }); g.records.drawerKeys = [true, true, true, true]; r.sacredMode = true;
-      for (const id of DATA.CORPSE_IDS) r.corpseFound[id] = true; r.keyOfferAt = 7;
-      const o = g.clearDeadline(0);   // D7 → holy
-      rec('P0-5 성역 상태 → 신성한 열쇠 제안 (굿)', r.keyOffer === 'holy' && o.keyOffer === 'holy', r.keyOffer);
+    { const r = fresh({ deadlineIdx: 8, debt: 200000, coins: 9999999 }); g.records.drawerKeys = [true, true, true, true]; r.sacredMode = true;
+      for (const id of DATA.CORPSE_IDS) { r.corpseFound[id] = true; add(r, id); } r.keyOfferAt = 8;   // v2.4.1 A4: 5종 '장착' 전제
+      const o = g.clearDeadline(0);   // D8 → holy
+      rec('P0-5 성역 상태 + 시체 5종 장착 → 신성한 열쇠 제안 (굿)', r.keyOffer === 'holy' && o.keyOffer === 'holy', r.keyOffer);
       g.acceptKey(); const fin = g.openDoorWithKey();
       rec('문 열기 → 굿 엔딩 · goodEndings +1 (벽 거대 숫자)', fin.kind === 'good' && g.records.goodEndings === 1, fin); }
+    { // v2.4.1 A4: 성역이라도 시체 조각을 장착하지 않았으면 신성한 열쇠가 아니다
+      const r = fresh({ deadlineIdx: 8, debt: 200000, coins: 9999999 }); g.records.drawerKeys = [true, true, true, true]; r.sacredMode = true;
+      for (const id of DATA.CORPSE_IDS) r.corpseFound[id] = true; r.keyOfferAt = 8;
+      const o = g.clearDeadline(0);
+      rec('P0-5 성역이어도 시체 5종 미장착 → 해골 열쇠 (배드 조건)', r.keyOffer === 'skeleton' && o.keyOffer === 'skeleton' && g.canGoodEnding() === false, r.keyOffer); }
     { // 키를 안 받고 성역 진입 → 다음 데드라인 제안이 신성한 열쇠로 변신
-      const r = fresh({ deadlineIdx: 7, debt: 200000, coins: 9999999 }); g.records.drawerKeys = [true, true, true, true];
-      for (const id of DATA.CORPSE_IDS) r.corpseFound[id] = true; r.keyOfferAt = 7;
-      const o1 = g.clearDeadline(0); const t1 = r.keyOffer; r.keyOffer = null;   // 받지 않음 · advanceDeadline 이후 r.deadlineIdx=8
+      const r = fresh({ deadlineIdx: 8, debt: 200000, coins: 9999999 }); g.records.drawerKeys = [true, true, true, true];
+      for (const id of DATA.CORPSE_IDS) { r.corpseFound[id] = true; add(r, id); } r.keyOfferAt = 8;
+      const o1 = g.clearDeadline(0); const t1 = r.keyOffer; r.keyOffer = null;   // 받지 않음 · advanceDeadline 이후 r.deadlineIdx=9
       r.sacredMode = true; r.coins = 9999999; r.debt = 200000; const o2 = g.clearDeadline(0);
       rec('열쇠를 안 받고 성역 진입 → 다음 제안은 신성한 열쇠', t1 === 'skeleton' && o2.keyOffer === 'holy', [t1, o2.keyOffer]); }
     { // 카드로 엔딩 → 골든 + 하드 해금

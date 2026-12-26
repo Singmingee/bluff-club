@@ -1,0 +1,285 @@
+{
+ "ok": true,
+ "passed": 69,
+ "total": 69,
+ "failed": [],
+ "results": [
+  {
+   "name": "버전 2.4.1: data DP_VERSION/DP_LABEL",
+   "ok": true
+  },
+  {
+   "name": "index.html ?v=2.4.1 전 링크 + v241.css + title v2.4.1",
+   "ok": true
+  },
+  {
+   "name": "app.js imports pinned ?v=2.4.1 (data/engine/audio/reels/room3d/icons/fx)",
+   "ok": true
+  },
+  {
+   "name": "room3d version 2.4.1",
+   "ok": true
+  },
+  {
+   "name": "credits v2.4.1 문구",
+   "ok": true
+  },
+  {
+   "name": "인트로 건너뛰기 제거: dpIntroSkip 없음 · data-intro=\"skip\" 코드 0",
+   "ok": true
+  },
+  {
+   "name": "인트로 2선택지(간략/세세) + 페이지 가이드 코드",
+   "ok": true
+  },
+  {
+   "name": "빚 순서: 카드 → 하드 → 시체 (debtFor 본문 순서)",
+   "ok": true
+  },
+  {
+   "name": "키 제안 max(8, 완성+3) · canGoodEnding() · 장착 5종 전제",
+   "ok": true
+  },
+  {
+   "name": "MAX_SLOTS 33 · Obsessive 9.5 · 담배 이름/설명",
+   "ok": true
+  },
+  {
+   "name": "담배: 해금 후 100% 등장 · lighterPrice · 강제 리롤(forced) 제외",
+   "ok": true
+  },
+  {
+   "name": "Restock 범위: 상점·전화 포함 / silent·forced 제외",
+   "ok": true
+  },
+  {
+   "name": "666 드롭 사지 4종만 (missing limbs)",
+   "ok": true
+  },
+  {
+   "name": "누수 수정: disposeGroup ownTex · rebuild swapTex · fx _push/_kick · audio WebAudio SFX",
+   "ok": true
+  },
+  {
+   "name": "방 치수 2.9×3.32×2.60 (halfW 1.45 · halfD 1.66 · ceil 2.60) · 프리셋 11종",
+   "ok": true
+  },
+  {
+   "name": "포스터: 800×1056 / 800×1030 · 단일 캔버스 needsUpdate · posterDataURL · ensure in front of wall",
+   "ok": true
+  },
+  {
+   "name": "열쇠 박스 ??? · 실루엣 도감 · 완료율 · 번쩍임 감소 · 포스터 확대 코드",
+   "ok": true
+  },
+  {
+   "name": "도움말 v2.4.1 문구(상한 33 · 최소 D8 · 장착 · 담배 · 번쩍임)",
+   "ok": true
+  },
+  {
+   "name": "createOscillator / OscillatorNode 0",
+   "ok": true
+  },
+  {
+   "name": "원작 고유명(cloverpit) 코드 0 · bluffclub. 0",
+   "ok": true
+  },
+  {
+   "name": "BUCKSHOT 루트 0바이트 무변경",
+   "ok": true
+  },
+  {
+   "name": "루트 untracked 0",
+   "ok": true
+  },
+  {
+   "name": "홈: #dpIntroSkip 요소 없음",
+   "ok": true
+  },
+  {
+   "name": "홈: 완료율 표시 존재",
+   "ok": true
+  },
+  {
+   "name": "새 게임 → 인트로 전화 대기 + 받기 버튼만",
+   "ok": true
+  },
+  {
+   "name": "전화 받기 → 2선택지 모달(간략/세세) · 닫기/건너뛰기 없음",
+   "ok": true
+  },
+  {
+   "name": "인트로 모달: 배경 클릭으로 닫히지 않음",
+   "ok": true
+  },
+  {
+   "name": "인트로 모달: Escape로 닫히지 않음",
+   "ok": true
+  },
+  {
+   "name": "세세한 설명 1페이지 (전체 6페이지)",
+   "ok": true
+  },
+  {
+   "name": "세세한 설명: 마지막 페이지 전엔 시작 버튼 없음(다음 버튼)",
+   "ok": true
+  },
+  {
+   "name": "세세한 설명 마지막 페이지(6/6) → 알겠다·시작하기 버튼",
+   "ok": true
+  },
+  {
+   "name": "세세한 설명: 이전 페이지 이동",
+   "ok": true
+  },
+  {
+   "name": "세세한 설명 완료 → D1 시작 (코인 13 · 티켓 2 · 슬롯 7 · 모달 없음)",
+   "ok": true
+  },
+  {
+   "name": "새 런 다시 → 인트로 전화 다시 울림",
+   "ok": true
+  },
+  {
+   "name": "간략한 설명 페이지: 핵심 4줄 + 바로 시작 버튼",
+   "ok": true
+  },
+  {
+   "name": "간략 설명 완료 → 정상 진행(roundChoice)",
+   "ok": true
+  },
+  {
+   "name": "이어하기(introDone=true) → 인트로 자동 생략 후 room 복귀",
+   "ok": true
+  },
+  {
+   "name": "벽 실측: 북 −1.66 · 남 1.66 · 동 1.45 · 서 −1.45 · 천장 2.60",
+   "ok": true
+  },
+  {
+   "name": "시야: 보너스·티켓·전화·서랍·상점·포스터L/R·슬롯 모두 다른 소품에 가리지 않음 (arcade 제외 첫 히트)",
+   "ok": true
+  },
+  {
+   "name": "포스터 2장: 800×1056 / 800×1030 · 벽 앞(z=−1.64) · 표시",
+   "ok": true
+  },
+  {
+   "name": "포스터 클릭 → 고대비 확대 모달 (PNG dataURL)",
+   "ok": true
+  },
+  {
+   "name": "패턴 포스터 확대 모달",
+   "ok": true
+  },
+  {
+   "name": "11개 카메라 프리셋 모두 정상 전환 (NaN 없음)",
+   "ok": true
+  },
+  {
+   "name": "번쩍임 감소 ON: 상태·버튼·body 클래스·localStorage",
+   "ok": true
+  },
+  {
+   "name": "번쩍임 감소 OFF 복귀",
+   "ok": true
+  },
+  {
+   "name": "상단 ⚡ 버튼 클릭으로 토글",
+   "ok": true
+  },
+  {
+   "name": "홈 완료율·도감·카드 카운터 갱신",
+   "ok": true
+  },
+  {
+   "name": "기록 모달: 완료율 + 실루엣 도감 165칸(성역 11 숨김) · 잠금 163 · 해금 2 · 실루엣/물음표",
+   "ok": true
+  },
+  {
+   "name": "기억 카드 모달: 보유 n/20 · NN% · 홀로그래픽/레인보우 · 완료율 카운터",
+   "ok": true
+  },
+  {
+   "name": "빚 순서(기본→카드→하드→시체): D3 M08+하드+시체 = 2098 · 하드X = 1399",
+   "ok": true
+  },
+  {
+   "name": "Obsessive 강제확률 9.5% · 표 합 99.9",
+   "ok": true
+  },
+  {
+   "name": "키 제안 시점 max(8, D4+3) = 8",
+   "ok": true
+  },
+  {
+   "name": "굿 엔딩 전제: 미장착 → 해골 열쇠 · 5종 장착 → 신성한 열쇠 → good · 서랍 미해금 → 불가",
+   "ok": true
+  },
+  {
+   "name": "유물 슬롯 하드 캡 33",
+   "ok": true
+  },
+  {
+   "name": "담배: 미해금 랜덤 → 해금 후 상점 100% 1T → 구매 성장+즉시 리롤+다음 2T → 데드라인 리셋 1T",
+   "ok": true
+  },
+  {
+   "name": "Restock: 상점 리롤 O · 전화 리롤 O · 강제 리롤(담배) X",
+   "ok": true
+  },
+  {
+   "name": "Restock 전화/강제 세부",
+   "ok": true
+  },
+  {
+   "name": "666 드롭: 사지 4종만 · 해골 없음",
+   "ok": true
+  },
+  {
+   "name": "시체 조각 슬롯 1칸 점유 (빈 슬롯 없으면 NO_SLOT) · 설명 일관",
+   "ok": true
+  },
+  {
+   "name": "카운트다운 중 서랍 꺼내기 허용 (roundChoice·countdown 모두)",
+   "ok": true
+  },
+  {
+   "name": "Death Countdown 표시 + 서랍 열기 버튼 존재",
+   "ok": true
+  },
+  {
+   "name": "카운트다운 중 서랍 열기 → 서랍 탭 + 꺼내기 버튼 활성",
+   "ok": true
+  },
+  {
+   "name": "서랍에서 녹슨 닻 꺼내기 → 장착 · ⚓ 버튼 표시",
+   "ok": true
+  },
+  {
+   "name": "녹슨 닻 사용 → 카운트다운 종료 · 라운드 +2 · roundChoice 복귀",
+   "ok": true
+  },
+  {
+   "name": "받을 수 있는 전화 대기 → phoneWait true · 미세 흔들림(phoneNudge) 발생",
+   "ok": true
+  },
+  {
+   "name": "전화 대기 해제 → phoneWait false",
+   "ok": true
+  },
+  {
+   "name": "콘솔 에러 0",
+   "ok": true
+  },
+  {
+   "name": "모바일 390: 인트로 가이드 모달이 화면 밖으로 넘치지 않음",
+   "ok": true
+  },
+  {
+   "name": "모바일 콘솔/pageerror 0",
+   "ok": true
+  }
+ ],
+ "at": "2026-12-26 18:33:35"
+}

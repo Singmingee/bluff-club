@@ -5,8 +5,8 @@
 //         · 심볼 수정자 6종 획득 경로 · 11패턴(X-CROSS 제거) · Luck 무작위 N칸 · 끝없는 전화
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const DP_VERSION = '2.4.0';
-export const DP_LABEL = 'v2.4.0';
+export const DP_VERSION = '2.4.1';
+export const DP_LABEL = 'v2.4.1';
 export const LS = {
   run: 'debtPit_v1_run',
   records: 'debtPit_v1_records',
@@ -53,8 +53,8 @@ export function spinCostFor(idx) {
 export const ROUNDS_PER_DEADLINE = 3;
 export const SPINS_MOST = 7;
 export const SPINS_FEWER = 3;
-export const BASE_SLOTS = 7;      // v2.4 (원작 1:1): 기본 7칸 · 상한 20 · -1 페널티 유물 3종
-export const MAX_SLOTS = 20;
+export const BASE_SLOTS = 7;      // v2.4.1 (1.1 패치노트 B1): 기본 7칸 · 장착 유물 하드 캡 33 · -1 페널티 유물 3종
+export const MAX_SLOTS = 33;
 export const HARD_DEBT_STEP = 0.25; // 하드 모드: 데드라인마다 누적 +25% (D1 0%)
 export const CORPSE_DEBT = 0.05;    // 장착 시체 조각 1개당 빚 +5%
 export const BASE_INTEREST = 7; // % — v2.3 원작 정렬 (7%)
@@ -228,7 +228,7 @@ const BASE_CHARMS = [
   // D. symbol growth
   { id: 'cheese_crumb', name: '쥐의 치즈', en: "RAT'S CHEESE", rarity: 'advanced', price: 3, emoji: '🧀', tags: ['성장', '천장'], desc: '꽝 3연속 시 모든 심볼 기본값 +1 영구' },
   { id: 'gilt_brush', name: '금가루 붓', en: 'GILT BRUSH', rarity: 'rare', price: 3, emoji: '🖌️', tags: ['성장', '충전'], desc: '[버튼] 이번 라운드 득점 심볼 기본값 +1 영구', type: 'button' },
-  { id: 'gold_lighter', name: '금박 라이터', en: 'GILT LIGHTER', rarity: 'normal', price: 1, emoji: '🔥', tags: ['성장', '즉발'], desc: '[즉발] 모든 심볼 기본값 +1 영구 · 상점 무료 리롤', type: 'instant' },
+  { id: 'gold_lighter', name: '담배', en: 'CIGARETTES', rarity: 'normal', price: 1, emoji: '🔥', tags: ['성장', '즉발'], desc: '[즉발] 모든 심볼 기본값만큼 영구 성장 · 이 유물과 함께 상점 즉시 리롤. 해금 후 상점에 항상 등장 — 1T로 시작해 살 때마다 +1T (데드라인 종료 시 1T 리셋)', type: 'instant' },
   { id: 'coin_counter', name: '동전 세는 손', en: 'COIN COUNTING HAND', rarity: 'rare', price: 3, emoji: '🪙', tags: ['성장'], desc: '4칸 이상 패턴 득점 시 다이아·금고 기본값 +1 영구' },
   { id: 'torn_binder', name: '찢어진 앨범', en: 'TORN BINDER', rarity: 'advanced', price: 3, emoji: '📒', tags: ['성장'], desc: '한 스핀 3패턴 이상 시 체리·레몬 기본값 +1 영구' },
   { id: 'brass_scrub', name: '황동 수세미', en: 'BRASS SCRUBBER', rarity: 'legend', price: 5, emoji: '🧽', tags: ['성장', '폐기'], desc: '다른 유물을 폐기할 때마다 모든 심볼 기본값 +1 영구' },
@@ -498,8 +498,8 @@ export const MEMORY_CARDS = [
 export const MEMORY_CARD = Object.fromEntries(MEMORY_CARDS.map((c) => [c.id, c]));
 export const CARD_GRADE_W = { common: 1.0, uncommon: 0.85, rare: 0.65, epic: 0.5 };
 export const CARD_BANNED_CHARMS = ['dust_pepper', 'chili_tin', 'lucky_wire', 'bent_clip', 'broken_zipper', 'pocket_notebook', 'coupon_scissors', 'tip_jar'];
-// 강제 각인 확률표 (비싼 마음 카드) — 9.5 / 14.3 / 14.3 / 19 / 19 / 4.5 / 14.3
-export const TRAIT_FORCED_PCT = { dream: 9.5, mania: 14.3, omen: 14.3, regular: 19, gamble: 19, obsess: 4.5, invest: 14.3 };
+// 강제 각인 확률표 (비싼 마음 카드) — 9.5 / 14.3 / 14.3 / 19 / 19 / 9.5 / 14.3 (v2.4.1 A3: Obsessive 9.5% 로 통일)
+export const TRAIT_FORCED_PCT = { dream: 9.5, mania: 14.3, omen: 14.3, regular: 19, gamble: 19, obsess: 9.5, invest: 14.3 };
 
 export function normalizeCharm(c) {
   const kind = c.kind || c.type || 'passive';

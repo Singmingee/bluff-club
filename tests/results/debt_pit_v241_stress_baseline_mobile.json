@@ -1,0 +1,1041 @@
+{
+ "tag": "baseline_mobile",
+ "views": [
+  {
+   "label": "mobile_390x844",
+   "vp": [
+    390,
+    844
+   ],
+   "mobile": true,
+   "model": {
+    "q": 0,
+    "dpr": 1.5
+   },
+   "snaps": {
+    "S0_init": {
+     "version": "2.4.0",
+     "heapMB": 54.53,
+     "r": {
+      "geo": 86,
+      "tex": 42,
+      "prog": 23,
+      "calls": 49,
+      "tris": 34118,
+      "canvasTex": 22,
+      "texUploads": 5,
+      "perfFrames": 53,
+      "msAvg": 8.06,
+      "renders": 59,
+      "frames": 121,
+      "idleSkips": 17
+     },
+     "dom": {
+      "total": 411,
+      "toast": 0,
+      "trig": 0,
+      "patternList": 1,
+      "modalRoot": 0,
+      "modal": null,
+      "mega": 6,
+      "side": 167,
+      "charmCards": 0,
+      "offerCards": 4,
+      "drawSlots": 4,
+      "gallery": 22,
+      "imgTags": 4,
+      "subClass": "dp-subtitle tone-gold"
+     },
+     "fx": {
+      "parts": 0,
+      "lines": 0,
+      "circles": 0,
+      "stars": 0,
+      "confetti": 0,
+      "paper": 0,
+      "shapes": 0,
+      "speed": 1,
+      "lowQ": false,
+      "pinned": false
+     },
+     "particles": 0,
+     "anim": {
+      "cam": false,
+      "curse": false,
+      "ring": false,
+      "hatchTL": false,
+      "dive": false,
+      "rattle": false,
+      "door": false,
+      "drawer": false,
+      "coins": false,
+      "lever": false,
+      "btn": false,
+      "reroll": false,
+      "cellFly": false,
+      "ticket": false,
+      "atm": false,
+      "mega": false,
+      "screen": "room",
+      "reels": false,
+      "posterL": false,
+      "posterR": false,
+      "force": false
+     },
+     "raf": {
+      "sched": 122,
+      "fired": 121,
+      "pending": 1
+     },
+     "timers": {
+      "intervals": {
+       "created": 3,
+       "alive": 3
+      },
+      "timeouts": {
+       "created": 2
+      }
+     },
+     "audio": {
+      "gainCreated": 5,
+      "gainDisconnected": 2,
+      "srcCreated": 2,
+      "srcStopped": 1,
+      "srcEnded": 1,
+      "bgmActive": 1,
+      "bgmScenes": 1,
+      "bgmMode": "webaudio",
+      "audioLoops": [],
+      "pools": 2
+     },
+     "ls": {
+      "run": 3407,
+      "records": 372,
+      "total": 3779
+     },
+     "runState": {
+      "dl": 1,
+      "round": 1,
+      "spinNum": 0,
+      "coins": 100000,
+      "tickets": 2,
+      "phase": "roundChoice",
+      "charms": 0,
+      "shop": "double_or_nothing,knuckle_dice,hand_crank,spare_lever"
+     },
+     "ctxlost": 0,
+     "rej": 0,
+     "errs": 0,
+     "settled": false,
+     "idle2s": {
+      "renders": 0,
+      "skips": 119,
+      "frames": {
+       "n": 118,
+       "avg": 16.81,
+       "p50": 16.7,
+       "p95": 16.8,
+       "max": 33.3
+      }
+     },
+     "puppet": false
+    },
+    "S1_modals": {
+     "version": "2.4.0",
+     "heapMB": 33.48,
+     "r": {
+      "geo": 86,
+      "tex": 42,
+      "prog": 23,
+      "calls": 49,
+      "tris": 34118,
+      "canvasTex": 22,
+      "texUploads": 5,
+      "perfFrames": 53,
+      "msAvg": 8.06,
+      "renders": 59,
+      "frames": 683,
+      "idleSkips": 579
+     },
+     "dom": {
+      "total": 411,
+      "toast": 0,
+      "trig": 0,
+      "patternList": 1,
+      "modalRoot": 0,
+      "modal": null,
+      "mega": 6,
+      "side": 167,
+      "charmCards": 0,
+      "offerCards": 4,
+      "drawSlots": 4,
+      "gallery": 22,
+      "imgTags": 4,
+      "subClass": "dp-subtitle tone-gold"
+     },
+     "fx": {
+      "parts": 0,
+      "lines": 0,
+      "circles": 0,
+      "stars": 0,
+      "confetti": 0,
+      "paper": 0,
+      "shapes": 0,
+      "speed": 1,
+      "lowQ": false,
+      "pinned": false
+     },
+     "particles": 0,
+     "anim": {
+      "cam": false,
+      "curse": false,
+      "ring": false,
+      "hatchTL": false,
+      "dive": false,
+      "rattle": false,
+      "door": false,
+      "drawer": false,
+      "coins": false,
+      "lever": false,
+      "btn": false,
+      "reroll": false,
+      "cellFly": false,
+      "ticket": false,
+      "atm": false,
+      "mega": false,
+      "screen": "room",
+      "reels": false,
+      "posterL": false,
+      "posterR": false,
+      "force": false
+     },
+     "raf": {
+      "sched": 689,
+      "fired": 688,
+      "pending": 1
+     },
+     "timers": {
+      "intervals": {
+       "created": 3,
+       "alive": 3
+      },
+      "timeouts": {
+       "created": 2
+      }
+     },
+     "audio": {
+      "gainCreated": 5,
+      "gainDisconnected": 2,
+      "srcCreated": 2,
+      "srcStopped": 1,
+      "srcEnded": 1,
+      "bgmActive": 1,
+      "bgmScenes": 1,
+      "bgmMode": "webaudio",
+      "audioLoops": [],
+      "pools": 3
+     },
+     "ls": {
+      "run": 3407,
+      "records": 372,
+      "total": 3780
+     },
+     "runState": {
+      "dl": 1,
+      "round": 1,
+      "spinNum": 0,
+      "coins": 100000,
+      "tickets": 2,
+      "phase": "roundChoice",
+      "charms": 0,
+      "shop": "double_or_nothing,knuckle_dice,hand_crank,spare_lever"
+     },
+     "ctxlost": 0,
+     "rej": 0,
+     "errs": 0,
+     "settled": false,
+     "idle2s": {
+      "renders": 0,
+      "skips": 120,
+      "frames": {
+       "n": 119,
+       "avg": 16.67,
+       "p50": 16.7,
+       "p95": 16.8,
+       "max": 16.8
+      }
+     },
+     "puppet": false
+    },
+    "S2_spin10": {
+     "version": "2.4.0",
+     "heapMB": 34.72,
+     "r": {
+      "geo": 86,
+      "tex": 42,
+      "prog": 23,
+      "calls": 39,
+      "tris": 33182,
+      "canvasTex": 22,
+      "texUploads": 75,
+      "perfFrames": 138,
+      "msAvg": 1.79,
+      "renders": 182,
+      "frames": 1281,
+      "idleSkips": 1076
+     },
+     "dom": {
+      "total": 418,
+      "toast": 0,
+      "trig": 0,
+      "patternList": 1,
+      "modalRoot": 0,
+      "modal": null,
+      "mega": 6,
+      "side": 167,
+      "charmCards": 0,
+      "offerCards": 4,
+      "drawSlots": 4,
+      "gallery": 22,
+      "imgTags": 4,
+      "subClass": "dp-subtitle tone-gold"
+     },
+     "fx": {
+      "parts": 72,
+      "lines": 0,
+      "circles": 36,
+      "stars": 36,
+      "confetti": 0,
+      "paper": 0,
+      "shapes": 0,
+      "speed": 1,
+      "lowQ": true,
+      "pinned": false
+     },
+     "particles": 0,
+     "anim": {
+      "cam": false,
+      "curse": false,
+      "ring": false,
+      "hatchTL": false,
+      "dive": false,
+      "rattle": false,
+      "door": false,
+      "drawer": false,
+      "coins": false,
+      "lever": false,
+      "btn": false,
+      "reroll": false,
+      "cellFly": false,
+      "ticket": false,
+      "atm": false,
+      "mega": false,
+      "screen": "room",
+      "reels": false,
+      "posterL": false,
+      "posterR": false,
+      "force": false
+     },
+     "raf": {
+      "sched": 1448,
+      "fired": 1441,
+      "pending": 1
+     },
+     "timers": {
+      "intervals": {
+       "created": 3,
+       "alive": 3
+      },
+      "timeouts": {
+       "created": 217
+      }
+     },
+     "audio": {
+      "gainCreated": 5,
+      "gainDisconnected": 2,
+      "srcCreated": 2,
+      "srcStopped": 1,
+      "srcEnded": 1,
+      "bgmActive": 1,
+      "bgmScenes": 1,
+      "bgmMode": "webaudio",
+      "audioLoops": [],
+      "pools": 32
+     },
+     "ls": {
+      "run": 3473,
+      "records": 378,
+      "total": 3852
+     },
+     "runState": {
+      "dl": 1,
+      "round": 2,
+      "spinNum": 10,
+      "coins": 100034,
+      "tickets": 3,
+      "phase": "playing",
+      "charms": 0,
+      "shop": "double_or_nothing,knuckle_dice,hand_crank,spare_lever"
+     },
+     "ctxlost": 0,
+     "rej": 0,
+     "errs": 0,
+     "settled": false,
+     "idle2s": {
+      "renders": 0,
+      "skips": 121,
+      "frames": {
+       "n": 119,
+       "avg": 16.67,
+       "p50": 16.7,
+       "p95": 16.8,
+       "max": 16.8
+      }
+     },
+     "puppet": false
+    },
+    "S3_spin20": {
+     "version": "2.4.0",
+     "heapMB": 40.11,
+     "r": {
+      "geo": 46,
+      "tex": 36,
+      "prog": 14,
+      "calls": 45,
+      "tris": 194956,
+      "canvasTex": 97,
+      "texUploads": 186,
+      "perfFrames": 291,
+      "msAvg": 3.25,
+      "renders": 370,
+      "frames": 1571,
+      "idleSkips": 1198
+     },
+     "dom": {
+      "total": 416,
+      "toast": 0,
+      "trig": 0,
+      "patternList": 1,
+      "modalRoot": 0,
+      "modal": null,
+      "mega": 6,
+      "side": 164,
+      "charmCards": 0,
+      "offerCards": 4,
+      "drawSlots": 4,
+      "gallery": 22,
+      "imgTags": 4,
+      "subClass": "dp-subtitle tone-green"
+     },
+     "fx": {
+      "parts": 80,
+      "lines": 0,
+      "circles": 40,
+      "stars": 40,
+      "confetti": 0,
+      "paper": 0,
+      "shapes": 0,
+      "speed": 1,
+      "lowQ": true,
+      "pinned": false
+     },
+     "particles": 53,
+     "anim": {
+      "cam": false,
+      "curse": false,
+      "ring": false,
+      "hatchTL": false,
+      "dive": false,
+      "rattle": false,
+      "door": false,
+      "drawer": false,
+      "coins": true,
+      "lever": false,
+      "btn": false,
+      "reroll": false,
+      "cellFly": false,
+      "ticket": false,
+      "atm": false,
+      "mega": false,
+      "screen": "room",
+      "reels": false,
+      "posterL": false,
+      "posterR": false,
+      "force": false
+     },
+     "raf": {
+      "sched": 1865,
+      "fired": 1854,
+      "pending": 2
+     },
+     "timers": {
+      "intervals": {
+       "created": 3,
+       "alive": 3
+      },
+      "timeouts": {
+       "created": 426
+      }
+     },
+     "audio": {
+      "gainCreated": 5,
+      "gainDisconnected": 2,
+      "srcCreated": 2,
+      "srcStopped": 1,
+      "srcEnded": 2,
+      "bgmActive": 0,
+      "bgmScenes": 1,
+      "bgmMode": "webaudio",
+      "audioLoops": [],
+      "pools": 34
+     },
+     "ls": {
+      "run": 3422,
+      "records": 378,
+      "total": 3801
+     },
+     "runState": {
+      "dl": 2,
+      "round": 2,
+      "spinNum": 20,
+      "coins": 99992,
+      "tickets": 8,
+      "phase": "playing",
+      "charms": 0,
+      "shop": "free_restock_die,pigeon_feed,gold_vault,gold_lighter"
+     },
+     "ctxlost": 1,
+     "rej": 0,
+     "errs": 0,
+     "settled": false,
+     "idle2s": {
+      "renders": 4,
+      "skips": 28,
+      "frames": {
+       "n": 31,
+       "avg": 16.66,
+       "p50": 16.7,
+       "p95": 16.7,
+       "max": 16.7
+      }
+     },
+     "puppet": false
+    },
+    "S4_spin30": {
+     "version": "2.4.0",
+     "heapMB": 36.95,
+     "r": {
+      "geo": 129,
+      "tex": 102,
+      "prog": 25,
+      "calls": 44,
+      "tris": 174337,
+      "canvasTex": 97,
+      "texUploads": 326,
+      "perfFrames": 787,
+      "msAvg": 0.01,
+      "renders": 907,
+      "frames": 2240,
+      "idleSkips": 1359
+     },
+     "dom": {
+      "total": 487,
+      "toast": 0,
+      "trig": 0,
+      "patternList": 1,
+      "modalRoot": 0,
+      "modal": null,
+      "mega": 6,
+      "side": 230,
+      "charmCards": 5,
+      "offerCards": 4,
+      "drawSlots": 4,
+      "gallery": 22,
+      "imgTags": 11,
+      "subClass": "dp-subtitle tone-red"
+     },
+     "fx": {
+      "parts": 80,
+      "lines": 0,
+      "circles": 40,
+      "stars": 40,
+      "confetti": 0,
+      "paper": 0,
+      "shapes": 0,
+      "speed": 1,
+      "lowQ": true,
+      "pinned": false
+     },
+     "particles": 0,
+     "anim": {
+      "cam": false,
+      "curse": false,
+      "ring": false,
+      "hatchTL": false,
+      "dive": false,
+      "rattle": false,
+      "door": false,
+      "drawer": false,
+      "coins": false,
+      "lever": false,
+      "btn": false,
+      "reroll": false,
+      "cellFly": false,
+      "ticket": false,
+      "atm": false,
+      "mega": false,
+      "screen": "room",
+      "reels": false,
+      "posterL": false,
+      "posterR": false,
+      "force": false
+     },
+     "raf": {
+      "sched": 2787,
+      "fired": 2774,
+      "pending": 1
+     },
+     "timers": {
+      "intervals": {
+       "created": 3,
+       "alive": 3
+      },
+      "timeouts": {
+       "created": 709
+      }
+     },
+     "audio": {
+      "gainCreated": 5,
+      "gainDisconnected": 2,
+      "srcCreated": 2,
+      "srcStopped": 1,
+      "srcEnded": 2,
+      "bgmActive": 0,
+      "bgmScenes": 1,
+      "bgmMode": "webaudio",
+      "audioLoops": [],
+      "pools": 39
+     },
+     "ls": {
+      "run": 3710,
+      "records": 501,
+      "total": 4212
+     },
+     "runState": {
+      "dl": 3,
+      "round": 2,
+      "spinNum": 30,
+      "coins": 499945,
+      "tickets": 59,
+      "phase": "playing",
+      "charms": 5,
+      "shop": "last_tram_bell!,electrician,battery_bundle,loyal_stamp"
+     },
+     "ctxlost": 2,
+     "rej": 0,
+     "errs": 0,
+     "settled": false,
+     "idle2s": {
+      "renders": 0,
+      "skips": 121,
+      "frames": {
+       "n": 120,
+       "avg": 16.66,
+       "p50": 16.7,
+       "p95": 16.8,
+       "max": 16.8
+      }
+     },
+     "puppet": false
+    },
+    "S5_deadline3": {
+     "version": "2.4.0",
+     "heapMB": 37.41,
+     "r": {
+      "geo": 129,
+      "tex": 102,
+      "prog": 24,
+      "calls": 44,
+      "tris": 174337,
+      "canvasTex": 97,
+      "texUploads": 328,
+      "perfFrames": 849,
+      "msAvg": 0,
+      "renders": 972,
+      "frames": 2743,
+      "idleSkips": 1800
+     },
+     "dom": {
+      "total": 488,
+      "toast": 0,
+      "trig": 0,
+      "patternList": 1,
+      "modalRoot": 0,
+      "modal": null,
+      "mega": 6,
+      "side": 234,
+      "charmCards": 5,
+      "offerCards": 4,
+      "drawSlots": 4,
+      "gallery": 22,
+      "imgTags": 11,
+      "subClass": "dp-subtitle tone-gold"
+     },
+     "fx": {
+      "parts": 80,
+      "lines": 0,
+      "circles": 40,
+      "stars": 40,
+      "confetti": 0,
+      "paper": 0,
+      "shapes": 0,
+      "speed": 1,
+      "lowQ": true,
+      "pinned": false
+     },
+     "particles": 0,
+     "anim": {
+      "cam": false,
+      "curse": false,
+      "ring": false,
+      "hatchTL": false,
+      "dive": false,
+      "rattle": false,
+      "door": false,
+      "drawer": false,
+      "coins": false,
+      "lever": false,
+      "btn": false,
+      "reroll": false,
+      "cellFly": false,
+      "ticket": false,
+      "atm": false,
+      "mega": false,
+      "screen": "room",
+      "reels": false,
+      "posterL": false,
+      "posterR": false,
+      "force": false
+     },
+     "raf": {
+      "sched": 3290,
+      "fired": 3277,
+      "pending": 1
+     },
+     "timers": {
+      "intervals": {
+       "created": 3,
+       "alive": 3
+      },
+      "timeouts": {
+       "created": 719
+      }
+     },
+     "audio": {
+      "gainCreated": 5,
+      "gainDisconnected": 2,
+      "srcCreated": 2,
+      "srcStopped": 1,
+      "srcEnded": 2,
+      "bgmActive": 0,
+      "bgmScenes": 1,
+      "bgmMode": "webaudio",
+      "audioLoops": [],
+      "pools": 39
+     },
+     "ls": {
+      "run": 3709,
+      "records": 501,
+      "total": 4211
+     },
+     "runState": {
+      "dl": 4,
+      "round": 1,
+      "spinNum": 30,
+      "coins": 499297,
+      "tickets": 63,
+      "phase": "roundChoice",
+      "charms": 5,
+      "shop": "snap_cherry,chili_tin,potato_clock,bent_crown"
+     },
+     "ctxlost": 2,
+     "rej": 0,
+     "errs": 0,
+     "settled": false,
+     "idle2s": {
+      "renders": 0,
+      "skips": 121,
+      "frames": {
+       "n": 119,
+       "avg": 16.67,
+       "p50": 16.7,
+       "p95": 16.7,
+       "max": 16.8
+      }
+     },
+     "puppet": false
+    },
+    "S6_roundtrip": {
+     "version": "2.4.0",
+     "heapMB": 37.41,
+     "r": {
+      "geo": 129,
+      "tex": 102,
+      "prog": 24,
+      "calls": 44,
+      "tris": 174337,
+      "canvasTex": 97,
+      "texUploads": 337,
+      "perfFrames": 979,
+      "msAvg": 0,
+      "renders": 1114,
+      "frames": 3401,
+      "idleSkips": 2281
+     },
+     "dom": {
+      "total": 488,
+      "toast": 0,
+      "trig": 0,
+      "patternList": 1,
+      "modalRoot": 0,
+      "modal": null,
+      "mega": 6,
+      "side": 234,
+      "charmCards": 5,
+      "offerCards": 4,
+      "drawSlots": 4,
+      "gallery": 22,
+      "imgTags": 11,
+      "subClass": "dp-subtitle tone-gold"
+     },
+     "fx": {
+      "parts": 80,
+      "lines": 0,
+      "circles": 40,
+      "stars": 40,
+      "confetti": 0,
+      "paper": 0,
+      "shapes": 0,
+      "speed": 1,
+      "lowQ": true,
+      "pinned": false
+     },
+     "particles": 0,
+     "anim": {
+      "cam": false,
+      "curse": false,
+      "ring": false,
+      "hatchTL": false,
+      "dive": false,
+      "rattle": false,
+      "door": false,
+      "drawer": false,
+      "coins": false,
+      "lever": false,
+      "btn": false,
+      "reroll": false,
+      "cellFly": false,
+      "ticket": false,
+      "atm": false,
+      "mega": false,
+      "screen": "room",
+      "reels": false,
+      "posterL": false,
+      "posterR": false,
+      "force": false
+     },
+     "raf": {
+      "sched": 3951,
+      "fired": 3938,
+      "pending": 1
+     },
+     "timers": {
+      "intervals": {
+       "created": 3,
+       "alive": 3
+      },
+      "timeouts": {
+       "created": 728
+      }
+     },
+     "audio": {
+      "gainCreated": 17,
+      "gainDisconnected": 14,
+      "srcCreated": 8,
+      "srcStopped": 7,
+      "srcEnded": 7,
+      "bgmActive": 1,
+      "bgmScenes": 1,
+      "bgmMode": "webaudio",
+      "audioLoops": [],
+      "pools": 39
+     },
+     "ls": {
+      "run": 3709,
+      "records": 501,
+      "total": 4211
+     },
+     "runState": {
+      "dl": 4,
+      "round": 1,
+      "spinNum": 30,
+      "coins": 499297,
+      "tickets": 63,
+      "phase": "roundChoice",
+      "charms": 5,
+      "shop": "snap_cherry,chili_tin,potato_clock,bent_crown"
+     },
+     "ctxlost": 2,
+     "rej": 0,
+     "errs": 0,
+     "settled": false,
+     "idle2s": {
+      "renders": 0,
+      "skips": 121,
+      "frames": {
+       "n": 120,
+       "avg": 16.67,
+       "p50": 16.7,
+       "p95": 16.7,
+       "max": 16.8
+      }
+     },
+     "puppet": false
+    }
+   },
+   "spin_ok": 30,
+   "spin_miss": 0,
+   "spin_frames": {
+    "n": 81,
+    "avg": 22.43,
+    "p50": 16.7,
+    "p95": 16.8,
+    "max": 250.1
+   },
+   "final": {
+    "version": "2.4.0",
+    "heapMB": 39.51,
+    "r": {
+     "geo": 129,
+     "tex": 102,
+     "prog": 24,
+     "calls": 44,
+     "tris": 174337,
+     "canvasTex": 97,
+     "texUploads": 371,
+     "perfFrames": 1018,
+     "msAvg": 0,
+     "renders": 1161,
+     "frames": 3563,
+     "idleSkips": 2402
+    },
+    "dom": {
+     "total": 507,
+     "toast": 0,
+     "trig": 3,
+     "patternList": 1,
+     "modalRoot": 0,
+     "modal": null,
+     "mega": 6,
+     "side": 234,
+     "charmCards": 5,
+     "offerCards": 4,
+     "drawSlots": 4,
+     "gallery": 22,
+     "imgTags": 11,
+     "subClass": "dp-subtitle show tone-green"
+    },
+    "fx": {
+     "parts": 80,
+     "lines": 0,
+     "circles": 40,
+     "stars": 40,
+     "confetti": 0,
+     "paper": 0,
+     "shapes": 0,
+     "speed": 1,
+     "lowQ": true,
+     "pinned": false
+    },
+    "particles": 53,
+    "anim": {
+     "cam": true,
+     "curse": false,
+     "ring": false,
+     "hatchTL": false,
+     "dive": false,
+     "rattle": false,
+     "door": false,
+     "drawer": false,
+     "coins": false,
+     "lever": true,
+     "btn": false,
+     "reroll": false,
+     "cellFly": false,
+     "ticket": false,
+     "atm": false,
+     "mega": false,
+     "screen": "room",
+     "reels": false,
+     "posterL": false,
+     "posterR": false,
+     "force": false
+    },
+    "raf": {
+     "sched": 4149,
+     "fired": 4135,
+     "pending": 2
+    },
+    "timers": {
+     "intervals": {
+      "created": 3,
+      "alive": 3
+     },
+     "timeouts": {
+      "created": 781
+     }
+    },
+    "audio": {
+     "gainCreated": 17,
+     "gainDisconnected": 14,
+     "srcCreated": 8,
+     "srcStopped": 7,
+     "srcEnded": 7,
+     "bgmActive": 1,
+     "bgmScenes": 1,
+     "bgmMode": "webaudio",
+     "audioLoops": [],
+     "pools": 39
+    },
+    "ls": {
+     "run": 3724,
+     "records": 501,
+     "total": 4226
+    },
+    "runState": {
+     "dl": 4,
+     "round": 1,
+     "spinNum": 33,
+     "coins": 499297,
+     "tickets": 63,
+     "phase": "playing",
+     "charms": 5,
+     "shop": "snap_cherry,chili_tin,potato_clock,bent_crown"
+    },
+    "ctxlost": 2,
+    "rej": 0,
+    "errs": 0,
+    "spin_frames": {
+     "n": 81,
+     "avg": 22.43,
+     "p50": 16.7,
+     "p95": 16.8,
+     "max": 250.1
+    }
+   },
+   "err_logs": [],
+   "rej": [],
+   "ctxlost": 2
+  }
+ ]
+}
