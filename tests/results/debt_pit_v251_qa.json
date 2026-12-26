@@ -3,11 +3,11 @@
  "fail": 0,
  "results": [
   {
-   "name": "static: DP_VERSION 2.5.2",
+   "name": "static: DP_VERSION 2.5.3",
    "ok": true
   },
   {
-   "name": "static: index ?v=2.5.2 캐시버스트 전체",
+   "name": "static: index ?v=2.5.3 캐시버스트 전체",
    "ok": true
   },
   {
@@ -290,12 +290,12 @@
   {
    "name": "P1-6: 서랍 1 해금 → Devious 가능 + 상점 각인 등장",
    "ok": true,
-   "info": "{\"dev2\":62,\"anyT\":11}"
+   "info": "{\"dev2\":42,\"anyT\":12}"
   },
   {
    "name": "P1-7: Help! 풀 = 원작 10종 · white_candle 0",
    "ok": true,
-   "info": "{\"halo_glow\":7,\"sacred_heart\":9,\"flesh\":6,\"angel_hand\":7,\"wheel\":3,\"blood\":6,\"halo_ring\":7,\"rib\":7,\"god_eye\":4,\"holy_spirit\":4}"
+   "info": "{\"god_eye\":8,\"wheel\":3,\"halo_ring\":5,\"holy_spirit\":6,\"angel_hand\":5,\"flesh\":8,\"sacred_heart\":9,\"blood\":7,\"halo_glow\":6,\"rib\":3}"
   },
   {
    "name": "P1-8: 골든 카드 + 하드 → run.hard true",
@@ -320,7 +320,7 @@
   {
    "name": "P1-9: 비홀로 풀 20종(보유 M01 포함) · 중복 출현 · 홀로 0",
    "ok": true,
-   "info": "{\"n\":20,\"dup\":34,\"holoOut\":0}"
+   "info": "{\"n\":20,\"dup\":52,\"holoOut\":0}"
   },
   {
    "name": "P1-9: 전 카드 홀로 → 팩 불가",
@@ -334,7 +334,7 @@
   {
    "name": "P1-10: 200회 리롤에 보유 유물 등장",
    "ok": true,
-   "info": "2"
+   "info": "6"
   },
   {
    "name": "P1-11: 사지 4종 장착 중 → 서랍 변화 없음",
@@ -381,7 +381,7 @@
   {
    "name": "P1-16: 런 종료 → 다음 런 D1 서랍 유물이 시체 조각으로 변환",
    "ok": true,
-   "info": "{\"id\":\"corpse_arm_r\",\"charge\":0,\"trait\":null,\"uses\":0}"
+   "info": "{\"id\":\"corpse_leg_r\",\"charge\":0,\"trait\":null,\"uses\":0}"
   },
   {
    "name": "P1-17: endRound spinCostPaid 리셋 전 값 반환",
@@ -426,7 +426,7 @@
   {
    "name": "P2: 전화 모달 랜덤 픽업 대사 + 톤",
    "ok": true,
-   "info": "{'txt': '“거절해도 괜찮아요. 다음이 있으니까요.”', 'tone': 'dp-phone-line tone-normal'}"
+   "info": "{'txt': '“수화기 너머로 작은 목소리가 들린다…”', 'tone': 'dp-phone-line tone-normal'}"
   },
   {
    "name": "P2: 굿 엔딩 컷신(일출+크레딧 롤)",
@@ -451,7 +451,7 @@
   {
    "name": "perf: 정지 2초 렌더 0회",
    "ok": true,
-   "info": "106->106"
+   "info": "111->111"
   },
   {
    "name": "전체 콘솔 에러 0",

@@ -4,7 +4,7 @@ sys.path.insert(0, '/workspace/.pylibs')
 from playwright.sync_api import sync_playwright
 
 ROOT = '/workspace/bluff-club'; DP = f'{ROOT}/debt-pit'; PORT = int(os.environ.get('PORT', '9473'))
-OUT = f'{ROOT}/screenshots/debt-pit-v252'; os.makedirs(OUT, exist_ok=True)
+OUT = '/workspace/tmp/dp253/v252_rerun'; os.makedirs(OUT, exist_ok=True)   # v2.5.3: 재통과 런 스샷은 임시 폴더로 (원본 debt-pit-v252 보존)
 RES = f'{ROOT}/tests/results/debt_pit_v252_qa.json'
 CHROME = '/workspace/.cache/ms-playwright/chromium_headless_shell-1259/chrome-headless-shell-linux64/chrome-headless-shell'
 ENV = dict(os.environ); ENV['LD_LIBRARY_PATH'] = '/workspace/.local/chrome-deps/usr/lib/x86_64-linux-gnu:' + ENV.get('LD_LIBRARY_PATH', '')
@@ -68,9 +68,9 @@ def stage_static():
     eng = open(f'{DP}/js/engine.js', encoding='utf-8').read()
     appj = open(f'{DP}/js/app.js', encoding='utf-8').read()
     r3 = open(f'{DP}/js/room3d.js', encoding='utf-8').read()
-    ck('static: DP_VERSION 2.5.2', "DP_VERSION = '2.5.2'" in dataj)
-    ck('static: index ?v=2.5.2 캐시버스트 전체', idx.count('?v=2.5.2') >= 10 and '?v=2.5.1' not in idx)
-    ck('static: v2.5.2 import 쿼리', appj.count('?v=2.5.2') >= 8 and '?v=2.5.1' not in appj and '?v=2.5.1' not in r3)
+    ck('static: DP_VERSION 2.5.3', "DP_VERSION = '2.5.3'" in dataj)
+    ck('static: index ?v=2.5.3 캐시버스트 전체', idx.count('?v=2.5.3') >= 10 and '?v=2.5.2' not in idx)
+    ck('static: v2.5.3 import 쿼리', appj.count('?v=2.5.3') >= 8 and '?v=2.5.2' not in appj and '?v=2.5.2' not in r3)
     ck('static: 208종 표기 (index/app/credits)', '208종 유물' in idx and '208종 유물' in appj and '일반 192' in appj)
     ck('static: V252_CHARMS 32종 정의', 'export const V252_CHARMS' in dataj and all(f"id: '{i}'" in dataj for i in NEW32))
     ck('static: 신규 32종 전부 engine 훅 존재', all(k in eng for k in [
@@ -81,7 +81,7 @@ def stage_static():
     ck('static: M17 금지 29종(photo_book 포함)', "'photo_book'," in dataj.split('CARD_BANNED_CHARMS')[1][:1500] and '29종' in dataj.split('CARD_BANNED_CHARMS')[0][-1200:])
     ck('static: ATM 프리셋 v2.5.2 + 박스 간격', 'atm:      { p: [-1.05, 1.54, -0.10], t: [1.46, 1.52, 0.07], fov: 60 }' in r3 and 'bonusSize: [0.30, 0.352], ticketSize: [0.30, 0.30]' in r3 and 'keyBox: [1.435, 1.44, 0.90]' in r3)
     ck('static: Key Box 진행도 paintKeyBox', 'd.progress' in r3.split('function paintKeyBox')[1][:3000] and 'd.sub' in r3.split('function paintKeyBox')[1][:3000])
-    ck('static: 구매 ♣ 기호 통일', "구매: ${off.price === 0 ? '무료' : off.price + '♣'}" in appj and "o.price + 'T'" not in appj and "off.price + 'T'" not in appj)
+    ck('static: 구매 ♣ 기호 통일', "구매: ${off.price === 0 ? '무료' : tk(off.price)}" in appj and "o.price + 'T'" not in appj and "off.price + 'T'" not in appj)
 
 
 def stage_engine(pg):
@@ -531,7 +531,7 @@ def main():
         ck('load console errors 0', len(errs) == 0, '; '.join(errs[:3]))
 
         # 아이콘 208/208 (동적 import)
-        ic = pg.evaluate("async()=>{ try { const m = await import('./js/icons.js?v=2.5.2'); return m.iconStats(); } catch(e) { return { err: String(e) }; } }")
+        ic = pg.evaluate("async()=>{ try { const m = await import('./js/icons.js?v=2.5.3'); return m.iconStats(); } catch(e) { return { err: String(e) }; } }")
         ck('아이콘: 208종 전부 고유 도트 아이콘 (208/208)', ic.get('total') == 208 and ic.get('unique') == 208, ic)
 
         pg.evaluate("""()=>{ const d=window.__DP__; d.setSpeed(0.05); d.newRun(); const st=d.state(); st.introDone=true; d.enterRoom(); st.coins=120; st.tickets=5; st.phase='roundChoice'; st.spinsLeft=0; d.renderAll(); const r=d.room(); r.setAdaptive(false); r.setQuality(0); }""")

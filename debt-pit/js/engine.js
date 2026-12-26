@@ -18,6 +18,8 @@ import {
   spinCostFor, deadlineDebt, restockBaseFor,
 } from './data.js';
 
+const M12_MAX_BONUS = 16;   // v2.5.3 (P2-15): M12 저축 통장 이자 보너스 누적 상한(+16%p)
+
 // ── number formatting ───────────────────────────────────────────────────────
 export function fmtNum(n) {
   if (n === null || n === undefined) return '0';
@@ -232,7 +234,7 @@ export class Game {
   effInterestRate() {
     const r = this.run; if (!r) return 0;
     let rate = r.interestRate + (this.has('gran_pouch') ? (r.pouchBonus || 0) : 0) + this.traitCount('invest') * 3;
-    if (r.card === 'M12') rate += (r.cardInvest || 0);
+    if (r.card === 'M12') rate += Math.min(M12_MAX_BONUS, r.cardInvest || 0);   // v2.5.3: 이 카드 보너스 상한 +16%p (기본 7% + 16% = 최대 23%)
     if (this.has('pawn_ticket') && r.atm >= r.debt * 0.5) rate += 4;
     if (this.has('loan_shark_pen') && r.coins >= 100) rate += 5;
     if (this.has('jimbo_doll') && r.jimbo && Array.isArray(r.jimbo.ups) && r.jimbo.ups.includes('interest5')) rate += 5;   // v2.5.2
@@ -662,7 +664,7 @@ export class Game {
     const trig = (charmId, text) => {
       r.triggersThisSpin += 1;
       const c = charmId ? CHARM[charmId] : null;
-      triggers.push({ charm: charmId, name: c ? c.name : '', emoji: c ? c.emoji : (text && text.includes('자연 행운') ? '⚡' : '✦'), text });
+      triggers.push({ charm: charmId, name: c ? c.name : '', emoji: c ? c.emoji : (text && text.includes('자연 행운') ? '⚡' : '◆'), text });
     };
 
     r.triggersThisSpin = 0;
@@ -874,10 +876,11 @@ export class Game {
       trig('possessed_phone', `씌인 휴대폰 · 666 확정 발동 (남은 적립 ${r.sixPending})`);
     }
     // v2.4 찢어진 편지(M16): D3+ 매 데드라인 마지막 라운드에 666 최소 1개 보장
+    // v2.5.3 (P2-14): 마지막 스핀에 자연 6(더블/싱글)이 떠서 보장이 빠지던 엣지 수정 — 그 6을 666으로 승격
     if (r.card === 'M16' && r.deadlineIdx >= CURSE_FROM && r.round === r.roundsTotal && !r.roundSaw666 && r.spinsLeft === 0
-      && !r.sacredMode && !curseRolled && !doubleSix && !singleSix && f.curse === undefined && f.six === undefined) {
-      curseRolled = true;
-      trig(null, '찢어진 편지 · 마지막 라운드 666 보장');
+      && !r.sacredMode && !curseRolled && f.curse === undefined && f.six === undefined) {
+      if (doubleSix || singleSix) { doubleSix = false; singleSix = false; curseRolled = true; trig(null, '찢어진 편지 · 마지막 스핀 6 → 666 승격'); }
+      else { curseRolled = true; trig(null, '찢어진 편지 · 마지막 라운드 666 보장'); }
     }
 
     let curse = null; let curseCells = null; let sacred999 = false; let negated = false; let negateBy = null; let saw6 = false;
@@ -1383,7 +1386,7 @@ export class Game {
     const triggers = [];
     const trig = (charmId, text) => {
       const c = charmId ? CHARM[charmId] : null;
-      triggers.push({ charm: charmId, name: c ? c.name : '', emoji: c ? c.emoji : '✦', text });
+      triggers.push({ charm: charmId, name: c ? c.name : '', emoji: c ? c.emoji : '◆', text });
     };
     const paidOut = r.roundSpinCostPaid || 0, fullOut = r.roundCostFull || 0;   // v2.5.1 (P2-15): 리셋 전 값 반환
     let ticket = Math.max(0, r.roundTickets || (r.roundMode === 'fewer' ? 2 : 1));
@@ -1527,7 +1530,7 @@ export class Game {
     const r = this.run;
     const trig = (charmId, text) => {
       const c = charmId ? CHARM[charmId] : null;
-      triggers.push({ charm: charmId, name: c ? c.name : '', emoji: c ? c.emoji : '✦', text });
+      triggers.push({ charm: charmId, name: c ? c.name : '', emoji: c ? c.emoji : '◆', text });
     };
     const paid = r.debt;
     // v2.3 납부 차감 순서: ATM 예치금 → 보유 코인. 초과분(거스름)은 그대로 유지.
@@ -1564,7 +1567,7 @@ export class Game {
       const rate12 = this.effInterestRate();
       const intr = Math.floor(r.atm * rate12 / 100);
       if (intr > 0) { r.coins += intr; trig(null, `저축 통장 · 데드라인 종료 이자 ${rate12}% +${fmtNum(intr)}`); }
-      r.cardInvest = Math.min(16, (r.cardInvest || 0) + 2);
+      r.cardInvest = Math.min(M12_MAX_BONUS, (r.cardInvest || 0) + 2);
     }
     const nextIdx = r.deadlineIdx + 1;
     const coinBonus = 3 * spinCostFor(nextIdx);
@@ -1893,7 +1896,7 @@ export class Game {
       case 'n_shopdisc2':
         r.shopDisc = 2;
         for (const o of r.shopOffers || []) if (!o.sold) o.price = Math.max(0, o.price - 2);
-        text = '상점 유물 -2T (다음 리롤까지)'; break;
+        text = '상점 유물 -2♣ (다음 리롤까지)'; break;
       case 'n_recharge': this.chargeAll(99); text = '버튼 유물 전부 충전 회복'; break;
       case 'n_trait_regular': { const cid = this.grantTraitRandom('regular'); text = cid ? `[단골] 각인 → ${CHARM[cid].name}` : '각인할 유물 없음'; break; }
       case 'n_trait_mania': { const cid = this.grantTraitRandom('mania'); text = cid ? `[광기] 각인 → ${CHARM[cid].name}` : '각인할 유물 없음'; break; }
@@ -2223,7 +2226,7 @@ export class Game {
       for (const s of SYMBOLS) r.symVal[s.id] += s.base;
       r.lighterPrice = Math.min(99, (r.lighterPrice || 1) + 1);
       this.refreshShop(true, { silent: true, forced: true, excludeId: 'gold_lighter' });
-      trig('gold_lighter', `모든 심볼 기본값만큼 영구 성장 · 상점 즉시 리롤 (다음 가격 ${r.lighterPrice}T)`);
+      trig('gold_lighter', `모든 심볼 기본값만큼 영구 성장 · 상점 즉시 리롤 (다음 가격 ${r.lighterPrice}♣)`);
     } else if (id === 'coupon_scissors') { r.tickets += 4; trig('coupon_scissors', '티켓 +4'); }
     else if (id === 'cardboard_box') { r.slots = Math.min(MAX_SLOTS, r.slots + 1); trig('cardboard_box', '유물 슬롯 +1'); }
     else if (id === 'mini_crowbar') { r.freeRestocks += 3; trig('mini_crowbar', '무료 리롤 +3'); }
@@ -2514,8 +2517,9 @@ export class Game {
     }
     if (ch.id === 'angel_hand') {
       // v2.4 (P0 #4): S형 2연 3종(HOR-S/VER-S/DIAG-S)을 1종씩 영구 개방 (최대 3종)
+      // v2.5.3 (P2-13): 3종 해금 후 4회차+ 발동은 MAX 오류로 막지 않고 — 효과 없이 발동 연출만 (충전 소모·버튼 연출 유지)
       const left = S2_IDS.filter((t) => !(r.s2Unlocked || []).includes(t));
-      if (!left.length) return { error: 'MAX' };
+      if (!left.length) return { text: '2칸 패턴 3종 모두 개방됨 — 표시만 (추가 효과 없음)' };
       const pick = left[Math.floor(this.rand() * left.length)];
       r.s2Unlocked = (r.s2Unlocked || []).concat(pick);
       const nm = pick === 'hs' ? 'HOR-S 가로 2연' : pick === 'vs' ? 'VER-S 세로 2연' : 'DIAG-S 대각 2연';

@@ -3,7 +3,7 @@
 // Nothing is mounted into the DOM and no global exists before the SHA-256 code gate is passed.
 // Never mentioned in public help / credits / patch notes.
 
-import { isAdminUnlocked, verifyAdminCode, setAdminUnlocked } from './admin-lock.js?v=2.5.2';
+import { isAdminUnlocked, verifyAdminCode, setAdminUnlocked } from './admin-lock.js?v=2.5.3';
 
 let H = null;              // hooks from app.js
 let root = null;           // #dpAdminRoot

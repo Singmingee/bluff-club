@@ -3,15 +3,15 @@
  "fail": 0,
  "results": [
   {
-   "name": "static: DP_VERSION 2.5.2",
+   "name": "static: DP_VERSION 2.5.3",
    "ok": true
   },
   {
-   "name": "static: index ?v=2.5.2 캐시버스트 전체",
+   "name": "static: index ?v=2.5.3 캐시버스트 전체",
    "ok": true
   },
   {
-   "name": "static: v2.5.2 import 쿼리",
+   "name": "static: v2.5.3 import 쿼리",
    "ok": true
   },
   {
@@ -114,22 +114,22 @@
   {
    "name": "#33 은박 포춘 쿠키 — 상점을 Luck 관련 유물로 리롤(4칸)",
    "ok": true,
-   "info": "[\"last_tram_bell\",\"black_curtain\",\"bent_pass\",\"prayer_bead\"]"
+   "info": "[\"penny_well\",\"lucky_nail\",\"prayer_bead\",\"bent_pass\"]"
   },
   {
    "name": "#36 깨진 계산기 — 무작위 35% 이번 스핀 패턴 1회 추가 발동",
    "ok": true,
-   "info": "0.383"
+   "info": "0.317"
   },
   {
    "name": "#39 찡그린 코 — 5칸 이상 패턴 없이 3스핀 연속 → 다음 스핀 천상/지상 확정",
    "ok": true,
-   "info": "{\"mid\":2,\"pend\":true,\"forced\":true,\"hits\":[\"line3\",\"line3\",\"line3\",\"line4\",\"valley\"]}"
+   "info": "{\"mid\":2,\"pend\":true,\"forced\":true,\"hits\":[\"line3\",\"line3\",\"line3\",\"line3\",\"line3\",\"full5\",\"mtn\",\"valley\",\"eye\",\"jackpot\"]}"
   },
   {
    "name": "#40 눈알 유리병 — 다이아·금고·7 3스핀 연속 득점 → 다음 스핀 EYE 확정",
    "ok": true,
-   "info": "{\"s2\":2,\"pend\":true,\"forced\":true,\"hits\":[\"line3\",\"line3\",\"line3\",\"full5\",\"eye\"]}"
+   "info": "{\"s2\":2,\"pend\":true,\"forced\":true,\"hits\":[\"line3\",\"line4\",\"eye\"]}"
   },
   {
    "name": "#44 검은 연꽃 — 심볼 배수 +X (X = 테이블 유물 재판매가 총합)",
@@ -189,7 +189,7 @@
   {
    "name": "#83 썩은 후추 — 3패턴 이상마다 +3 누적 · 10% 발동 Luck +누적",
    "ok": true,
-   "info": "{\"acc\":true,\"trigV\":60,\"hits\":10}"
+   "info": "{\"acc\":true,\"trigV\":42,\"hits\":10}"
   },
   {
    "name": "#84 빻은 후추 — 리롤 1회당 +2 누적 · 10% 발동 Luck +누적",
@@ -229,7 +229,7 @@
   {
    "name": "#100 사진 앨범 — 상점을 심볼 사진(snap_*) 유물로 리롤(4칸)",
    "ok": true,
-   "info": "[\"snap_lemon\",\"snap_cherry\",\"snap_clover\",\"snap_vault\"]"
+   "info": "[\"snap_seven\",\"snap_cherry\",\"snap_bell\",\"snap_diamond\"]"
   },
   {
    "name": "#139 클로버 카드 — 상점에서 티켓 3장 쓸 때마다 클로버·종 기본값만큼 성장",
@@ -244,12 +244,12 @@
   {
    "name": "#142 수상한 꼬마 인형 — 단점 1 + 장점 2 무작위 · 스핀 수 보정 · 폐기 시 원복",
    "ok": true,
-   "info": "{\"down\":\"curse30\",\"ups\":[\"w_diamond\",\"sym5\"],\"dn\":6,\"un\":15,\"adjOk\":true,\"cleared\":true}"
+   "info": "{\"down\":\"curse30\",\"ups\":[\"sym5\",\"w_clover\"],\"dn\":6,\"un\":15,\"adjOk\":true,\"cleared\":true}"
   },
   {
    "name": "#145 이십면체 주사위 — 라운드 종료마다 서랍 유물을 새 무작위 유물로 교체",
    "ok": true,
-   "info": "{\"d0\":\"bent_pass\",\"d1\":\"battery_bundle\"}"
+   "info": "{\"d0\":\"bike_dynamo\",\"d1\":\"battery_bundle\"}"
   },
   {
    "name": "regress: 시작값 13/2/30/75",
@@ -294,7 +294,7 @@
   {
    "name": "UI: Key Box 3D 박스 존재",
    "ok": true,
-   "info": "{'box': {'min': [1.41, 1.26, 0.73], 'max': [1.47, 1.62, 1.07]}}"
+   "info": "{'box': {'min': [1.41, 1.21, 0.64], 'max': [1.47, 1.67, 1.16]}}"
   },
   {
    "name": "UI: 상점 구매 버튼 ♣ 표기 (구매: 2♣)",
@@ -309,12 +309,12 @@
   {
    "name": "UI: 기록 모달 유물 도감 208/208 · 완료율 100%",
    "ok": true,
-   "info": "{'has208': True, 'hasComp': True, 'len': 340}"
+   "info": "{'has208': True, 'hasComp': True, 'len': 392}"
   },
   {
    "name": "perf: 정지 2초 유휴 렌더 0회",
    "ok": true,
-   "info": "114->114"
+   "info": "104->104"
   },
   {
    "name": "audio: createOscillator 0건",

@@ -1,0 +1,10 @@
+/* DEBT PIT v2.5.3 — 기호·색 통일: 티켓 ♣ = 초록(#59e07a) · 코인 Φ = 노랑(#ffd15c) */
+.dp-tk { font-style: normal; font-weight: 800; color: #7ee89a; }
+.dp-ticket-sym { color: #59e07a !important; font-size: 17px; }
+.dp-tr-ticket b { color: #9ef0b4 !important; }
+.dp-tix { color: #7ee89a !important; }
+.dp-coin-sym { color: #ffd15c !important; opacity: .95; }
+@media (max-width: 480px) {
+  .dp-ticket-sym { font-size: 15px; }
+  .dp-tk { font-weight: 800; }
+}

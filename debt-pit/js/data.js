@@ -5,8 +5,8 @@
 //         · 심볼 수정자 6종 획득 경로 · 11패턴(X-CROSS 제거) · Luck 무작위 N칸 · 끝없는 전화
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const DP_VERSION = '2.5.2';
-export const DP_LABEL = 'v2.5.2';
+export const DP_VERSION = '2.5.3';
+export const DP_LABEL = 'v2.5.3';
 export const LS = {
   run: 'debtPit_v1_run',
   records: 'debtPit_v1_records',
@@ -254,7 +254,7 @@ const BASE_CHARMS = [
   // D. symbol growth
   { id: 'cheese_crumb', name: '쥐의 치즈', en: "RAT'S CHEESE", rarity: 'advanced', price: 3, emoji: '🧀', tags: ['성장', '천장'], desc: '꽝 3연속 시 모든 심볼 기본값 +1 영구' },
   { id: 'gilt_brush', name: '금가루 붓', en: 'GILT BRUSH', rarity: 'rare', price: 3, emoji: '🖌️', tags: ['성장', '충전'], desc: '[버튼] 이번 라운드 득점 심볼 기본값 +1 영구', type: 'button' },
-  { id: 'gold_lighter', name: '담배', en: 'CIGARETTES', rarity: 'normal', price: 1, emoji: '🔥', tags: ['성장', '즉발'], desc: '[즉발] 모든 심볼 기본값만큼 영구 성장 · 이 유물과 함께 상점 즉시 리롤. 해금 후 상점에 항상 등장 — 1T로 시작해 살 때마다 +1T (데드라인 종료 시 1T 리셋)', type: 'instant' },
+  { id: 'gold_lighter', name: '담배', en: 'CIGARETTES', rarity: 'normal', price: 1, emoji: '🔥', tags: ['성장', '즉발'], desc: '[즉발] 모든 심볼 기본값만큼 영구 성장 · 이 유물과 함께 상점 즉시 리롤. 해금 후 상점에 항상 등장 — 1♣로 시작해 살 때마다 +1♣ (데드라인 종료 시 1♣ 리셋)', type: 'instant' },
   { id: 'coin_counter', name: '동전 세는 손', en: 'COIN COUNTING HAND', rarity: 'rare', price: 3, emoji: '🪙', tags: ['성장'], desc: '4칸 이상 패턴 득점 시 다이아·금고 기본값 +1 영구' },
   { id: 'torn_binder', name: '찢어진 앨범', en: 'TORN BINDER', rarity: 'advanced', price: 3, emoji: '📒', tags: ['성장'], desc: '한 스핀 3패턴 이상 시 체리·레몬 기본값 +1 영구' },
   { id: 'brass_scrub', name: '황동 수세미', en: 'BRASS SCRUBBER', rarity: 'legend', price: 5, emoji: '🧽', tags: ['성장', '폐기'], desc: '다른 유물을 폐기할 때마다 모든 심볼 기본값 +1 영구' },
@@ -361,7 +361,7 @@ export const CORE_CHARMS = [
   { id: 'phone_booth_key', name: '공중전화 열쇠', en: 'PAYPHONE KEY', rarity: 'advanced', price: 3, emoji: '🔑', tags: ['전화'], kind: 'passive', desc: '전화 리롤 1회 무료 (데드라인당 1회)' },
   { id: 'raffle_drum', name: '추첨 드럼', en: 'RAFFLE DRUM', rarity: 'rare', price: 3, emoji: '🥁', tags: ['티켓'], kind: 'passive', desc: '라운드 종료 시 40% 확률로 티켓 +1' },
   { id: 'stamp_book', name: '우표 수집책', en: 'STAMP BOOK', rarity: 'advanced', price: 2, emoji: '📬', tags: ['상점', '티켓'], kind: 'passive', desc: '상점 구매 시 20% 확률로 티켓 1장 환급' },
-  { id: 'green_apron', name: '초록 앞치마', en: 'GREEN APRON', rarity: 'rare', price: 3, emoji: '🥬', tags: ['상점'], kind: 'passive', desc: '무료 리롤을 1개 이상 보유한 동안 상점 유물 가격 -1T' },
+  { id: 'green_apron', name: '초록 앞치마', en: 'GREEN APRON', rarity: 'rare', price: 3, emoji: '🥬', tags: ['상점'], kind: 'passive', desc: '무료 리롤을 1개 이상 보유한 동안 상점 유물 가격 -1♣' },
   { id: 'chant_counter', name: '염불 카운터', en: 'CHANT COUNTER', rarity: 'legend', price: 4, emoji: '📿', tags: ['전화', '티켓'], kind: 'passive', desc: '전화 계약을 선택할 때마다 티켓 +2' },
   { id: 'mini_crowbar', name: '작은 쇠지렛대', en: 'MINI CROWBAR', rarity: 'advanced', price: 2, emoji: '🪝', tags: ['상점', '즉발'], kind: 'instant', desc: '[즉발] 공간 0 · 무료 리롤 +3' },
 
@@ -580,8 +580,8 @@ export const MEMORY_CARDS = [
   { id: 'M09', name: '첫 번째 선택', en: 'FIRST CHOICE', grade: 'rare', desc: 'Most Spins 라운드는 666 확률 2배 · Fewer Spins 라운드는 666 확률 절반' },
   { id: 'M10', name: '재활 노트', en: 'REHAB NOTE', grade: 'epic', desc: '666 확률 2배 · 잭팟이 터질 때마다 이번 라운드 666으로 잃은 코인 전액 회수' },
   { id: 'M11', name: '칠판 낙서', en: 'BLACKBOARD DOODLE', grade: 'rare', desc: '데드라인 종료 시 무작위 장착 유물 1개에 [불길] 각인 → 서랍 속 무작위 유물 1개에 무작위 각인' },
-  { id: 'M12', name: '저축 통장', en: 'SAVINGS BOOK', grade: 'uncommon', desc: '데드라인 종료마다 이자 +2%p (최대 16%) · 이자 코인은 데드라인 종료 시에만 지급' },
-  { id: 'M13', name: '빼앗긴 자리', en: 'TAKEN SEAT', grade: 'common', desc: '기본 유물 슬롯 6 · 상점 유물 영구 -1T' },
+  { id: 'M12', name: '저축 통장', en: 'SAVINGS BOOK', grade: 'uncommon', desc: '데드라인 종료마다 이자 +2%p 누적 (이 카드 보너스 최대 +16%p) · 이자 코인은 데드라인 종료 시에만 지급' },
+  { id: 'M13', name: '빼앗긴 자리', en: 'TAKEN SEAT', grade: 'common', desc: '기본 유물 슬롯 6 · 상점 유물 영구 -1♣' },
   { id: 'M14', name: '동전 던지기', en: 'COIN FLIP', grade: 'rare', desc: '데드라인 종료 시 50%: 서랍 유물 전부 폐기 / 50%: 서랍 유물 전부 무작위 각인' },
   { id: 'M15', name: '낙제생 책상', en: 'FAILED DESK', grade: 'common', desc: '시작 시 무작위 심볼 2종 확률 반감 (영구)' },
   { id: 'M16', name: '찢어진 편지', en: 'TORN LETTER', grade: 'epic', desc: 'D3부터 매 데드라인 마지막 라운드에 666 최소 1개 보장' },
@@ -648,7 +648,7 @@ export const CALLS = {
     { id: 'n_slot1', grade: 'uncommon', q: '"내 물건 좀 버리지 마…"', desc: '유물 슬롯 +1 (런당 1회)', tag: '보상' },
     { id: 'n_jackpot2', grade: 'common', q: '"지금 멈추면 안 돼, 잭팟 앞이야!"', desc: '잭팟 값 2배 (영구)', tag: '폭발' },
     { id: 'n_ticket5', grade: 'common', q: '"만 원만… 아니, 티켓 다섯 장만!"', desc: '티켓 +5', tag: '보상' },
-    { id: 'n_shopdisc2', grade: 'common', q: '"뭐 좀 먹고 싶어"', desc: '다음 상점 리롤까지 상점 유물 -2T', tag: '상점' },
+    { id: 'n_shopdisc2', grade: 'common', q: '"뭐 좀 먹고 싶어"', desc: '다음 상점 리롤까지 상점 유물 -2♣', tag: '상점' },
     { id: 'n_recharge', grade: 'common', q: '"에너지 드링크 한 박스만!"', desc: '버튼 유물 전부 충전 회복', tag: '충전' },
     { id: 'n_trait_regular', grade: 'rare', q: '"이번엔 단골 쪽에 걸어볼까"', desc: '무작위 유물 1개에 [단골] 각인 (데드라인 종료 티켓 +3)', tag: '각인' },
     { id: 'n_trait_mania', grade: 'ultra', q: '"이번엔 광기에 걸어볼까"', desc: '무작위 유물 1개에 [광기] 각인 (심볼 배수 +2)', tag: '각인' },

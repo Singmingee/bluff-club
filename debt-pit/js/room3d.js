@@ -16,7 +16,7 @@ import { mergeGeometries } from '../assets/vendor/BufferGeometryUtils.js';   // 
 import { GLTFLoader } from '../assets/vendor/GLTFLoader.js';
 import { charmIconCanvas } from './icons.js';
 
-import { symbolIcon } from './reels.js?v=2.5.2';
+import { symbolIcon } from './reels.js?v=2.5.3';
 
 const BASE = './assets/3d/';
 
@@ -101,7 +101,7 @@ export const LAYOUT = {
   // 바닥 해치 — 플레이어 발밑(PIVOT 바로 아래), 좌우 1.13 · 깊이 1.31, y 납작 프레임
   hatch: { pos: [0, 0, 0.236], rotY: Math.PI, scale: 0.74, scale3: [0.74, 0.50, 0.74] },
   // 천장·기타
-  bulb: [0.00, 2.10, -0.10], fan: [0, 2.52, 0.32], cam: [1.16, 2.26, -1.30], hook: [1.15, 2.30, 0.95], lantern: [1.02, 2.00, 1.12],
+  bulb: [0.00, 2.10, -0.10], fan: [0, 2.52, 0.32], cam: [1.16, 2.26, -1.30], hook: [1.15, 2.30, 0.95], lantern: [1.14, 2.00, 1.30],
   coins: [-0.92, 0.012, 0.34], lockkey: [0.92, 0, 0.50], skull: [-0.20, 1.28, -0.66], curseTotem: [0.95, 0.55, 0.72],
   hopper: [-1.06, 0, -1.14],   // v2.5.0: 사각 코인 투입구 (북 테이블 왼쪽 밑면에 밀착 · 앞판 바로 뒤)
 };
@@ -914,18 +914,27 @@ export async function createRoom(canvas, hooks = {}) {
       return c ? c.toDataURL('image/png') : '';
     } catch (_) { return ''; }
   }
+  // v2.5.3 기호·색 통일 — 코인 노랑 Φ(#ffd15c) · 티켓 초록 ♣(#59e07a). 3D 캔버스·DOM 공통 규격.
+  const COIN_YELLOW = '#ffd15c', TICKET_GREEN = '#59e07a';
+  function drawClover(g, cx, cy, s, col) {
+    g.fillStyle = col || TICKET_GREEN;
+    for (const [ox, oy] of [[0, -5], [-5, 1], [5, 1], [0, 3]]) { g.beginPath(); g.arc(cx + ox * s, cy + oy * s, 4.6 * s, 0, Math.PI * 2); g.fill(); }
+    g.fillRect(cx - 1.2 * s, cy + 4 * s, 2.4 * s, 8 * s);
+    g.fillRect(cx - 4.5 * s, cy + 11 * s, 9 * s, 2.2 * s);
+  }
   // v2.5.2 (P2-2): Key Box 전광판 동적 상태 — 모든 데드라인에서 다음 열쇠까지의 조건·진행도를 표시
-  //   design 256×280: progress(> N Φ + 열쇠 + sub + 진행 막대) / corpses(??? + 시체 N/5) / locked(???) / 해골·성스러운 열쇠 / 수령 후 빈 박스
+  //   v2.5.3 (#42763 후속): 전광판 0.30→0.52m 확대 + design 256×226 재배치 — 조건 줄(d.sub)을 34px로 키워 1024·모바일에서도 또렷
   function paintKeyBox(g, W, H, d) {
     g.fillStyle = '#0d0c0a'; g.fillRect(0, 0, W, H);
     g.fillStyle = '#d7a81c';
     for (let i = -H; i < W + H; i += 36) { g.beginPath(); g.moveTo(i, H); g.lineTo(i + 18, H); g.lineTo(i + 18 + H, 0); g.lineTo(i + H, 0); g.closePath(); g.fill(); }
-    g.fillStyle = '#0d0c0a'; g.fillRect(12, 12, W - 24, H - 24);
-    g.strokeStyle = '#3a332a'; g.lineWidth = 3; g.strokeRect(12, 12, W - 24, H - 24);
+    g.fillStyle = '#0d0c0a'; g.fillRect(10, 10, W - 20, H - 20);
+    g.strokeStyle = '#3a332a'; g.lineWidth = 3; g.strokeRect(10, 10, W - 20, H - 20);
     g.textAlign = 'center'; g.textBaseline = 'middle';
     const mode = (d && d.mode) || 'locked';
+    const fit = (txt, fontFn, maxW, start) => { let fs = start; g.font = fontFn(fs); while (g.measureText(txt).width > maxW && fs > 14) { fs -= 1; g.font = fontFn(fs); } return fs; };
     if (mode === 'taken') {
-      g.fillStyle = '#4a443a'; g.font = '900 30px "Galmuri11", sans-serif'; g.fillText('빈 박스', W / 2, H / 2);
+      g.fillStyle = '#4a443a'; g.font = '900 34px "Galmuri11", sans-serif'; g.fillText('빈 박스', W / 2, H / 2);
     } else {
       const keyColor = mode === 'holy' ? '#fff3c4' : mode === 'skeleton' ? '#ff4a3a' : (mode === 'progress' ? '#ffb43a' : '#8a6a22');
       const title = mode === 'progress' ? `> ${d.label} Φ`
@@ -934,37 +943,36 @@ export async function createRoom(canvas, hooks = {}) {
         : '???';
       g.fillStyle = mode === 'holy' ? '#ffe9a3' : mode === 'skeleton' ? '#ff6a5a' : mode === 'progress' ? '#ffd15c' : '#9a8250';
       if (mode === 'progress') {
-        let fs = 46; g.font = `900 ${fs}px Oswald, monospace`;
-        while (g.measureText(title).width > W - 44 && fs > 22) { fs -= 2; g.font = `900 ${fs}px Oswald, monospace`; }
-        g.fillText(title, W / 2, 64, W - 32);
+        fit(title, (fs) => `900 ${fs}px Oswald, monospace`, W - 34, 46);
+        g.fillText(title, W / 2, 44, W - 30);
       } else if (mode === 'locked' || mode === 'corpses') {
-        g.font = '900 78px Oswald, monospace'; g.fillText('???', W / 2, 76);
+        g.font = '900 66px Oswald, monospace'; g.fillText('???', W / 2, 46);
       } else {
-        g.font = '900 28px "Galmuri11", sans-serif'; g.fillText(title, W / 2, 58, W - 32);
+        fit(title, (fs) => `900 ${fs}px "Galmuri11", sans-serif`, W - 30, 36);
+        g.fillText(title, W / 2, 44, W - 24);
       }
       // 열쇠 실루엣 (머리 링 + 날 + 톱니)
-      g.save(); g.translate(W / 2, 126); g.strokeStyle = keyColor; g.lineWidth = 6; g.lineCap = 'round';
+      g.save(); g.translate(W / 2, 92); g.scale(0.86, 0.86); g.strokeStyle = keyColor; g.lineWidth = 7; g.lineCap = 'round';
       g.beginPath(); g.arc(-24, 0, 13, 0, Math.PI * 2); g.stroke();
       g.beginPath(); g.moveTo(-11, 0); g.lineTo(38, 0); g.stroke();
       g.beginPath(); g.moveTo(24, 0); g.lineTo(24, 12); g.moveTo(35, 0); g.lineTo(35, 10); g.stroke();
       g.restore();
-      // 하단 조건/진행 줄
+      // 하단 조건/진행 줄 — v2.5.3: 34px Galmuri11 (이전 22px → 가독성 확대)
       const sub = (d && d.sub) || '';
       if (sub) {
-        g.fillStyle = mode === 'locked' || mode === 'corpses' ? '#b09a62' : '#ffe2a0';
-        let fs2 = 22; g.font = `900 ${fs2}px "Galmuri11", sans-serif`;
-        while (g.measureText(sub).width > W - 30 && fs2 > 13) { fs2 -= 1; g.font = `900 ${fs2}px "Galmuri11", sans-serif`; }
-        g.fillText(sub, W / 2, 176, W - 28);
+        g.fillStyle = mode === 'locked' || mode === 'corpses' ? '#c9b072' : '#ffe7ad';
+        fit(sub, (fs) => `900 ${fs}px "Galmuri11", sans-serif`, W - 18, 34);
+        g.fillText(sub, W / 2, 142, W - 14);
       }
       // 진행 막대 (다음 열쇠 데드라인까지)
       if (typeof d.progress === 'number' && (mode === 'progress' || mode === 'corpses')) {
-        const bx = 28, bw = W - 56, by = 198, bh = 9;
+        const bx = 22, bw = W - 44, by = 172, bh = 13;
         g.fillStyle = '#2a2419'; g.fillRect(bx, by, bw, bh);
-        g.fillStyle = '#ffb43a'; g.fillRect(bx, by, Math.max(3, Math.round(bw * Math.max(0, Math.min(1, d.progress)))), bh);
-        g.strokeStyle = '#5a4a28'; g.lineWidth = 1.5; g.strokeRect(bx, by, bw, bh);
+        g.fillStyle = '#ffb43a'; g.fillRect(bx, by, Math.max(4, Math.round(bw * Math.max(0, Math.min(1, d.progress)))), bh);
+        g.strokeStyle = '#5a4a28'; g.lineWidth = 2; g.strokeRect(bx, by, bw, bh);
       }
     }
-    g.fillStyle = '#8a7a5a'; g.font = '900 15px "Galmuri11", sans-serif'; g.fillText('열쇠 박스', W / 2, H - 30);
+    g.fillStyle = '#8a7a5a'; g.font = '900 17px "Galmuri11", sans-serif'; g.fillText('열쇠 박스', W / 2, H - 20);
   }
 
   // ── ATM CRT (512² 정사각) · 기한 전광판 · 보너스 박스 · 티켓 박스 ──────────────
@@ -988,12 +996,13 @@ export async function createRoom(canvas, hooks = {}) {
     g.textAlign = 'right'; g.fillStyle = O2; g.font = '900 40px "Galmuri11", sans-serif';
     g.fillText(`${d.roundsLeft}라운드 남음`, W - 26, 50);
     g.fillStyle = 'rgba(255,150,30,.45)'; g.fillRect(20, 84, W - 40, 4);
-    // 3행: 채무 / 입금 금액 / 이자
-    const rows = [['채무', d.debt, O2], ['입금 금액', d.atm, O2], ['이자', `${d.rate}% (${d.est})`, O2]];
+    // 3행: 채무 / 입금 금액 / 이자 — v2.5.3: 금액 뒤 노랑 Φ 통일 (HUD·상점·Key Box 와 동일 기호)
+    const rows = [['채무', d.debt, O2, 'Φ'], ['입금 금액', d.atm, O2, 'Φ'], ['이자', `${d.rate}% (${d.est}Φ)`, O2, '']];
     let y = 142;
-    for (const [k, v, col] of rows) {
+    for (const [k, v, col, unit] of rows) {
       g.textAlign = 'left'; g.fillStyle = O; g.font = '900 41px "Galmuri11", sans-serif'; g.fillText(k, 26, y);
-      g.textAlign = 'right'; g.fillStyle = col; g.font = '900 48px Oswald, monospace'; g.fillText(String(v), W - 26, y);
+      if (unit) { g.textAlign = 'right'; g.fillStyle = COIN_YELLOW; g.font = '900 42px "Galmuri11", sans-serif'; g.fillText(unit, W - 26, y + 2); }
+      g.textAlign = 'right'; g.fillStyle = col; g.font = '900 48px Oswald, monospace'; g.fillText(String(v), unit ? W - 68 : W - 26, y);
       g.fillStyle = 'rgba(255,150,30,.16)'; g.fillRect(26, y + 31, W - 52, 2);
       y += 94;
     }
@@ -1023,11 +1032,14 @@ export async function createRoom(canvas, hooks = {}) {
     g.font = '900 34px "Galmuri11", sans-serif'; g.fillText('기한 보너스', W / 2, 36);
     g.fillStyle = '#0a0806'; g.fillRect(16, 74, W - 32, H - 100);
     g.strokeStyle = '#5a523a'; g.lineWidth = 4; g.strokeRect(16, 74, W - 32, H - 100);
-    g.textAlign = 'right'; g.fillStyle = '#ffb21e'; g.font = '900 52px Oswald, monospace'; g.fillText(String(d.coin), W - 74, 136);
-    g.fillStyle = '#ff3b30'; g.font = '900 30px "Galmuri11", sans-serif'; g.textAlign = 'left'; g.fillText('Φ', W - 70, 140);
-    g.textAlign = 'right'; g.fillStyle = '#ffe066'; g.font = '900 52px Oswald, monospace'; g.fillText(String(d.ticket), W - 74, 212);
-    // 티켓 아이콘
-    g.fillStyle = '#f5d90a'; g.fillRect(W - 64, 196, 22, 30); g.fillStyle = '#1a1712'; g.fillRect(W - 55, 196, 5, 30);
+    // v2.5.3 기호·색 통일 — 코인 = 노랑 Φ, 티켓 = 초록 ♣ (상점 가격표·HUD 와 동일 모양)
+    const fitNum = (v, maxW) => { let fs = 52; g.font = `900 ${fs}px Oswald, monospace`; while (g.measureText(String(v)).width > maxW && fs > 22) { fs -= 2; g.font = `900 ${fs}px Oswald, monospace`; } };
+    fitNum(d.coin, W - 128);
+    g.textAlign = 'right'; g.fillStyle = '#ffe066'; g.fillText(String(d.coin), W - 78, 136);
+    g.fillStyle = COIN_YELLOW; g.font = '900 36px "Galmuri11", sans-serif'; g.textAlign = 'left'; g.fillText('Φ', W - 72, 138);
+    fitNum(d.ticket, W - 128);
+    g.textAlign = 'right'; g.fillStyle = '#9ef0b4'; g.fillText(String(d.ticket), W - 78, 212);
+    drawClover(g, W - 52, 204, 1.9);
     retroFinish(g, W, H, 4, 0.15);
   }
   function paintTicketBox(g, W, H, held) {
@@ -1040,7 +1052,8 @@ export async function createRoom(canvas, hooks = {}) {
     g.strokeStyle = '#7a7259'; g.lineWidth = 4; g.strokeRect(28, 108, W - 56, 30);
     g.fillStyle = '#0a0806'; g.fillRect(30, 168, W - 60, 62);
     g.strokeStyle = '#4a4434'; g.lineWidth = 3; g.strokeRect(30, 168, W - 60, 62);
-    g.fillStyle = '#ffe066'; g.font = '900 46px Oswald, monospace'; g.textAlign = 'right'; g.fillText(`×${held}`, W - 40, 200);
+    g.fillStyle = '#9ef0b4'; g.font = '900 46px Oswald, monospace'; g.textAlign = 'right'; g.fillText(`×${held}`, W - 72, 200);
+    drawClover(g, W - 52, 193, 1.9);
     retroFinish(g, W, H, 4, 0.15);
   }
   let atmSig = '';
@@ -1083,10 +1096,12 @@ export async function createRoom(canvas, hooks = {}) {
     g.fillStyle = '#060505'; g.fillRect(0, 0, W, H);
     g.strokeStyle = '#1c150c'; g.lineWidth = 6; g.strokeRect(3, 3, W - 6, H - 6);
     g.textBaseline = 'middle';
-    g.textAlign = 'left'; g.fillStyle = '#ffb21e'; g.font = '900 44px "Galmuri11", sans-serif';
-    g.fillText('티켓', 22, 36);
-    g.fillStyle = '#fff0a8'; g.font = '900 58px Oswald, monospace';
-    g.fillText(`×${d.tickets}`, 122, 36);
+    g.textAlign = 'left'; g.fillStyle = '#ffb21e'; g.font = '900 42px "Galmuri11", sans-serif';
+    g.fillText('티켓', 18, 36);
+    const tkw = g.measureText('티켓').width;           // v2.5.3: 글자 폭 실측 후 초록 ♣ 배치 (겹침 0)
+    drawClover(g, 18 + tkw + 35, 27, 2.2);            // 클로버 반폭 21 + 여백 14 (겹침 0 · 화면에서도 떨어져 보이게)
+    g.fillStyle = '#9ef0b4'; g.font = '900 56px Oswald, monospace';
+    g.fillText(`×${d.tickets}`, 18 + tkw + 62, 36);
     g.textAlign = 'right'; g.fillStyle = '#ffb21e'; g.font = '900 36px "Galmuri11", sans-serif';
     g.fillText(d.freeRestocks > 0 ? '무료 리롤' : `리롤 ${fmt(d.rerollCost)}Φ`, W - 22, 36);
     retroFinish(g, W, H, 4, 0.16);
@@ -1114,10 +1129,7 @@ export async function createRoom(canvas, hooks = {}) {
       g.textAlign = 'left'; g.fillStyle = col; g.fillText(txt, x0, H / 2 + 1);
       // 클로버 아이콘 (네잎 도형)
       const cx = x0 + tw + gap + cw / 2, cy = H / 2;
-      g.fillStyle = cloverCol;
-      for (const [ox, oy] of [[0, -5], [-5, 1], [5, 1], [0, 3]]) { g.beginPath(); g.arc(cx + ox, cy + oy, 4.6, 0, Math.PI * 2); g.fill(); }
-      g.fillRect(cx - 1.2, cy + 4, 2.4, 8);
-      g.fillRect(cx - 4.5, cy + 11, 9, 2.2);
+      drawClover(g, cx, cy, 1, cloverCol);              // v2.5.3: 공용 클로버 페인터 공유 (같은 모양·초록)
     }
     // 스캔라인
     g.fillStyle = 'rgba(0,0,0,.12)'; for (let yy = 0; yy < H; yy += 4) g.fillRect(0, yy, W, 1.4);
@@ -1128,6 +1140,7 @@ export async function createRoom(canvas, hooks = {}) {
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillStyle = d.free > 0 ? '#8dffb5' : '#ffb21e';
     g.font = '900 22px "Galmuri11", sans-serif';
+    g.fillStyle = d.free > 0 ? '#8dffb5' : COIN_YELLOW;
     g.fillText(d.free > 0 ? '무료 리롤' : `리롤 ${fmt(d.rerollCost)}Φ`, W / 2, H / 2 + 1);
     retroFinish(g, W, H, 4, 0.14);
   }
@@ -1659,11 +1672,12 @@ export async function createRoom(canvas, hooks = {}) {
       // v2.4.1: 동벽 열쇠 박스 '???' (kiosk 남쪽) — CloverPit 열쇠 박스 자리
       {
         const kb = LAYOUT.kiosk.keyBox;
-        const kBody = new T.Mesh(new T.BoxGeometry(0.06, 0.36, 0.34), new T.MeshStandardMaterial({ color: 0x2a251d, roughness: 0.85, metalness: 0.3 }));
+        const kBody = new T.Mesh(new T.BoxGeometry(0.06, 0.46, 0.52), new T.MeshStandardMaterial({ color: 0x2a251d, roughness: 0.85, metalness: 0.3 }));
         kBody.position.set(kb[0] + 0.005, kb[1], kb[2]); roomRoot.add(kBody);
         keyBoxBody = kBody;
         // v2.5.1 (P2-2): 동적 Key Box 전광판 (makeScreen — 컨텍스트 복구·텍스처 재생성 대상에 포함)
-        keyBoxScreen = makeScreen({ designW: 256, designH: 280, canvasW: 512, canvasH: 560, w: 0.30, h: 0.33, pos: [kb[0] - 0.030, kb[1], kb[2]], rotY: -Math.PI / 2, draw: (g, W, H) => paintKeyBox(g, W, H, { mode: 'locked' }), dpId: 'keybox' });
+        // v2.5.3: 0.30×0.33 → 0.52×0.46 확대 (조건 줄 34px 가독)
+        keyBoxScreen = makeScreen({ designW: 256, designH: 226, canvasW: 768, canvasH: 678, w: 0.52, h: 0.46, pos: [kb[0] - 0.030, kb[1], kb[2]], rotY: -Math.PI / 2, draw: (g, W, H) => paintKeyBox(g, W, H, { mode: 'locked' }), dpId: 'keybox' });
         interactive.push(keyBoxScreen.mesh);
       }
     }
@@ -1718,26 +1732,30 @@ export async function createRoom(canvas, hooks = {}) {
         }
         mergeStatic(blMeshes, blMat, roomRoot);
       }
-      // RARITY 포스터 (상점 진열대 옆 · 남벽 서측)
+      // RARITY 포스터 (상점 진열대 옆 · 남벽 서측) — v2.5.3: '재추첨률' 소제목 명시 (0/10~20/35~50/65~80%가 무엇인지)
       {
         const rb = makeScreen({
-          designW: 200, designH: 300, canvasW: 300, canvasH: 450, w: 0.42, h: 0.63, pos: sp.rarity, rotY: Math.PI,
+          designW: 200, designH: 300, canvasW: 400, canvasH: 600, w: 0.42, h: 0.63, pos: sp.rarity, rotY: Math.PI,
           draw: (g, W, H) => {
             g.fillStyle = '#d8cdb0'; g.fillRect(0, 0, W, H);
             for (let i = 0; i < 30; i++) { g.fillStyle = `rgba(70,58,34,${0.04 + (i % 5) * 0.012})`; g.fillRect((i * 37) % W, (i * 53) % H, 26 + (i % 4) * 12, 10 + (i % 3) * 8); }
             g.strokeStyle = '#1b1710'; g.lineWidth = 6; g.strokeRect(4, 4, W - 8, H - 8);
             g.textAlign = 'center'; g.textBaseline = 'middle';
-            g.fillStyle = '#1b1710'; g.font = '900 24px "Galmuri11", sans-serif'; g.fillText('등급 확률', W / 2, 34);
-            g.fillStyle = '#4a4030'; g.font = '900 15px Oswald, monospace'; g.fillText('R A R I T Y', W / 2, 60);
-            g.fillStyle = 'rgba(20,17,11,.8)'; g.fillRect(20, 76, W - 40, 3);
+            g.fillStyle = '#1b1710'; g.font = '900 22px "Galmuri11", sans-serif'; g.fillText('등급 확률', W / 2, 28);
+            g.fillStyle = '#4a4030'; g.font = '900 12px Oswald, monospace'; g.fillText('R A R I T Y', W / 2, 48);
+            // 소제목 — 이 %가 무엇인지 한눈에: 상점 리롤 시 그 등급이 다시 걸릴 확률
+            g.fillStyle = '#8a1a12'; g.font = '900 26px "Galmuri11", sans-serif'; g.fillText('재추첨률', W / 2, 76);
+            g.fillStyle = '#3a3026'; g.font = '900 11.5px "Galmuri11", sans-serif'; g.fillText('상점 리롤 때 그 등급이 터질 확률', W / 2, 95);
+            g.fillStyle = 'rgba(20,17,11,.8)'; g.fillRect(18, 106, W - 36, 3);
             const rows = [['일반', '#39424f', '0%'], ['고급', '#1f6b4a', '10~20%'], ['희귀', '#4b2f8a', '35~50%'], ['전설', '#8a5a08', '65~80%']];
             rows.forEach((r, i) => {
-              const y = 112 + i * 46;
-              g.fillStyle = r[1]; g.fillRect(20, y - 13, 12, 26);
-              g.textAlign = 'left'; g.fillStyle = '#17130d'; g.font = '900 27px "Galmuri11", sans-serif'; g.fillText(r[0], 42, y);
+              const y = 128 + i * 38;
+              g.fillStyle = r[1]; g.fillRect(20, y - 10, 10, 20);
+              g.textAlign = 'left'; g.fillStyle = '#17130d'; g.font = '900 24px "Galmuri11", sans-serif'; g.fillText(r[0], 38, y);
               g.textAlign = 'right'; g.fillStyle = '#3f382a'; g.font = '900 17px Oswald, monospace'; g.fillText(r[2], W - 16, y + 1);
-              g.fillStyle = 'rgba(20,17,11,.35)'; g.fillRect(18, y + 22, W - 36, 2);
+              g.fillStyle = 'rgba(20,17,11,.35)'; g.fillRect(18, y + 17, W - 36, 2);
             });
+            g.fillStyle = '#4a4030'; g.font = '900 11px "Galmuri11", sans-serif'; g.fillText('값이 비쌀수록 · 등급이 높을수록 재추첨률 ↑', W / 2, 282);
             g.fillStyle = 'rgba(20,17,11,.05)'; for (let yy = 0; yy < H; yy += 4) g.fillRect(0, yy, W, 1.2);
           },
         });
@@ -2076,16 +2094,9 @@ export async function createRoom(canvas, hooks = {}) {
       chain.position.set(-0.40, -chainLen / 2, 0); hookPivot.add(chain);
       const hookM = new T.Mesh(new T.TorusGeometry(0.055, 0.016, 8, 14, Math.PI * 1.35), new T.MeshStandardMaterial({ color: 0x3a3a3e, roughness: 0.45, metalness: 0.85 }));
       hookM.position.set(-0.40, -chainLen - 0.04, 0); hookM.rotation.y = Math.PI / 2; hookPivot.add(hookM);
-      // 파리 4마리 (quality<=1)
-      flies = new T.Group(); roomRoot.add(flies);
-      const fC = mkCanvas(16, 16); const fg = fC.getContext('2d');
-      fg.fillStyle = 'rgba(0,0,0,0)'; fg.fillRect(0, 0, 16, 16); fg.fillStyle = '#050505'; fg.beginPath(); fg.arc(8, 8, 4.5, 0, 6.3); fg.fill();
-      const flyTex = new T.CanvasTexture(fC);
-      for (let i = 0; i < 4; i++) {
-        const sp = new T.Sprite(new T.SpriteMaterial({ map: flyTex, transparent: true, depthWrite: false, fog: false }));
-        sp.scale.setScalar(0.028); sp.userData.f = { a: i * 1.7, r: 0.26 + i * 0.05, s: 1.2 + i * 0.23, p: i * 2.1 };
-        flies.add(sp);
-      }
+      // v2.5.3 (#42763): 파리 스프라이트 4마리 제거 — 카메라 바로 앞(0.10,1.45,−0.35)을 떠다니며
+      //   PATTERNS 포스터·벽면에 검은 점이 붙은 것처럼 보이던 원인(사용자 제보). flies = null 유지.
+      flies = null;
       // 배관 (남벽 y 2.86 Ø0.09 · 2.72 Ø0.06 x −1.0…2.40 · 서벽 수직 2줄 z −2.85 · −2.70 y 1.90…3.15)
       const pipeMat = new T.MeshStandardMaterial({ color: 0x3a3026, roughness: 0.9, metalness: 0.3 });
       const p1 = new T.Mesh(new T.CylinderGeometry(0.045, 0.045, 2.50, 12), pipeMat); p1.rotation.z = Math.PI / 2; p1.position.set(0.15, 2.42, ROOM.halfD - 0.02); roomRoot.add(p1);
@@ -2095,18 +2106,29 @@ export async function createRoom(canvas, hooks = {}) {
       mergeStatic([p1, p2, p3, p4], pipeMat, roomRoot);       // v2.4.2: 배관 4 → 1
     }
     if (gltfs.lantern) {
-      // 천장 매달림 (2.02, 상단 3.15, 1.50) → 하단 y≈2.15 (Box3 실측)
-      const l = addHolder('lantern', gltfs.lantern, { scale: 0.050, pos: [LAYOUT.lantern[0], ROOM.ceil, LAYOUT.lantern[2]], rotY: 0.6 });
+      // 천장 매달림 — v2.5.3 (#42763 후속): atm 정면 시야에서 너무 크고 하얗게 뜨던 해골 랜턴을
+      //   0.050 → 0.030 축소 · 남동 코너(y 하단 2.12)로 올리고 · 반사·알베도를 낮춰 자연스러운 거리·조도로 정돈
+      const l = addHolder('lantern', gltfs.lantern, { scale: 0.030, pos: [LAYOUT.lantern[0], ROOM.ceil, LAYOUT.lantern[2]], rotY: 0.6 });
       lanternHolder = l.holder;
       try { mergeModelByMaterial(l.model); } catch (_) {}     // v2.4.2: 랜턴 25 메시 → 8 (재질별)
       l.holder.updateMatrixWorld(true);
       const lb = new T.Box3().setFromObject(l.holder);
-      l.holder.position.y += (1.94 - lb.min.y);
+      l.holder.position.y += (2.12 - lb.min.y);
       l.holder.updateMatrixWorld(true);
       const lb2 = new T.Box3().setFromObject(l.holder);
       const chLen = Math.max(0.05, ROOM.ceil - lb2.max.y);
-      const chain = new T.Mesh(new T.CylinderGeometry(0.01, 0.01, chLen, 6), new T.MeshStandardMaterial({ color: 0x1f1f21, roughness: 0.5, metalness: 0.8 }));
+      const chain = new T.Mesh(new T.CylinderGeometry(0.008, 0.008, chLen, 6), new T.MeshStandardMaterial({ color: 0x1f1f21, roughness: 0.5, metalness: 0.8 }));
       chain.position.set(LAYOUT.lantern[0], ROOM.ceil - chLen / 2, LAYOUT.lantern[2]); roomRoot.add(chain);
+      l.model.traverse((o) => {
+        if (!o.isMesh) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of mats) {
+          if (!m || !m.isMeshStandardMaterial) continue;
+          m.envMapIntensity = 0.30;
+          if (m.color) m.color.multiplyScalar(0.58);
+          m.roughness = Math.max(0.55, m.roughness || 0.5);
+        }
+      });
     }
 
     setWealth(0);
@@ -2831,23 +2853,50 @@ export async function createRoom(canvas, hooks = {}) {
       mesh.geometry = ng;           // 메시 노드/텍스처 UV 그대로 — 정적 레버만 사라짐
       leverSplitInfo = { removedTris: (triN - keep.length), removedComps: 590, ghostCut, keptTris: keep.length, comps: roots.size };
       // 고정 브래킷 + 관절 레버 (뿌리 피벗 = 머신 오른쪽 옆)
+      // v2.5.3 (#42715): 레버가 공중에 떠 보이던 빈틈 제거 — 피벗 브래킷(백플레이트·암·볼트·보강판)을
+      //   clover_pit_arcade 우측 옆면(x = LEVER_CAB_RX = −0.132)에 밀착(0mm 갭 · 40mm 묻힘)으로 고정.
+      const LEVER_PX = 0.004, LEVER_PY = 1.135, LEVER_PZ = -1.300;   // 피벗 (관절 중심)
+      const LEVER_CAB_RX = -0.132;                                    // 캐비닛 우측 옆면 실측
       leverPivot = new T.Group();
       leverPivot.name = 'dp_lever_pivot';
-      leverPivot.position.set(0.004, 1.135, -1.300);
+      leverPivot.position.set(LEVER_PX, LEVER_PY, LEVER_PZ);
       roomRoot.add(leverPivot);
       const stMat = new T.MeshStandardMaterial({ color: 0x7a766d, metalness: 0.85, roughness: 0.32, envMapIntensity: 1.25 });
       const rdMat = new T.MeshStandardMaterial({ color: 0xb3181c, metalness: 0.25, roughness: 0.26, emissive: 0x520809, emissiveIntensity: 0.55, envMapIntensity: 1.1 });
-      const yoke = new T.Mesh(new T.BoxGeometry(0.095, 0.085, 0.115), new T.MeshStandardMaterial({ color: 0x2e2c28, metalness: 0.8, roughness: 0.42 }));
-      yoke.position.set(0.004, 1.085, -1.300); roomRoot.add(yoke);
+      const yokeMat = new T.MeshStandardMaterial({ color: 0x2e2c28, metalness: 0.8, roughness: 0.42, envMapIntensity: 1.1 });
+      const brMat = new T.MeshStandardMaterial({ color: 0x3b3832, metalness: 0.84, roughness: 0.38, envMapIntensity: 1.25 });
+      const boltMat = new T.MeshStandardMaterial({ color: 0x6e6a60, metalness: 0.9, roughness: 0.3, envMapIntensity: 1.3 });
+      const yoke = new T.Mesh(new T.BoxGeometry(0.095, 0.085, 0.115), yokeMat);
+      yoke.position.set(LEVER_PX, 1.085, LEVER_PZ); roomRoot.add(yoke);
+      // ① 백플레이트 — x −0.172…−0.126 (옆면 −0.132에 40mm 묻히고 6mm 돌출 · 틈 0)
+      const plateX0 = LEVER_CAB_RX + 0.006 - 0.046, plateX1 = LEVER_CAB_RX + 0.006;   // −0.172 … −0.126
+      const backPlate = new T.Mesh(new T.BoxGeometry(plateX1 - plateX0, 0.26, 0.19), brMat);
+      backPlate.position.set((plateX0 + plateX1) / 2, 1.085, LEVER_PZ); roomRoot.add(backPlate);
+      // ② 수평 암 — 백플레이트 안쪽에서 요크 중심까지 (요크·플레이트 양쪽에 겹쳐 박힘)
+      const armX0 = LEVER_CAB_RX - 0.006, armX1 = LEVER_PX - 0.012;                // −0.138 … −0.008
+      const arm = new T.Mesh(new T.BoxGeometry(armX1 - armX0, 0.056, 0.074), brMat);
+      arm.position.set((armX0 + armX1) / 2, 1.085, LEVER_PZ); roomRoot.add(arm);
+      // ③ 아래 보강 플랜지 — 플레이트 하단에서 암 밑까지 받치는 삼각 거셋(납작한 쐐기 2장)
+      const gus1 = new T.Mesh(new T.BoxGeometry(0.085, 0.020, 0.064), yokeMat);
+      gus1.position.set(LEVER_CAB_RX + 0.026, 1.040, LEVER_PZ); roomRoot.add(gus1);
+      const gus2 = new T.Mesh(new T.BoxGeometry(0.022, 0.085, 0.064), yokeMat);
+      gus2.position.set(LEVER_CAB_RX - 0.004, 1.049, LEVER_PZ); roomRoot.add(gus2);
+      // ④ 볼트 4개 — 백플레이트 바깥면 모서리 (캐비닛에 박힌 육각 머리)
+      const boltGeo = new T.CylinderGeometry(0.0115, 0.0115, 0.012, 6);
+      const boltPts = [[1.185, LEVER_PZ - 0.070], [1.185, LEVER_PZ + 0.070], [0.985, LEVER_PZ - 0.070], [0.985, LEVER_PZ + 0.070]];
+      for (const [by, bz] of boltPts) {
+        const b = new T.Mesh(boltGeo, boltMat); b.rotation.z = Math.PI / 2; b.position.set(plateX1 + 0.005, by, bz); roomRoot.add(b);
+      }
       const rod = new T.Mesh(new T.CylinderGeometry(0.019, 0.023, 0.64, 14), stMat); rod.position.y = 0.32; leverPivot.add(rod);
       const collar = new T.Mesh(new T.CylinderGeometry(0.038, 0.038, 0.045, 16), stMat); collar.position.y = 0.05; leverPivot.add(collar);
       const grip = new T.Mesh(new T.CylinderGeometry(0.027, 0.029, 0.10, 14), stMat); grip.position.y = 0.555; leverPivot.add(grip);
       const ball = new T.Mesh(new T.SphereGeometry(0.074, 24, 18), rdMat); ball.position.y = 0.675; leverPivot.add(ball);
       leverPivot.rotation.x = LEVER_IDLE;
-      for (const m of [rod, collar, grip, ball]) { m.userData.dpId = 'slot'; m.frustumCulled = false; interactive.push(m); m.castShadow = true; m.receiveShadow = true; }
+      for (const m of [rod, collar, grip, ball, yoke, backPlate, arm, gus1, gus2]) { m.userData.dpId = 'slot'; m.frustumCulled = false; interactive.push(m); m.castShadow = true; m.receiveShadow = true; }
+      leverBracketInfo = { plate: [plateX0, plateX1], arm: [armX0, armX1], cabRx: LEVER_CAB_RX, gap: +(LEVER_PX - 0.0475 - LEVER_CAB_RX).toFixed(4) };
     } catch (e) { try { console.warn('[dp lever]', e && e.message); } catch (_) {} }
   }
-  let leverSplitInfo = null;
+  let leverSplitInfo = null, leverBracketInfo = null;
   function focus(name) {
     if (!PRESETS[name]) name = 'overview';
     if (name !== focusName) { look.yaw = 0; look.pitch = 0; }      // v2.3.2: 프리셋 전환 시 자유시선 오프셋 리셋(제자리 튕김 방지)
@@ -3307,7 +3356,7 @@ export async function createRoom(canvas, hooks = {}) {
 
   return {
     ready: true,
-    version: '2.5.2',
+    version: '2.5.3',
     room: ROOM, pivot: PIVOT, presets: PRESETS,
     posterSig: () => posterSig,   // v2.5.0 QA: current live poster data signature (changes only when a poster was redrawn)
     focusLocked: () => !!(focusName && focusName !== 'overview' && focusName !== 'home' && PRESETS[focusName]),
@@ -3324,6 +3373,8 @@ export async function createRoom(canvas, hooks = {}) {
     ticketPop() { ticketT = performance.now(); },
     pickScreenUV, screenQuad,
     leverPull() { leverT = performance.now(); },
+    // v2.5.3 QA: 레버를 지정 각도(대기 대비 +deg°)로 고정해 스크린샷·검수용으로 잡아 둔다 (애니메이션 정지)
+    leverPose(deg) { if (leverPivot) { leverT = -1; leverPulled = (Number(deg) || 0) > 3; leverPivot.rotation.x = LEVER_IDLE + Math.max(-LEVER_IDLE, Math.min(LEVER_PULL, (Number(deg) || 0) * D2R)); forceFrame = true; } return { abs: leverPivot ? +(leverPivot.rotation.x / D2R).toFixed(1) : null, delta: leverPivot ? +((leverPivot.rotation.x - LEVER_IDLE) / D2R).toFixed(1) : 0 }; },
     burstCoins, stopCoins() { for (const c of coinState.coins) if (c) c.active = false; coinState.running = false; },
     coinsActive: () => coinState.running,
     setPhone, setPhoneWaiting, posterDataURL, curse, gameOver, resetHatch, rattleHatch, escape, openDoor, resetDoor,
@@ -3568,6 +3619,7 @@ export async function createRoom(canvas, hooks = {}) {
       if (reelsMesh) { const b = new T.Box3().setFromObject(reelsMesh.mesh); out.reelBox = [b.min.toArray().map((v) => +v.toFixed(2)), b.max.toArray().map((v) => +v.toFixed(2))]; }
       if (slotHolder) { const b = new T.Box3().setFromObject(slotHolder); out.slotBox = [b.min.toArray().map((v) => +v.toFixed(2)), b.max.toArray().map((v) => +v.toFixed(2))]; }
       if (leverPivot) { const lb = new T.Box3().setFromObject(leverPivot); out.lever = [lb.min.toArray().map((v) => +v.toFixed(2)), lb.max.toArray().map((v) => +v.toFixed(2))]; }
+      if (leverBracketInfo) out.leverBracket = leverBracketInfo;
       out.draws = renderer.info.render.calls; out.tris = renderer.info.render.triangles; out.tex = renderer.info.memory.textures;
       out.frameNo = frameNo; out.renderCount = renderCount; out.buildSceneCalls = buildSceneCalls; out.ms = +lastRenderMs.toFixed(1); out.lost = ctxLost; out.lostNow = ctxLostNow; out.q = qualityLevel; out.dpr = dprCap; out.soft = softGpu;
       out.lightsOn = [hemi, spot, bulbL, slotL, ledL, lampN, atmL, atmFill, ticketL, shopSpot, shopL, megaLight, drawerL, phoneL, btnL, curseL, hatchL, hatchViewL, doorL, doorFill, goldL, fillL, rimL].filter((l) => l.visible).length;

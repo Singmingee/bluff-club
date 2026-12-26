@@ -3,13 +3,13 @@
 //   v2.5.2: 유물 208종(일반 192 · 성역 11 · 시체 5) · 서랍 4칸 · 기억 카드 20 + 메모리 팩 + 하드 모드
 //         · 엔딩 배드/굿 분기 + ENDLESS · 심볼 수정자 6종 획득 경로 · 전화 종류는 집는 순간 결정
 // ─────────────────────────────────────────────────────────────────────────────
-import * as DATA from './data.js?v=2.5.2';
-import * as ENG from './engine.js?v=2.5.2';
-import { audio, bgm } from './audio.js?v=2.5.2';
-import { Reels } from './reels.js?v=2.5.2';
-import { createRoom, GALLERY } from './room3d.js?v=2.5.2';
-import { charmIcon, charmIconTag } from './icons.js?v=2.5.2';
-import { MegaFX } from './fx.js?v=2.5.2';
+import * as DATA from './data.js?v=2.5.3';
+import * as ENG from './engine.js?v=2.5.3';
+import { audio, bgm } from './audio.js?v=2.5.3';
+import { Reels } from './reels.js?v=2.5.3';
+import { createRoom, GALLERY } from './room3d.js?v=2.5.3';
+import { charmIcon, charmIconTag } from './icons.js?v=2.5.3';
+import { MegaFX } from './fx.js?v=2.5.3';
 
 const {
   LS, DP_VERSION, DP_LABEL, SYMB, SYMBOLS, SYMBOL_IDS, CHARM, CHARMS, CHARM_IDS, RARITY, PATTERN, PATTERNS, PATTERN_IDS, BASE_PATTERN_IDS,
@@ -22,6 +22,8 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 const sleep = (ms) => new Promise((r) => setTimeout(r, Math.max(1, ms)));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// v2.5.3 기호·색 통일 — 티켓 ♣ = 초록(#7ee89a) · 코인 Φ = 노랑(#ffd15c). HTML 안의 티켓 금액은 tk()로 감싼다.
+const tk = (n) => `<i class="dp-tk">${n}♣</i>`;
 
 // Sketchfab 출처 (CC BY 4.0)
 const CREDIT_URL = {
@@ -339,7 +341,13 @@ function drawRoundSummaryCrt(g, W, H, d) {
   g.fillStyle = '#f2e2b8'; g.font = '900 16px "Galmuri11", sans-serif';
   g.fillText(`스핀 비용 −${fmtNum(d.cost)}Φ · 순이익 ${d.net >= 0 ? '+' : '−'}${fmtNum(Math.abs(d.net))}Φ`, W / 2, H * 0.50);
   g.fillStyle = '#c8b88e'; g.font = '900 15px "Galmuri11", sans-serif';
-  g.fillText(`이자 +${fmtNum(d.interest)}Φ (${d.rate}%) · 티켓 +${d.ticket}♣`, W / 2, H * 0.635);
+  { // v2.5.3: ♣만 초록(#59e07a)으로 분리 렌더
+    const pre = `이자 +${fmtNum(d.interest)}Φ (${d.rate}%) · 티켓 +${d.ticket}`;
+    const full = pre + '♣'; const fw = g.measureText(full).width, pw = g.measureText(pre).width;
+    g.textAlign = 'left'; g.fillText(pre, W / 2 - fw / 2, H * 0.635);
+    g.fillStyle = '#59e07a'; g.fillText('♣', W / 2 - fw / 2 + pw, H * 0.635);
+    g.textAlign = 'center';
+  }
   g.fillStyle = d.canPay ? '#8dffb5' : '#e8d7b0'; g.font = '900 15px "Galmuri11", sans-serif';
   g.fillText(`보유 ${fmtNum(d.coins)}Φ${d.atm > 0 ? ` · 예치 ${fmtNum(d.atm)}Φ` : ''} · 남은 빚 ${fmtNum(Math.max(0, d.debt - d.coins - d.atm))}Φ`, W / 2, H * 0.755);
   if (d.canPay) { g.fillStyle = '#8dffb5'; g.font = '900 17px "Galmuri11", sans-serif'; g.fillText('빚 납부 가능!', W / 2, H * 0.85); }
@@ -712,7 +720,7 @@ function showTriggers(list) {
     const el = document.createElement('div');
     el.className = 'dp-trig' + (t.charm ? '' : ' dp-trig-sys');
     el.dataset.id = String(++triggerSeq);
-    el.innerHTML = `<span class="dp-trig-ic">${esc(t.emoji || '✦')}</span><span class="dp-trig-txt">${t.name ? `<b>${esc(t.name)}</b>` : ''}<small>${esc(t.text || '')}</small></span>`;
+    el.innerHTML = `<span class="dp-trig-ic">${esc(t.emoji || '◆')}</span><span class="dp-trig-txt">${t.name ? `<b>${esc(t.name)}</b>` : ''}<small>${esc(t.text || '')}</small></span>`;
     root.appendChild(el);
     while (root.children.length > 5) root.firstChild.remove();
     setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 320); }, 2800);
@@ -765,7 +773,7 @@ function showCreditsModal() {
       <div class="dp-credit-row"><b>효과음 — OpenGameArt · Kenney · CC0</b><span>StarNinjas (12 Coin SFX) · Aeva (Gold Coin) · Amarikah (Sack of Gold) · Spring Spring (Purchasing Bell) · qubodup (Doorbell trill) · cyberdyne (Crank telephone ring) · LordTomorrow (Coin Splash) · Vinrax (Coin Drop) · yd · EZduzziteh · Frenchyboy · themightyglider · Cough-E (Alarm · Buzz · Shutdown) · rubberduck (100 &amp; 75 CC0 metal / wood / falling hit SFX) · PWL (Bell dings) · Fupi (Correct Bell) · HaelDB (Completion) · congusbongus (New thing get · Abandoned passages horror ambience loop) · wobbleboxx (Level up, power up) · Kenney (Casino Audio — dice) · <b>CG Goldn (mechanical-sounds — 레버 철컥 · 릴 정지) · PFNienow (10 Clicks and Switches — 릴 탁탁)</b></span><small>모든 소리는 DEBT PIT을 위해 새로 받은 CC0 실녹음입니다 — 코드로 소리를 만들지 않습니다 · 벅샷 룰렛과 공유하지 않습니다</small></div>
       <div class="dp-credit-row"><b>BGM 3종 — home / ingame / escape</b><span>DEBT PIT 전용 오리지널 트랙 (90초 심리스 크로스페이드 루프)</span></div>
       <div class="dp-credit-row"><b>폰트 · 엔진</b><span>Galmuri11 · IBM Plex Mono · Oswald · three.js r160 (MIT)</span></div>
-      <div class="dp-credit-row"><b>게임</b><span>DEBT PIT v2.5.2 — 100% 오리지널 독립 서브 게임 · 208종 유물(일반 192 + 성역 11 + 시체 5) · 기억 카드 20 · 100% 가상 코인 전용</span></div>
+      <div class="dp-credit-row"><b>게임</b><span>DEBT PIT v2.5.3 — 100% 오리지널 독립 서브 게임 · 208종 유물(일반 192 + 성역 11 + 시체 5) · 기억 카드 20 · 100% 가상 코인 전용</span></div>
     </div>
     <div class="dp-modal-actions"><button type="button" class="dp-btn dp-btn-gold" data-close="1">닫기</button></div>
   `, 'dp-modal-credits');
@@ -777,6 +785,7 @@ function showRecordsModal() {
   const comp = completionStats();
   // v2.4.1 (도감 실루엣): 잠긴 유물은 실루엣 + 해금 조건, 성역 유물은 목록에서 숨김
   const codexList = CHARMS.filter((c) => c.kind !== 'sacred');
+  const sacredN = CHARMS.length - codexList.length;   // v2.5.3: 성역 유물 수 (실루엣 목록에서 제외된 종수)
   const seenMap = rec.charmsSeen || {};
   const hintOf = (c) => c.kind === 'corpse' ? (c.shop ? '상점에서 구매' : '666 저주 드롭 · 이전 런 서랍') : '상점 · 전화 · 서랍에서 발견';
   const codexTiles = codexList.map((c) => {
@@ -801,7 +810,7 @@ function showRecordsModal() {
       <div class="dp-rec"><small>도전 횟수</small><b>${rec.runs || 0}</b></div>
       <div class="dp-rec"><small>총 스핀</small><b>${fmtNum(rec.totalSpins || 0)}</b></div>
       <div class="dp-rec"><small>666 목격</small><b>${fmtNum(rec.totalCurse || 0)}</b></div>
-      <div class="dp-rec"><small>유물 도감</small><b>${seen} / ${CHARMS.length}</b></div>
+      <div class="dp-rec"><small>유물 도감 · 성역 포함</small><b>${seen} / ${CHARMS.length}</b></div>
       <div class="dp-rec"><small>서랍 열쇠</small><b>${(rec.drawerKeys || []).filter(Boolean).length} / 4</b></div>
       <div class="dp-rec"><small>굿 · 배드 엔딩</small><b>${rec.goodEndings || 0} · ${rec.badEndings || 0}</b></div>
       <div class="dp-rec"><small>기억 카드</small><b>${Object.keys(rec.cards || {}).length} / ${MEMORY_CARDS.length}</b></div>
@@ -809,7 +818,7 @@ function showRecordsModal() {
       <div class="dp-rec"><small>시체 조각 도감</small><b>${Object.keys(rec.corpseSeen || {}).length} / 5</b></div>
       <div class="dp-rec"><small>해치 추락</small><b>${rec.deaths || 0}</b></div>
     </div>
-    <div class="dp-codex-head"><b>유물 도감 실루엣</b><small>수집 ${cxSeen} / ${codexList.length} (${Math.round((cxSeen / Math.max(1, codexList.length)) * 100)}%) · 잠긴 유물은 상점·전화·서랍에서 발견하면 해금 · 성역 유물은 숨김</small></div>
+    <div class="dp-codex-head"><b>유물 도감 실루엣 · 성역 ${sacredN}종 제외</b><small>수집 ${cxSeen} / ${codexList.length} (${Math.round((cxSeen / Math.max(1, codexList.length)) * 100)}%) · 위 <b>유물 도감 ${CHARMS.length}</b> = 이 목록 <b>${codexList.length}</b>종 + 성역 <b>${sacredN}</b>종(목록에서 숨김) · 잠긴 유물은 상점·전화·서랍에서 발견하면 해금</small></div>
     <div class="dp-codex-grid">${codexTiles}</div>
     <p class="dp-modal-note">모든 기록은 이 기기의 <code>debtPit_v1_*</code> 저장소에만 보관됩니다 — 벅샷 룰렛의 칩 · 상점 · 전적과는 완전히 분리되어 있습니다.</p>
     <div class="dp-modal-actions"><button type="button" class="dp-btn dp-btn-ghost" data-credits="1">크레딧</button><button type="button" class="dp-btn dp-btn-gold" data-close="1">닫기</button></div>
@@ -895,7 +904,7 @@ function showHelpModal() {
       <p><b>5.</b> <b>붉은 6</b>은 D3부터 1.5%(상한 30%) — 모든 판정 뒤 트리플 666 → <b>66(6%)</b> → <b>6(7.5%)</b> 순서로 굴립니다. 666이 터지면 D3~6은 이번 라운드 수익, D7부터는 보유 코인 전액을 몰수합니다. <b>ATM에 넣은 예치금은 안전</b>합니다. 666이 뜨면 <b>서랍에 시체 조각</b>이 생깁니다(슬롯 1 · 폐기 불가 · 빚 +5%).</p>
       <p><b>6.</b> 좌측 <b>이자 ATM</b>: 시작 시 D1 빚 75에 <b>30 선입금</b>. 라운드 종료마다 예치금의 <b>7%</b>(유물·각인으로 강화)를 <b>현금</b>으로 지급 — 다시 입금해야 복리! 입금은 <b>빚의 5% 단위</b>, 예치금은 빚을 넘을 수 없습니다. 납부는 <b>예치금 → 보유 코인</b> 순서, 조기 납부 시 남은 라운드×4티켓.</p>
       <p><b>7.</b> 데드라인마다 <b>비밀 전화</b>가 울립니다 — 전화기에서 <b>집는 순간</b> 종류가 정해집니다(일반 · D3·D7·666 목격 시 <b>붉은 전화</b> · 3번 거절하면 <b>백색 전화(성역)</b>). 3지선다 계약 + <b>티켓 리롤 · 보류 · 무시</b>. 성역에서는 666이 <b>999</b>로 뒤집혀 라운드 수익이 2배가 됩니다.</p>
-      <p><b>8.</b> 유물 <b>208종</b>(일반 · 상점 192종 + 성역 11종 + 시체 조각 5종) · 상점엔 <b>각인(특성 7종)</b>이 10.5% 확률로 붙습니다. 슬롯은 기본 <b>7칸</b>(상한 33), 판매는 기본가+각인 보정(재판매가)을 돌려받습니다. <b>심볼 수정자 6종</b>(황금·징표·권표·반복·축전·연쇄)은 수정자 유물 32종이 부여합니다. <b>담배</b>는 한 번 해금하면 상점에 항상 나타나고(1T로 시작해 살 때마다 +1T · 데드라인 종료 시 1T 리셋), 사면 모든 심볼을 기본값만큼 영구 성장시키고 상점을 즉시 리롤합니다.</p>
+      <p><b>8.</b> 유물 <b>208종</b>(일반 · 상점 192종 + 성역 11종 + 시체 조각 5종) · 상점엔 <b>각인(특성 7종)</b>이 10.5% 확률로 붙습니다. 슬롯은 기본 <b>7칸</b>(상한 33), 판매는 기본가+각인 보정(재판매가)을 돌려받습니다. <b>심볼 수정자 6종</b>(황금·징표·권표·반복·축전·연쇄)은 수정자 유물 32종이 부여합니다. <b>담배</b>는 한 번 해금하면 상점에 항상 나타나고(1♣로 시작해 살 때마다 +1♣ · 데드라인 종료 시 1♣ 리셋), 사면 모든 심볼을 기본값만큼 영구 성장시키고 상점을 즉시 리롤합니다.</p>
       <p><b>8b.</b> 실패 직후엔 <b>Death Countdown 12초</b> — 그 안에 상점 리롤 · 보류한 전화 · ATM 납부 · <b>녹슨 닻</b>(라운드 +2 · <b>서랍에서 꺼내 쓰기 가능</b>)으로 구제하세요. D5~D8 클리어 시 <b>서랍 열쇠</b>가 런당 1개 드롭됩니다(서랍 4칸 · 라운드 중엔 보관 불가). <b>Restock</b>(계량기 등)은 상점 리롤·전화 리롤에 발동하고 담배 같은 강제 리롤에는 발동하지 않습니다.</p>
       <p><b>8c.</b> 서랍 4칸을 영구 해금하고 시체 조각 5종을 모으면 <b>max(8, 시체 5종 완성 데드라인 + 3)</b> 데드라인에 열쇠가 제안됩니다 — 해골 열쇠로 문을 열면 <b>배드 엔딩</b>, <b>서랍 4칸 + 시체 조각 5종을 모두 장착</b>한 성역 상태에서 받은 <b>신성한 열쇠</b>로 열어야 <b>굿 엔딩</b>입니다. 기억 카드(20종)로도 엔딩에 도달하면 <b>하드 모드</b>(빚 +25% 누적)와 <b>메모리 팩</b>(서랍 #2 해금 후)이 열립니다.</p>
       <p><b>8d.</b> <b>붉은 버튼(버튼) 유물</b>은 충전이 요구치에 도달하면 유물 탭의 <b>[발동]</b> 버튼으로 쓸 수 있습니다. 발동 시 <b>충전 전부 소모</b> · 라운드 종료마다 +1 충전.</p>
@@ -936,7 +945,7 @@ function buildHud() {
       <div class="dp-hud-flags" id="dpHudFlags"></div>
     </div>
     <div class="dp-hud-tr">
-      <div class="dp-tr-ticket"><i class="dp-ticket-sym" aria-hidden="true">✦</i><b id="dpTickets" class="tabular">2</b></div>
+      <div class="dp-tr-ticket"><i class="dp-ticket-sym" aria-hidden="true">♣</i><b id="dpTickets" class="tabular">2</b></div>
       <div class="dp-tr-slots">유물 <b id="dpSlots" class="tabular">0/7</b></div>
     </div>`;
 }
@@ -1186,7 +1195,7 @@ function renderCharmsPane() {
         <div class="dp-charm-tags">${(def.tags || []).map((t) => `<i>${esc(t)}</i>`).join('')}${isBtn ? `<i class="tag-charge">충전 ${c.charge || 0}/${max}</i>` : ''}</div>
         <div class="dp-charm-actions">
           ${isBtn ? `<button type="button" class="dp-mini ${ready ? 'dp-mini-gold' : ''}" data-use="${i}" ${ready ? '' : 'disabled'}>${ready ? '발동' : `충전 대기 ${c.charge || 0}/${max}`}</button>` : ''}
-          ${sellable ? `<button type="button" class="dp-mini dp-mini-ghost" data-sell="${i}">폐기 +${sv}♣</button>` : ''}
+          ${sellable ? `<button type="button" class="dp-mini dp-mini-ghost" data-sell="${i}">폐기 +${tk(sv)}</button>` : ''}
           ${storeBtns}
         </div>
       </div>
@@ -1306,7 +1315,7 @@ function renderShopPane() {
       <p class="dp-offer-desc">${esc(def.desc)}${o.trait && TRAITS[o.trait] ? `<br><b class="dp-trait-desc">◈ ${esc(TRAITS[o.trait].name)} — ${esc(TRAITS[o.trait].desc)}</b>` : ''}</p>
       <div class="dp-offer-tags">${(def.tags || []).map((t) => `<i>${esc(t)}</i>`).join('')}</div>
       <button type="button" class="dp-buy ${canBuy ? 'ready' : ''}" data-buy="${i}" ${canBuy ? '' : 'disabled'}>
-        ${sold ? '판매 완료' : `<span>구매</span><b>${o.price === 0 ? '무료' : o.price + '♣'}</b>`}
+        ${sold ? '판매 완료' : `<span>구매</span><b>${o.price === 0 ? '무료' : tk(o.price)}</b>`}
       </button>
       <small class="dp-offer-hint">${esc(reason)}</small>
     </article>`;
@@ -1803,14 +1812,14 @@ function updateShopTip(id, x, y) {
   const kind0 = charmKind(def);
   const slotFull = kind0 !== 'instant' && r.charms.length >= r.slots;
   const rar = RARITY[def.rarity] || RARITY.normal;
-  const priceTxt = sold ? '판매 완료' : !afford ? `티켓 부족 (${off.price}♣)` : slotFull ? '유물 슬롯 가득 참' : `구매: ${off.price === 0 ? '무료' : off.price + '♣'}`;
+  const priceTxt = sold ? '판매 완료' : !afford ? `티켓 부족 (${tk(off.price)} 필요)` : slotFull ? '유물 슬롯 가득 참' : `구매: ${off.price === 0 ? '무료' : tk(off.price)}`;
   const otr = off.trait && TRAITS[off.trait] ? `<div class="dst-trait">◈ ${esc(TRAITS[off.trait].name)} — ${esc(TRAITS[off.trait].desc)}</div>` : '';
   el.innerHTML = `<div class="dst-top">${charmIconTag(def.id, 'dst-ic')}<i class="dst-rar ${rar.cls}">${rar.label}</i><b>${esc(def.name)}</b><small class="en">${esc(def.en)}</small></div>
     <p class="dst-desc">${esc(def.desc)}</p>
     ${otr}
     <div class="dst-tags">${(def.tags || []).map((t) => `<i>${esc(t)}</i>`).join('')}</div>
-    <div class="dst-state"><span>보유 티켓 <b>${fmtNum(r.tickets)}T</b>${!sold && off.price > 0 ? ` → <b class="${r.tickets - off.price < 0 ? 'no' : 'ok'}">${r.tickets - off.price < 0 ? '부족' : fmtNum(r.tickets - off.price) + 'T'}</b>` : ''}</span><span>유물 슬롯 <b>${r.charms.length}/${r.slots}</b>${!sold ? (kind0 === 'instant' ? ' (즉발 · 슬롯 0)' : slotFull ? ' <b class="no">가득 참</b>' : ` → <b class="ok">${r.charms.length + 1}/${r.slots}</b>`) : ''}</span></div>
-    <div class="dst-buy ${sold ? 'off' : afford && !slotFull ? 'ok' : 'no'}">${esc(priceTxt)}</div>`;
+    <div class="dst-state"><span>보유 티켓 <b>${tk(fmtNum(r.tickets))}</b>${!sold && off.price > 0 ? ` → <b class="${r.tickets - off.price < 0 ? 'no' : 'ok'}">${r.tickets - off.price < 0 ? '부족' : tk(fmtNum(r.tickets - off.price))}</b>` : ''}</span><span>유물 슬롯 <b>${r.charms.length}/${r.slots}</b>${!sold ? (kind0 === 'instant' ? ' (즉발 · 슬롯 0)' : slotFull ? ' <b class="no">가득 참</b>' : ` → <b class="ok">${r.charms.length + 1}/${r.slots}</b>`) : ''}</span></div>
+    <div class="dst-buy ${sold ? 'off' : afford && !slotFull ? 'ok' : 'no'}">${priceTxt}</div>`;
   el.hidden = false;
   const pad = 14; const w = el.offsetWidth || 260, h = el.offsetHeight || 130;
   const vw = window.innerWidth, vh = window.innerHeight;
@@ -1861,7 +1870,7 @@ function updateBuyNow() {
   document.body.classList.toggle('dp-buy-on', true);     // v2.3.2: 모바일에서 구매 버튼과 자막 힌트 겹침 방지
   el.classList.toggle('ready', can);
   el.dataset.idx = String(idx);
-  el.innerHTML = `<span>${off.sold ? '판매 완료' : `구매: ${off.price === 0 ? '무료' : off.price + '♣'}`}</span><small>${def.name}${off.trait && TRAITS[off.trait] ? ` · ◈${TRAITS[off.trait].name}` : ''}${!afford ? ' · 티켓 부족' : slotFull ? ' · 슬롯 가득' : ''}</small>`;
+  el.innerHTML = `<span>${off.sold ? '판매 완료' : `구매: ${off.price === 0 ? '무료' : tk(off.price)}`}</span><small>${def.name}${off.trait && TRAITS[off.trait] ? ` · ◈${TRAITS[off.trait].name}` : ''}${!afford ? ' · 티켓 부족' : slotFull ? ' · 슬롯 가득' : ''}</small>`;
 }
 
 // v2.4.2: 시점(focus)이 바뀌면 상점 툴팁·구매 버튼·조준 배지가 따라 사라진다 (ATM 뷰 '구매: 3T' 잔류 버그 완치)
@@ -1986,7 +1995,7 @@ async function finishRound() {
   const post = game.run;
   const sum = { round: pre.round, roundsTotal: pre.roundsTotal, deadline: pre.dl, won: pre.won, cost: pre.cost, net: pre.won - pre.cost, interest: out.interest || 0, rate: pre.rate, ticket: out.ticket || 0, coins: post.coins, atm: post.atm, debt: post.debt, canPay: post.coins + post.atm >= post.debt, last: out.type !== 'roundEnd', type: out.type };
   if (out.type === 'roundEnd') {
-    setSlotLed(`+${out.ticket}T`, 'green'); setSlotWin(null);
+    setSlotLed(`+${out.ticket}♣`, 'green'); setSlotWin(null);
     slotUi.win = null;
     subtitle(`라운드 종료 — 완료 티켓 +${out.ticket}${out.interest ? ` · ATM 이자 ${fmtNum(out.interest)} 현금 지급` : ''}`, { tone: 'gold', hold: 2400 });
     toast(`라운드 종료 · 티켓 +${out.ticket}${out.interest ? ` · 이자 +${fmtNum(out.interest)} (현금)` : ''}`, 'gold');
@@ -2147,12 +2156,12 @@ function openBuyConfirm(i) {
   openModal('buyconfirm', `
     <div class="dp-bc">
       <small class="dp-bc-k en">CONFIRM PURCHASE · 구매 확인</small>
-      <h3 class="dp-bc-title">「${esc(def.name)}」을(를) <b>${off.price === 0 ? '무료' : off.price + '♣'}</b>에 구매할까요?</h3>
+      <h3 class="dp-bc-title">「${esc(def.name)}」을(를) <b>${off.price === 0 ? '무료' : tk(off.price)}</b>에 구매할까요?</h3>
       <div class="dp-bc-sub">${rarityTag(def.rarity)}<span class="dp-bc-en en">${esc(def.en)}</span>${kind === 'button' ? '<span class="dp-rar r-instant">버튼 · 충전형</span>' : instant ? '<span class="dp-rar r-instant">즉발 · 슬롯 0</span>' : ''}</div>
       <p class="dp-bc-desc">${esc(def.desc)}</p>
       ${otr}
       <div class="dp-bc-state">
-        <span>보유 티켓 <b>${fmtNum(r.tickets)}♣</b> → <b class="${afford ? 'ok' : 'no'}">${afford ? fmtNum(afterT) + '♣' : '부족 (' + off.price + '♣ 필요)'}</b></span>
+        <span>보유 티켓 <b>${tk(fmtNum(r.tickets))}</b> → <b class="${afford ? 'ok' : 'no'}">${afford ? tk(fmtNum(afterT)) : '부족 (' + off.price + '♣ 필요)'}</b></span>
         <span>유물 슬롯 <b>${r.charms.length}/${r.slots}</b> → <b class="${slotFull ? 'no' : 'ok'}">${instant ? '즉발 (슬롯 0)' : slotFull ? '가득 참' : afterSlots + '/' + r.slots}</b></span>
       </div>
       <div class="dp-modal-actions">
@@ -2180,7 +2189,7 @@ function showRoundSummary(d, onNext) {
         <div><span>레버 비용(선불)</span><b class="neg">−${fmtNum(d.cost)}Φ</b></div>
         <div><span>순이익</span><b class="${d.net >= 0 ? 'pos' : 'neg'}">${netTxt}</b></div>
         <div><span>이자 (${d.rate}%)</span><b class="pos">+${fmtNum(d.interest)}Φ</b></div>
-        <div><span>획득 티켓</span><b class="pos">+${d.ticket}♣</b></div>
+        <div><span>획득 티켓</span><b class="pos">+${tk(d.ticket)}</b></div>
       </div>
       <div class="rs-state">
         <span>보유 코인 <b>${fmtNum(d.coins)}Φ</b>${d.atm > 0 ? ` · 예치 ${fmtNum(d.atm)}Φ` : ''}</span>
@@ -2283,7 +2292,7 @@ function takeCharmFromDrawer(slot) {
 function rerollShop() {
   if (busy) return;
   const trigs = [];
-  const res = game.refreshShop(false, { trig: (cid, tx) => { const c = CHARM[cid]; trigs.push({ charm: cid, name: c ? c.name : '', emoji: c ? c.emoji : '✦', text: tx }); } });
+  const res = game.refreshShop(false, { trig: (cid, tx) => { const c = CHARM[cid]; trigs.push({ charm: cid, name: c ? c.name : '', emoji: c ? c.emoji : '◆', text: tx }); } });
   if (res && res.error === 'NO_COINS') { toast('코인이 부족하다', 'red'); audio.play('buzz', { vol: 0.35 }); return; }
   if (room && roomReady) { try { room.pressReroll(); } catch (_) {} }
   audio.play('leverClack2', { vol: 0.8 });            // v2.3.2: 상점 리롤 = 진열장 재고 교체 레버 철컥 (주사위 소리 X)
@@ -2296,7 +2305,7 @@ function rerollShop() {
 
 // ── phone modal (the 3D vintage telephone is zoomed in the room behind) ──────
 // v2.3.2 (#41384/#41480 · IMG_8850): 순수 블랙 말풍선 + 선명한 붉은 대사 · 순수 블랙 1px 3장 카드(호버/선택 시 굵은 주황·노랑 테두리) · 하단 재배정(-N T) + "잠시만요" 보류
-const CALL_GLYPH = { '각인': '✥', '도박': '✪', '돌발': '↻', '재발동': '↻', '저주': '✕', '거래': '⚖', '보상': '✦', '폭발': '✸', '상점': '◈', '충전': '⚡', '확률': '❖', '성장': '▲', '패턴': '▦', '축복': '✚', '능력': '✚', '저당': 'Φ' };
+const CALL_GLYPH = { '각인': '✥', '도박': '✪', '돌발': '↻', '재발동': '↻', '저주': '✕', '거래': '⚖', '폭발': '✸', '상점': '◈', '충전': '⚡', '확률': '❖', '성장': '▲', '패턴': '▦', '축복': '✚', '능력': '✚', '저당': 'Φ', '보상': '★' };
 // v2.5.1 (P2-7): 전화 종류별 첫 수령 5문장 · 끊은 뒤 재수령 3문장 (오리지널 대사 · IMG_8850 톤)
 const CALL_PICKUP_LINES = {
   normal: ['좀 즐겨보시는 건 어때요?', '오늘은 꽤 잘 풀릴 것 같은데요.', '수화기 너머로 작은 목소리가 들린다…', '거절해도 괜찮아요. 다음이 있으니까요.', '지금 도와드릴까요?'],
@@ -2327,13 +2336,13 @@ function openPhoneModal() {
   const opts = r.callOptions.map((id) => CALL_BY_ID[id]).filter(Boolean);
   const cards = opts.map((c) => `
     <button type="button" class="dp-call-opt tone-${tone}" data-call="${esc(c.id)}">
-      <span class="dp-call-top"><span class="dp-call-q">${esc(c.q)}</span><i class="dp-call-glyph" aria-hidden="true">${CALL_GLYPH[c.tag] || '✦'}</i></span>
+      <span class="dp-call-top"><span class="dp-call-q">${esc(c.q)}</span><i class="dp-call-glyph" aria-hidden="true">${CALL_GLYPH[c.tag] || '◆'}</i></span>
       <span class="dp-call-d">${esc(c.desc)}</span>
       <span class="dp-call-foot"><span class="dp-call-tag">${esc(c.tag)}${c.risk ? ' · 위험' : ''}</span><i class="dp-call-pick">계약하기 →</i></span>
     </button>`).join('');
   const rerollCost = game.phoneRerollCost();
   const freeReroll = game.has('phone_booth_key') && !r.phoneFreeUsed;
-  const rerollLabel = freeReroll ? '재배정 (무료)' : `재배정 (-${rerollCost}♣)`;
+  const rerollLabel = freeReroll ? '재배정 (무료)' : `재배정 (-${tk(rerollCost)})`;
   const redLine = tone === 'red'
     ? `<div class="dp-call-decline-row"><button type="button" class="dp-call-decline" data-decline="1">끊는다 — 거절 (스트라이크 ${Math.min(3, r.redRejected)}/3${Math.min(3, r.redRejected) + 1 >= 3 ? ' · 다음 붉은 전화는 백색!' : ''})</button><small class="dp-call-note">집어서 끊어야 스트라이크가 찍힌다 · 받아 보고 "잠시만요"로 보류한 채 데드라인이 끝나도 X 1개</small></div>`
     : '';
@@ -3494,7 +3503,7 @@ function init() {
 
   // v2.5.0: hidden admin console — module only; no DOM, button, or global exists until the code gate passes.
   try {
-    import('./admin.js?v=2.5.2').then((m) => m.initAdmin({
+    import('./admin.js?v=2.5.3').then((m) => m.initAdmin({
       game, data: DATA, api: window.__DP__,
       save, renderAll, refreshHomeButtons, refreshSlotScreen, updateRoomDisplays,
       openPhoneModal, openGameOverModal, openEndingModal, openKeyOfferModal, openDoorWithKey,

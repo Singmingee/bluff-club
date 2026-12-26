@@ -1,0 +1,294 @@
+{
+ "pass": 64,
+ "fail": 0,
+ "results": [
+  {
+   "name": "static: DP_VERSION 2.5.3",
+   "ok": true
+  },
+  {
+   "name": "static: index ?v=2.5.3 캐시버스트 전체",
+   "ok": true
+  },
+  {
+   "name": "static: import 쿼리 2.5.3",
+   "ok": true
+  },
+  {
+   "name": "static: v253.css 링크 + 규칙",
+   "ok": true
+  },
+  {
+   "name": "lever: 캐비닛 옆면 상수 −0.132 + 백플레이트/암/거셋/볼트",
+   "ok": true
+  },
+  {
+   "name": "lever: 백플레이트가 옆면에 묻힘(틈 0) · 암이 요크까지",
+   "ok": true
+  },
+  {
+   "name": "sweep: 파리 스프라이트 제거 (생성 0 · flies = null)",
+   "ok": true
+  },
+  {
+   "name": "sweep: 해골 랜턴 축소·상향·저조도",
+   "ok": true
+  },
+  {
+   "name": "sweep: Key Box 0.52×0.46 전광판 + 34px 조건 줄",
+   "ok": true
+  },
+  {
+   "name": "sweep: Key Box 본체 0.46×0.52",
+   "ok": true
+  },
+  {
+   "name": "sweep: RARITY 포스터 재추첨률 소제목",
+   "ok": true
+  },
+  {
+   "name": "glyph: 3D 공용 상수·클로버 페인터",
+   "ok": true
+  },
+  {
+   "name": "glyph: 기한 보너스 = 노랑 Φ + 초록 ♣",
+   "ok": true
+  },
+  {
+   "name": "glyph: 티켓 박스 초록 ♣",
+   "ok": true
+  },
+  {
+   "name": "glyph: 상점 LED ♣ + 리롤 Φ 노랑",
+   "ok": true
+  },
+  {
+   "name": "glyph: ATM CRT 금액 뒤 Φ",
+   "ok": true
+  },
+  {
+   "name": "glyph: 가격표 공용 클로버 재사용",
+   "ok": true
+  },
+  {
+   "name": "glyph: HUD 티켓 ✦ 제거 → ♣",
+   "ok": true
+  },
+  {
+   "name": "glyph: DOM tk() 헬퍼 + dp-tk",
+   "ok": true
+  },
+  {
+   "name": "glyph: 구매 버튼 · 확인 모달 · 정산 · 재배정 · 폐기 · CRT ♣ tk()",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "glyph: 구매: N♣ (dpBuyNow) · 툴팁 HTML",
+   "ok": true
+  },
+  {
+   "name": "glyph: 담배·앞치마·M13·전화 desc T → ♣",
+   "ok": true
+  },
+  {
+   "name": "glyph: engine 문구 T → ♣",
+   "ok": true
+  },
+  {
+   "name": "glyph: 남은 티켓 T 표기 0건 (슬롯 LED/툴팁)",
+   "ok": true
+  },
+  {
+   "name": "glyph: 채팅 잔여 ✦ 폴백 제거 (◆/★)",
+   "ok": true
+  },
+  {
+   "name": "P2-13: 천사의 손 MAX 오류 제거",
+   "ok": true
+  },
+  {
+   "name": "P2-14: M16 자연 6 → 666 승격",
+   "ok": true
+  },
+  {
+   "name": "P2-15: M12 상한 상수 + 문구",
+   "ok": true
+  },
+  {
+   "name": "collection: 208/197 숫자 차이 문구",
+   "ok": true
+  },
+  {
+   "name": "room ready (1024)",
+   "ok": true
+  },
+  {
+   "name": "load console errors 0",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "P2-13 천사의 손: 3종 해금 후 4회차도 발동(오류 없음)·충전 소모·효과 없음",
+   "ok": true,
+   "info": "{\"u4\":{\"ok\":true,\"id\":\"angel_hand\",\"name\":\"천사의 손\",\"emoji\":\"🤲\",\"text\":\"2칸 패턴 3종 모두 개방됨 — 표시만 (추가 효과 없음)\",\"discarded\":false},\"n\":3,\"charge\":0}"
+  },
+  {
+   "name": "P2-14 M16: 마지막 스핀 자연 6 → 666 승격 보장",
+   "ok": true,
+   "info": "{\"cr\":true,\"st\":\"triple\",\"curse\":true,\"trig\":[\"찢어진 편지 · 마지막 스핀 6 → 666 승격\"]}"
+  },
+  {
+   "name": "P2-14 M16: 마지막 라운드가 아니면 승격 안 함",
+   "ok": true,
+   "info": "{\"st\":\"single\",\"cr\":false}"
+  },
+  {
+   "name": "P2-14 M16: 자연 6 없으면 기존 666 보장 유지",
+   "ok": true,
+   "info": "{\"cr\":true,\"st\":\"triple\"}"
+  },
+  {
+   "name": "P2-15 M12: 보너스 상한 +16%p · 기본 7% → 최대 23%",
+   "ok": true,
+   "info": "{\"base0\":7,\"capped\":23,\"base\":7}"
+  },
+  {
+   "name": "P2-15 M12: 상한 도달 후 데드라인 종료에도 cardInvest 16 유지",
+   "ok": true,
+   "info": "16"
+  },
+  {
+   "name": "P2-15 M12: 설명에 상한 명시",
+   "ok": true,
+   "info": "데드라인 종료마다 이자 +2%p 누적 (이 카드 보너스 최대 +16%p) · 이자 코인은 데드라인 종료 시에만 지급"
+  },
+  {
+   "name": "회귀: desc T→♣ (담배·앞치마·M13·n_shopdisc2)",
+   "ok": true,
+   "info": "[즉발] 모든 심볼 기본값만큼 영구 성장 · 이 유물과 함께 상점 즉시 리롤. 해금 후 상점에 항상 등장 — 1♣로 시작해 살 때마다 +1♣ (데드라인 종료 시 1♣ 리셋)"
+  },
+  {
+   "name": "lever: 백플레이트가 캐비닛 옆면을 파고듦 (갭 0 · 6mm 돌출)",
+   "ok": true,
+   "info": "{'cab': -0.132, 'plate': [-0.172, -0.126]}"
+  },
+  {
+   "name": "lever: 수평 암이 플레이트 안쪽~요크 안쪽까지 연결",
+   "ok": true,
+   "info": "[-0.138, -0.008]"
+  },
+  {
+   "name": "lever: 씬에 플레이트·암·요크 3겹 실재 (틈 구간 없음)",
+   "ok": true,
+   "info": "{'plate': True, 'arm': True, 'yoke': True}"
+  },
+  {
+   "name": "lever: 기존 관절 상태 유지 (idle 24.1° · pull +55°)",
+   "ok": true,
+   "info": "{'abs': 24.1, 'idle': 24.1, 'pull': 55, 'delta': 0, 'active': False, 'pulled': False, 'split': {'removedTris': 1783, 'removedComps': 590, 'ghostCut': 1193, 'keptTris': 1904, 'comps': 2}}"
+  },
+  {
+   "name": "lantern: 축소(폭 ≤0.32) · 상향(하단 ≥2.05) · 시야 부담 감소",
+   "ok": true,
+   "info": "{'min': [0.9928, 2.12, 1.1387], 'max': [1.2884, 2.653, 1.4544]}"
+  },
+  {
+   "name": "keyBox: 전광판 0.52×0.46 (이전 0.30×0.33)",
+   "ok": true,
+   "info": "{'min': [1.41, 1.21, 0.64], 'max': [1.47, 1.67, 1.16]}"
+  },
+  {
+   "name": "HUD: 티켓 ♣ 초록 · 코인 Φ 노랑",
+   "ok": true,
+   "info": "{'sym': '♣', 'symColor': 'rgb(89, 224, 122)', 'coin': 'Φ', 'coinColor': 'rgb(255, 209, 92)', 'hud': 'DEADLINE 1\\n목표 75\\n120\\nΦ\\nATM\\n30\\n7%\\n0 SPINS\\n—\\n모은 150\\n목표 달성 — 빚 납부 가능!\\n♣\\n5\\n유물 0/7'}"
+  },
+  {
+   "name": "HUD: ✦ 흔적 0",
+   "ok": true,
+   "info": "DEADLINE 1\n목표 75\n120\nΦ\nATM\n30\n7%\n0 SPINS\n—\n모은 150\n목표 달성 — 빚 납부 가능!\n♣\n5\n유물 0/7"
+  },
+  {
+   "name": "툴팁: 보유 티켓 5♣ → 3♣ 초록(dk-tk)",
+   "ok": true,
+   "info": "rgb(126, 232, 154)"
+  },
+  {
+   "name": "툴팁: 구매: 2♣ 초록",
+   "ok": true,
+   "info": "\n스핀\n보유 티켓 5♣ → 3♣\n유물 슬롯 0/7 → 1/7\n구매: 2♣"
+  },
+  {
+   "name": "구매 버튼: 구매: 2♣ 초록",
+   "ok": true,
+   "info": "구매: 2♣\n태엽 예비 레버"
+  },
+  {
+   "name": "구매 확인 모달: 2♣ · 보유 5♣ → 3♣ 초록",
+   "ok": true,
+   "info": "{'t': 'CONFIRM PURCHASE · 구매 확인\\n「태엽 예비 레버」을(를) 2♣에 구매할까요?\\n일반\\nWOUND SPARE LEVER\\n\\n라운드당 스핀 +2\\n\\n보유 티켓 5♣ → 3♣\\n유물 슬롯 0/7 → 1/7\\n취소\\n구매', 'n': 3, 'c': 'rgb(126, 232, 154)'}"
+  },
+  {
+   "name": "3D 상점 LED: 초록 ♣ 존재 + 티켓 글자와 겹침 0 (간격 ≥ 12px)",
+   "ok": true,
+   "info": "{'textEnd': 77, 'cloverStart': 165}"
+  },
+  {
+   "name": "도감: 상단 유물 도감(성역 포함) 208/208 표기",
+   "ok": true
+  },
+  {
+   "name": "도감: 하단 실루엣 성역 11종 제외 + 197 = 208 − 11 설명",
+   "ok": true
+  },
+  {
+   "name": "도감: 잔여 T·✦ 기호 0",
+   "ok": true
+  },
+  {
+   "name": "전화 모달: 재배정 (-N♣) 초록",
+   "ok": true,
+   "info": "{'txt': '재배정 (-3♣)', 'color': 'rgb(126, 232, 154)'}"
+  },
+  {
+   "name": "정산 카드: 획득 티켓 +N♣ 초록",
+   "ok": true,
+   "info": "{'t': 'ROUND 1 / 3 · SETTLEMENT\\nROUND 1 종료\\n이번 라운드 획득\\n+40Φ\\n레버 비용(선불)\\n−7Φ\\n순이익\\n+33Φ\\n이자 (7%)\\n+2Φ\\n획득 티켓\\n+1♣\\n보유 코인 102Φ · 예치 30Φ\\n남은 빚 0Φ 빚 납부 가능!\\n다음 라운드', 'n': 1, 'c': 'rgb(126, 232, 154)'}"
+  },
+  {
+   "name": "규칙 모달: 1♣ 표기 · 숫자+T 잔여 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "레버 당김 애니메이션: 실 rAF 로 idle 대비 당김(> 20°)·상한 55° 이내",
+   "ok": true,
+   "info": "{'best': 55, 'maxAbs': 79.1}"
+  },
+  {
+   "name": "레버 당김 자세 고정(+55°) · idle 24.1° + 55° = 79.1°",
+   "ok": true,
+   "info": "{'abs': 79.1, 'delta': 55}"
+  },
+  {
+   "name": "perf: 정지 2초 유휴 렌더 0회",
+   "ok": true,
+   "info": "255->255"
+  },
+  {
+   "name": "audio: createOscillator 0건",
+   "ok": true,
+   "info": "0"
+  },
+  {
+   "name": "webgl: 컨텍스트 손실 0건",
+   "ok": true,
+   "info": "{'lost': 0, 'lostNow': False, 'wl': 0}"
+  },
+  {
+   "name": "전체 콘솔 에러 0",
+   "ok": true,
+   "info": ""
+  }
+ ]
+}
