@@ -1,12 +1,12 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // DEBT PIT v2.4 — 100% original data definitions
 // (standalone sub-game of the bluff-club site · localStorage prefix: debtPit_v1_)
-//   v2.4: 공식 위키 1:1 완전체 — 유물 160(+성역 10·시체 5) · 서랍 4칸 · 기억 카드 20 · 하드 모드
+//   v2.5.2: 원작 유물 32종 완전체 — 유물 208종(일반 192 + 성역 11 + 시체 5) · 서랍 4칸 · 기억 카드 20 · 하드 모드
 //         · 심볼 수정자 6종 획득 경로 · 11패턴(X-CROSS 제거) · Luck 무작위 N칸 · 끝없는 전화
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const DP_VERSION = '2.5.1';
-export const DP_LABEL = 'v2.5.1';
+export const DP_VERSION = '2.5.2';
+export const DP_LABEL = 'v2.5.2';
 export const LS = {
   run: 'debtPit_v1_run',
   records: 'debtPit_v1_records',
@@ -459,6 +459,75 @@ export const EXT_CHARMS = [
   ...MOD_CHARM_DEFS,
 ];
 
+// ═══ v2.5.2 원작 잔여 유물 32종 — 100% 오리지널 명칭 · 실제 engine hook 바인딩 (160 → 192 일반/상점) ═══
+//   원작 Lucky Charms 2차 후보 48종 중 남은 32종(#9·26·27·28·33·36·39·40·44·66·69·70·71·72·76·77·78·79·80·83·84·85·90·94·97·98·99·100·139·141·142·145)
+export const V252_CHARMS = [
+  // #9 One Trick Pony
+  { id: 'hand_jackpot_doll', name: '손바닥 잭팟 인형', en: 'PALM JACKPOT DOLL', rarity: 'rare', price: 2, emoji: '🪆', tags: ['잭팟', '라운드'], kind: 'passive', desc: '획득하면 다음 라운드 첫 스핀 잭팟 1회를 확정 예약하고 이 유물은 폐기된다' },
+  // #26 Number 1 — 노란 심볼(레몬·종·금고·7)
+  { id: 'yellow_paint', name: '노란 물감 통', en: 'YELLOW PAINT CAN', rarity: 'rare', price: 3, emoji: '🎨', tags: ['버튼', '패턴', '충전'], kind: 'button', charges: 1, desc: '[버튼] 이번 라운드까지 노란 심볼(레몬·종·금고·7) 패턴 1회 추가 발동 · 충전 전부 소모 · 라운드 종료 +1 충전' },
+  // #27 Number 2 — 노랗지 않은 심볼(체리·클로버·다이아)
+  { id: 'blue_paint', name: '파란 물감 통', en: 'BLUE PAINT CAN', rarity: 'rare', price: 3, emoji: '🖌️', tags: ['버튼', '패턴', '충전'], kind: 'button', charges: 1, desc: '[버튼] 이번 라운드까지 노랗지 않은 심볼(체리·클로버·다이아) 패턴 1회 추가 발동 · 충전 전부 소모 · 라운드 종료 +1 충전' },
+  // #28 Pain Killers
+  { id: 'painkiller_bottle', name: '진통제 병', en: 'PAINKILLER BOTTLE', rarity: 'rare', price: 3, emoji: '💊', tags: ['패턴', '변환'], kind: 'passive', desc: '한 스핀에 패턴이 1개만 나오면 그 패턴의 심볼들을 가장 값비싼 심볼로 변환한다' },
+  // #33 Fortune Cookie
+  { id: 'fortune_cookie_foil', name: '은박 포춘 쿠키', en: 'FOIL FORTUNE COOKIE', rarity: 'normal', price: 1, emoji: '🥠', tags: ['상점', '즉발'], kind: 'instant', desc: '[즉발] 슬롯 0 · 상점을 Luck(행운) 관련 유물로 리롤 — 부족하면 일반 유물로 채움' },
+  // #36 Broken Calculator
+  { id: 'broken_calculator', name: '깨진 계산기', en: 'BROKEN CALCULATOR', rarity: 'advanced', price: 3, emoji: '🧮', tags: ['무작위', '재발동'], kind: 'passive', desc: '[무작위 35%] 이번 스핀 패턴이 1회 추가 발동' },
+  // #39 Nose
+  { id: 'wrinkled_nose', name: '찡그린 코', en: 'WRINKLED NOSE', rarity: 'advanced', price: 3, emoji: '👃', tags: ['패턴확정', '천장'], kind: 'passive', desc: '5칸 이상 패턴 없이 3스핀 연속이면 다음 스핀 「천상(산)」 또는 「지상(골)」 패턴 확정' },
+  // #40 Eye Jar
+  { id: 'eyeball_jar', name: '눈알 유리병', en: 'EYEBALL JAR', rarity: 'rare', price: 2, emoji: '🫙', tags: ['패턴확정', '콤보'], kind: 'passive', desc: '다이아·금고·7로 3스핀 연속 득점하면 다음 스핀 EYE 패턴 확정' },
+  // #44 Dark Lotus
+  { id: 'black_lotus', name: '검은 연꽃', en: 'BLACK LOTUS', rarity: 'legend', price: 3, emoji: '🪷', tags: ['배수', '성장'], kind: 'passive', desc: '심볼 배수 +X — X = 테이블 위 모든 유물의 재판매가 총합' },
+  // #66 CloverField
+  { id: 'fertilizer_sack', name: '비료 자루', en: 'FERTILIZER SACK', rarity: 'advanced', price: 3, emoji: '🌱', tags: ['상점', '성장'], kind: 'passive', desc: '라운드 종료마다 테이블 위 모든 유물의 재판매가 +1' },
+  // #69 Very Big Mushroom
+  { id: 'huge_mushroom', name: '거대 버섯', en: 'HUGE MUSHROOM', rarity: 'legend', price: 3, emoji: '🍄', tags: ['성장', '폭발'], kind: 'passive', desc: '한 스핀에 15패턴 이상 발동 시 이번 데드라인까지 모든 심볼값 ×2' },
+  // #70 Abyssu
+  { id: 'black_pit', name: '검은 구덩이', en: 'BLACK PIT', rarity: 'rare', price: 3, emoji: '🕳️', tags: ['상점', '폐기'], kind: 'passive', desc: '슬롯 0 유물을 구매하면 그 발동을 봉인(동시 1개) · 이 유물을 폐기하면 봉인 해제 후 즉시 재발동' },
+  // #71 Vorago
+  { id: 'vortex', name: '소용돌이', en: 'VORTEX', rarity: 'rare', price: 4, emoji: '🌀', tags: ['폐기', '부활'], kind: 'passive', desc: '테이블에서 폐기된 유물을 봉인(동시 1개) · 이 유물을 폐기하면 그 유물을 되살려 즉시 장착' },
+  // #72 Barathrum
+  { id: 'underground_maw', name: '지하 아가리', en: 'UNDERGROUND MAW', rarity: 'rare', price: 6, emoji: '👄', tags: ['전화', '봉인'], kind: 'passive', desc: '전화에서 고른 능력을 봉인(동시 1개) · 이 유물을 폐기하면 봉인 해제 후 1회 재발동' },
+  // #76 Hourglass
+  { id: 'hourglass', name: '모래시계', en: 'HOURGLASS', rarity: 'rare', price: 3, emoji: '⏳', tags: ['성장', '슬롯'], kind: 'passive', slotAdj: -1, desc: '심볼 배수 +0 · 패턴 배수 +0 — 데드라인 종료마다 둘을 번갈아 +1 영구 성장 · 유물 슬롯 -1' },
+  // #77 Fruit Basket
+  { id: 'fruit_basket', name: '과일 바구니', en: 'FRUIT BASKET', rarity: 'rare', price: 4, emoji: '🧺', tags: ['패턴', '재발동'], kind: 'passive', desc: '과일(레몬·체리) 패턴 1회 추가 발동 · 10라운드 후 폐기' },
+  // #78 7 Sins Stone
+  { id: 'seven_sins_stone', name: '일곱 악마 조약돌', en: 'SEVEN SINS STONE', rarity: 'legend', price: 2, emoji: '🪨', tags: ['황금', '변환'], kind: 'passive', desc: '한 스핀에 7이 7개 보이면 전부 황금 7로 변환 (득점 시 7 기본값만큼 영구 성장)' },
+  // #79 Necklace
+  { id: 'pearl_necklace', name: '진주 목걸이', en: 'PEARL NECKLACE', rarity: 'rare', price: 1, emoji: '📿', tags: ['재발동', '폭발'], kind: 'passive', desc: '다이아 또는 금고 단독 1패턴이면 2회 추가 발동 · 마지막 발동은 코인 2배' },
+  // #80 CloverBell
+  { id: 'clover_bell', name: '클로버 풍경 종', en: 'CLOVER BELL', rarity: 'rare', price: 1, emoji: '🔔', tags: ['상점', '콤보'], kind: 'passive', desc: '한 스핀에 클로버·종을 동시에 득점하면 상점 무료 리롤 +3' },
+  // #83 Rotten Pepper
+  { id: 'rotten_pepper', name: '썩은 후추', en: 'ROTTEN PEPPER', rarity: 'rare', price: 2, emoji: '🌶️', tags: ['무작위', '행운'], kind: 'passive', desc: '[무작위 10%] 이번 스핀 Luck +누적 보너스(0부터) · 한 스핀 3패턴 이상마다 보너스 +3 누적 (데드라인까지)' },
+  // #84 Bell Pepper
+  { id: 'crushed_pepper', name: '빻은 후추', en: 'CRUSHED PEPPER', rarity: 'rare', price: 3, emoji: '🧂', tags: ['무작위', '행운'], kind: 'passive', desc: '[무작위 10%] 이번 스핀 Luck +누적 보너스(0부터) · 이번 데드라인 상점/전화 리롤 1회당 보너스 +2 누적 (데드라인까지)' },
+  // #85 Golden Pepper
+  { id: 'gold_pepper', name: '금박 후추', en: 'GOLD-DUST PEPPER', rarity: 'rare', price: 2, emoji: '✨', tags: ['무작위', '행운'], kind: 'passive', desc: '[무작위 15%] 이번 스핀 Luck +누적 보너스(0부터) · 지난 데드라인에서 건너뛴 라운드당 보너스 +4 누적 (데드라인까지)' },
+  // #90 Cross
+  { id: 'flip_cross', name: '뒤집히는 십자가', en: 'FLIP CROSS', rarity: 'legend', price: 4, emoji: '✝️', tags: ['버튼', '패턴', '저주역이용'], kind: 'button', charges: 1, desc: '[버튼] 십자가 뒤집기 — 앞면이 될 때마다 패턴 배수 +1 영구 성장 · 뒷면인 동안 666 확률 +3%p · 충전 전부 소모 · 라운드 종료 +1 충전' },
+  // #94 Possessed Cell Phone
+  { id: 'possessed_phone', name: '씌인 휴대폰', en: 'POSSESSED PHONE', rarity: 'rare', price: 1, emoji: '📱', tags: ['버튼', '저주', '충전'], kind: 'button', charges: 1, desc: '[버튼] D3부터 다음 스핀 666 확정 적립 (적립 가능) · 충전 전부 소모 · 라운드 종료 +1 충전' },
+  // #97 Crystal Skull
+  { id: 'crystal_skull', name: '수정 해골', en: 'CRYSTAL SKULL', rarity: 'rare', price: 1, emoji: '💀', tags: ['저주역이용', '성장'], kind: 'passive', desc: '666을 볼 때마다 이번 라운드까지 다이아·금고·7 값 ×3' },
+  // #98 Evil Deal
+  { id: 'evil_deal', name: '악마의 계약서', en: "DEVIL'S CONTRACT", rarity: 'rare', price: 50, emoji: '📜', tags: ['저주역이용', '배수'], kind: 'passive', desc: '666 확률 ×2 ↔ 심볼 배수·패턴 배수·이자·티켓 보상 ×2 · 매 데드라인 시작 무료 리롤 +2 · 가격 50♣' },
+  // #99 Chastity Belt
+  { id: 'chastity_belt', name: '굳은 서약 띠', en: 'RIGID VOW BELT', rarity: 'rare', price: 3, emoji: '⛓️', tags: ['전화', '배수'], kind: 'passive', desc: '붉은 전화에서 능력을 고르지 않은 횟수만큼 패턴 배수 +1 (최대 +3)' },
+  // #100 Photo Book
+  { id: 'photo_book', name: '사진 앨범', en: 'PHOTO ALBUM', rarity: 'normal', price: 1, emoji: '📷', tags: ['상점', '즉발', '확률'], kind: 'instant', desc: '[즉발] 슬롯 0 · 상점을 심볼 사진 유물로 리롤 — 부족하면 일반 유물로 채움' },
+  // #139 Ace of Clubs
+  { id: 'ace_clubs', name: '클로버 카드', en: 'ACE OF CLUBS', rarity: 'normal', price: 3, emoji: '🃏', tags: ['상점', '성장'], kind: 'passive', desc: '상점에서 티켓 3장을 쓸 때마다 클로버·종 값이 기본값만큼 영구 성장' },
+  // #141 Ace of Spades
+  { id: 'ace_spades', name: '스페이드 카드', en: 'ACE OF SPADES', rarity: 'normal', price: 3, emoji: '♠️', tags: ['성장', '7주기'], kind: 'passive', desc: '라운드에서 유물이 7회 발동할 때마다 7 값이 기본값만큼 영구 성장' },
+  // #142 Jimbo
+  { id: 'jimbo_doll', name: '수상한 꼬마 인형', en: 'SUSPICIOUS LITTLE DOLL', rarity: 'rare', price: 5, emoji: '🎎', tags: ['도박', '무작위'], kind: 'passive', desc: '획득 시 무작위 단점 1개 + 장점 2개가 정해진다 — 666 확률·스핀 수·재발동·이자·배수·티켓·확률·무료 리롤 등' },
+  // #145 D20
+  { id: 'd20', name: '이십면체 주사위', en: 'TWENTY-SIDED DIE', rarity: 'rare', price: 5, emoji: '🎲', tags: ['서랍', '도박'], kind: 'passive', desc: '라운드 종료마다 모든 서랍 속 유물을 새 무작위 유물로 교체' },
+];
+
 // ═══ v2.4 성역 유물 8종 추가 (원작 #146~#155 완성 · 기존 white_candle·halo_ring 포함 10종) ═══
 //   [전화 "도와줘!" 전용 · 가격 0 · 오리지널 명칭]
 export const SACRED_CHARMS = [
@@ -516,7 +585,7 @@ export const MEMORY_CARDS = [
   { id: 'M14', name: '동전 던지기', en: 'COIN FLIP', grade: 'rare', desc: '데드라인 종료 시 50%: 서랍 유물 전부 폐기 / 50%: 서랍 유물 전부 무작위 각인' },
   { id: 'M15', name: '낙제생 책상', en: 'FAILED DESK', grade: 'common', desc: '시작 시 무작위 심볼 2종 확률 반감 (영구)' },
   { id: 'M16', name: '찢어진 편지', en: 'TORN LETTER', grade: 'epic', desc: 'D3부터 매 데드라인 마지막 라운드에 666 최소 1개 보장' },
-  { id: 'M17', name: '잠긴 서랍', en: 'LOCKED DRAWER', grade: 'common', desc: '단일 심볼 전용 유물 28종(스냅사진 7 · 황금 7 · 독점 7 · 카탄 7) 영구 등장 금지' },
+  { id: 'M17', name: '잠긴 서랍', en: 'LOCKED DRAWER', grade: 'common', desc: '단일 심볼 전용 유물 29종(스냅사진 7 · 황금 7 · 독점 7 · 카탄 7 · 사진 앨범 1) 영구 등장 금지' },
   { id: 'M18', name: '첫 설렘', en: 'FIRST FLUTTER', grade: 'uncommon', desc: '전화 능력 1회 더 발동 · 매 데드라인 시작 시 상점 진열 비어 있음' },
   { id: 'M19', name: '비싼 마음', en: 'EXPENSIVE HEART', grade: 'rare', desc: '상점 유물 전부 무작위 각인(강제 확률표) · 시작 티켓 4' },
   { id: 'M20', name: '마지막 주사', en: 'LAST INJECTION', grade: 'epic', desc: '버튼 유물 1회 더 발동 · 라운드 종료 충전 없음' },
@@ -524,7 +593,7 @@ export const MEMORY_CARDS = [
 export const MEMORY_CARD = Object.fromEntries(MEMORY_CARDS.map((c) => [c.id, c]));
 export const CARD_GRADE_W = { common: 1.0, uncommon: 0.85, rare: 0.65, epic: 0.5 };
 export const CARD_BANNED_CHARMS = [
-  // M17 잠긴 서랍 — 원작 Repressed_Emotions: 단일 심볼에만 작용하는 유물 전부 (28종)
+  // M17 잠긴 서랍 — 원작 Repressed_Emotions: 단일 심볼에만 작용하는 유물 전부 (29종 — v2.5.2 사진 앨범 추가)
   // 심볼 사진 7
   'snap_lemon', 'snap_cherry', 'snap_clover', 'snap_bell', 'snap_diamond', 'snap_vault', 'snap_seven',
   // 황금 심볼 7
@@ -533,6 +602,8 @@ export const CARD_BANNED_CHARMS = [
   'piece_wheelbarrow', 'piece_shoe', 'piece_thimble', 'piece_iron', 'piece_toycar', 'piece_sailboat', 'piece_tuba',
   // 카탄(Catan) 7
   'tile_brick', 'tile_log', 'tile_wool', 'tile_wheat', 'tile_ore', 'tile_harbor', 'tile_thief',
+  // 사진 앨범 (원작 #100 Photo Book — 단일 심볼 사진 7종으로 상점을 리롤하는 슬롯 0 유물)
+  'photo_book',
 ];
 // 강제 각인 확률표 (비싼 마음 카드) — 9.5 / 14.3 / 14.3 / 19 / 19 / 9.5 / 14.3 (v2.4.1 A3: Obsessive 9.5% 로 통일)
 export const TRAIT_FORCED_PCT = { dream: 9.5, mania: 14.3, omen: 14.3, regular: 19, gamble: 19, obsess: 9.5, invest: 14.3 };
@@ -554,7 +625,7 @@ export function normalizeCharm(c) {
 
 export function isButtonCharm(def) { return !!def && (def.kind === 'button' || def.type === 'button'); }
 
-export const CHARMS = [...BASE_CHARMS, ...CORE_CHARMS, ...EXT_CHARMS, ...SACRED_CHARMS, ...CORPSE_CHARMS].map(normalizeCharm);
+export const CHARMS = [...BASE_CHARMS, ...CORE_CHARMS, ...EXT_CHARMS, ...V252_CHARMS, ...SACRED_CHARMS, ...CORPSE_CHARMS].map(normalizeCharm);
 export const CHARM = Object.fromEntries(CHARMS.map((c) => [c.id, c]));
 export const CHARM_IDS = CHARMS.map((c) => c.id);
 export const CORE_CHARM_IDS = CORE_CHARMS.map((c) => c.id);

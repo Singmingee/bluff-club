@@ -3,11 +3,11 @@
  "fail": 0,
  "results": [
   {
-   "name": "static: DP_VERSION 2.5.1",
+   "name": "static: DP_VERSION 2.5.2",
    "ok": true
   },
   {
-   "name": "static: index ?v=2.5.1 캐시버스트 전체",
+   "name": "static: index ?v=2.5.2 캐시버스트 전체",
    "ok": true
   },
   {
@@ -146,14 +146,14 @@
    "info": "{\"skipped\":3,\"bonus\":12}"
   },
   {
-   "name": "P0-2: 금지 목록 28종",
+   "name": "P0-2: 금지 목록 29종(v2.5.2 사진 앨범 포함)",
    "ok": true,
-   "info": "28 / missing="
+   "info": "29 / missing="
   },
   {
    "name": "P0-2: M17 상점 풀에 금지 28종 0",
    "ok": true,
-   "info": "pool=133"
+   "info": "pool=164"
   },
   {
    "name": "P0-2: M17 60회 리롤 금지 유물 0회",
@@ -163,7 +163,7 @@
   {
    "name": "P0-2: M17 설명 갱신",
    "ok": true,
-   "info": "단일 심볼 전용 유물 28종(스냅사진 7 · 황금 7 · 독점 7 · 카탄 7) 영구 등장 금지"
+   "info": "단일 심볼 전용 유물 29종(스냅사진 7 · 황금 7 · 독점 7 · 카탄 7 · 사진 앨범 1) 영구 등장 금지"
   },
   {
    "name": "P0-3: 미장착(발견 이력만) → 열쇠 제안 없음",
@@ -290,12 +290,12 @@
   {
    "name": "P1-6: 서랍 1 해금 → Devious 가능 + 상점 각인 등장",
    "ok": true,
-   "info": "{\"dev2\":66,\"anyT\":11}"
+   "info": "{\"dev2\":62,\"anyT\":11}"
   },
   {
    "name": "P1-7: Help! 풀 = 원작 10종 · white_candle 0",
    "ok": true,
-   "info": "{\"god_eye\":5,\"sacred_heart\":5,\"holy_spirit\":8,\"halo_ring\":6,\"flesh\":7,\"wheel\":9,\"halo_glow\":5,\"blood\":5,\"rib\":4,\"angel_hand\":6}"
+   "info": "{\"halo_glow\":7,\"sacred_heart\":9,\"flesh\":6,\"angel_hand\":7,\"wheel\":3,\"blood\":6,\"halo_ring\":7,\"rib\":7,\"god_eye\":4,\"holy_spirit\":4}"
   },
   {
    "name": "P1-8: 골든 카드 + 하드 → run.hard true",
@@ -320,7 +320,7 @@
   {
    "name": "P1-9: 비홀로 풀 20종(보유 M01 포함) · 중복 출현 · 홀로 0",
    "ok": true,
-   "info": "{\"n\":20,\"dup\":35,\"holoOut\":0}"
+   "info": "{\"n\":20,\"dup\":34,\"holoOut\":0}"
   },
   {
    "name": "P1-9: 전 카드 홀로 → 팩 불가",
@@ -334,7 +334,7 @@
   {
    "name": "P1-10: 200회 리롤에 보유 유물 등장",
    "ok": true,
-   "info": "7"
+   "info": "2"
   },
   {
    "name": "P1-11: 사지 4종 장착 중 → 서랍 변화 없음",
@@ -347,7 +347,7 @@
   {
    "name": "P1-12: 성역 999 → 시체 조각 드롭",
    "ok": true,
-   "info": "{\"sacred999\":true,\"limbs\":[\"corpse_leg_r\"],\"curse\":0}"
+   "info": "{\"sacred999\":true,\"limbs\":[\"corpse_leg_l\"],\"curse\":0}"
   },
   {
    "name": "P1-13: 상점 해골에 각인이 붙는다",
@@ -381,7 +381,7 @@
   {
    "name": "P1-16: 런 종료 → 다음 런 D1 서랍 유물이 시체 조각으로 변환",
    "ok": true,
-   "info": "{\"id\":\"corpse_leg_l\",\"charge\":0,\"trait\":null,\"uses\":0}"
+   "info": "{\"id\":\"corpse_arm_r\",\"charge\":0,\"trait\":null,\"uses\":0}"
   },
   {
    "name": "P1-17: endRound spinCostPaid 리셋 전 값 반환",
@@ -426,7 +426,7 @@
   {
    "name": "P2: 전화 모달 랜덤 픽업 대사 + 톤",
    "ok": true,
-   "info": "{'txt': '“수화기 너머로 작은 목소리가 들린다…”', 'tone': 'dp-phone-line tone-normal'}"
+   "info": "{'txt': '“거절해도 괜찮아요. 다음이 있으니까요.”', 'tone': 'dp-phone-line tone-normal'}"
   },
   {
    "name": "P2: 굿 엔딩 컷신(일출+크레딧 롤)",
@@ -451,7 +451,7 @@
   {
    "name": "perf: 정지 2초 렌더 0회",
    "ok": true,
-   "info": "119->119"
+   "info": "106->106"
   },
   {
    "name": "전체 콘솔 에러 0",

@@ -1,0 +1,335 @@
+{
+ "pass": 69,
+ "fail": 0,
+ "results": [
+  {
+   "name": "static: DP_VERSION 2.5.2",
+   "ok": true
+  },
+  {
+   "name": "static: index ?v=2.5.2 캐시버스트 전체",
+   "ok": true
+  },
+  {
+   "name": "static: v2.5.2 import 쿼리",
+   "ok": true
+  },
+  {
+   "name": "static: 208종 표기 (index/app/credits)",
+   "ok": true
+  },
+  {
+   "name": "static: V252_CHARMS 32종 정의",
+   "ok": true
+  },
+  {
+   "name": "static: 신규 32종 전부 engine 훅 존재",
+   "ok": true
+  },
+  {
+   "name": "static: M17 금지 29종(photo_book 포함)",
+   "ok": true
+  },
+  {
+   "name": "static: ATM 프리셋 v2.5.2 + 박스 간격",
+   "ok": true
+  },
+  {
+   "name": "static: Key Box 진행도 paintKeyBox",
+   "ok": true
+  },
+  {
+   "name": "static: 구매 ♣ 기호 통일",
+   "ok": true
+  },
+  {
+   "name": "room ready (1024)",
+   "ok": true
+  },
+  {
+   "name": "load console errors 0",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "아이콘: 208종 전부 고유 도트 아이콘 (208/208)",
+   "ok": true,
+   "info": "{'total': 208, 'unique': 208, 'maxChars': 998, 'size': 20}"
+  },
+  {
+   "name": "목록: CHARMS 208 · SHOP 193(192+해골) · 금지 29",
+   "ok": true,
+   "info": "[208,193,29]"
+  },
+  {
+   "name": "목록: 신규 32종 id 전부 존재",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "목록: 신규 32종 상점 7단계 rt (0..6)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "목록: 신규 rt 분포 다양(≥4단계)",
+   "ok": true,
+   "info": "[3,3,3,3,0,2,2,3,5,2,5,3,4,5,3,4,5,2,2,3,3,3,5,2,2,5,3,0,1,1,4,4]"
+  },
+  {
+   "name": "목록: 신규 32종 전부 상점 풀 포함",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "M17: 금지 29종 상점 풀 제외 + 80회 리롤 0회 (photo_book 포함)",
+   "ok": true,
+   "info": "bad=0"
+  },
+  {
+   "name": "M17: desc 29종 갱신",
+   "ok": true,
+   "info": "단일 심볼 전용 유물 29종(스냅사진 7 · 황금 7 · 독점 7 · 카탄 7 · 사진 앨범 1) 영구 등장 금지"
+  },
+  {
+   "name": "#9 손바닥 잭팟 인형 — 예약 후 폐기 → 다음 라운드 잭팟 확정",
+   "ok": true,
+   "info": "{\"gone\":true,\"pend\":true,\"jack\":true,\"up\":7}"
+  },
+  {
+   "name": "#26 노란 물감 통 — 노란 심볼 패턴 1회 추가 발동 (레몬 O · 체리 X)",
+   "ok": true,
+   "info": "{\"u\":{\"ok\":true,\"id\":\"yellow_paint\",\"name\":\"노란 물감 통\",\"emoji\":\"🎨\",\"text\":\"이번 라운드까지 노란 심볼(레몬·종·금고·7) 패턴 1회 추가 발동\",\"discarded\":false},\"h1\":2,\"t1\":4,\"h2\":1,\"t2\":2,\"charge\":0}"
+  },
+  {
+   "name": "#27 파란 물감 통 — 노랗지 않은 심볼 패턴 1회 추가 발동 (체리 O · 레몬 X)",
+   "ok": true,
+   "info": "{\"u2\":{\"ok\":true,\"id\":\"blue_paint\",\"name\":\"파란 물감 통\",\"emoji\":\"🖌️\",\"text\":\"이번 라운드까지 노랗지 않은 심볼(체리·클로버·다이아) 패턴 1회 추가 발동\",\"discarded\":false},\"h1\":2,\"t1\":4,\"h2\":1,\"t2\":2}"
+  },
+  {
+   "name": "#28 진통제 병 — 단독 1패턴 심볼을 가장 값비싼 심볼(7)로 변환",
+   "ok": true,
+   "info": "{\"hits\":[[\"line3\",\"seven\",7]],\"total\":7}"
+  },
+  {
+   "name": "#33 은박 포춘 쿠키 — 상점을 Luck 관련 유물로 리롤(4칸)",
+   "ok": true,
+   "info": "[\"last_tram_bell\",\"black_curtain\",\"bent_pass\",\"prayer_bead\"]"
+  },
+  {
+   "name": "#36 깨진 계산기 — 무작위 35% 이번 스핀 패턴 1회 추가 발동",
+   "ok": true,
+   "info": "0.383"
+  },
+  {
+   "name": "#39 찡그린 코 — 5칸 이상 패턴 없이 3스핀 연속 → 다음 스핀 천상/지상 확정",
+   "ok": true,
+   "info": "{\"mid\":2,\"pend\":true,\"forced\":true,\"hits\":[\"line3\",\"line3\",\"line3\",\"line4\",\"valley\"]}"
+  },
+  {
+   "name": "#40 눈알 유리병 — 다이아·금고·7 3스핀 연속 득점 → 다음 스핀 EYE 확정",
+   "ok": true,
+   "info": "{\"s2\":2,\"pend\":true,\"forced\":true,\"hits\":[\"line3\",\"line3\",\"line3\",\"full5\",\"eye\"]}"
+  },
+  {
+   "name": "#44 검은 연꽃 — 심볼 배수 +X (X = 테이블 유물 재판매가 총합)",
+   "ok": true,
+   "info": "{\"before\":1,\"after\":8}"
+  },
+  {
+   "name": "#66 비료 자루 — 라운드 종료마다 재판매가 +1",
+   "ok": true,
+   "info": "{\"sv0\":4,\"sv1\":6,\"bonus\":2}"
+  },
+  {
+   "name": "#69 거대 버섯 — 한 스핀 15패턴 이상 → 이번 데드라인까지 모든 심볼값 ×2",
+   "ok": true,
+   "info": "{\"n\":60,\"set\":true,\"doubled\":true,\"sv\":4}"
+  },
+  {
+   "name": "#70 검은 구덩이 — 슬롯 0 구매 봉인(동시 1) · 폐기 시 해제+즉시 발동",
+   "ok": true,
+   "info": "{\"sealed\":true,\"second\":true,\"released\":true,\"t\":16}"
+  },
+  {
+   "name": "#71 소용돌이 — 폐기 유물 봉인 · 소용돌이 폐기 시 되살려 즉시 장착",
+   "ok": true,
+   "info": "{\"sealed\":true,\"back\":true,\"sv\":4}"
+  },
+  {
+   "name": "#72 지하 아가리 — 전화 능력 봉인 · 폐기 시 해제+1회 재발동",
+   "ok": true,
+   "info": "{\"sealed\":true,\"fired\":true,\"t\":5}"
+  },
+  {
+   "name": "#76 모래시계 — 슬롯 -1 · 데드라인 종료마다 심볼/패턴 배수 번갈아 +1",
+   "ok": true,
+   "info": "{\"s0\":7,\"s1\":6,\"a1\":true,\"a2\":true,\"slots\":7}"
+  },
+  {
+   "name": "#77 과일 바구니 — 과일 패턴 1회 추가 발동 · 10라운드 후 폐기",
+   "ok": true,
+   "info": "{\"retrig\":true,\"rounds\":10,\"has\":false}"
+  },
+  {
+   "name": "#78 일곱 악마 조약돌 — 7이 7개 → 전부 황금 7 변환(기본값 성장)",
+   "ok": true,
+   "info": "{\"golden\":[\"seven\"],\"seven\":14}"
+  },
+  {
+   "name": "#79 진주 목걸이 — 다이아/금고 단독 1패턴 2회 추가 발동 · 마지막 2배",
+   "ok": true,
+   "info": "{\"scores\":[5,5,10],\"total\":20}"
+  },
+  {
+   "name": "#80 클로버 풍경 종 — 클로버·종 동시 득점 → 무료 리롤 +3",
+   "ok": true,
+   "info": "{\"hits\":[[\"line3\",\"clover\"],[\"line3\",\"bell\"]],\"fr\":3}"
+  },
+  {
+   "name": "#83 썩은 후추 — 3패턴 이상마다 +3 누적 · 10% 발동 Luck +누적",
+   "ok": true,
+   "info": "{\"acc\":true,\"trigV\":60,\"hits\":10}"
+  },
+  {
+   "name": "#84 빻은 후추 — 리롤 1회당 +2 누적 · 10% 발동 Luck +누적",
+   "ok": true,
+   "info": "{\"acc\":true,\"trigV\":10}"
+  },
+  {
+   "name": "#85 금박 후추 — 지난 데드라인 스킵 라운드당 +4 누적 · 15% 발동 Luck +누적",
+   "ok": true,
+   "info": "{\"val\":8,\"trigV\":8}"
+  },
+  {
+   "name": "#90 뒤집히는 십자가 — 뒷면 666 +3%p · 앞면 패턴 배수 +1 성장",
+   "ok": true,
+   "info": "{\"down\":true,\"up\":true,\"bonus\":2,\"c0\":1.5,\"c1\":1.5}"
+  },
+  {
+   "name": "#94 씌인 휴대폰 — D3부터 다음 스핀 666 확정 적립",
+   "ok": true,
+   "info": "{\"early\":{\"error\":\"TOO_EARLY\"},\"u\":{\"ok\":true,\"id\":\"possessed_phone\",\"name\":\"씌인 휴대폰\",\"emoji\":\"📱\",\"text\":\"다음 스핀 666 확정 적립 (적립 1)\",\"discarded\":false},\"pend\":true,\"cr\":true,\"curse\":true,\"sp\":0}"
+  },
+  {
+   "name": "#97 수정 해골 — 666 목격 → 이번 라운드까지 다이아·금고·7 값 ×3",
+   "ok": true,
+   "info": "{\"mul\":true,\"sv\":15,\"total\":15}"
+  },
+  {
+   "name": "#98 악마의 계약서 — 666 ×2 ↔ 배수·이자·티켓 ×2 · 무료 리롤 +2",
+   "ok": true,
+   "info": "{\"dbl\":true,\"fr\":true,\"rt\":true,\"dt\":true,\"skipped\":5,\"bonus\":40}"
+  },
+  {
+   "name": "#99 굳은 서약 띠 — 붉은 전화 미선택 횟수만큼 패턴 배수 +1 (최대 +3)",
+   "ok": true,
+   "info": "{\"p0\":1,\"p2\":3,\"p3\":4}"
+  },
+  {
+   "name": "#100 사진 앨범 — 상점을 심볼 사진(snap_*) 유물로 리롤(4칸)",
+   "ok": true,
+   "info": "[\"snap_lemon\",\"snap_cherry\",\"snap_clover\",\"snap_vault\"]"
+  },
+  {
+   "name": "#139 클로버 카드 — 상점에서 티켓 3장 쓸 때마다 클로버·종 기본값만큼 성장",
+   "ok": true,
+   "info": "{\"a\":true,\"b\":true,\"c\":true,\"clover\":6,\"bell\":6,\"acc\":2}"
+  },
+  {
+   "name": "#141 스페이드 카드 — 라운드 유물 7회 발동마다 7 기본값만큼(+7) 성장",
+   "ok": true,
+   "info": "{\"seven\":14,\"acc\":0,\"trig\":2}"
+  },
+  {
+   "name": "#142 수상한 꼬마 인형 — 단점 1 + 장점 2 무작위 · 스핀 수 보정 · 폐기 시 원복",
+   "ok": true,
+   "info": "{\"down\":\"curse30\",\"ups\":[\"w_diamond\",\"sym5\"],\"dn\":6,\"un\":15,\"adjOk\":true,\"cleared\":true}"
+  },
+  {
+   "name": "#145 이십면체 주사위 — 라운드 종료마다 서랍 유물을 새 무작위 유물로 교체",
+   "ok": true,
+   "info": "{\"d0\":\"bent_pass\",\"d1\":\"battery_bundle\"}"
+  },
+  {
+   "name": "regress: 시작값 13/2/30/75",
+   "ok": true,
+   "info": "[13,2,30,75]"
+  },
+  {
+   "name": "regress: remainingRounds D7 R1=3",
+   "ok": true
+  },
+  {
+   "name": "regress P0-4: playing 중 useFreeSpin 차단",
+   "ok": true
+  },
+  {
+   "name": "regress P0-5: M04 21스핀",
+   "ok": true
+  },
+  {
+   "name": "regress P1-2: 붉은 전화 직전 라운드 기준",
+   "ok": true,
+   "info": "true/true"
+  },
+  {
+   "name": "regress P1-5: 본 붉은 전화 무시 redRejected +1",
+   "ok": true
+  },
+  {
+   "name": "regress P1-7: Help! 원작 10종 · white_candle 0",
+   "ok": true
+  },
+  {
+   "name": "regress P1-13: 상점 해골 각인 가능",
+   "ok": true,
+   "info": "5/5"
+  },
+  {
+   "name": "regress P0-3: 시체 5종 장착 → keyOfferAt = max(8, D+3)",
+   "ok": true,
+   "info": "11"
+  },
+  {
+   "name": "UI: Key Box 3D 박스 존재",
+   "ok": true,
+   "info": "{'box': {'min': [1.41, 1.26, 0.73], 'max': [1.47, 1.62, 1.07]}}"
+  },
+  {
+   "name": "UI: 상점 구매 버튼 ♣ 표기 (구매: 2♣)",
+   "ok": true,
+   "info": "구매: 2♣태엽 예비 레버"
+  },
+  {
+   "name": "UI: 완료율 208종 반영 (charmTotal 208 · 100%)",
+   "ok": true,
+   "info": "{'charmSeen': 208, 'charmTotal': 208, 'cardsOwned': 20, 'cardsTotal': 20, 'escaped': 1, 'total': 229, 'pct': 100}"
+  },
+  {
+   "name": "UI: 기록 모달 유물 도감 208/208 · 완료율 100%",
+   "ok": true,
+   "info": "{'has208': True, 'hasComp': True, 'len': 340}"
+  },
+  {
+   "name": "perf: 정지 2초 유휴 렌더 0회",
+   "ok": true,
+   "info": "114->114"
+  },
+  {
+   "name": "audio: createOscillator 0건",
+   "ok": true,
+   "info": "0"
+  },
+  {
+   "name": "webgl: 컨텍스트 손실 0건",
+   "ok": true,
+   "info": "{'lost': 0, 'lostNow': False, 'wl': 0}"
+  },
+  {
+   "name": "전체 콘솔 에러 0",
+   "ok": true,
+   "info": ""
+  }
+ ]
+}

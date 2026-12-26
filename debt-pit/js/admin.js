@@ -3,7 +3,7 @@
 // Nothing is mounted into the DOM and no global exists before the SHA-256 code gate is passed.
 // Never mentioned in public help / credits / patch notes.
 
-import { isAdminUnlocked, verifyAdminCode, setAdminUnlocked } from './admin-lock.js?v=2.5.1';
+import { isAdminUnlocked, verifyAdminCode, setAdminUnlocked } from './admin-lock.js?v=2.5.2';
 
 let H = null;              // hooks from app.js
 let root = null;           // #dpAdminRoot
@@ -34,7 +34,7 @@ const TABS = [
   ['status', '상태 · 로그'],
   ['economy', '코인 · 티켓 · ATM'],
   ['deadline', '데드라인'],
-  ['charms', '유물 176'],
+  ['charms', '유물 208'],
   ['test', '테스트 · 카드'],
 ];
 
@@ -440,7 +440,7 @@ function tabCharms() {
     <div class="dpa-sec">
       <h4>도감 해금</h4>
       <div class="dpa-row">
-        <button type="button" class="dpa-btn gold" data-admact="codex-all">도감 전체 해금 (유물 176 · 시체 5 · 각인 7)</button>
+        <button type="button" class="dpa-btn gold" data-admact="codex-all">도감 전체 해금 (유물 208 · 시체 5 · 각인 7)</button>
         <button type="button" class="dpa-btn red" data-admact="codex-reset">도감 초기화</button>
       </div>
     </div>
@@ -453,7 +453,7 @@ function tabCharms() {
       <div class="dpa-row"><button type="button" class="dpa-btn sm red" data-admact="mod-zero">수정자 전부 0</button><span class="dpa-hint">값을 바꾸면 바로 적용됩니다 (% 단위).</span></div>
     </div>
     <div class="dpa-sec">
-      <h4>유물 176종 검색 · 지급</h4>
+      <h4>유물 208종 검색 · 지급</h4>
       <div class="dpa-row dpa-charmtool">
         <input type="text" class="dpa-input" id="dpAdmCharmQ" placeholder="이름 · 영문 · ID · 설명 검색" value="${esc(charmQuery)}" autocomplete="off" spellcheck="false">
         <select class="dpa-input sm" id="dpAdmCharmRar">${rarOpts}</select>
@@ -947,7 +947,7 @@ function runByData(act, el) {
       for (const id of Dd.CHARM_IDS) rec.charmsSeen[id] = true;
       for (const id of Dd.CORPSE_IDS) rec.corpseSeen[id] = true;
       for (const t of Dd.TRAIT_IDS) rec.traitsSeen[t] = true;
-      after('도감 전체 해금 완료 (유물 176 · 시체 5 · 각인 7)', 'ok');
+      after('도감 전체 해금 완료 (유물 208 · 시체 5 · 각인 7)', 'ok');
       return;
     }
     case 'codex-reset': {

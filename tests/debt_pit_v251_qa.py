@@ -4,7 +4,7 @@ sys.path.insert(0, '/workspace/.pylibs')
 from playwright.sync_api import sync_playwright
 
 ROOT = '/workspace/bluff-club'; DP = f'{ROOT}/debt-pit'; PORT = int(os.environ.get('PORT', '9461'))
-OUT = f'{ROOT}/screenshots/debt-pit-v251'; os.makedirs(OUT, exist_ok=True)
+OUT = '/workspace/tmp/dp252/v251_rerun'; os.makedirs(OUT, exist_ok=True)   # v2.5.2: 재통과 런 스샷은 임시 폴더로 (원본 debt-pit-v251 보존)
 RES = f'{ROOT}/tests/results/debt_pit_v251_qa.json'
 CHROME = '/workspace/.cache/ms-playwright/chromium_headless_shell-1259/chrome-headless-shell-linux64/chrome-headless-shell'
 ENV = dict(os.environ); ENV['LD_LIBRARY_PATH'] = '/workspace/.local/chrome-deps/usr/lib/x86_64-linux-gnu:' + ENV.get('LD_LIBRARY_PATH', '')
@@ -64,9 +64,9 @@ def stage_static():
     appj = open(f'{DP}/js/app.js', encoding='utf-8').read()
     r3 = open(f'{DP}/js/room3d.js', encoding='utf-8').read()
     rl = open(f'{DP}/js/reels.js', encoding='utf-8').read()
-    ck('static: DP_VERSION 2.5.1', "DP_VERSION = '2.5.1'" in dataj)
-    ck('static: index ?v=2.5.1 캐시버스트 전체', idx.count('?v=2.5.1') >= 10 and '?v=2.5.0' not in idx)
-    ck('static: v251.css 링크', 'css/v251.css?v=2.5.1' in idx)
+    ck('static: DP_VERSION 2.5.2', "DP_VERSION = '2.5.2'" in dataj)
+    ck('static: index ?v=2.5.2 캐시버스트 전체', idx.count('?v=2.5.2') >= 10 and '?v=2.5.1' not in idx and '?v=2.5.0' not in idx)
+    ck('static: v251.css 링크', 'css/v251.css?v=2.5.2' in idx)
     ck('visual1: GHOST_ZONES 6개 상자 + removedComps', 'GHOST_ZONES' in r3 and 'ghostCut' in r3 and r3.count('x0:') >= 6)
     ck('visual2: ATM CRT 이자 확대 + 문구 정정', '이자 ${d.rate}% 매 라운드 지급' in r3 and "fillText('예치금은 매 라운드 복리'" not in r3 and '900 41px "Galmuri11"' in r3 and '900 46px "Galmuri11"' in r3)
     ck('visual2: ATM CRT 1024 캔버스', 'canvasW: 1024, canvasH: 1024' in r3)
@@ -127,13 +127,13 @@ def stage_engine(pg):
       // ── P0-2 M17 금지 목록 ──
       try {
         const B = D.CARD_BANNED_CHARMS;
-        push('P0-2: 금지 목록 28종', B.length === 28 && B.every((id) => D.CHARM[id]) && new Set(B).size === 28, B.length + ' / missing=' + B.filter((id) => !D.CHARM[id]).join(','));
+        push('P0-2: 금지 목록 29종(v2.5.2 사진 앨범 포함)', B.length === 29 && B.every((id) => D.CHARM[id]) && new Set(B).size === 29 && B.includes('photo_book'), B.length + ' / missing=' + B.filter((id) => !D.CHARM[id]).join(','));
         const g = mk((rec) => { rec.cards = { M17: { owned: true, golden: false, rainbow: false } }; }); g.newRun('M17');
         const poolIds = new Set(g.shopPool().map((c) => c.id));
         push('P0-2: M17 상점 풀에 금지 28종 0', B.every((id) => !poolIds.has(id)) && poolIds.size > 100, 'pool=' + poolIds.size);
         let bad = 0; for (let i = 0; i < 60; i++) { g.refreshShop(true, { silent: true }); for (const o of g.run.shopOffers) if (B.includes(o.id)) bad++; }
         push('P0-2: M17 60회 리롤 금지 유물 0회', bad === 0, bad);
-        push('P0-2: M17 설명 갱신', D.MEMORY_CARD.M17.desc.includes('28종'), D.MEMORY_CARD.M17.desc);
+        push('P0-2: M17 설명 갱신', D.MEMORY_CARD.M17.desc.includes('29종') && D.MEMORY_CARD.M17.desc.includes('사진 앨범'), D.MEMORY_CARD.M17.desc);
       } catch (e) { push('P0-2 EXC', false, e.message); }
 
       // ── P0-3 엔딩 열쇠 장착 조건 ──

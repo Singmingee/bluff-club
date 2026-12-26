@@ -16,7 +16,7 @@ import { mergeGeometries } from '../assets/vendor/BufferGeometryUtils.js';   // 
 import { GLTFLoader } from '../assets/vendor/GLTFLoader.js';
 import { charmIconCanvas } from './icons.js';
 
-import { symbolIcon } from './reels.js?v=2.5.1';
+import { symbolIcon } from './reels.js?v=2.5.2';
 
 const BASE = './assets/3d/';
 
@@ -34,7 +34,7 @@ export const PRESETS = {
   // v2.5.0 (#42325/#42438): 각 기기 = 그 벽면 법선에 정확히 수직인 '정면' 카메라. p = 정면 카메라 위치, dir = t−p (yaw/pitch 0)
   slot:     { p: [-0.42, 1.33, 0.56], t: [-0.42, 1.33, -1.00], fov: 52 },   // 북벽 정면 (dir 0,0,-1)
   shop:     { p: [0.00, 1.05, 0.10], t: [0.00, 1.05, 1.66], fov: 64 },      // 남벽 정면 (dir 0,0,+1)
-  atm:      { p: [-0.38, 1.05, -0.04], t: [1.46, 1.05, -0.04], fov: 60 },    // 동벽 정면 (dir +1,0,0)
+  atm:      { p: [-1.05, 1.54, -0.10], t: [1.46, 1.52, 0.07], fov: 60 },   // v2.5.2: 기한 보너스·티켓·기한 #N·ATM·Key Box가 정면 한 프레임에 온전히 (기존 −0.38,1.05,−0.04,fov60은 상단 잘림·키박스 가림)
   phone:    { p: [-0.26, 1.16, 0.20], t: [-1.46, 1.16, 0.20], fov: 30 },    // 서벽 정면 (dir -1,0,0)
   drawer:   { p: [0.00, 0.44, 0.14], t: [0.00, 0.44, 1.66], fov: 58 },      // 남벽 정면 (dir 0,0,+1)
   hatch:    { p: PIVOT, t: [0.00, 0.00, -0.25], fov: 76 },                  // 발밑 해치 (바닥)
@@ -89,10 +89,10 @@ export const LAYOUT = {
     crt: [0.948, 1.107, -0.036], crtSize: [0.4592, 0.4592],
     deposit: [0.944, 1.20, 0.3584], withdraw: [0.944, 1.04, 0.3584], capScale: 0.8,
     deadlineSign: [1.4395, 1.67, -0.036], signSize: [0.688, 0.104],
-    bonusBox: [1.4295, 1.88, -0.66], ticketBox: [1.4295, 1.22, -0.66],   // v2.5.0: 포스터 바로 옆으로 밀착 (빈틈 제거)
-    bonusSize: [0.38, 0.445], ticketSize: [0.38, 0.38],
+    bonusBox: [1.4295, 1.88, -0.69], ticketBox: [1.4295, 1.22, -0.69],   // v2.5.2: 키오스크에 가리지 않게 폭 0.30·중심 −0.69 (포스터 끝 −0.86와 0.02 간격)
+    bonusSize: [0.30, 0.352], ticketSize: [0.30, 0.30],
     shelf: [1.3635, 1.00, -0.66], cableBox: [0.90, 0.09, 0.32],
-    keyBox: [1.435, 1.44, 0.70],
+    keyBox: [1.435, 1.44, 0.90],   // v2.5.2: 키오스크 오른쪽 모서리(0.51)에 가리지 않게 0.70 → 0.90
   },
   // 남벽
   door: { pos: [-1.34, 0, 1.08], rotY: Math.PI / 2, scale: 0.92, dark: [-1.437, 1.06, 1.08], gold: [-1.431, 1.06, 1.08], goldbar: [-0.98, 0.05, 1.20], light: [-1.05, 1.50, 1.08], lightMax: 12 },   // v2.5.0: 서벽 남측으로 이동
@@ -914,7 +914,8 @@ export async function createRoom(canvas, hooks = {}) {
       return c ? c.toDataURL('image/png') : '';
     } catch (_) { return ''; }
   }
-  // v2.5.1 (P2-2): Key Box 전광판 동적 상태 — ??? → > N Φ → 해골/신성한 열쇠 → 수령 후 빈 박스
+  // v2.5.2 (P2-2): Key Box 전광판 동적 상태 — 모든 데드라인에서 다음 열쇠까지의 조건·진행도를 표시
+  //   design 256×280: progress(> N Φ + 열쇠 + sub + 진행 막대) / corpses(??? + 시체 N/5) / locked(???) / 해골·성스러운 열쇠 / 수령 후 빈 박스
   function paintKeyBox(g, W, H, d) {
     g.fillStyle = '#0d0c0a'; g.fillRect(0, 0, W, H);
     g.fillStyle = '#d7a81c';
@@ -924,22 +925,46 @@ export async function createRoom(canvas, hooks = {}) {
     g.textAlign = 'center'; g.textBaseline = 'middle';
     const mode = (d && d.mode) || 'locked';
     if (mode === 'taken') {
-      g.fillStyle = '#4a443a'; g.font = '900 38px "Galmuri11", sans-serif'; g.fillText('빈 박스', W / 2, H / 2);
+      g.fillStyle = '#4a443a'; g.font = '900 30px "Galmuri11", sans-serif'; g.fillText('빈 박스', W / 2, H / 2);
     } else {
-      const keyColor = mode === 'holy' ? '#fff3c4' : mode === 'skeleton' ? '#ff4a3a' : '#ff9a22';
-      const txt = mode === 'progress' ? `> ${d.label} Φ` : mode === 'locked' ? '???' : (mode === 'holy' ? '성스러운 열쇠' : mode === 'skeleton' ? '해골 열쇠' : '열쇠 제안');
-      g.fillStyle = mode === 'holy' ? '#ffe9a3' : mode === 'skeleton' ? '#ff6a5a' : '#ffd15c';
-      if (mode === 'progress') { g.font = '900 44px Oswald, monospace'; g.fillText(txt, W / 2, H / 2 - 26, W - 40); }
-      else if (mode === 'locked') { g.font = '900 92px Oswald, monospace'; g.fillText('???', W / 2, H / 2 - 20); }
-      else { g.font = '900 30px "Galmuri11", sans-serif'; g.fillText(txt, W / 2, H / 2 - 26, W - 40); }
+      const keyColor = mode === 'holy' ? '#fff3c4' : mode === 'skeleton' ? '#ff4a3a' : (mode === 'progress' ? '#ffb43a' : '#8a6a22');
+      const title = mode === 'progress' ? `> ${d.label} Φ`
+        : mode === 'holy' ? '성스러운 열쇠'
+        : mode === 'skeleton' ? '해골 열쇠'
+        : '???';
+      g.fillStyle = mode === 'holy' ? '#ffe9a3' : mode === 'skeleton' ? '#ff6a5a' : mode === 'progress' ? '#ffd15c' : '#9a8250';
+      if (mode === 'progress') {
+        let fs = 46; g.font = `900 ${fs}px Oswald, monospace`;
+        while (g.measureText(title).width > W - 44 && fs > 22) { fs -= 2; g.font = `900 ${fs}px Oswald, monospace`; }
+        g.fillText(title, W / 2, 64, W - 32);
+      } else if (mode === 'locked' || mode === 'corpses') {
+        g.font = '900 78px Oswald, monospace'; g.fillText('???', W / 2, 76);
+      } else {
+        g.font = '900 28px "Galmuri11", sans-serif'; g.fillText(title, W / 2, 58, W - 32);
+      }
       // 열쇠 실루엣 (머리 링 + 날 + 톱니)
-      g.save(); g.translate(W / 2, H / 2 + 36); g.strokeStyle = keyColor; g.lineWidth = 6; g.lineCap = 'round';
-      g.beginPath(); g.arc(-30, 0, 16, 0, Math.PI * 2); g.stroke();
-      g.beginPath(); g.moveTo(-14, 0); g.lineTo(46, 0); g.stroke();
-      g.beginPath(); g.moveTo(30, 0); g.lineTo(30, 14); g.moveTo(42, 0); g.lineTo(42, 12); g.stroke();
+      g.save(); g.translate(W / 2, 126); g.strokeStyle = keyColor; g.lineWidth = 6; g.lineCap = 'round';
+      g.beginPath(); g.arc(-24, 0, 13, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.moveTo(-11, 0); g.lineTo(38, 0); g.stroke();
+      g.beginPath(); g.moveTo(24, 0); g.lineTo(24, 12); g.moveTo(35, 0); g.lineTo(35, 10); g.stroke();
       g.restore();
+      // 하단 조건/진행 줄
+      const sub = (d && d.sub) || '';
+      if (sub) {
+        g.fillStyle = mode === 'locked' || mode === 'corpses' ? '#b09a62' : '#ffe2a0';
+        let fs2 = 22; g.font = `900 ${fs2}px "Galmuri11", sans-serif`;
+        while (g.measureText(sub).width > W - 30 && fs2 > 13) { fs2 -= 1; g.font = `900 ${fs2}px "Galmuri11", sans-serif`; }
+        g.fillText(sub, W / 2, 176, W - 28);
+      }
+      // 진행 막대 (다음 열쇠 데드라인까지)
+      if (typeof d.progress === 'number' && (mode === 'progress' || mode === 'corpses')) {
+        const bx = 28, bw = W - 56, by = 198, bh = 9;
+        g.fillStyle = '#2a2419'; g.fillRect(bx, by, bw, bh);
+        g.fillStyle = '#ffb43a'; g.fillRect(bx, by, Math.max(3, Math.round(bw * Math.max(0, Math.min(1, d.progress)))), bh);
+        g.strokeStyle = '#5a4a28'; g.lineWidth = 1.5; g.strokeRect(bx, by, bw, bh);
+      }
     }
-    g.fillStyle = '#8a7a5a'; g.font = '900 20px "Galmuri11", sans-serif'; g.fillText('열쇠 박스', W / 2, H - 34);
+    g.fillStyle = '#8a7a5a'; g.font = '900 15px "Galmuri11", sans-serif'; g.fillText('열쇠 박스', W / 2, H - 30);
   }
 
   // ── ATM CRT (512² 정사각) · 기한 전광판 · 보너스 박스 · 티켓 박스 ──────────────
@@ -3282,7 +3307,7 @@ export async function createRoom(canvas, hooks = {}) {
 
   return {
     ready: true,
-    version: '2.5.0',
+    version: '2.5.2',
     room: ROOM, pivot: PIVOT, presets: PRESETS,
     posterSig: () => posterSig,   // v2.5.0 QA: current live poster data signature (changes only when a poster was redrawn)
     focusLocked: () => !!(focusName && focusName !== 'overview' && focusName !== 'home' && PRESETS[focusName]),

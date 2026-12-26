@@ -90,6 +90,13 @@ function freshRun() {
     countdownUntil: 0, keysEarned: [],
     introDone: undefined,
     alive: true,
+    // v2.5.2 신규 원작 유물 32종 상태
+    jackpotNextRound: 0, sixPending: 0, crossBonus: 0, crossDown: false,
+    roundGemMul: 1, deadlineSymValMul: 1,
+    pepperRotten: 0, pepperCrushed: 0, pepperGold: 0, paintYellowRound: 0, paintBlueRound: 0,
+    noseStreak: 0, gemStreak: 0, nosePending: false, eyePending: false,
+    charmResellBonus: 0, hourglassTurns: 0, fruitBasketRounds: 0, aceClubsAcc: 0, aceSpadesAcc: 0,
+    jimbo: null, jimboSpinAdj: 0, jimboRounds: 0, blackPitSealed: null, vortexSealed: null, mawSealed: null, lastSkipped: 0,
   };
 }
 
@@ -228,6 +235,8 @@ export class Game {
     if (r.card === 'M12') rate += (r.cardInvest || 0);
     if (this.has('pawn_ticket') && r.atm >= r.debt * 0.5) rate += 4;
     if (this.has('loan_shark_pen') && r.coins >= 100) rate += 5;
+    if (this.has('jimbo_doll') && r.jimbo && Array.isArray(r.jimbo.ups) && r.jimbo.ups.includes('interest5')) rate += 5;   // v2.5.2
+    if (this.has('evil_deal')) rate *= 2;   // v2.5.2 악마의 계약서 — 이자 ×2
     return Math.max(0, rate);
   }
   interestEstimate() { const r = this.run; return r ? Math.floor(r.atm * this.effInterestRate() / 100) : 0; }
@@ -240,25 +249,40 @@ export class Game {
       + (r.symMultBonus || 0)
       + (this.has('shopping_cart') ? 2 * (r.freeRestocks || 0) : 0)
       + (this.has('recorded_voicemail') ? (r.phoneRerollTotal || 0) : 0);
+    if (this.has('black_lotus')) v += r.charms.reduce((s, c) => s + this.sellValue(c), 0);   // v2.5.2 검은 연꽃 — 재판매가 총합
+    if (this.has('jimbo_doll') && r.jimbo && Array.isArray(r.jimbo.ups) && r.jimbo.ups.includes('sym5')) v += 5;   // v2.5.2
     if (r.roundSymMul && r.roundSymMul !== 1) v *= r.roundSymMul;
+    if (this.has('evil_deal')) v *= 2;   // v2.5.2 악마의 계약서 — 심볼 배수 ×2
     return v;
   }
   patMultEff() {
     const r = this.run;
     const traitCharms = r.charms.filter((c) => c.trait && TRAITS[c.trait]).length;
-    return (r.patMult || 0) + (r.deadlinePatBonus || 0) + this.traitCount('dream')
+    let v = (r.patMult || 0) + (r.deadlinePatBonus || 0) + this.traitCount('dream')
       + (this.has('holey_wallet') ? Math.floor(r.tickets / 15) : 0)
       + (this.has('collector_album') ? traitCharms : 0);
+    // v2.5.2 신규 유물
+    if (this.has('flip_cross')) v += (r.crossBonus || 0);
+    if (this.has('chastity_belt')) v += Math.min(3, r.redRejected || 0);
+    if (this.has('jimbo_doll') && r.jimbo && Array.isArray(r.jimbo.ups) && r.jimbo.ups.includes('pat3')) v += 3;
+    if (this.has('evil_deal')) v *= 2;
+    return v;
   }
   curseChance() {
     const r = this.run; if (!r || r.deadlineIdx < CURSE_FROM) return 0;
     let mult = r.curseChanceMult || 1;
     if (r.card === 'M10') mult *= 2;
+    if (this.has('evil_deal')) mult *= 2;   // v2.5.2 악마의 계약서 — 666 확률 ×2
     if (r.card === 'M09' && r.phase === 'playing') {
       // v2.5.1 (P1-4): 무료 1스핀은 'Most Spins 선택'으로 취급 → 666 ×2
       if (r.roundMode === 'fewer') mult *= 0.5; else if (r.roundMode === 'most' || r.roundMode === 'under' || r.roundMode === 'free') mult *= 2;
     }
-    return Math.min(CURSE_CAP, CURSE_BASE * mult + r.curseChanceAdd + this.traitCount('omen') * 0.6);
+    let add = r.curseChanceAdd + this.traitCount('omen') * 0.6;
+    if (this.has('flip_cross') && r.crossDown) add += 3;                       // v2.5.2 뒤집히는 십자가(뒷면)
+    if (this.has('jimbo_doll') && r.jimbo) {                                    // v2.5.2 수상한 꼬마 인형 단점
+      if (r.jimbo.down === 'curse15') add += 1.5; else if (r.jimbo.down === 'curse30') add += 3.0;
+    }
+    return Math.min(CURSE_CAP, CURSE_BASE * mult + add);
   }
 
   // v2.4.1 (공식 교차검증 A1): 빚 = 기본 → 기억 카드 → 하드(+25%/데드라인 누적, D1 0%) → 시체 조각(+5%/개) → 유물
@@ -387,6 +411,40 @@ export class Game {
     else if (id === 'private_tutor' || id === 'electrician' || id === 'fortune_teller') {
       const key = MOD_SCALER_BY_CHARM[id].key; if (r.modDecay) r.modDecay[key] = 0;
     }
+    // v2.5.2 신규 32종
+    else if (id === 'hourglass') { addSlot(-1); t('hourglass', '유물 슬롯 -1 · 데드라인 종료마다 심볼/패턴 배수 번갈아 +1'); }
+    else if (id === 'jimbo_doll' && !r.jimbo) { this._rollJimbo(); t('jimbo_doll', `무작위 효과 확정 — ${this.jimboText(r.jimbo)}`); }
+    else if (id === 'hand_jackpot_doll') {
+      r.jackpotNextRound = (r.jackpotNextRound || 0) + 1;
+      t('hand_jackpot_doll', '다음 라운드 첫 스핀 잭팟 1회 확정 예약 · 이 유물은 폐기된다');
+      const i2 = r.charms.findIndex((x) => x.id === 'hand_jackpot_doll');
+      if (i2 >= 0) r.charms.splice(i2, 1);
+    }
+  }
+
+  // v2.5.2 수상한 꼬마 인형(Jimbo) — 단점 1 + 장점 2 무작위
+  _rollJimbo() {
+    const r = this.run;
+    const downs = ['curse15', 'curse30', 'spins-2', 'spins-3', 'discard3', 'discard5'];
+    const ups = ['retrig', 'interest5', 'sym5', 'pat3', 'ticket3', 'luck5', 'spins2', 'w_lemon', 'w_cherry', 'w_clover', 'w_bell', 'w_diamond', 'w_vault', 'w_seven', 'restock2'];
+    const down = downs[Math.floor(this.rand() * downs.length)];
+    const chosen = [];
+    while (chosen.length < 2) { const u = ups[Math.floor(this.rand() * ups.length)]; if (!chosen.includes(u)) chosen.push(u); }
+    r.jimbo = { down, ups: chosen };
+    r.jimboRounds = 0;
+    if (down === 'spins-2') r.jimboSpinAdj = (r.jimboSpinAdj || 0) - 2;
+    if (down === 'spins-3') r.jimboSpinAdj = (r.jimboSpinAdj || 0) - 3;
+    for (const u of chosen) {
+      if (u === 'spins2') r.jimboSpinAdj = (r.jimboSpinAdj || 0) + 2;
+      if (u.startsWith('w_')) { const sym = u.slice(2); r.symWeightBonus[sym] = (r.symWeightBonus[sym] || 0) + 1.6; }
+    }
+    return r.jimbo;
+  }
+  jimboText(j) {
+    if (!j) return '';
+    const dname = { curse15: '666 확률 +1.5%p', curse30: '666 확률 +3%p', 'spins-2': '라운드 스핀 -2', 'spins-3': '라운드 스핀 -3', discard3: '3라운드 후 폐기', discard5: '5라운드 후 폐기' };
+    const uname = { retrig: '모든 패턴 1회 추가 발동', interest5: '이자 +5%p', sym5: '심볼 배수 +5', pat3: '패턴 배수 +3', ticket3: '데드라인 종료 티켓 +3', luck5: '라운드 첫 스핀 Luck +5', spins2: '라운드 스핀 +2', restock2: '데드라인 시작 무료 리롤 +2', w_lemon: '레몬 확률 +2', w_cherry: '체리 확률 +2', w_clover: '클로버 확률 +2', w_bell: '종 확률 +2', w_diamond: '다이아 확률 +2', w_vault: '금고 확률 +2', w_seven: '7 확률 +2' };
+    return `단점[${dname[j.down] || j.down}] · 장점[${(j.ups || []).map((u) => uname[u] || u).join(' / ')}]`;
   }
 
   _unequipPassives(id) {
@@ -405,6 +463,7 @@ export class Game {
     else if (id === 'black_candle') { r.curseChanceAdd -= 3; r.patMult -= 2; }
     else if (id === 'cursed_diary') r.curseChanceAdd -= 1.5;
     else if (id === 'ash_circle') r.curseChanceAdd -= 1;
+    else if (id === 'hourglass') addSlot(1);   // v2.5.2
   }
 
   _brassScrub(trig) {
@@ -420,11 +479,48 @@ export class Game {
     if (!r) return false;
     const i = r.charms.findIndex((c) => c.id === id);
     if (i < 0) return false;
+    const snap = { id, charge: r.charms[i].charge || 0, trait: r.charms[i].trait || null, uses: r.charms[i].uses || 0 };
     this._unequipPassives(id);
     r.charms.splice(i, 1);
     if (id === 'gran_pouch') r.pouchBonus = 0;
+    this._onDiscard(id, snap, trig);   // v2.5.2 — 소용돌이/검은 구덩이/지하 아가리/꼬마 인형
     this._brassScrub(trig);
     return true;
+  }
+
+  // v2.5.2: 폐기 후처리 — 봉인 유물의 부활/재발동 · 소용돌이의 봉인 저장
+  _onDiscard(id, snap, trig) {
+    const r = this.run; if (!r) return;
+    const t = trig || (() => {});
+    if (id === 'black_pit' && r.blackPitSealed) {
+      const sealed = r.blackPitSealed; r.blackPitSealed = null;
+      t('black_pit', `검은 구덩이 폐기 · 봉인 해제 — ${CHARM[sealed] ? CHARM[sealed].name : sealed} 즉시 발동`);
+      this.applyInstantCharm(sealed, t);
+    } else if (id === 'vortex' && r.vortexSealed) {
+      const sv = r.vortexSealed; r.vortexSealed = null;
+      if (CHARM[sv.id]) {
+        r.charms.push({ id: sv.id, charge: sv.charge || 0, trait: sv.trait || null, uses: sv.uses || 0 });
+        this.applyCharmOnAcquire(sv.id, t);
+        t('vortex', `소용돌이 폐기 · ${CHARM[sv.id].name} 되살아나 즉시 장착`);
+      }
+    } else if (id === 'underground_maw' && r.mawSealed) {
+      const ab = r.mawSealed; r.mawSealed = null;
+      t('underground_maw', '지하 아가리 폐기 · 봉인 해제 — 전화 능력 1회 재발동');
+      this.applyCall(ab, 1);
+    } else if (id !== 'vortex' && id !== 'black_pit' && id !== 'underground_maw' && this.has('vortex') && snap) {
+      r.vortexSealed = { id: snap.id, trait: snap.trait || null, charge: snap.charge || 0, uses: snap.uses || 0 };
+      t('vortex', `소용돌이 · ${CHARM[snap.id] ? CHARM[snap.id].name : snap.id} 봉인 (소용돌이 폐기 시 부활)`);
+    }
+    if (id === 'jimbo_doll' && r.jimbo) {
+      let adj = 0;
+      if (r.jimbo.down === 'spins-2') adj -= 2; else if (r.jimbo.down === 'spins-3') adj -= 3;
+      for (const u of r.jimbo.ups || []) {
+        if (u === 'spins2') adj += 2;
+        if (u.startsWith('w_')) { const sym = u.slice(2); r.symWeightBonus[sym] = (r.symWeightBonus[sym] || 0) - 1.6; }
+      }
+      r.jimboSpinAdj = (r.jimboSpinAdj || 0) - adj;
+      r.jimbo = null;
+    }
   }
 
   syncRecords() {
@@ -522,7 +618,8 @@ export class Game {
         if (r.card === 'M04') tickets += 2;
       }
     }
-    const spins = base + (this.has('spare_lever') ? 2 : 0) + (r.contractSpins || 0);
+    let spins = base + (this.has('spare_lever') ? 2 : 0) + (r.contractSpins || 0);
+    if (r.jimboSpinAdj) spins = Math.max(1, spins + r.jimboSpinAdj);   // v2.5.2 수상한 꼬마 인형 — 스핀 수 보정 (최소 1)
     // v2.5.0 (#42389, CloverPit 공식): 레버 비용은 라운드 시작 순간 '한 번에' 선불 결제 — spin() 은 코인을 차감하지 않는다.
     //   spring_coil(풀린 태엽 코일): 첫 스핀 1회분을 선불에서 미리 할인(환급)한다.
     const springSave = (!free && base > 0 && this.has('spring_coil')) ? cost : 0;
@@ -535,6 +632,8 @@ export class Game {
     r.tokenUsedRound = false; r.wobblyUsedRound = 0; r.pigeonUsedRound = false; r.thimbleUsedRound = false; r.dictUsedRound = false;
     r.diaryStep = 0; r.roundTopSym = {}; r.roundPatBaseAdd = 0; r.roundPatMul = 1;
     r.roundSymMul = 1; r.retrigRound = 0; r.fruitRetrig = 0; r.roundHas999 = false; r.roundSaw666 = false; r.lockringUses = 0; r.roundLost666 = 0;
+    r.roundGemMul = 1; r.paintYellowRound = 0; r.paintBlueRound = 0;   // v2.5.2 라운드 한정 상태
+    if (r.jackpotNextRound > 0) { r.jackpotPending = (r.jackpotPending || 0) + r.jackpotNextRound; r.jackpotNextRound = 0; }   // 손바닥 잭팟 인형
     if (this.has('warm_kettle')) { r.pendingLuck += 2; }
     return { ok: true, spins, mode: m, tickets, cost, under, free, base, upfront, springSave };
   }
@@ -597,6 +696,19 @@ export class Game {
     if (this.has('chili_tin') && rchance(0.15)) {
       luck += 7; luckLog.push({ k: '고춧가루', v: 7 }); r.chiliUses += 1; trig('chili_tin', 'Luck +7');
       if (r.chiliUses >= 9) this.discardCharm('chili_tin', trig);
+    }
+    // v2.5.2 후추 3종 — [무작위] 이번 스핀 Luck +누적 보너스 (데드라인까지 누적)
+    if (this.has('rotten_pepper') && rchance(0.10)) {
+      const v = r.pepperRotten || 0; luck += v; luckLog.push({ k: '썩은 후추', v }); trig('rotten_pepper', `썩은 후추 · Luck +${v}`);
+    }
+    if (this.has('crushed_pepper') && rchance(0.10)) {
+      const v = r.pepperCrushed || 0; luck += v; luckLog.push({ k: '빻은 후추', v }); trig('crushed_pepper', `빻은 후추 · Luck +${v}`);
+    }
+    if (this.has('gold_pepper') && rchance(0.15)) {
+      const v = r.pepperGold || 0; luck += v; luckLog.push({ k: '금박 후추', v }); trig('gold_pepper', `금박 후추 · Luck +${v}`);
+    }
+    if (this.has('jimbo_doll') && r.jimbo && Array.isArray(r.jimbo.ups) && r.jimbo.ups.includes('luck5') && spinIdx === 1) {
+      luck += 5; luckLog.push({ k: '수상한 꼬마 인형', v: 5 }); trig('jimbo_doll', '수상한 꼬마 인형 · 라운드 첫 스핀 Luck +5');
     }
     if (this.has('crooked_coin') && rchance(0.15)) {
       const v = (1 + Math.floor(rand() * 5)) * (rand() < 0.5 ? 1 : -1);
@@ -680,6 +792,20 @@ export class Game {
         forcedShape = 'seed';
         trig('sowing_seed', `씨 뿌리기 · LINE-4 확정 · ${SYMB[sym].name}`);
         r.seedPending = false;
+      } else if (r.nosePending && this.has('wrinkled_nose')) {
+        const sym = f.luckSym || pickSym();
+        const useAbove = rand() < 0.5;
+        const pl = (useAbove ? PATTERN.mtn : PATTERN.valley).placements[0];
+        for (const i of pl) grid[i] = sym;
+        forcedShape = 'nose';
+        trig('wrinkled_nose', `찡그린 코 · ${useAbove ? '천상(산)' : '지상(골)'} 패턴 확정 · ${SYMB[sym].name}`);
+        r.nosePending = false;
+      } else if (r.eyePending && this.has('eyeball_jar')) {
+        const sym = f.luckSym || pickSym();
+        for (const i of PATTERN.eye.placements[0]) grid[i] = sym;
+        forcedShape = 'eyeball';
+        trig('eyeball_jar', `눈알 유리병 · EYE 패턴 확정 · ${SYMB[sym].name}`);
+        r.eyePending = false;
       }
       if (luck > 0 && !lockedFull) {
         // v2.4: 무작위 N칸 배치 — 모양 강제 제거 · 확정 패턴 칸은 덮지 않는다
@@ -741,6 +867,12 @@ export class Game {
     if (f.six === 'single') singleSix = true;
     if (f.six === 'triple') { curseRolled = true; doubleSix = false; singleSix = false; }
     if (f.six === 'none' && f.curse === undefined) { curseRolled = false; doubleSix = false; singleSix = false; }
+    // v2.5.2 씌인 휴대폰 — 적립된 다음 스핀 666 확정
+    if (r.sixPending > 0 && canSix && f.six === undefined && (f.curse === undefined || f.curse === true)) {
+      curseRolled = true; doubleSix = false; singleSix = false;
+      r.sixPending -= 1;
+      trig('possessed_phone', `씌인 휴대폰 · 666 확정 발동 (남은 적립 ${r.sixPending})`);
+    }
     // v2.4 찢어진 편지(M16): D3+ 매 데드라인 마지막 라운드에 666 최소 1개 보장
     if (r.card === 'M16' && r.deadlineIdx >= CURSE_FROM && r.round === r.roundsTotal && !r.roundSaw666 && r.spinsLeft === 0
       && !r.sacredMode && !curseRolled && !doubleSix && !singleSix && f.curse === undefined && f.six === undefined) {
@@ -815,6 +947,8 @@ export class Game {
       if (this.has('goats_bell')) { r.roundSymMul = (r.roundSymMul || 1) * 2; trig('goats_bell', '6 목격 · 이번 라운드까지 심볼 배수 ×2'); }
       // v2.4 (#95): 666 볼 때마다 이번 라운드까지 레몬·체리 패턴 1회 추가 발동
       if (this.has('ash_circle')) { r.fruitRetrig = (r.fruitRetrig || 0) + 1; trig('ash_circle', '6 목격 · 이번 라운드까지 레몬·체리 패턴 1회 추가 발동'); }
+      // v2.5.2 수정 해골 — 666을 볼 때마다 이번 라운드까지 다이아·금고·7 값 ×3
+      if (curseRolled && this.has('crystal_skull')) { r.roundGemMul = (r.roundGemMul || 1) * 3; trig('crystal_skull', `666 목격 · 이번 라운드까지 다이아·금고·7 값 ×3 (현재 ×${r.roundGemMul})`); }
     }
     const curseBlocked = !!curse;
     // v2.5.1 (P1-12): 성역 999도 '666을 굴린 것'으로 취급 — 시체 조각 드롭
@@ -833,6 +967,16 @@ export class Game {
         if (ch[mid] > 0 && rand() * 100 < ch[mid]) { m = m || {}; m[mid] = true; anyMod = true; }
       }
       gridMods[i] = m;
+    }
+    // v2.5.2 일곱 악마 조약돌 — 한 스핀에 7이 7개 보이면 전부 황금 7로 변환
+    if (this.has('seven_sins_stone')) {
+      const sevens = [];
+      for (let i = 0; i < 15; i++) if (grid[i] === 'seven') sevens.push(i);
+      if (sevens.length >= 7) {
+        for (const i of sevens) { gridMods[i] = gridMods[i] || {}; gridMods[i].golden = true; }
+        anyMod = true;
+        trig('seven_sins_stone', `7이 ${sevens.length}개 · 전부 황금 7로 변환`);
+      }
     }
 
     // ── 4) Hits & retriggers ─────────────────────────────────────────────────
@@ -858,7 +1002,39 @@ export class Game {
         hits = findPatterns(grid, { s2: r.s2Unlocked || [] });
       }
     }
+    // v2.5.2 진통제 병 — 한 스핀에 패턴이 1개만 나오면 그 심볼들을 가장 값비싼 심볼로 변환
+    if (!curseBlocked && hits.length === 1 && this.has('painkiller_bottle') && hits[0].id !== 'jackpot') {
+      const h0 = hits[0];
+      let best = SYMBOL_IDS[0];
+      for (const sid of SYMBOL_IDS) if ((r.symVal[sid] || 0) > (r.symVal[best] || 0)) best = sid;
+      if (best !== h0.symbol) {
+        for (const c of h0.cells) grid[c] = best;
+        trig('painkiller_bottle', `단독 패턴 변환 · ${SYMB[h0.symbol].name} → ${SYMB[best].name}`);
+        hits = findPatterns(grid, { s2: r.s2Unlocked || [] });
+      }
+    }
+    const rawHitN = hits.length;
     if (!curseBlocked && hits.length) {
+      const origHits = hits.filter((h) => !h.retrig);
+      // v2.5.2 신규 재발동 — 깨진 계산기 · 과일 바구니 · 물감 통 2종
+      if (this.has('broken_calculator') && rchance(0.35)) {
+        for (const h of origHits) hits.push({ ...h, retrig: true });
+        trig('broken_calculator', '깨진 계산기 · 이번 스핀 패턴 1회 추가 발동');
+      }
+      if (this.has('fruit_basket')) {
+        const fh = origHits.filter((h) => h.symbol === 'cherry' || h.symbol === 'lemon');
+        if (fh.length) { for (const h of fh) hits.push({ ...h, retrig: true }); trig('fruit_basket', '과일 바구니 · 과일 패턴 1회 추가 발동'); }
+      }
+      if ((r.paintYellowRound || 0) > 0) {
+        const YS = ['lemon', 'bell', 'vault', 'seven'];
+        const yh = origHits.filter((h) => YS.includes(h.symbol));
+        if (yh.length) for (let k = 0; k < r.paintYellowRound; k++) for (const h of yh) hits.push({ ...h, retrig: true });
+      }
+      if ((r.paintBlueRound || 0) > 0) {
+        const BS = ['cherry', 'clover', 'diamond'];
+        const bh = origHits.filter((h) => BS.includes(h.symbol));
+        if (bh.length) for (let k = 0; k < r.paintBlueRound; k++) for (const h of bh) hits.push({ ...h, retrig: true });
+      }
       if (this.has('second_verse') && r.roundSpinIndex === 1) {
         const base = hits.slice();
         for (const h of base) hits.push({ ...h, retrig: true });
@@ -895,9 +1071,11 @@ export class Game {
       estInt = Math.floor(r.atm * rate / 100);
       symMultEff = this.symMultEff();
       patMultEff = this.patMultEff();
+      const dlm = r.deadlineSymValMul || 1;   // v2.5.2 거대 버섯
       let raw = hits.map((h) => {
         const pv = ((r.patVal[h.id] * (1 + (r.roundPatBaseAdd || 0))) + r.roundPatAdd) * r.roundPatDouble * (r.roundPatMul || 1);
-        const sv = r.symVal[h.symbol] * symMultEff;
+        const gemMul = (r.roundGemMul && (h.symbol === 'diamond' || h.symbol === 'vault' || h.symbol === 'seven')) ? r.roundGemMul : 1;   // v2.5.2 수정 해골
+        const sv = r.symVal[h.symbol] * symMultEff * dlm * gemMul;
         return { ...h, pv, sv, size: h.cells.length, base: Math.max(0, Math.round(sv * pv * patMultEff)) };
       });
       raw.sort((a, b) => b.base - a.base);
@@ -905,7 +1083,8 @@ export class Game {
         raw = raw.map((h, i) => {
           if (i >= 2) {
             const addBase = SYMB[h.symbol].base * (i - 1);
-            const sv2 = (r.symVal[h.symbol] + addBase) * symMultEff;
+            const gemMul2 = (r.roundGemMul && (h.symbol === 'diamond' || h.symbol === 'vault' || h.symbol === 'seven')) ? r.roundGemMul : 1;
+            const sv2 = (r.symVal[h.symbol] + addBase) * symMultEff * dlm * gemMul2;
             return { ...h, sv: sv2, base: Math.max(0, Math.round(sv2 * h.pv * patMultEff)), mushroom: true };
           }
           return h;
@@ -951,6 +1130,21 @@ export class Game {
         const last = hitList[hitList.length - 1];
         for (let k = 0; k < obsessN; k++) hitList.push({ ...last, retrig: true, traitRetrig: true });
         trig(null, `[집념] 각인 · ${PATTERN[last.id].name} 1회 추가 발동`);
+      }
+      // 수상한 꼬마 인형 장점 — 모든 패턴 1회 추가 발동
+      if (this.has('jimbo_doll') && r.jimbo && Array.isArray(r.jimbo.ups) && r.jimbo.ups.includes('retrig') && hitList.length) {
+        const base = hitList.slice();
+        for (const h of base) hitList.push({ ...h, retrig: true });
+        trig('jimbo_doll', '수상한 꼬마 인형 · 모든 패턴 1회 추가 발동');
+      }
+      // v2.5.2 진주 목걸이 — 다이아/금고 단독 1패턴이면 2회 추가 발동, 마지막은 2배
+      if (this.has('pearl_necklace') && rawHitN === 1 && hitList.length) {
+        const h0 = hitList[0];
+        if (h0.symbol === 'diamond' || h0.symbol === 'vault') {
+          hitList.push({ ...h0, retrig: true });
+          hitList.push({ ...h0, retrig: true, score: h0.score * 2, pearlDouble: true });
+          trig('pearl_necklace', `진주 목걸이 · ${SYMB[h0.symbol].name} 단독 1패턴 — 2회 추가 발동 · 마지막 2배`);
+        }
       }
 
       total = hitList.reduce((s, h) => s + h.score, 0);
@@ -1035,6 +1229,16 @@ export class Game {
         if (!r.giltBrushSymbols.includes(h.symbol)) r.giltBrushSymbols.push(h.symbol);
         r.roundTopSym[h.symbol] = (r.roundTopSym[h.symbol] || 0) + h.score;
       }
+      // v2.5.2 신규 득점 트리거
+      if (this.has('clover_bell') && hitList.some((h) => h.symbol === 'clover') && hitList.some((h) => h.symbol === 'bell')) {
+        r.freeRestocks = (r.freeRestocks || 0) + 3; trig('clover_bell', '클로버·종 동시 득점 · 상점 무료 리롤 +3');
+      }
+      if (this.has('huge_mushroom') && nHits >= 15) {
+        r.deadlineSymValMul = (r.deadlineSymValMul || 1) * 2; trig('huge_mushroom', '한 스핀 15패턴 이상 · 이번 데드라인까지 모든 심볼값 ×2');
+      }
+      if (this.has('rotten_pepper') && nHits >= 3) {
+        r.pepperRotten = (r.pepperRotten || 0) + 3; trig('rotten_pepper', `3패턴 이상 · 썩은 후추 보너스 +3 누적 (현재 +${r.pepperRotten})`);
+      }
       r.blankStreak = 0; r.lastSpinBlank = false; r.smallStarPending = false;
     } else if (!curseBlocked) {
       r.blankStreak += 1; r.lastSpinBlank = true; r.scoreStreak = 0;
@@ -1056,6 +1260,27 @@ export class Game {
       if (this.has('extra_slot_token') && !r.tokenUsedRound) {
         r.tokenUsedRound = true; r.spinsLeft += 1; trig('extra_slot_token', '꽝 · 라운드 1회 스핀 +1');
       }
+    }
+
+    // v2.5.2 찡그린 코 · 눈알 유리병 — 연속 스핀 추적
+    if (!curseBlocked) {
+      const bigPat = hitList.some((h) => h.size >= 5);
+      if (bigPat) r.noseStreak = 0;
+      else {
+        r.noseStreak = (r.noseStreak || 0) + 1;
+        if (r.noseStreak >= 3 && this.has('wrinkled_nose') && !r.nosePending) {
+          r.noseStreak = 0; r.nosePending = true;
+          trig('wrinkled_nose', '5칸 이상 패턴 없이 3스핀 연속 · 다음 스핀 천상/지상 확정');
+        }
+      }
+      const gemHit = hitList.some((h) => h.symbol === 'diamond' || h.symbol === 'vault' || h.symbol === 'seven');
+      if (scored && gemHit) {
+        r.gemStreak = (r.gemStreak || 0) + 1;
+        if (r.gemStreak >= 3 && this.has('eyeball_jar') && !r.eyePending) {
+          r.gemStreak = 0; r.eyePending = true;
+          trig('eyeball_jar', '다이아·금고·7 3스핀 연속 득점 · 다음 스핀 EYE 확정');
+        }
+      } else if (!scored) r.gemStreak = 0;
     }
 
     // v2.3: 999 2배 — 득점 뒤(이번 스핀 몫 포함) 라운드 누적 전체를 한 번 더 지급 (bugfix #6)
@@ -1113,6 +1338,14 @@ export class Game {
       } else r.symMultBonus = 0;
     }
     r.triggersThisRound += r.triggersThisSpin;
+    // v2.5.2 스페이드 카드 — 라운드에서 유물 7회 발동마다 7 값 기본값만큼 영구 성장
+    if (this.has('ace_spades') && r.triggersThisSpin > 0) {
+      r.aceSpadesAcc = (r.aceSpadesAcc || 0) + r.triggersThisSpin;
+      while (r.aceSpadesAcc >= 7) {
+        r.aceSpadesAcc -= 7; r.symVal.seven += SYMB.seven.base;
+        trig('ace_spades', `유물 7회 발동 · 7 기본값만큼(+${SYMB.seven.base}) 영구 성장`);
+      }
+    }
     if (this.has('prayer_bead')) {
       while (r.triggersThisRound >= 5) {
         r.triggersThisRound -= 5; r.pendingLuck += 7;
@@ -1156,6 +1389,7 @@ export class Game {
     let ticket = Math.max(0, r.roundTickets || (r.roundMode === 'fewer' ? 2 : 1));
     if (r.card === 'M05') ticket = 0;
     if (this.has('copper_piggy')) { ticket = Math.max(0, ticket - 1); trig('copper_piggy', '구리 저금통 · 완료 티켓 -1'); }
+    if (this.has('evil_deal')) { ticket *= 2; trig('evil_deal', `악마의 계약서 · 완료 티켓 ×2 (+${ticket})`); }   // v2.5.2
     r.tickets += ticket;
     // v2.3: 이자 7% — ATM 이 '현금'으로 지급 (자동 복리 금지 → 다시 입금해야 복리)
     const rate = this.effInterestRate();
@@ -1201,11 +1435,39 @@ export class Game {
       }
     }
 
+    // v2.5.2 신규 라운드 종료 훅
+    if (this.has('fertilizer_sack')) {
+      r.charmResellBonus = (r.charmResellBonus || 0) + 1;
+      trig('fertilizer_sack', `라운드 종료 · 테이블 유물 재판매가 +1 (현재 +${r.charmResellBonus})`);
+    }
+    if (this.has('fruit_basket')) {
+      r.fruitBasketRounds = (r.fruitBasketRounds || 0) + 1;
+      if (r.fruitBasketRounds >= 10) { this.discardCharm('fruit_basket', trig); trig('fruit_basket', '과일 바구니 · 10라운드 경과로 폐기'); }
+    }
+    if (this.has('jimbo_doll') && r.jimbo) {
+      r.jimboRounds = (r.jimboRounds || 0) + 1;
+      const lim = r.jimbo.down === 'discard3' ? 3 : r.jimbo.down === 'discard5' ? 5 : 0;
+      if (lim && r.jimboRounds >= lim) { this.discardCharm('jimbo_doll', trig); trig('jimbo_doll', `수상한 꼬마 인형 · ${lim}라운드 경과로 폐기`); }
+    }
+    if (this.has('d20')) {
+      let n = 0;
+      const pool = this.shopPool();
+      for (let i = 0; i < 4; i++) {
+        const ch = r.drawers[i] && r.drawers[i][0];
+        if (!ch) continue;
+        const pick = this._rollOffer(pool);
+        r.drawers[i][0] = { id: pick.id, charge: isButtonCharm(pick) ? (pick.charges || 1) : 0, trait: null, uses: 0 };
+        n += 1;
+      }
+      if (n) trig('d20', `이십면체 주사위 · 서랍 유물 ${n}개를 새 무작위 유물로 교체`);
+    }
+
     // round-scoped reset
     r.lastRoundHad666 = r.roundHas666; r.roundHas666 = false;
     r.lastRoundHad999 = r.roundHas999; r.roundHas999 = false;
     r.roundLost666 = 0;   // v2.5.1 (P1-3): M10 회수는 '같은 라운드' 안에서만
     r.roundSymMul = 1; r.retrigRound = 0; r.fruitRetrig = 0; r.roundSaw666 = false;
+    r.roundGemMul = 1; r.paintYellowRound = 0; r.paintBlueRound = 0;   // v2.5.2 라운드 한정
     r.roundEarned = 0; r.roundPatAdd = 0; r.roundPatBaseAdd = 0; r.roundPatDouble = 1; r.roundPatMul = 1;
     r.giltBrushSymbols = []; r.roundSpinIndex = 0; r.roundTopSym = {};
     r.roundMode = null; r.roundTickets = 0; r.freeSpinActive = false; r.spinsLeft = 0; r.roundSpinCostPaid = 0; r.roundCostFull = 0;
@@ -1275,7 +1537,21 @@ export class Game {
     const payCoins = Math.min(r.coins, remAfterAtm);
     r.coins -= payCoins;
     let ticketsBonus = 0;
-    if (skipped > 0) { ticketsBonus = skipped * (r.card === 'M03' ? 2 : 4); r.tickets += ticketsBonus; }
+    if (skipped > 0) {
+      ticketsBonus = skipped * (r.card === 'M03' ? 2 : 4);
+      if (this.has('evil_deal')) ticketsBonus *= 2;   // v2.5.2 악마의 계약서 — 데드라인 티켓 보상 ×2
+      r.tickets += ticketsBonus;
+    }
+    if (this.has('jimbo_doll') && r.jimbo && Array.isArray(r.jimbo.ups) && r.jimbo.ups.includes('ticket3')) {
+      r.tickets += 3; trig('jimbo_doll', '수상한 꼬마 인형 · 데드라인 종료 티켓 +3');
+    }
+    // v2.5.2 모래시계 — 데드라인 종료마다 심볼/패턴 배수를 번갈아 +1
+    if (this.has('hourglass')) {
+      r.hourglassTurns = (r.hourglassTurns || 0) + 1;
+      if (r.hourglassTurns % 2 === 1) { r.symMult += 1; trig('hourglass', `모래시계 · 심볼 배수 +1 영구 (현재 +${r.symMult})`); }
+      else { r.patMult += 1; trig('hourglass', `모래시계 · 패턴 배수 +1 영구 (현재 +${r.patMult})`); }
+    }
+    r.lastSkipped = skipped;   // v2.5.2 금박 후추 — 다음 데드라인 보너스 계산용
     // 각인 [단골] — 데드라인 종료 시 티켓 +3 (보유 유물 1개당)
     const regularN = this.traitCount('regular');
     if (regularN > 0) { r.tickets += 3 * regularN; trig(null, `[단골] 각인 ×${regularN} · 티켓 +${3 * regularN}`); }
@@ -1527,7 +1803,15 @@ export class Game {
     const tone = r.pendingCall;
     // v2.4 (#18 동네 방송 마이크 · M18 첫 설렘): 전화에서 고른 능력이 1회 더 발동
     const times = 1 + (this.has('town_mic') ? 1 : 0) + (r.card === 'M18' ? 1 : 0);
-    const applied = this.applyCall(id, times);
+    let applied;
+    // v2.5.2 지하 아가리 — 전화에서 고른 능력 1개 봉인 · 폐기 시 해제 후 1회 재발동
+    if (this.has('underground_maw') && !r.mawSealed) {
+      r.mawSealed = id;
+      const cd = CALL_BY_ID[id];
+      applied = { id, text: `지하 아가리 · 전화 능력 "${cd ? cd.desc : id}" 봉인 (이 유물 폐기 시 해제·재발동)` };
+    } else {
+      applied = this.applyCall(id, times);
+    }
     if (tone === 'red') r.acceptedRed = true;
     if (tone === 'white') { r.sacredMode = true; r.whiteSeen = true; }
     if (this.has('chant_counter')) { r.tickets += 2; applied.text += ' · 염불 카운터 티켓 +2'; }
@@ -1729,6 +2013,10 @@ export class Game {
     r.phoneRerollCount = 0; r.phoneFreeUsed = false; r.callHeld = false; r.callViewed = false; r.callHungUp = false; r.pendingCall = null; r.callOptions = []; r.ringing = false;
     r.clockUses = 0; r.snapBonus = Object.fromEntries(SYMBOL_IDS.map((id) => [id, 0]));
     r.luckEventsDeadline = 0; r.rainUsedDeadline = false; r.brassUsedDeadline = false;
+    // v2.5.2 데드라인 리셋 — 후추 보너스 · 버섯/수정 해골 배수 · 연속 패턴 상태 · 물감 통
+    r.deadlineSymValMul = 1; r.roundGemMul = 1; r.paintYellowRound = 0; r.paintBlueRound = 0;
+    r.pepperRotten = 0; r.pepperCrushed = 0; r.pepperGold = 4 * (r.lastSkipped || 0); r.lastSkipped = 0;
+    r.nosePending = false; r.eyePending = false; r.noseStreak = 0; r.gemStreak = 0;
     r.tokenUsedRound = false; r.wobblyUsedRound = 0; r.pigeonUsedRound = false; r.thimbleUsedRound = false; r.dictUsedRound = false; r.diaryStep = 0; r.lockringUses = 0;
     r.roundTopSym = {}; r.seedPending = false; r.ashPending = false; r.strayPending = false; r.smallStarPending = false;
     r.shopDisc = 0; r.underSpins = 0;
@@ -1740,6 +2028,8 @@ export class Game {
     // v2.4 기억 카드 · 유물 데드라인 시작 훅
     if (r.card === 'M02') { r.freeRestocks = (r.freeRestocks || 0) + 2; }
     if (this.has('shopping_cart')) { r.freeRestocks = (r.freeRestocks || 0) + 1; }
+    if (this.has('evil_deal')) r.freeRestocks = (r.freeRestocks || 0) + 2;   // v2.5.2 악마의 계약서
+    if (this.has('jimbo_doll') && r.jimbo && Array.isArray(r.jimbo.ups) && r.jimbo.ups.includes('restock2')) r.freeRestocks = (r.freeRestocks || 0) + 2;   // v2.5.2
     // v2.4 해골: 매 데드라인 시작 시 장착된 다른 시체 조각 수만큼 빈 서랍에 무료 유물 생성
     this._skullDeadlineStart();
     if (next >= 2 && r.olsNext === null) r.olsNext = r.spinNum + 1 + Math.floor(this.rand() * 5);
@@ -1864,6 +2154,7 @@ export class Game {
     }
     r.shopOffers = offers;
     r.shopDisc = 0;
+    if (!opts.silent) r.pepperCrushed = (r.pepperCrushed || 0) + 2;   // v2.5.2 빻은 후추 — 이번 데드라인 리롤 1회당 보너스 +2
     if (!opts.silent && !opts.forced) {
       this._fireRestock('shop', opts.trig);
     }
@@ -1885,11 +2176,26 @@ export class Game {
     const triggers = [];
     const trig = (charmId, text) => triggers.push({ charm: charmId, name: CHARM[charmId].name, emoji: CHARM[charmId].emoji, text });
     if (kind === 'instant') {
-      this.applyInstantCharm(off.id, trig);
+      // v2.5.2 검은 구덩이 — 슬롯 0 유물 구매 시 발동을 봉인(동시 1개) · 폐기 시 해제 후 즉시 발동
+      if (this.has('black_pit') && !r.blackPitSealed) {
+        r.blackPitSealed = off.id;
+        trig('black_pit', `검은 구덩이 · ${c.name} 발동 봉인 (폐기 시 해제·발동)`);
+      } else {
+        this.applyInstantCharm(off.id, trig);
+      }
     } else {
       r.charms.push({ id: off.id, charge: isButtonCharm(c) ? 1 : 0, trait: off.trait || null, uses: 0 });
       if (off.trait) this.records.traitsSeen[off.trait] = true;
       this.applyCharmOnAcquire(off.id, trig);
+    }
+    // v2.5.2 클로버 카드 — 상점에서 티켓 3장 쓸 때마다 클로버·종 기본값만큼 영구 성장
+    if (this.has('ace_clubs')) {
+      r.aceClubsAcc = (r.aceClubsAcc || 0) + price;
+      while (r.aceClubsAcc >= 3) {
+        r.aceClubsAcc -= 3;
+        r.symVal.clover += SYMB.clover.base; r.symVal.bell += SYMB.bell.base;
+        trig('ace_clubs', `상점 티켓 3장 사용 · 클로버·종 기본값만큼(+${SYMB.clover.base}) 영구 성장`);
+      }
     }
     this._markCorpseFound(off.id);
     // v2.4 성난 자본가: 유물 구매마다 권표 확률 +1%p (최대 25%)
@@ -1926,6 +2232,37 @@ export class Game {
       const gain = Math.floor(r.debt * 0.3);
       r.coins += gain; this.trackAssets(); trig('crumpled_briefcase', `현재 빚의 30% 획득 +${fmtNum(gain)}`);
     }
+    // v2.5.2 은박 포춘 쿠키 — Luck(행운) 관련 유물로 상점 리롤 · 부족분 일반
+    else if (id === 'fortune_cookie_foil') {
+      this._restockFrom((c) => c.id !== 'gold_lighter' && c.id !== 'fortune_cookie_foil' && ((c.tags || []).includes('행운') || /Luck/i.test(c.desc || '')), '은박 포춘 쿠키 · Luck 관련 유물', trig);
+    }
+    // v2.5.2 사진 앨범 — 심볼 사진 유물(snap_*)로 상점 리롤 · 부족분 일반
+    else if (id === 'photo_book') {
+      this._restockFrom((c) => c.id.startsWith('snap_'), '사진 앨범 · 심볼 사진 유물', trig);
+    }
+  }
+
+  // v2.5.2 특정 계열 유물로 상점을 즉시 리롤 (부족한 칸은 일반 상점 풀로 채움)
+  _restockFrom(filter, label, trig) {
+    const r = this.run;
+    const slots = r.card === 'M02' ? 3 : 4;
+    const offers = [];
+    const primary = SHOP_CHARMS.filter((c) => filter(c));
+    const p1 = primary.slice();
+    while (offers.length < slots && p1.length) {
+      const pick = p1.splice(Math.floor(this.rand() * p1.length), 1)[0];
+      offers.push({ id: pick.id, price: this.offerPrice(pick, null), sold: false, trait: null });
+    }
+    if (offers.length < slots) {
+      const used = new Set([...primary.map((c) => c.id), 'gold_lighter']);
+      const p2 = this.shopPool().filter((c) => !used.has(c.id));
+      while (offers.length < slots && p2.length) {
+        const pick = this._rollOffer(p2); p2.splice(p2.indexOf(pick), 1);
+        offers.push({ id: pick.id, price: this.offerPrice(pick, null), sold: false, trait: null });
+      }
+    }
+    r.shopOffers = offers; r.shopDisc = 0;
+    if (trig) trig(null, `${label} ${offers.length}칸 리롤`);
   }
 
   sellValue(ch) {
@@ -1935,6 +2272,7 @@ export class Game {
     let v = def.price;
     if (ch.trait && TRAITS[ch.trait]) v += TRAITS[ch.trait].price;
     if (ch.id === 'canned_sardine') v *= 2;    // v2.4 통조림 정어리: 이 유물의 재판매가 2배
+    if (this.run && this.run.charmResellBonus) v += this.run.charmResellBonus;   // v2.5.2 비료 자루
     return Math.max(0, v);
   }
 
@@ -1946,11 +2284,14 @@ export class Game {
     const def = CHARM[id];
     if (def && def.sellable === false) return { error: 'UNSELLABLE' };
     const value = this.sellValue(ch);
+    const snap = { id, charge: ch.charge || 0, trait: ch.trait || null, uses: ch.uses || 0 };
     r.charms.splice(idx, 1);
     this._unequipPassives(id);
     r.tickets += value;   // v2.3: 판매가 = 재판매가 (기본가 + 각인 보정), +1T 고정 아님
     const triggers = [{ charm: id, name: def.name, emoji: def.emoji, text: `재판매 · 티켓 +${value}` }];
-    if (id !== 'brass_scrub') this._brassScrub((cid, tx) => triggers.push({ charm: cid, name: CHARM[cid].name, emoji: CHARM[cid].emoji, text: tx }));
+    const trigF = (cid, tx) => triggers.push({ charm: cid, name: CHARM[cid].name, emoji: CHARM[cid].emoji, text: tx });
+    this._onDiscard(id, snap, trigF);   // v2.5.2
+    if (id !== 'brass_scrub') this._brassScrub(trigF);
     return { ok: true, id, value, triggers };
   }
 
@@ -2179,6 +2520,28 @@ export class Game {
       r.s2Unlocked = (r.s2Unlocked || []).concat(pick);
       const nm = pick === 'hs' ? 'HOR-S 가로 2연' : pick === 'vs' ? 'VER-S 세로 2연' : 'DIAG-S 대각 2연';
       return { text: `2칸 패턴 ${nm} 영구 개방 (${r.s2Unlocked.length}/3)` };
+    }
+    // v2.5.2 신규 버튼 유물 4종
+    if (ch.id === 'yellow_paint') {
+      r.paintYellowRound = (r.paintYellowRound || 0) + 1;
+      return { text: '이번 라운드까지 노란 심볼(레몬·종·금고·7) 패턴 1회 추가 발동' };
+    }
+    if (ch.id === 'blue_paint') {
+      r.paintBlueRound = (r.paintBlueRound || 0) + 1;
+      return { text: '이번 라운드까지 노랗지 않은 심볼(체리·클로버·다이아) 패턴 1회 추가 발동' };
+    }
+    if (ch.id === 'flip_cross') {
+      if (r.crossDown) {
+        r.crossDown = false; r.crossBonus = (r.crossBonus || 0) + 1;
+        return { text: `십자가 앞면 — 패턴 배수 +1 영구 성장 (현재 +${r.crossBonus})` };
+      }
+      r.crossDown = true;
+      return { text: '십자가 뒷면 — 뒤집힌 동안 666 확률 +3%p' };
+    }
+    if (ch.id === 'possessed_phone') {
+      if (r.deadlineIdx < 3) return { error: 'TOO_EARLY' };
+      r.sixPending = (r.sixPending || 0) + 1;
+      return { text: `다음 스핀 666 확정 적립 (적립 ${r.sixPending})` };
     }
     if (ch.id === 'brass_lockring') {
       r.autoTriggerNext = true; r.lockringUses = (r.lockringUses || 0) + 1;
