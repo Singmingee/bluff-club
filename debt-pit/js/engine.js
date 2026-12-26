@@ -514,6 +514,12 @@ export class Game {
       }
     }
     const spins = base + (this.has('spare_lever') ? 2 : 0) + (r.contractSpins || 0);
+    // v2.5.0 (#42389, CloverPit 공식): 레버 비용은 라운드 시작 순간 '한 번에' 선불 결제 — spin() 은 코인을 차감하지 않는다.
+    //   spring_coil(풀린 태엽 코일): 첫 스핀 1회분을 선불에서 미리 할인(환급)한다.
+    const springSave = (!free && base > 0 && this.has('spring_coil')) ? cost : 0;
+    const upfront = free ? 0 : Math.max(0, base * cost - springSave);
+    r.coins -= upfront;
+    r.roundSpinCostPaid = upfront; r.roundCostFull = free ? 0 : base * cost;
     r.roundMode = m; r.roundTickets = tickets; r.freeSpinActive = free; r.freeSpinUsed = free;
     r.spinsLeft = spins; r.roundSpinIndex = 0; r.underSpins = under ? base : 0; r.phase = 'playing';
     // round-scoped resets
@@ -521,7 +527,7 @@ export class Game {
     r.diaryStep = 0; r.roundTopSym = {}; r.roundPatBaseAdd = 0; r.roundPatMul = 1;
     r.roundSymMul = 1; r.retrigRound = 0; r.fruitRetrig = 0; r.roundHas999 = false; r.roundSaw666 = false; r.lockringUses = 0;
     if (this.has('warm_kettle')) { r.pendingLuck += 2; }
-    return { ok: true, spins, mode: m, tickets, cost, under, free };
+    return { ok: true, spins, mode: m, tickets, cost, under, free, base, upfront, springSave };
   }
 
   useFreeSpin() {
@@ -543,9 +549,7 @@ export class Game {
     if (r.spinsLeft <= 0) return { error: 'NO_SPINS' };
     const isFree = !!r.freeSpinActive;
     const spinIdx = r.roundSpinIndex + 1;
-    let cost = isFree ? 0 : spinCostFor(r.deadlineIdx);
-    if (!isFree && this.has('spring_coil') && spinIdx === 1) cost = 0;
-    if (!isFree && cost > 0 && r.coins < cost) return { error: 'NO_COINS', cost };
+    const cost = 0;   // v2.5.0 (#42389): 레버 비용은 라운드 시작 시 선불 결제 완료 — 스핀 자체는 0Φ
 
     const f = this.force || {};
     this.force = null;
@@ -558,7 +562,7 @@ export class Game {
     };
 
     r.triggersThisSpin = 0;
-    if (isFree) r.freeSpinActive = false; else r.coins -= cost;
+    if (isFree) r.freeSpinActive = false;   // v2.5.0: 선불 결제라 코인 차감 없음
     r.spinsLeft -= 1;
     r.roundSpinIndex += 1;
     r.spinNum += 1;
@@ -1195,11 +1199,11 @@ export class Game {
     r.roundSymMul = 1; r.retrigRound = 0; r.fruitRetrig = 0; r.roundSaw666 = false;
     r.roundEarned = 0; r.roundPatAdd = 0; r.roundPatBaseAdd = 0; r.roundPatDouble = 1; r.roundPatMul = 1;
     r.giltBrushSymbols = []; r.roundSpinIndex = 0; r.roundTopSym = {};
-    r.roundMode = null; r.roundTickets = 0; r.freeSpinActive = false; r.spinsLeft = 0;
+    r.roundMode = null; r.roundTickets = 0; r.freeSpinActive = false; r.spinsLeft = 0; r.roundSpinCostPaid = 0; r.roundCostFull = 0;
     r.tokenUsedRound = false; r.wobblyUsedRound = 0; r.pigeonUsedRound = false; r.thimbleUsedRound = false; r.dictUsedRound = false; r.diaryStep = 0;
     r.round += 1;
 
-    const out = { type: 'roundEnd', ticket, interest, triggers, round: r.round };
+    const out = { type: 'roundEnd', ticket, interest, triggers, round: r.round, spinCostPaid: r.roundSpinCostPaid || 0, spinCostFull: r.roundCostFull || 0 };
     if (r.round > r.roundsTotal) {
       const d = this.deadlineEnd(triggers);
       return Object.assign(out, d);

@@ -5,8 +5,8 @@
 //         · 심볼 수정자 6종 획득 경로 · 11패턴(X-CROSS 제거) · Luck 무작위 N칸 · 끝없는 전화
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const DP_VERSION = '2.4.2';
-export const DP_LABEL = 'v2.4.2';
+export const DP_VERSION = '2.5.0';
+export const DP_LABEL = 'v2.5.0';
 export const LS = {
   run: 'debtPit_v1_run',
   records: 'debtPit_v1_records',
@@ -252,7 +252,7 @@ const BASE_CHARMS = [
   { id: 'holey_wallet', name: '구멍 난 지갑', en: 'HOLEY WALLET', rarity: 'normal', price: 1, emoji: '👝', tags: ['이자', '배수'], desc: '보유 티켓 15장마다 패턴 배수 +1' },
 
   // G. tickets · shop · phone
-  { id: 'loyal_stamp', name: '단골 스탬프', en: 'LOYALTY STAMP', rarity: 'advanced', price: 2, emoji: '🎟️', tags: ['상점'], desc: '상점 유물 가격 -1 티켓' },
+  { id: 'loyal_stamp', name: '단골 스탬프', en: 'LOYALTY STAMP', rarity: 'advanced', price: 2, emoji: '♣️', tags: ['상점'], desc: '상점 유물 가격 -1 티켓' },
   { id: 'coupon_scissors', name: '쿠폰 가위', en: 'COUPON SCISSORS', rarity: 'normal', price: 2, emoji: '✂️', tags: ['티켓', '즉발'], desc: '[즉발] 티켓 +4', type: 'instant' },
   { id: 'tip_jar', name: '팁 항아리', en: 'TIP JAR', rarity: 'advanced', price: 2, emoji: '🫙', tags: ['티켓'], desc: '데드라인 종료 시 보유 티켓이 데드라인 수 이상이면 티켓 +⌊티켓÷데드라인⌋' },
   { id: 'punch_card', name: '10칸 펀치카드', en: 'PUNCH CARD', rarity: 'rare', price: 1, emoji: '🎫', tags: ['티켓', '배수'], desc: '보유 티켓 5개마다 심볼 배수 +1' },

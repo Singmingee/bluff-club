@@ -1,0 +1,34 @@
+/* DEBT PIT v2.5.0 — 정면 줌인 고정 UI: 미니멀 순수 블랙 ← 뒤로 · 회전/드래그/스크롤 잠금 (#42325/#42378) */
+#dpBackOv.dp-back {
+  display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px 0 8px; border-radius: 4px;
+  border: 1px solid #f5d90a; background: #000; color: #fff6c4; font-size: 12.5px; font-weight: 800; letter-spacing: .02em;
+  box-shadow: none; cursor: pointer; touch-action: manipulation; flex: 0 0 auto;
+}
+#dpBackOv.dp-back:hover { background: #151002; color: #ffe066; border-color: #ffe066; transform: none; }
+#dpBackOv .dp-back-arrow { color: #f5d90a; font-size: 18px; line-height: 1; margin-top: -2px; }
+#dpBackOv[hidden], #dpToHome[hidden] { display: none !important; }
+html.dp-focuslock .dp-lookarrow, html.dp-focuslock #dpLookL, html.dp-focuslock #dpLookR { opacity: 0 !important; pointer-events: none !important; visibility: hidden !important; }
+html.dp-focuslock #dpRoom, html.dp-focuslock #dpRoom canvas { touch-action: none !important; }
+html.dp-focuslock, html.dp-focuslock body { overscroll-behavior: none; }
+html.dp-focuslock .dp-side, html.dp-focuslock .modal, html.dp-focuslock .modal-back, html.dp-focuslock .dpa-panel { touch-action: pan-y; }
+/* v2.5.0 (#42378): 미니멀 블랙 + 1px 보더 + 선명한 노랑/앰버/흰색 타이포 — 상단 바·하단 컨트롤 시인성 */
+.dp-game .dp-top .dp-tbtn { border-color: #262220; background: rgba(0, 0, 0, .8); color: #efe4cd; }
+.dp-game .dp-top .dp-tbtn.on { border-color: #f5d90a; background: #000; color: #ffe066; }
+.dp-game .dp-top .dp-logo { color: #f3ead6; }
+.dp-game .dp-top .dp-logo em { color: #ffb21e; }
+.dp-game .dp-btn, .dp-game .dp-btn-gold { min-height: 42px; }
+.dp-game .dp-side-toggle { min-height: 40px; }
+.dp-game .dp-cam { min-height: 38px; }
+.dp-game .dp-spin-btn { min-height: 52px; }
+.dp-game .dp-rsum-btn, .dp-game .dp-rsum-btn.dp-rsum-btn { min-height: 44px; }
+@media (max-width: 720px) {
+  #dpBackOv.dp-back { height: 36px; padding: 0 13px 0 9px; font-size: 13px; }
+  .dp-game .dp-cam { min-height: 40px; }
+}
+@media (max-width: 420px) and (orientation: portrait) {
+  #dpBackOv.dp-back { height: 40px; min-width: 86px; font-size: 14px; }
+}
+@media (orientation: landscape) and (max-height: 430px) {
+  .dp-game .dp-top { height: 32px !important; }
+  #dpBackOv.dp-back { height: 28px; font-size: 12px; }
+}

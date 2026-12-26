@@ -7,16 +7,16 @@
 //   Clear R3 → DOUBLE OR NOTHING: bank the pot or double it (endless sets).
 // 8-item kit: 돋보기 · 음료 캔 · 수갑 · 쇠톱 · 충전팩 · 반전기 · 예언폰 · 스틸칩 (max 8 slots each side).
 
-import { createScope, esc, fmt, signed, shuffle, randInt, pick, clamp, pace, kstDay } from '../core/util.js?v=3.5.4';
-import { icon } from '../core/icons.js?v=3.5.4';
-import { RULES, toast } from '../core/ui.js?v=3.5.4';
-import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js?v=3.5.4';
-import { playItemMotionSfx } from '../game3d/item-motion.js?v=3.5.4';
-import { disposeHomeStage } from '../game3d/home.js?v=3.5.4';
-import { logEvent } from '../core/social.js?v=3.5.4';
-import { recordMissionEvent } from '../core/missions.js?v=3.5.4';
-import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js?v=3.5.4';
-import { todayChallenge, challengeById, challengeHp, challengeDamage, challengeItemBonus, challengePool, challengeLoads, pickChallengeItem, challengeGuaranteed, challengeItemCopies, claimDailyChallengeClear, challengeLiveBonus, challengeTurnChipMult } from '../core/daily-challenge.js?v=3.5.4';
+import { createScope, esc, fmt, signed, shuffle, randInt, pick, clamp, pace, kstDay } from '../core/util.js?v=3.5.5';
+import { icon } from '../core/icons.js?v=3.5.5';
+import { RULES, toast } from '../core/ui.js?v=3.5.5';
+import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js?v=3.5.5';
+import { playItemMotionSfx } from '../game3d/item-motion.js?v=3.5.5';
+import { disposeHomeStage } from '../game3d/home.js?v=3.5.5';
+import { logEvent } from '../core/social.js?v=3.5.5';
+import { recordMissionEvent } from '../core/missions.js?v=3.5.5';
+import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js?v=3.5.5';
+import { todayChallenge, challengeById, challengeHp, challengeDamage, challengeItemBonus, challengePool, challengeLoads, pickChallengeItem, challengeGuaranteed, challengeItemCopies, claimDailyChallengeClear, challengeLiveBonus, challengeTurnChipMult } from '../core/daily-challenge.js?v=3.5.5';
 
 // v2.9 #34796: VIP High Roller tables — entry stake 50,000 / 200,000 (winner takes all ×2.0 × difficulty)
 const ANTE_ALLOWED = [100, 250, 500, 1000, 50000, 200000];

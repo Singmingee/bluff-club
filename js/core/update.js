@@ -1,12 +1,13 @@
 // BLUFF CLUB v2.2 — version.json update banner + What's New archive (public notes only, no admin features)
 // v2.2 #28375: NO full-screen auto popup on entry. A compact dismissible top banner announces a newer
 // version ("새 업데이트가 있어요 (v2.2) · [새로고침]"), and the patch notes open only on demand (banner link / ? rules modal).
-import { openModal } from './ui.js?v=3.5.4';
-import { icon } from './icons.js?v=3.5.4';
+import { openModal } from './ui.js?v=3.5.5';
+import { icon } from './icons.js?v=3.5.5';
 
-export const APP_VERSION = 33;
-export const APP_LABEL = 'v3.5.4';
+export const APP_VERSION = 34;
+export const APP_LABEL = 'v3.5.5';
 export const WHATS_NEW = [
+  "🥤 딜러 음료 캔 크기 수정 — 딜러가 음료 캔을 마실 때 캔이 얼굴을 거의 다 덮을 만큼 커 보이던 문제를 고쳤습니다. 이제 테이블 위 캔과 같은 크기로 자연스럽게 보입니다",
   "🎰 새 독립 게임 DEBT PIT 런처 — 로비와 휴대폰 MORE 메뉴에 [DEBT PIT · 슬롯 지옥] 버튼이 추가되었습니다. 빚 75코인에서 시작하는 5×3 슬롯 로그라이트로, 칩·상점·전적이 벅샷 룰렛과 100% 분리된 독립 게임입니다",
   "🧹 더보기 메뉴 정리 — 휴대폰 MORE 메뉴의 큰 ‘크레딧’ 타일을 없애고, 메뉴 맨 아래 푸터의 작은 ‘크레딧’ 링크와 설정 창 맨 아래 안내 버튼으로 옮겼습니다. 크레딧 창은 그대로 열려 3D 모델 · 효과음 제작자와 라이선스(CC BY · CC0)를 확인할 수 있습니다",
   "⚡ 랙 감소 · 메모리 정리 — 화면을 오갈 때 남아 있던 WebGL 그래픽 자원을 바로 정리해 반복 이동 시 버벅임과 그래픽 컨텍스트 손실을 줄였고, 미니게임의 불필요한 3D 재생성과 탭이 비활성일 때의 렌더링을 줄였습니다. 조명 · 해상도 · 512×716 카드 · 3D 아바타 등 화질은 그대로입니다",
@@ -55,7 +56,7 @@ export function showWhatsNew() {
   const rows = WHATS_NEW.map((n, i) => `<li class="wn-item"><span class="wn-num en tabular">${String(i + 1).padStart(2, '0')}</span><span>${n}</span></li>`).join('');
   openModal({
     title: `WHAT'S NEW <span class="modal-kr">${APP_LABEL} 업데이트</span>`,
-    sub: 'BUCKSHOT ROULETTE v3.5.4 — 새 독립 게임 DEBT PIT 런처 추가',
+    sub: 'BUCKSHOT ROULETTE v3.5.5 — 딜러 음료 캔 크기 수정',
     html: `<div class="wn-card">
       <div class="wn-hero"><b class="en">BUCKSHOT ROULETTE 3D</b><span>마지막 한 발이 당신의 차례입니다.</span></div>
       <ol class="wn-list">${rows}</ol>

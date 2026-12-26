@@ -4,9 +4,9 @@
 
 import * as THREE from '../../assets/vendor/three.module.js';
 import { GLTFLoader } from '../../assets/vendor/GLTFLoader.js';
-import { shopItem } from '../core/shop.js?v=3.5.4';
-import { ItemMotionRig, itemMotionSpec, bakeSkinnedModel, preloadItemMotionSprites } from './item-motion.js?v=3.5.4';
-import { detectQuality, tierOf, nextLowerTier, applyDomTier } from './quality.js?v=3.5.4';
+import { shopItem } from '../core/shop.js?v=3.5.5';
+import { ItemMotionRig, itemMotionSpec, bakeSkinnedModel, preloadItemMotionSprites } from './item-motion.js?v=3.5.5';
+import { detectQuality, tierOf, nextLowerTier, applyDomTier } from './quality.js?v=3.5.5';
 
 const ASSET_BASE = new URL('../../assets/3d/', import.meta.url).href;
 const VFX_BASE = new URL('../../assets/vfx/', import.meta.url).href;
@@ -39,7 +39,7 @@ const MODEL_FILES = {
   dealer_mask: 'dealer_mask.glb',
   // v3.2.2 (#37210): supply crate → REAL Soviet weapons ammo crate (lil_bentley, CC BY 4.0, WebP 0.68 MB).
   // Authored nodes: body · lid (rear hinge) · locks (front latches) · carbines (inner rifles → hidden).
-  ammo_crate: '../models/soviet_ammo_crate.glb?v=3.5.4',
+  ammo_crate: '../models/soviet_ammo_crate.glb?v=3.5.5',
   dealer_hands: 'dealer_hands.glb',
   inverter: 'inverter.glb',
   steal_chip: 'steal_chip.glb',
@@ -3180,12 +3180,12 @@ export class BuckshotScene {
     if (!g || !sp || !tpl) return;
     while (g.children.length) g.remove(g.children[0]);
     const c = tpl.clone(true);
-    c.scale.multiplyScalar(sp.scale);
-    c.position.set(sp.x, sp.y, sp.z);
+    c.scale.multiplyScalar(sp.scale);          // same convention as mkProp: container holds the pose, clone holds normalisation×spec
+    c.position.copy(tpl.position);             // keep the template's own grounded/centred offset
     c.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     g.add(c);
-    g.scale.set(1, 1, 1);
-    g.position.set(0, 0, 0);
+    g.scale.set(1, 1, 1);                      // container scale stays 1 — the clone carries the size
+    g.position.set(sp.x, sp.y, sp.z);          // rest pose = spec (animation overwrites this every frame)
     g.visible = false;
   }
 
@@ -3532,9 +3532,16 @@ export class BuckshotScene {
         this._dgMats.push(m);
       }
     });
+    // v3.5.5 #42114: the prop is ALWAYS a plain container Group with the scaled template clone inside.
+    // (Before, the container itself was the cloned template mesh — when an item skin rebuilt it, the old
+    //  mesh stayed as a full-size 3.07 m can at scale 1 and the dealer drank a giant can on skinned accounts.)
     const mkProp = (tpl, scale, x, y, z, key) => {
-      const g = tpl ? tpl.clone(true) : new THREE.Group();
-      g.scale.multiplyScalar(scale);
+      const g = new THREE.Group();
+      if (tpl) {
+        const inner = tpl.clone(true);
+        inner.scale.multiplyScalar(scale);   // keeps the template's own normalisation scale (e.g. drink 0.0537)
+        g.add(inner);
+      }
       g.position.set(x, y, z);
       g.visible = false;
       dealer.add(g);
@@ -3550,7 +3557,7 @@ export class BuckshotScene {
     this.dealerProps = {
       magnifier: this.dealerMagnifier,
       saw: this.dealerSaw,
-      drink: mkProp(this.templates.drink, 2.6, 0.02, 0.52, 1.18, 'drink'),
+      drink: mkProp(this.templates.drink, 1.5, 0.02, 0.52, 1.18, 'drink'),   // v3.5.5 #42114: 2.6 → 1.5 (0.248 m — same class as the table can 0.256 m · 21% of the dealer head)
       cuffs: mkProp(this.templates.cuffs, 2.2, 0.06, 0.46, 1.24, 'cuffs'),
       charge: mkProp(this.templates.charge, 2.6, -0.02, 0.5, 1.18, 'charge'),
       invert: mkProp(this.templates.invert, 2.0, 0.02, 0.46, 1.22, 'invert'),
@@ -4199,7 +4206,7 @@ export class BuckshotScene {
     if (this._roomThemeLoads[want]) return; // in flight → shown when resolved
     const cfg = ROOM_THEMES[want];
     const loader = new GLTFLoader();
-    this._roomThemeLoads[want] = loader.loadAsync(`${ROOM_ASSET_BASE}${cfg.file}?v=3.5.4`)
+    this._roomThemeLoads[want] = loader.loadAsync(`${ROOM_ASSET_BASE}${cfg.file}?v=3.5.5`)
       .then((g) => {
         if (this.destroyed) { try { disposeGroup(g.scene); } catch (_) {} return; }
         const grp = new THREE.Group();
@@ -5626,7 +5633,7 @@ export class BuckshotScene {
     if (!this._briefcasePromise) {
       this._briefcasePromise = (async () => {
         try {
-          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.5.4');
+          const gltf = await new GLTFLoader().loadAsync(ASSET_BASE + 'cash_briefcase.glb?v=3.5.5');
           if (this.destroyed) return null;
           const src = gltf.scene;
           src.updateMatrixWorld(true);
@@ -6749,8 +6756,8 @@ export class BuckshotScene {
             prop.position.set(0.4 - rise * 0.42 + Math.sin(p * Math.PI * 6) * 0.03, 0.46 + 0.12 * rise, 1.24);
             prop.rotation.set(0.22, 0.4 + Math.sin(this.time * 9) * 0.18, 0.3 + rise * 0.25);
           } else if (pa.key === 'drink') {
-            // 음료 캔 — lifts the can, tilts it and gulps
-            prop.position.set(0.03, 0.5 + 0.3 * rise, 1.16 + 0.06 * rise);
+            // 음료 캔 — lifts the can, tilts it and gulps (v3.5.5 #42114: y 0.56 + 0.32·rise so the smaller can still reaches the mouth)
+            prop.position.set(0.03, 0.56 + 0.32 * rise, 1.16 + 0.06 * rise);
             prop.rotation.set(-rise * 1.15, 0.2, 0.08 * rise);
           } else if (pa.key === 'cuffs') {
             // 수갑 — holds the cuffs up and snaps them shut

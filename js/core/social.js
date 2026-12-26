@@ -7,9 +7,9 @@
 // Presence lives in presence.js (bluffClub/presence/{id}).
 // This module is dependency-light (no state.js import) so state.js can call logEvent().
 
-import { fbBase } from '../multi/net.js?v=3.5.4';
-import { SHOP, SHOP_CATS } from './shop.js?v=3.5.4';
-import { Storage, ADMIN_USERNAME, hashPin, normUser, defaultProfile } from './storage.js?v=3.5.4';
+import { fbBase, fbRequest } from '../multi/net.js?v=3.5.5';
+import { SHOP, SHOP_CATS } from './shop.js?v=3.5.5';
+import { Storage, ADMIN_USERNAME, hashPin, normUser, defaultProfile } from './storage.js?v=3.5.5';
 
 const GUEST_ID_KEY = 'bluffclub.guestId.v1';
 const DIR_SYNC_KEY = 'bluffclub.dirSync.v1';
@@ -94,40 +94,31 @@ export async function syncDirectory(force = false) {
 
 // ---------------- RTDB REST helpers ----------------
 
-async function fbFetch(path, opts = {}, ms = 5500) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), ms);
-  try {
-    const res = await fetch(`${fbBase()}${path}.json`, Object.assign({ cache: 'no-store', signal: ctrl.signal }, opts));
-    const txt = await res.text();
-    if (!res.ok) throw new Error('fb ' + res.status);
-    return txt ? JSON.parse(txt) : null;
-  } finally {
-    clearTimeout(timer);
-  }
-}
+// v3.5.5: every social/admin cloud call now goes through net.js fbRequest() — 12 s timeout · GET up to 3 tries
+// · cache-bust on retry. (Before: a one-shot 5.5 s fetch, which aborted the 350 KB /adminLogs read on slow links.)
+const FB_TIMEOUT_MS = 12000;
 
 export async function fbGet(path) {
-  return fbFetch(path, { method: 'GET' });
+  return fbRequest('GET', path, undefined, { timeoutMs: FB_TIMEOUT_MS });
 }
 export async function fbPut(path, body) {
-  await fbFetch(path, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  await fbRequest('PUT', path, body, { timeoutMs: FB_TIMEOUT_MS });
   return true;
 }
 export async function fbPatch(path, body) {
-  await fbFetch(path, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  await fbRequest('PATCH', path, body, { timeoutMs: FB_TIMEOUT_MS });
   return true;
 }
 export async function fbPost(path, body) {
-  return fbFetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  return fbRequest('POST', path, body, { timeoutMs: FB_TIMEOUT_MS });
 }
 export async function fbDelete(path) {
-  await fbFetch(path, { method: 'DELETE' });
+  await fbRequest('DELETE', path, undefined, { timeoutMs: FB_TIMEOUT_MS });
   return true;
 }
 // Multi-path atomic update rooted at /bluffClub (keys like `friends/a/b`).
 export async function fbMultiUpdate(obj) {
-  await fbFetch('', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) });
+  await fbRequest('PATCH', '', obj, { timeoutMs: FB_TIMEOUT_MS });
   return true;
 }
 
@@ -385,15 +376,20 @@ export function logEvent(type, detail = '', meta = null) {
   } catch (_) {}
 }
 
+// v3.5.5: returns { ok, list, reason } — a failure keeps its real reason (timeout / http 5xx / …) instead of
+// collapsing to null so the console can show why and offer a retry.
 export async function listAdminLogs() {
   try {
     const data = (await fbGet('/adminLogs')) || {};
-    return Object.entries(data)
+    const list = Object.entries(data)
       .filter(([, r]) => r && typeof r === 'object')
       .map(([key, r]) => Object.assign({ key }, r))
       .sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0));
-  } catch (_) {
-    return null;
+    return { ok: true, list, reason: '' };
+  } catch (e) {
+    const reason = String((e && (e.reason || e.message)) || 'unknown');
+    try { console.warn('[BLUFF CLUB] listAdminLogs failed:', reason); } catch (_) {}
+    return { ok: false, list: [], reason };
   }
 }
 

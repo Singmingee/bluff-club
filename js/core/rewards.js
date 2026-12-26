@@ -1,7 +1,7 @@
 // BLUFF CLUB v2.5 — daily attendance roulette prize pool (#31270/#31463/#31485/#31496)
 // and mini-game payout helpers (Hi-Low / Russian Roulette #31518).
 
-import { SHOP, shopItem, RARITY } from './shop.js?v=3.5.4';
+import { SHOP, shopItem, RARITY } from './shop.js?v=3.5.5';
 
 // 24 wheel segments. Weight = relative chance; normalised by `rouletteOdds()`.
 // Chips: 3,000 ~ 60,000 · skins: common → rare → epic → mythic (0.1~0.5 %) · 4 roulette-only titles.

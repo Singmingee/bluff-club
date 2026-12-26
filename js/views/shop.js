@@ -1,13 +1,13 @@
 // BLUFF CLUB — VIP SHOP view (#/shop): spend virtual chips on persistent cosmetics
 // + TODAY'S DEAL (오늘의 특가): deterministic daily rotation at 00:00 KST with 20~35% OFF + HH:MM:SS countdown.
 
-import { icon } from '../core/icons.js?v=3.5.4';
-import { esc, fmt, createScope, animateNumber, kstDay, parseHash } from '../core/util.js?v=3.5.4';
-import { toast } from '../core/ui.js?v=3.5.4';
-import { SHOP, SHOP_CATS, shopItem, getDailyDeals, effectivePrice, msUntilKstMidnight, fmtCountdown, RARITY, itemskinEquippedId, itemskinEquipped, titleBannerUrl, titleLimitedLabel, titleLimitedTagEn, themeEquippedId, avatarEquippedId } from '../core/shop.js?v=3.5.4';
-import { disposeHomeStage } from '../game3d/home.js?v=3.5.4';
-import { openCodeModal } from './codes.js?v=3.5.4';
-import { openItemPreview, SLOT_KR } from '../game3d/item-viewer.js?v=3.5.4';
+import { icon } from '../core/icons.js?v=3.5.5';
+import { esc, fmt, createScope, animateNumber, kstDay, parseHash } from '../core/util.js?v=3.5.5';
+import { toast } from '../core/ui.js?v=3.5.5';
+import { SHOP, SHOP_CATS, shopItem, getDailyDeals, effectivePrice, msUntilKstMidnight, fmtCountdown, RARITY, itemskinEquippedId, itemskinEquipped, titleBannerUrl, titleLimitedLabel, titleLimitedTagEn, themeEquippedId, avatarEquippedId } from '../core/shop.js?v=3.5.5';
+import { disposeHomeStage } from '../game3d/home.js?v=3.5.5';
+import { openCodeModal } from './codes.js?v=3.5.5';
+import { openItemPreview, SLOT_KR } from '../game3d/item-viewer.js?v=3.5.5';
 
 export function mountShop(root, ctx) {
   const { state, audio, fx } = ctx;
@@ -33,14 +33,14 @@ export function mountShop(root, ctx) {
     if (cat === 'emote') {
       // v3.5 (#38927): one crisp composite preview per pack (assets/shop/emote-<id>.png · 640×240, built from the
       // real CC0 emotes). The old five 16×16 inline sprites collapsed into broken-image alt text on iPad Safari.
-      return `<div class="shop-prev thumb-prev emote-prev"><img class="shop-thumb emote-thumb" src="assets/shop/emote-${esc(item.id)}.png?v=3.5.4" alt="${esc(item.name)} 이모지 미리보기" loading="lazy" decoding="async" draggable="false"></div>`;
+      return `<div class="shop-prev thumb-prev emote-prev"><img class="shop-thumb emote-thumb" src="assets/shop/emote-${esc(item.id)}.png?v=3.5.5" alt="${esc(item.name)} 이모지 미리보기" loading="lazy" decoding="async" draggable="false"></div>`;
     }
     if (cat === 'avatar') {
       // v3.5.1 (#39067): 512×512 3D-rendered avatar artwork itself (real CC BY renders)
-      return `<div class="shop-prev thumb-prev avatar-prev"><img class="shop-thumb avatar-thumb" src="assets/avatars/${esc(item.id)}.webp?v=3.5.4.1" alt="${esc(item.name)} 3D 아바타" loading="lazy" decoding="async" draggable="false"></div>`;
+      return `<div class="shop-prev thumb-prev avatar-prev"><img class="shop-thumb avatar-thumb" src="assets/avatars/${esc(item.id)}.webp?v=3.5.5.1" alt="${esc(item.name)} 3D 아바타" loading="lazy" decoding="async" draggable="false"></div>`;
     }
     if (cat === 'mask' || cat === 'gunmodel' || cat === 'cardskin' || cat === 'itemskin') {
-      return `<div class="shop-prev thumb-prev"><img class="shop-thumb" src="assets/shop/${cat}-${esc(item.id)}.png?v=3.5.4" alt="${esc(item.name)} 3D 스튜디오 렌더" loading="lazy" draggable="false"></div>
+      return `<div class="shop-prev thumb-prev"><img class="shop-thumb" src="assets/shop/${cat}-${esc(item.id)}.png?v=3.5.5" alt="${esc(item.name)} 3D 스튜디오 렌더" loading="lazy" draggable="false"></div>
       ${cat === 'itemskin' ? `<button type="button" class="itemskin-motion-btn" data-act="motion-preview" data-cat="itemskin" data-id="${esc(item.id)}">▶ 모션 미리보기</button>` : ''}`;
     }
     if (cat === 'title') {
@@ -50,7 +50,7 @@ export function mountShop(root, ctx) {
     }
     if (cat === 'theme') {
       // v3.4.1 #38177: real in-scene captures (v3.4 room screenshots cropped → WebP)
-      return `<div class="shop-prev thumb-prev"><img class="shop-thumb" src="assets/shop/theme-${esc(item.id)}.webp?v=3.5.4" alt="${esc(item.name)} 실제 지하실 화면" loading="lazy" decoding="async" draggable="false"></div>`;
+      return `<div class="shop-prev thumb-prev"><img class="shop-thumb" src="assets/shop/theme-${esc(item.id)}.webp?v=3.5.5" alt="${esc(item.name)} 실제 지하실 화면" loading="lazy" decoding="async" draggable="false"></div>`;
     }
     return `<div class="shop-prev title-prev"><span class="avatar-demo ring-${item.id}">${icon('crown', 16)}</span><span class="title-chip title-${item.id}">${esc(item.name)}</span></div>`;
   }

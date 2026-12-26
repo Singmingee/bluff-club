@@ -1,6 +1,6 @@
 // BLUFF CLUB v2.0 — CC BY 4.0 model credits (authors embedded in each Sketchfab GLB)
-import { openModal } from '../core/ui.js?v=3.5.4';
-import { esc } from '../core/util.js?v=3.5.4';
+import { openModal } from '../core/ui.js?v=3.5.5';
+import { esc } from '../core/util.js?v=3.5.5';
 
 export const CREDITS = [
   // v3.5.4 additions — DEBT PIT 독립 서브 게임 신규 3D 에셋 (CC BY 4.0 · Sketchfab · WebP 경량화)

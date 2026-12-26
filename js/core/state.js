@@ -13,13 +13,13 @@ import {
   BAILOUT_THRESHOLD,
   START_CHIPS,
   runStatsResetV21,
-} from './storage.js?v=3.5.4';
-import { shopItem, titleIdOf, titleTextOf, SHOP, SHOP_CATS, defaultShop, effectivePrice, themeItemKind, themeOwnedByShop, avatarItem, avatarOwnedByShop } from './shop.js?v=3.5.4';
-import { AVATAR_3D_IDS } from './identity.js?v=3.5.4';
-import { kstDay, fmt } from './util.js?v=3.5.4';
-import { verifyAdminCode, ADMIN_UNLOCK_KEY } from './admin-lock.js?v=3.5.4';
-import { queueLeaderboardSync } from './leaderboard.js?v=3.5.4';
-import { logEvent } from './social.js?v=3.5.4';
+} from './storage.js?v=3.5.5';
+import { shopItem, titleIdOf, titleTextOf, SHOP, SHOP_CATS, defaultShop, effectivePrice, themeItemKind, themeOwnedByShop, avatarItem, avatarOwnedByShop } from './shop.js?v=3.5.5';
+import { AVATAR_3D_IDS } from './identity.js?v=3.5.5';
+import { kstDay, fmt } from './util.js?v=3.5.5';
+import { verifyAdminCode, ADMIN_UNLOCK_KEY } from './admin-lock.js?v=3.5.5';
+import { queueLeaderboardSync } from './leaderboard.js?v=3.5.5';
+import { logEvent } from './social.js?v=3.5.5';
 
 export const GAME_META = {
   'lucky-wheel': { en: 'LUCKY WHEEL', kr: '골드 휠' },

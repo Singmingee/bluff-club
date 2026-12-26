@@ -5,13 +5,13 @@
 // Tabs: 칩 관리(self) · 유저 관리(cloud accounts) · 상점 올해금(self) · 계정·보너스(self) ·
 //       공지/점검 배너 · 멀티 방 · 유저 로그 · 버그 제보함
 
-import { icon } from '../core/icons.js?v=3.5.4';
-import { esc, fmt, timeHM } from '../core/util.js?v=3.5.4';
-import { openModal, toast } from '../core/ui.js?v=3.5.4';
-import { GAME_META } from '../core/state.js?v=3.5.4';
-import { SHOP, SHOP_CATS } from '../core/shop.js?v=3.5.4';
-import { loadNotice, saveNotice, clearNotice, cachedNotice } from '../core/notice.js?v=3.5.4';
-import { Net } from '../multi/net.js?v=3.5.4';
+import { icon } from '../core/icons.js?v=3.5.5';
+import { esc, fmt, timeHM } from '../core/util.js?v=3.5.5';
+import { openModal, toast } from '../core/ui.js?v=3.5.5';
+import { GAME_META } from '../core/state.js?v=3.5.5';
+import { SHOP, SHOP_CATS } from '../core/shop.js?v=3.5.5';
+import { loadNotice, saveNotice, clearNotice, cachedNotice } from '../core/notice.js?v=3.5.5';
+import { Net } from '../multi/net.js?v=3.5.5';
 import {
   adminListUsers,
   adminUserPreview,
@@ -28,7 +28,7 @@ import {
   adminDeleteCode,
   normalizeCode,
   adminGrantAll,
-} from '../core/social.js?v=3.5.4';
+} from '../core/social.js?v=3.5.5';
 
 function gameKr(id) {
   return (GAME_META[id] && GAME_META[id].kr) || id || '?';
@@ -79,13 +79,18 @@ export function openAdminConsole(ctx) {
   // logs tab
   let logsList = null;
   let logsBusy = false;
+  let logsPromise = null;      // v3.5.5: in-flight /adminLogs request is shared between console open & tab click (no double download)
+  let logsLoadedAt = 0;        // v3.5.5: fresh-cache timestamp so opening the logs tab right after the background load never refetches
+  let logsError = '';          // v3.5.5: real failure reason (timeout / http 5xx / …) — cleared on success
+  let logRenderCap = 160;      // v3.5.5: [더 보기] pagination instead of a silent hard cap
   let logFilterType = 'all';
   let logFilterQuery = '';
   let logFilterTier = 'all';   // v3.0 #35521: 상세 메타 필터 — 테이블 티어
   let logFilterDiff = 'all';   // v3.0 #35521: 상세 메타 필터 — 난이도
   let logFilterResult = 'all'; // v3.0 #35521: 상세 메타 필터 — 결과
-  // #29455: hide operator (Singmingee / role=admin) + tester/QA accounts from the user-log feed by default
-  let logHideStaff = true;
+  // v3.5.5: operator/tester logs are shown by default (the old default hid 2,100+ rows incl. the operator's own log
+  // and made the feed look empty). Hiding stays one checkbox away, with a visible "N건 숨김 [보기]" badge.
+  let logHideStaff = false;
   const STAFF_RE = /(^|[^a-z0-9])(qa|test|tester|testing|bot|house|guest)([^a-z0-9]|$)|^(qa|test|tester|testing|bot|house|guest)\d*$/i;
   let userHideStaff = true; // #30170: hide guest_* / qa* / test* / admin accounts in 유저 관리 by default
   function isStaffLog(r) {
@@ -290,7 +295,7 @@ export function openAdminConsole(ctx) {
                 <option value="정산">정산</option>
               </select>
             </div>
-            <label class="adm-staff-toggle" title="운영자(Singmingee · role=admin)와 테스터/QA 계정(qa · test · tester · bot · house)의 로그를 기본으로 숨깁니다"><input type="checkbox" id="admLogHideStaff" ${logHideStaff ? 'checked' : ''}> <span>${icon('shield', 12)} 운영자 · 테스터/QA 계정 로그 숨기기 <small>(기본 ON — 실제 플레이어 로그만 표시)</small></span></label>
+            <label class="adm-staff-toggle" title="운영자(Singmingee · role=admin)와 테스터/QA 계정(qa · test · tester · bot · house)의 로그를 숨깁니다 — 기본 OFF (모두 표시)"><input type="checkbox" id="admLogHideStaff" ${logHideStaff ? 'checked' : ''}> <span>${icon('shield', 12)} 운영자 · 테스터/QA 계정 로그 숨기기 <small>(기본 OFF — 실제 플레이어 + 운영자 로그 모두 표시)</small></span></label>
             <div class="adm-rooms-status" id="admLogsStatus">불러오는 중…</div>
             <ul class="adm-logs" id="admLogsList"></ul>
           </div>
@@ -666,8 +671,16 @@ export function openAdminConsole(ctx) {
       list.innerHTML = '';
       return;
     }
+    // v3.5.5: a failed load keeps its reason and offers a retry instead of pretending the feed is empty
+    if (logsError) {
+      if (badge) badge.textContent = '!';
+      st.classList.add('err');
+      st.innerHTML = `<span>유저 로그를 불러오지 못했어요 — <b>${esc(logsError)}</b></span> <button type="button" class="btn btn-gold btn-sm" data-adm="logs-retry">${icon('refresh', 13)} 다시 시도</button>`;
+      list.innerHTML = `<li class="adm-room-empty">${icon('clock', 15)} 로그를 불러오지 못했습니다. 잠시 후 [다시 시도]를 눌러 주세요.</li>`;
+      return;
+    }
+    st.classList.remove('err');
     const qq = String(logFilterQuery || '').trim().toLowerCase();
-    // #29455: by default the feed only shows REAL players — operator + tester/QA accounts are filtered out
     const hiddenStaff = logHideStaff ? logsList.filter((r) => isStaffLog(r)).length : 0;
     const feed = logHideStaff ? logsList.filter((r) => !isStaffLog(r)) : logsList;
     const rows = feed.filter((r) => {
@@ -679,9 +692,12 @@ export function openAdminConsole(ctx) {
       return true;
     });
     if (badge) badge.textContent = String(feed.length);
-    st.textContent = `${rows.length}건 표시 · 전체 ${feed.length}건${hiddenStaff ? ` · 운영자/테스터 ${hiddenStaff}건 숨김` : ''}${logsBusy ? ' · 갱신 중…' : ''}`;
+    const shownN = Math.min(logRenderCap, rows.length);
+    st.innerHTML = `${shownN} / ${rows.length}건 표시 · 전체 ${feed.length}건`
+      + (hiddenStaff ? ` · <button type="button" class="adm-linkbtn" data-adm="logs-show-staff">운영자/테스터 ${hiddenStaff}건 숨김 · 보기</button>` : '')
+      + (logsBusy ? ' · 갱신 중…' : '');
     if (!rows.length) {
-      list.innerHTML = `<li class="adm-room-empty">${icon('clock', 15)} 표시할 로그가 없어요.</li>`;
+      list.innerHTML = `<li class="adm-room-empty">${icon('clock', 15)} 표시할 로그가 없어요.${hiddenStaff ? ' (운영자/테스터 로그가 숨겨져 있습니다)' : ''}</li>`;
       return;
     }
     const fmtDur = (sec) => {
@@ -704,7 +720,7 @@ export function openAdminConsole(ctx) {
       return out.length ? `<div class="adm-log-meta">${out.join('')}</div>` : '';
     };
     list.innerHTML = rows
-      .slice(0, 160)
+      .slice(0, logRenderCap)
       .map((r) => `<li class="adm-log ${r.result ? 'has-meta' : ''}">
           <span class="adm-log-time tabular" title="${esc(fullTime(r.ts))}">${esc(fullTime(r.ts))}</span>
           <span class="adm-log-type t-${esc(r.type || 'etc')}">${esc(LOG_TYPES[r.type] || r.type || '?')}</span>
@@ -713,23 +729,52 @@ export function openAdminConsole(ctx) {
           ${metaChips(r)}
         </li>`)
       .join('');
+    if (rows.length > logRenderCap) {
+      const rest = rows.length - logRenderCap;
+      list.insertAdjacentHTML('beforeend', `<li class="adm-log-more"><button type="button" class="btn btn-ghost btn-sm" data-adm="logs-more">${icon('refresh', 13)} 더 보기 (+${Math.min(160, rest)}건 · 남은 ${rest}건)</button></li>`);
+    }
   }
 
-  async function loadLogs() {
-    if (logsBusy) return;
-    logsBusy = true;
-    renderLogs();
-    const res = await listAdminLogs();
-    logsBusy = false;
-    if (res === null) {
-      logsList = [];
-      setStatus('유저 로그를 불러오지 못했어요 (Firebase 연결 실패).', 'err');
-    } else {
-      logsList = res;
-      const realN = res.filter((r) => !isStaffLog(r)).length;
-      setStatus(`유저 로그 ${res.length}건 불러옴 · 실제 플레이어 ${realN}건${res.length - realN ? ` (운영자/테스터 ${res.length - realN}건 제외)` : ''}`, 'ok');
+  // v3.5.5: one shared in-flight promise + a short fresh-cache window → console open (background) and the tab click
+  // never download the big /adminLogs node twice. `force` is for the explicit 새로고침 / 다시 시도 buttons.
+  function loadLogs(force = false) {
+    if (logsPromise) return logsPromise;
+    if (!force && logsList !== null && !logsError && Date.now() - logsLoadedAt < 10000) {
+      renderLogs();
+      return Promise.resolve(logsList);
     }
+    logsBusy = true;
+    logsError = '';
     renderLogs();
+    logsPromise = listAdminLogs().then((res) => {
+      logsBusy = false;
+      logsPromise = null;
+      const ok = !!(res && res.ok !== false && res !== null);
+      if (!ok) {
+        logsError = (res && res.reason) || 'unknown';
+        logsList = [];
+        setStatus(`유저 로그를 불러오지 못했어요 (${logsError}). [다시 시도]를 눌러 주세요.`, 'err');
+      } else {
+        const list = Array.isArray(res) ? res : (res.list || []);
+        logsList = list;
+        logsError = '';
+        logsLoadedAt = Date.now();
+        logRenderCap = 160;
+        const realN = list.filter((r) => !isStaffLog(r)).length;
+        setStatus(`유저 로그 ${list.length}건 불러옴 · 실제 플레이어 ${realN}건${list.length - realN ? ` (운영자/테스터 ${list.length - realN}건 포함)` : ''}`, 'ok');
+      }
+      renderLogs();
+      return logsList;
+    }).catch((e) => {
+      logsBusy = false;
+      logsPromise = null;
+      logsError = String((e && (e.reason || e.message)) || 'unknown');
+      logsList = [];
+      setStatus(`유저 로그를 불러오지 못했어요 (${logsError}). [다시 시도]를 눌러 주세요.`, 'err');
+      renderLogs();
+      return logsList;
+    });
+    return logsPromise;
   }
 
   // ---------------- bug reports ----------------
@@ -902,22 +947,27 @@ export function openAdminConsole(ctx) {
   back.addEventListener('change', (e) => {
     if (e.target && e.target.id === 'admLogType') {
       logFilterType = e.target.value || 'all';
+      logRenderCap = 160;
       renderLogs();
     }
     if (e.target && e.target.id === 'admLogTier') {
       logFilterTier = e.target.value || 'all';
+      logRenderCap = 160;
       renderLogs();
     }
     if (e.target && e.target.id === 'admLogDiff') {
       logFilterDiff = e.target.value || 'all';
+      logRenderCap = 160;
       renderLogs();
     }
     if (e.target && e.target.id === 'admLogResult') {
       logFilterResult = e.target.value || 'all';
+      logRenderCap = 160;
       renderLogs();
     }
     if (e.target && e.target.id === 'admLogHideStaff') {
       logHideStaff = !!e.target.checked;
+      logRenderCap = 160;
       renderLogs();
     }
     if (e.target && e.target.id === 'admUserHideStaff') {
@@ -928,6 +978,7 @@ export function openAdminConsole(ctx) {
   back.addEventListener('input', (e) => {
     if (e.target && e.target.id === 'admLogQuery') {
       logFilterQuery = e.target.value || '';
+      logRenderCap = 160;
       renderLogs();
     }
   });
@@ -1198,12 +1249,25 @@ export function openAdminConsole(ctx) {
         });
       } else if (act === 'logs-refresh') {
         audio.click();
-        logsBusy = false;
-        loadLogs();
+        loadLogs(true);
+      } else if (act === 'logs-retry') {
+        audio.click();
+        loadLogs(true);
+      } else if (act === 'logs-more') {
+        audio.click();
+        logRenderCap += 160;
+        renderLogs();
+      } else if (act === 'logs-show-staff') {
+        audio.click();
+        logHideStaff = false;
+        logRenderCap = 160;
+        const cb = q('#admLogHideStaff');
+        if (cb) cb.checked = false;
+        renderLogs();
       } else if (act === 'logs-clear') {
         armOrRun('logs-clear', actEl, '로그 전체 삭제', async () => {
           const ok = await clearAdminLogs();
-          if (ok) { logsList = []; audio.chip(); setStatus('유저 로그를 모두 삭제했습니다.', 'ok'); }
+          if (ok) { logsList = []; logsError = ''; logsLoadedAt = Date.now(); logRenderCap = 160; audio.chip(); setStatus('유저 로그를 모두 삭제했습니다.', 'ok'); }
           else setStatus('로그 삭제 실패', 'err');
           renderLogs();
         });

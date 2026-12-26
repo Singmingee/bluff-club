@@ -1,9 +1,9 @@
 // BLUFF CLUB — shared helpers for MULTI game views
 
-import { state } from '../core/state.js?v=3.5.4';
-import { icon } from '../core/icons.js?v=3.5.4';
-import { esc, fmt } from '../core/util.js?v=3.5.4';
-import { Net } from './net.js?v=3.5.4';
+import { state } from '../core/state.js?v=3.5.5';
+import { icon } from '../core/icons.js?v=3.5.5';
+import { esc, fmt } from '../core/util.js?v=3.5.5';
+import { Net } from './net.js?v=3.5.5';
 
 export function mpHeaderHTML(en, kr, code, extra = '') {
   return `<div class="gbar">

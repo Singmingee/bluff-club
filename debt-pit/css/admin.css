@@ -1,0 +1,155 @@
+/* ============================================================
+   DEBT PIT v2.5.0 — hidden operator (ADMIN) console styles
+   Only rendered after the SHA-256 code gate unlocks (no DOM for players).
+   ============================================================ */
+#dpAdminRoot { position: relative; z-index: 100050; }
+.dpa-back {
+  position: fixed; inset: 0; z-index: 100050;
+  background: rgba(3, 3, 4, 0.82);
+  display: flex; align-items: center; justify-content: center;
+  padding: 14px;
+  font-family: var(--font-kr, "Galmuri11", sans-serif);
+  color: #efe7c9;
+}
+.dpa-panel, .dpa-gate {
+  width: min(760px, 100%);
+  max-height: calc(100dvh - 28px);
+  display: flex; flex-direction: column;
+  background: linear-gradient(180deg, #1c170e 0%, #100e0a 100%);
+  border: 1px solid rgba(255, 190, 70, 0.55);
+  border-radius: 14px;
+  box-shadow: 0 30px 90px -20px rgba(0, 0, 0, 0.95), 0 0 70px -34px rgba(255, 176, 60, 0.55);
+  padding: 12px 14px 10px;
+  overflow: hidden;
+}
+.dpa-gate { width: min(380px, 100%); gap: 10px; padding: 18px 18px 14px; }
+.dpa-kicker { font-family: var(--font-mono, monospace); font-size: 10px; letter-spacing: 0.16em; color: #ffb64a; display: block; }
+.dpa-gate-title { font-size: 19px; color: #ffd15c; }
+.dpa-gate-sub { margin: 0; font-size: 12.5px; color: #bcb39a; line-height: 1.5; }
+.dpa-gate-row { display: flex; gap: 8px; }
+.dpa-gate-err { min-height: 18px; font-size: 12px; color: #ff9a8a; font-weight: 700; }
+.dpa-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; padding-bottom: 8px; border-bottom: 1px solid rgba(255, 190, 70, 0.22); }
+.dpa-head-l b { display: block; font-size: 13px; color: #f3e4b8; font-family: var(--font-mono, monospace); font-weight: 700; letter-spacing: 0.02em; }
+.dpa-x { flex: none; width: 38px; height: 38px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.04); color: #f2e6c6; font-size: 16px; cursor: pointer; }
+.dpa-tabs { display: flex; flex-wrap: wrap; gap: 5px; padding: 8px 0 6px; flex: none; }
+.dpa-tab {
+  flex: 0 0 auto; min-height: 36px; padding: 0 11px; border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.04);
+  color: #cfc8b0; font-family: var(--font-kr, "Galmuri11", sans-serif); font-weight: 800; font-size: 12px; cursor: pointer;
+}
+.dpa-tab.on { color: #1c1405; background: linear-gradient(180deg, #ffe6a8, #f0b840 60%, #c68a22); border-color: transparent; }
+.dpa-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-right: 2px; display: flex; flex-direction: column; gap: 10px; }
+.dpa-sec { border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 10px; background: rgba(255, 255, 255, 0.03); padding: 9px 10px; display: flex; flex-direction: column; gap: 7px; }
+.dpa-sec h4 { margin: 0; font-size: 12px; letter-spacing: 0.06em; color: #ffbe5c; font-weight: 800; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.dpa-inline { font-family: var(--font-mono, monospace); font-size: 10px; color: #a99f84; font-weight: 500; word-break: break-all; }
+.dpa-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+.dpa-cards.sm { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+.dpa-card { background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 8px; padding: 6px 8px; min-width: 0; }
+.dpa-card small { display: block; font-size: 10px; color: #9a917a; font-weight: 700; }
+.dpa-card b { display: block; font-family: var(--font-mono, monospace); font-size: 13px; color: #ffe08a; word-break: break-word; }
+.dpa-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.dpa-quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.dpa-quick.dl { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.dpa-btn {
+  min-height: 38px; padding: 0 12px; border-radius: 8px; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.06);
+  color: #f2e8cc; font-family: var(--font-kr, "Galmuri11", sans-serif); font-weight: 800; font-size: 12px;
+}
+.dpa-btn.sm { min-height: 34px; padding: 0 9px; font-size: 11.5px; }
+.dpa-btn.gold { background: linear-gradient(180deg, #ffe6a8, #f0b840 60%, #c68a22); color: #1c1405; border-color: transparent; }
+.dpa-btn.red { background: rgba(180, 44, 32, 0.82); border-color: rgba(255, 120, 100, 0.45); color: #fff0e4; }
+.dpa-btn:disabled { opacity: 0.42; cursor: default; }
+.dpa-input {
+  min-height: 38px; padding: 0 10px; border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(0, 0, 0, 0.45); color: #fff4d8;
+  font-family: var(--font-mono, monospace); font-size: 13px; font-weight: 700; min-width: 0;
+}
+.dpa-input.sm { width: 108px; }
+.dpa-input.xs { min-height: 30px; padding: 0 6px; font-size: 11.5px; width: 100%; }
+.dpa-row .dpa-input:not(.sm):not(.xs) { flex: 1 1 190px; }
+.dpa-hint { margin: 0; font-size: 11px; line-height: 1.5; color: #9e957e; }
+.dpa-warn { border: 1px solid rgba(255, 170, 60, 0.5); background: rgba(255, 150, 40, 0.12); border-radius: 9px; padding: 8px 10px; font-size: 12px; color: #ffd9a0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dpa-status { flex: none; margin-top: 8px; padding-top: 7px; border-top: 1px solid rgba(255, 190, 70, 0.2); font-size: 11.5px; color: #b8ae92; min-height: 24px; }
+.dpa-status.ok { color: #8ef0b8; }
+.dpa-status.err { color: #ff9a8a; }
+.dpa-status.warn { color: #ffd27a; }
+.dpa-log { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; }
+.dpa-log div { display: flex; gap: 8px; }
+.dpa-log span { flex: 0 0 74px; color: #9a917a; font-weight: 700; }
+.dpa-log b { color: #efe7c9; font-weight: 600; word-break: break-word; }
+.dpa-json summary { cursor: pointer; font-size: 11.5px; color: #ffbe5c; font-weight: 800; }
+.dpa-json pre { max-height: 190px; overflow: auto; margin: 6px 0 0; padding: 8px; border-radius: 8px; background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(255, 255, 255, 0.08); font-family: var(--font-mono, monospace); font-size: 10.5px; color: #d8cfb4; white-space: pre-wrap; word-break: break-all; }
+.dpa-eqlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.dpa-eq { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 8px; background: rgba(0, 0, 0, 0.32); border: 1px solid rgba(255, 255, 255, 0.08); font-size: 11.5px; }
+.dpa-eq b { color: #ffe08a; }
+.dpa-eq small { color: #9a917a; font-family: var(--font-mono, monospace); font-size: 10px; }
+.dpa-eq-btns { margin-left: auto; display: inline-flex; gap: 5px; flex-wrap: wrap; }
+.dpa-drawer-txt { color: #cfc8b0; font-size: 11px; }
+.dpa-empty { list-style: none; font-size: 11.5px; color: #9a917a; padding: 6px 4px; }
+.dpa-badge { font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: rgba(255, 190, 70, 0.16); color: #ffd27a; border: 1px solid rgba(255, 190, 70, 0.35); }
+.dpa-badge.trait { background: rgba(160, 120, 255, 0.18); color: #d6c2ff; border-color: rgba(160, 120, 255, 0.4); }
+.dpa-badge.r-normal { color: #b9c2ce; border-color: rgba(160, 170, 185, 0.35); background: rgba(150, 160, 175, 0.12); }
+.dpa-badge.r-advanced { color: #7ef0b8; border-color: rgba(90, 230, 168, 0.4); background: rgba(90, 230, 168, 0.1); }
+.dpa-badge.r-rare { color: #c9a8ff; border-color: rgba(180, 139, 255, 0.45); background: rgba(180, 139, 255, 0.1); }
+.dpa-badge.r-legend { color: #ffd15c; border-color: rgba(255, 204, 92, 0.5); background: rgba(255, 204, 92, 0.12); }
+.dpa-owned { font-size: 10px; font-weight: 800; color: #8ef0b8; }
+.dpa-modwrap { overflow-x: auto; }
+.dpa-modtable { border-collapse: collapse; width: 100%; min-width: 430px; }
+.dpa-modtable th { font-size: 10.5px; color: #b9ae90; font-weight: 800; padding: 3px 4px; text-align: center; white-space: nowrap; }
+.dpa-modtable td { padding: 2px 3px; }
+.dpa-charmtool { align-items: center; }
+.dpa-chips { gap: 5px; }
+.dpa-chip { min-height: 30px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.04); color: #cfc8b0; font-family: var(--font-kr, "Galmuri11", sans-serif); font-weight: 800; font-size: 11px; cursor: pointer; }
+.dpa-chip.on { background: #ffd15c; color: #1c1405; border-color: transparent; }
+.dpa-charmlist { display: flex; flex-direction: column; gap: 6px; }
+.dpa-charm { display: flex; gap: 8px; align-items: flex-start; padding: 7px 8px; border-radius: 9px; background: rgba(0, 0, 0, 0.32); border: 1px solid rgba(255, 255, 255, 0.08); }
+.dpa-charm.on { border-color: rgba(142, 240, 184, 0.45); }
+.dpa-charm-ic { flex: none; width: 30px; height: 30px; border-radius: 7px; display: grid; place-items: center; font-size: 17px; background: rgba(255, 190, 70, 0.1); border: 1px solid rgba(255, 190, 70, 0.3); }
+.dpa-charm-main { flex: 1 1 auto; min-width: 0; }
+.dpa-charm-main b { font-size: 12px; color: #ffe08a; display: block; }
+.dpa-charm-main b small { font-family: var(--font-mono, monospace); font-size: 10px; color: #9a917a; font-weight: 500; }
+.dpa-charm-badges { display: flex; flex-wrap: wrap; gap: 4px; margin: 3px 0; align-items: center; }
+.dpa-charm-main p { margin: 0; font-size: 10.5px; line-height: 1.45; color: #bfb69c; word-break: break-word; }
+.dpa-charm-acts { flex: 0 0 116px; display: flex; flex-direction: column; gap: 4px; }
+.dpa-charm-btns { display: flex; gap: 4px; }
+.dpa-charm-btns .dpa-btn { flex: 1 1 0; padding: 0 4px; min-height: 32px; font-size: 11px; }
+.dpa-more, .dpa-cardgrid { display: flex; justify-content: center; }
+.dpa-cardgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
+.dpa-card2 { border: 1px solid rgba(255, 255, 255, 0.09); background: rgba(0, 0, 0, 0.3); border-radius: 8px; padding: 6px 7px; display: flex; flex-direction: column; gap: 4px; }
+.dpa-card2.on { border-color: rgba(255, 190, 70, 0.45); }
+.dpa-card2-t b { font-size: 12px; color: #ffe08a; }
+.dpa-card2-t small { display: block; font-family: var(--font-mono, monospace); font-size: 9.5px; color: #9a917a; }
+.dpa-card2 p { margin: 0; font-size: 10px; line-height: 1.4; color: #b8af96; }
+.dpa-card2-b { display: flex; flex-wrap: wrap; gap: 4px; }
+.dpa-card2-b .dpa-btn { min-height: 30px; padding: 0 6px; font-size: 10.5px; }
+.dpa-grid15 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.dpa-gsel { width: 100%; }
+.dpa-fab {
+  position: fixed; right: 8px; bottom: 84px; z-index: 100040;
+  min-height: 30px; padding: 0 9px; border-radius: 999px;
+  border: 1px solid rgba(255, 190, 70, 0.6); background: rgba(20, 15, 8, 0.86); color: #ffd15c;
+  font-family: var(--font-mono, monospace); font-size: 10px; font-weight: 800; letter-spacing: 0.1em; cursor: pointer;
+  box-shadow: 0 4px 16px -6px rgba(0, 0, 0, 0.9);
+}
+.dpa-fab[hidden] { display: none; }
+
+@media (max-width: 759px) {
+  .dpa-back { padding: 0; align-items: flex-end; }
+  .dpa-panel { width: 100%; max-height: 100dvh; height: 100dvh; border-radius: 0; border-left: 0; border-right: 0; border-bottom: 0; padding: 10px 10px calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .dpa-gate { width: 100%; border-radius: 16px 16px 0 0; border-left: 0; border-right: 0; border-bottom: 0; padding: 20px 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .dpa-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .dpa-tab { width: 100%; padding: 0 4px; font-size: 11px; min-height: 38px; }
+  .dpa-quick { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dpa-quick.dl { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .dpa-btn { min-height: 42px; }
+  .dpa-btn.sm { min-height: 38px; }
+  .dpa-input { min-height: 42px; font-size: 14px; }
+  .dpa-input.sm { width: 92px; }
+  .dpa-input.xs { min-height: 34px; }
+  .dpa-charm { flex-wrap: wrap; }
+  .dpa-charm-acts { flex: 1 1 100%; flex-direction: row; align-items: center; }
+  .dpa-charm-acts select { flex: 1 1 auto; width: auto; }
+  .dpa-charm-btns { flex: 0 0 auto; }
+  .dpa-cardgrid { grid-template-columns: 1fr; }
+  .dpa-fab { bottom: 108px; }
+}
