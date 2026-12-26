@@ -3,20 +3,20 @@
 //   v2.4: 유물 176종(일반 160 · 성역 11 · 시체 5) · 서랍 4칸 · 기억 카드 20 + 메모리 팩 + 하드 모드
 //         · 엔딩 배드/굿 분기 + ENDLESS · 심볼 수정자 6종 획득 경로 · 전화 종류는 집는 순간 결정
 // ─────────────────────────────────────────────────────────────────────────────
-import * as DATA from './data.js?v=2.5.0';
-import * as ENG from './engine.js?v=2.5.0';
-import { audio, bgm } from './audio.js?v=2.5.0';
-import { Reels } from './reels.js?v=2.5.0';
-import { createRoom, GALLERY } from './room3d.js?v=2.5.0';
-import { charmIcon, charmIconTag } from './icons.js?v=2.5.0';
-import { MegaFX } from './fx.js?v=2.5.0';
+import * as DATA from './data.js?v=2.5.1';
+import * as ENG from './engine.js?v=2.5.1';
+import { audio, bgm } from './audio.js?v=2.5.1';
+import { Reels } from './reels.js?v=2.5.1';
+import { createRoom, GALLERY } from './room3d.js?v=2.5.1';
+import { charmIcon, charmIconTag } from './icons.js?v=2.5.1';
+import { MegaFX } from './fx.js?v=2.5.1';
 
 const {
   LS, DP_VERSION, DP_LABEL, SYMB, SYMBOLS, SYMBOL_IDS, CHARM, CHARMS, CHARM_IDS, RARITY, PATTERN, PATTERNS, PATTERN_IDS, BASE_PATTERN_IDS,
   CALL_BY_ID, CALL_META, DEADLINES, spinCostFor, deadlineDebt, BASE_INTEREST, TRAITS, TRAIT_IDS, MODIFIERS, COUNTDOWN_MS, KEY_DROPS, fmtBig,
-  MEMORY_CARDS, MEMORY_CARD, GENERAL_CHARMS, SACRED_CHARM_IDS, CORPSE_IDS, CORPSE_CHARMS, S2_IDS, isButtonCharm, MAX_SLOTS, BASE_SLOTS,
+  MEMORY_CARDS, MEMORY_CARD, GENERAL_CHARMS, SACRED_CHARM_IDS, CORPSE_IDS, CORPSE_CHARMS, S2_IDS, isButtonCharm, MAX_SLOTS, BASE_SLOTS, SPINS_MOST, SPINS_FEWER, ORIGINAL_SACRED_IDS,
 } = DATA;
-const { Game, fmtNum, findPatterns, defaultRecords } = ENG;
+const { Game, fmtNum, findPatterns, defaultRecords, remainingRounds } = ENG;
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -228,17 +228,26 @@ function drawSpinChoice(g, W, H, r) {
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillStyle = '#ffb21e'; g.font = '900 15px Oswald, "Galmuri11", sans-serif';
   g.fillText(`ROUND ${Math.min(r.round, r.roundsTotal)} / ${r.roundsTotal} · SPINS?`, W / 2, 21);
+  // v2.5.1 (P0-5): M03(1스핀·Most 전용)·M04(최대 21스핀) 선택 CRT를 엔진 실제 want/mode와 일치
+  const isM03 = r.card === 'M03', isM04 = r.card === 'M04';
+  if (isM03) {
+    drawChoiceHalf(g, 12, 36, W - 24, H - 74, '1 SPIN', 'Most Spins 전용 · 완료 티켓 +1', 'MOST', true, '#ffd15c', `한 번에 ${fmtNum(cost)}Φ 선불 · 스핀당 ${fmtNum(cost)}Φ`, '');
+    g.fillStyle = '#9a8a6c'; g.font = '900 12px "Galmuri11", sans-serif';
+    g.fillText(`보유 ${fmtNum(r.coins)}Φ · 화면을 탭해 시작`, W / 2, H - 18, W - 30);
+    return;
+  }
   if (canPay) {
     const hov = slotUi.hover || 0;
-    const maxSpins = Math.min(7, Math.floor(r.coins / cost));
-    const n7 = Math.min(7, maxSpins), n3 = Math.min(3, maxSpins);
-    const under7 = n7 < 7, under3 = n3 < 3;
+    const wantMax = isM04 ? 21 : SPINS_MOST;
+    const maxSpins = Math.min(wantMax, Math.floor(r.coins / cost));
+    const n7 = Math.min(wantMax, maxSpins), n3 = Math.min(SPINS_FEWER, maxSpins);
+    const under7 = n7 < wantMax, under3 = n3 < SPINS_FEWER;
     // v2.5.0 (#42389): 라운드 시작 순간 전액 선불 결제 (스핀당 차감 없음)
     const c7 = `한 번에 ${fmtNum(cost * n7)}Φ 선불 · 스핀당 ${fmtNum(cost)}Φ`;
     const c3 = `한 번에 ${fmtNum(cost * n3)}Φ 선불 · 스핀당 ${fmtNum(cost)}Φ`;
     const b7 = under7 ? `언더스핀 · 잔액 맞춤 (최대 ${maxSpins})` : '';
     const b3 = under3 ? `언더스핀 · 잔액 맞춤 (최대 ${maxSpins})` : '';
-    drawChoiceHalf(g, 12, 36, W / 2 - 16, H - 74, `${n7} SPINS`, under7 ? '코인 부족 · 자동 언더스핀' : '기본 · 완료 티켓 +1', under7 ? 'UNDER' : 'MAX', hov === 1, '#ffd15c', c7, b7);
+    drawChoiceHalf(g, 12, 36, W / 2 - 16, H - 74, `${n7} SPINS`, under7 ? '코인 부족 · 자동 언더스핀' : (isM04 ? '기본 · 완료 티켓 +3' : '기본 · 완료 티켓 +1'), under7 ? 'UNDER' : 'MAX', hov === 1, '#ffd15c', c7, b7);
     drawChoiceHalf(g, W / 2 + 4, 36, W / 2 - 16, H - 74, `${n3} SPINS`, under3 ? '코인 부족 · 자동 언더스핀' : '완료 티켓 +2', under3 ? 'UNDER' : 'FEWER', hov === 2, '#ffd15c', c3, b3);
     g.fillStyle = '#9a8a6c'; g.font = '900 12px "Galmuri11", sans-serif';
     g.fillText(`선택 순간 한 번에 선불 결제 · 보유 ${fmtNum(r.coins)}Φ → 최대 ${maxSpins}스핀 · 좌/우 절반 탭!`, W / 2, H - 18, W - 30);
@@ -364,6 +373,18 @@ function updateSlotHitOverlay() {
   slotHitEl.style.left = Math.round(x0) + 'px'; slotHitEl.style.top = Math.round(y0) + 'px';
   slotHitEl.style.width = Math.round(x1 - x0) + 'px'; slotHitEl.style.height = Math.round(y1 - y0) + 'px';
   slotHitEl.classList.add('on');
+  // v2.5.1 (P0-5): 선택 오버레이 라벨도 카드별 실제 스핀 수와 일치 (M03 = 1 SPIN 단일 · M04 = 21 SPINS)
+  try {
+    const rr2 = game.run;
+    if (rr2 && slotHitL && slotHitR) {
+      const lblL = rr2.card === 'M03' ? '1 SPIN' : rr2.card === 'M04' ? '21 SPINS' : '7 SPINS';
+      const lblR = rr2.card === 'M04' ? '3 SPINS' : '3 SPINS';
+      if (slotHitL.dataset.lbl !== lblL) { slotHitL.dataset.lbl = lblL; slotHitL.innerHTML = `<i>${lblL}</i>`; }
+      if (slotHitR.dataset.lbl !== lblR) { slotHitR.dataset.lbl = lblR; slotHitR.innerHTML = `<i>${lblR}</i>`; }
+      slotHitR.style.visibility = rr2.card === 'M03' ? 'hidden' : '';
+      slotHitL.style.width = rr2.card === 'M03' ? '100%' : '';
+    }
+  } catch (_) {}
 }
 // ── v2.3.2(#41274): 좌/우 화살표 360° 스테이션 회전 (북=슬롯 → 전화 → 상점 → 서랍 → 철문 → ATM → 슬롯) ──
 const STATION_ORDER = ['slot', 'phone', 'shop', 'drawer', 'door', 'atm'];
@@ -416,14 +437,20 @@ function updateRoomDisplays() {
     // (v2.4.2 시그니처에는 roundPatBaseAdd · roundPatMul 이 빠져 있어 갈비뼈/구부러진 왕관/기본값 보너스가 포스터에 즉시 반영되지 않았음)
     const patterns = PATTERNS.map((p) => ({ id: p.id, name: p.name, kr: p.kr, mult: +(((r.patVal[p.id] * (1 + (r.roundPatBaseAdd || 0)) + (r.roundPatAdd || 0)) * (r.roundPatDouble || 1) * (r.roundPatMul || 1))).toFixed(1), locked: !!p.sacredOnly && !r.sacredMode }));
     const cursePct = game.curseChance();
+    // v2.5.1 (P2-6): 릴 위 666 확률 마퀴 (D3+ · 성역이면 999)
+    try { if (reels && reels.setMarquee) reels.setMarquee(r.deadlineIdx >= 3 ? `${r.sacredMode ? '999' : '666'} ◆ ${(+Number(cursePct).toFixed(1))}%` : ''); } catch (_) {}
     room.updatePosters({ symbols, patterns, deadline: r.deadlineIdx, cursePct: +Number(cursePct).toFixed(1), symMult: +Number(symMultEff).toFixed(2), patMult: +Number(patMultEff).toFixed(2), s2: (r.s2Unlocked || []).slice() });
     const roundsLeft = Math.max(0, r.roundsTotal - r.round + 1);
     const rate = game.effInterestRate();
     const est = game.interestEstimate();
     const nextIdx = r.deadlineIdx + 1;
     const bonusCoin = 3 * spinCostFor(nextIdx);
-    const bonusTicket = Math.max(0, r.roundsTotal - r.round) * 4;
+    const bonusTicket = remainingRounds(r) * (r.card === 'M03' ? 2 : 4);   // v2.5.1 (P0-1): 남은 라운드 ×4 (M03 ×2)
     room.updateAtm({ roundsLeft, debt: fmtNum(r.debt), atm: fmtNum(r.atm), rate: rate.toFixed(1), est: '+' + fmtNum(est), deadline: r.deadlineIdx, bonusCoin: fmtNum(bonusCoin), bonusTicket, tickets: r.tickets });
+    // v2.5.1: Key Box 동적 표시 · 666 디스크 3D · 토이폰 표시
+    try { room.updateKeyBox(keyBoxState(r)); } catch (_) {}
+    try { room.update666Disk({ n: Math.min(3, r.redRejected || 0), sacred: !!r.sacredMode, red: !!r.acceptedRed }); } catch (_) {}
+    try { room.setToyPhoneVisible((r.callHistory || []).length > 0); } catch (_) {}
     // v2.2 — 유물 상점 4칸 진열장 · 유물 보관 LED · 벽 시계
     try { room.updateShop({ offers: r.shopOffers || [], tickets: r.tickets, rerollCost: game.restockCost(), freeRestocks: r.freeRestocks || 0 }); } catch (_) {}
     try { room.setCharmLed(r.charms.length, r.slots); } catch (_) {}
@@ -818,9 +845,9 @@ function openMemoryCardsModal() {
       <h3>기억 카드 <span class="dp-mc-count">${owned} / ${MEMORY_CARDS.length} · ${cardPct}%</span></h3>
       <button type="button" class="dp-modal-x" data-close="1" aria-label="닫기">✕</button>
     </div>
-    <p class="dp-modal-note">새 런을 시작할 때 기억 카드 <b>1장</b>을 끼고 하드 모드로 시작할 수 있다. 카드는 <b>서랍 #2 해금</b> 후 “메모리 팩”으로 획득한다 (보유 코인만으로 빚을 완납할 수 있을 때 · 하드 모드 ×2). 카드를 끼고 엔딩에 도달하면 <b>하드 모드(+25% 누적)</b>가 해금된다.<br>✨ 홀로그래픽 ${goldenN}장 · 🌈 레인보우 ${rainbowN}장 · 완료율 ${completionStats().pct}%</p>
+    <p class="dp-modal-note">새 런을 시작할 때 기억 카드 <b>1장</b>을 끼고 하드 모드로 시작할 수 있다. 카드는 <b>서랍 #2 해금</b> 후 “메모리 팩”으로 획득한다 (코인+예치으로 빚을 완납할 수 있을 때 · 하드 모드 ×2 · 아직 홀로가 아닌 카드만). 카드를 끼고 엔딩에 도달하면 <b>하드 모드(+25% 누적)</b>가 해금된다.<br>✨ 홀로그래픽 ${goldenN}장 · 🌈 레인보우 ${rainbowN}장 · 완료율 ${completionStats().pct}%</p>
     <div class="dp-hard-row">
-      <button type="button" class="dp-hard-toggle ${hard ? 'on' : ''}" id="dpHardToggle" ${rec.hardUnlocked ? '' : 'disabled'} data-hard="1">${rec.hardUnlocked ? (hard ? '하드 모드 ON — 데드라인마다 빚 +25% 누적' : '하드 모드 OFF — 켜기 (빚 +25% 누적)') : '하드 모드 잠김 — 카드로 엔딩 달성 시 해금'}</button>
+      <button type="button" class="dp-hard-toggle ${hard ? 'on' : ''}" id="dpHardToggle" ${hardAllowedFor(sel) ? '' : 'disabled'} data-hard="1">${!rec.hardUnlocked ? '하드 모드 잠김 — 카드로 엔딩 달성 시 해금' : !sel ? '하드 모드 — 골든 홀로그래픽 카드를 선택해야 켜진다' : !hardAllowedFor(sel) ? '하드 모드 잠김 — 이 카드는 아직 골든(레인보우)이 아니다' : (hard ? '하드 모드 ON — 데드라인마다 빚 +25% 누적' : '하드 모드 OFF — 켜기 (빚 +25% 누적)')}</button>
       <small>메모리 팩 수령 ${rec.packs || 0}회 · 선택 카드: ${sel ? esc(MEMORY_CARD[sel].name) : '없음 (기본)'}</small>
     </div>
     <div class="dp-card-grid">${rows}</div>
@@ -832,12 +859,19 @@ function openMemoryCardsModal() {
 function selectMemoryCard(id) {
   if (id === '__none__') { try { localStorage.removeItem('debtPit_v1_card'); } catch (_) {} }
   else if (id && MEMORY_CARD[id] && cardOwned(id)) { try { localStorage.setItem('debtPit_v1_card', id); } catch (_) {} }
+  // v2.5.1 (P1-8): 골든이 아닌 카드를 고르면 하드 모드 자동 OFF
+  if (!hardAllowedFor(selectedCardId())) { try { localStorage.setItem('debtPit_v1_hard', '0'); } catch (_) {} }
   audio.play('ding1', { vol: 0.45 });
   refreshHomeButtons();
   openMemoryCardsModal();
 }
 function toggleHardMode() {
-  if (!game.records.hardUnlocked) return;
+  // v2.5.1 (P1-8): 하드 모드는 골든/레인보우 홀로그래픽 기억 카드에서만
+  if (!hardAllowedFor(selectedCardId())) {
+    toast('하드 모드는 골든(레인보우) 홀로그래픽 기억 카드에서만 켤 수 있다', 'red');
+    openMemoryCardsModal();
+    return;
+  }
   const on = hardModeOn();
   try { localStorage.setItem('debtPit_v1_hard', on ? '0' : '1'); } catch (_) {}
   audio.play('tick', { vol: 0.45 });
@@ -866,6 +900,7 @@ function showHelpModal() {
       <p><b>8c.</b> 서랍 4칸을 영구 해금하고 시체 조각 5종을 모으면 <b>max(8, 시체 5종 완성 데드라인 + 3)</b> 데드라인에 열쇠가 제안됩니다 — 해골 열쇠로 문을 열면 <b>배드 엔딩</b>, <b>서랍 4칸 + 시체 조각 5종을 모두 장착</b>한 성역 상태에서 받은 <b>신성한 열쇠</b>로 열어야 <b>굿 엔딩</b>입니다. 기억 카드(20종)로도 엔딩에 도달하면 <b>하드 모드</b>(빚 +25% 누적)와 <b>메모리 팩</b>(서랍 #2 해금 후)이 열립니다.</p>
       <p><b>8d.</b> <b>붉은 버튼(버튼) 유물</b>은 충전이 요구치에 도달하면 유물 탭의 <b>[발동]</b> 버튼으로 쓸 수 있습니다. 발동 시 <b>충전 전부 소모</b> · 라운드 종료마다 +1 충전.</p>
       <p><b>8e.</b> <b>접근성</b>: 상단 <b>⚡</b> 버튼으로 <b>화면 번쩍임 감소</b>(잭팟·666 방 플래시·흔들림 완화)를 켜고 끌 수 있고, 슬롯머신 양옆 벽의 <b>심볼 확률·가치 포스터</b>와 <b>패턴 배율 포스터</b>를 클릭하면 <b>고대비 확대 보기</b>로 크게 읽을 수 있습니다. 빚 계산 순서: 기본 → 기억 카드 → 하드(+25% 누적) → 시체 조각 → 유물.</p>
+      <p><b>8f.</b> <b>v2.5.1 정밀 규칙</b>: ① 조기 납부·메모리 팩 보너스 티켓 = <b>남은 라운드(이번 라운드 포함) ×4</b> (M03 ×2) ② <b>각인</b>은 3런 완료 · 서랍 1칸 해금 · D2 이후부터 등장(서랍 미해금 시 Devious 불가, 해골은 각인 가능) ③ 상점에 <b>보유 중인 유물도 재등장</b> ④ 사지 4종을 모두 장착하면 666 조각 드롭 중단 · 성역 999도 시체 조각 ⑤ <b>서랍</b>은 라운드 진행 중 열 수 없고, 런이 끝나면 서랍 속 유물이 다음 런 D1의 시체 조각으로 변환 ⑥ 전화 리롤 비용 <b>max(1, D−1) + 사용 횟수</b>(데드라인 종료 시 초기화) ⑦ <b>하드 모드</b>는 골든(레인보우) 홀로그래픽 기억 카드에서만 ⑧ 붉은 전화 판정은 <b>직전/진행 라운드의 666·999</b> 기준이고, 열어 본 붉은 전화를 무시하면 <b>거절 스트라이크 +1</b>(666 디스크 X) ⑨ Help! 성역 유물은 원작 10종 풀 ⑩ M17은 단일 심볼 전용 유물 28종을 상점에서 영구 금지.</p>
       <p><b>9.</b> 화면 왼쪽/아래의 <b>카메라 버튼</b>으로 슬롯 · ATM · 전화 · 서랍 · 해치를 오가고, 3D 방 안의 물건을 직접 클릭해도 카메라가 이동합니다.</p>
     </div>
     <div class="dp-modal-actions"><button type="button" class="dp-btn dp-btn-gold" data-close="1">알겠다</button></div>
@@ -1023,7 +1058,7 @@ function renderControls() {
     spinBtn.disabled = true;
   }
   spinBtn.hidden = !showCtl;
-  const canFree = r.phase === 'playing' && !busy && !r.freeSpinUsed && r.coins < cost && (r.spinsLeft > 0 || r.spinsLeft === 0);
+  const canFree = r.phase === 'roundChoice' && !busy && !r.freeSpinUsed && r.coins < cost && r.round <= r.roundsTotal;   // v2.5.1 (P0-4): 라운드 시작 선택 전용
   if (freeBtn) { freeBtn.hidden = !(canFree && showCtl); freeBtn.disabled = !canFree; }
   if (endBtn) { const canEnd = r.phase === 'playing' && !busy && !introActive && showCtl; endBtn.hidden = !canEnd; endBtn.disabled = !canEnd; }
   // camera buttons state — v2.1: 실제 3D 시점(focus)과 100% 동기화
@@ -1227,8 +1262,9 @@ function renderAtmPane() {
   set('#dpAtmCoins', fmtNum(r.coins));
   const unit = game.depositUnit();
   const unitEl = $('#dpDepUnit', el); if (unitEl) unitEl.textContent = `${unit}코인`;
-  const skipped = Math.max(0, r.roundsTotal - r.round);
-  set('#dpPaySmall', `보유 + 예치 ≥ 목표 ${fmtNum(r.debt)} · 조기 납부 시 티켓 +${skipped * 4} (남은 라운드 ${skipped})`);
+  const skipped = remainingRounds(r);
+  const perTicket = r.card === 'M03' ? 2 : 4;
+  set('#dpPaySmall', `보유 + 예치 ≥ 목표 ${fmtNum(r.debt)} · 조기 납부 시 티켓 +${skipped * perTicket} (남은 라운드 ${skipped})`);
   const pay = $('#dpPayDebt', el);
   if (pay) pay.disabled = !canPay;
   const dBtns = $$('[data-atm]', el).filter((b) => b.dataset.atm !== 'pay');
@@ -1241,7 +1277,7 @@ function renderAtmPane() {
   const packBox = $('#dpPackBox', el);
   if (packBox) {
     const ok = game.canMemoryPack();
-    packBox.innerHTML = `<div class="dp-pack-head"><b>메모리 팩</b><small>서랍 #2 해금 후 · 보유 코인만으로 이번 빚을 완납할 수 있을 때 — 슬롯을 돌리지 않고 다음 데드라인으로 넘어가며 기억 카드 팩을 받는다${r.hard ? ' (하드 ×2)' : ''}</small></div>
+    packBox.innerHTML = `<div class="dp-pack-head"><b>메모리 팩</b><small>서랍 #2 해금 후 · 코인+예치으로 이번 빚을 완납할 수 있을 때 — 슬롯을 돌리지 않고 다음 데드라인으로 넘어가며 아직 홀로가 아닌 기억 카드 팩을 받는다(이미 가진 비홀로 카드도 중복 가능 · 전 카드 홀로면 종료)${r.hard ? ' (하드 ×2)' : ''}</small></div>
       <button type="button" class="dp-mini dp-mini-gold dp-pack-btn" id="dpPackBtn" ${ok && !busy ? '' : 'disabled'}>${ok ? `메모리 팩 받기 (수락 ${r.packAccepted || 0}회${r.hard ? ' · 하드 ×2' : ''})` : '메모리 팩 — 조건 미충족'}</button>`;
   }
 }
@@ -1518,7 +1554,12 @@ function megaTierOf(res) {
 async function playResultSequence(res) {
   if (screenState !== 'room') return;                 // v2.3.2: 홈으로 나간 뒤 스핀 연출·효과음이 뒤이어 터지지 않게
   const r = game.run;
-  if (res.spark) { audio.play('tick', { rate: 1.6, vol: 0.5 }); }
+  if (res.spark) {
+    audio.play('tick', { rate: 1.6, vol: 0.5 });
+    // v2.5.1 (P2-6): 레버 3D 스파크 + 작은 알림음 (ILS/OLS/천장 = res.spark일 때만 · Base Luck 보너스 제외)
+    try { if (room && roomReady && room.luckSpark) room.luckSpark(); } catch (_) {}
+    audio.play('ding2', { vol: 0.34, delay: 40, rate: 1.5 });
+  }
   updateLuckBadge(res.luck, res.spark || res.luck >= 7);
   if (!res.curse && res.luck >= 15) subtitle('Luck 15 달성 — 확정 잭팟!', { tone: 'gold', hold: 2400 });
   else if (!res.curse && res.spark && res.luck > 0) subtitle(`자연 행운 ${res.luck >= 7 ? 'OLS' : 'ILS'} 발동 — 같은 심볼 ${res.luck}개 강제 일치`, { tone: 'green', hold: 2200 });
@@ -1905,7 +1946,8 @@ async function doSpin() {
   renderHud(); renderCharmButtons(); renderSide(); save();
 
   if (room && roomReady) room.setReelsSpinning(true);
-  await reels.spinTo(res.grid, { duration: 0.95 * speed, stagger: 0.16 * speed });
+  const slowSix = !!(res.curse || res.sacred999 || res.sixType === 'double' || res.sixType === 'single');
+  await reels.spinTo(res.grid, { duration: 0.95 * speed, stagger: 0.16 * speed, slowSix });
   stopSpinTicks();
   refreshSlotScreen();
   animState = 'result';
@@ -1936,7 +1978,10 @@ async function finishRound() {
   roundCostSum = 0;
   renderAll();
   save();
-  if (out.interest > 0) audio.play('coinGold', { vol: 0.78 });
+  if (out.interest > 0) {
+    audio.play('coinGold', { vol: 0.78 });
+    try { if (room && roomReady && room.dispenseAtm) room.dispenseAtm(out.interest); } catch (_) {}
+  }
   const post = game.run;
   const sum = { round: pre.round, roundsTotal: pre.roundsTotal, deadline: pre.dl, won: pre.won, cost: pre.cost, net: pre.won - pre.cost, interest: out.interest || 0, rate: pre.rate, ticket: out.ticket || 0, coins: post.coins, atm: post.atm, debt: post.debt, canPay: post.coins + post.atm >= post.debt, last: out.type !== 'roundEnd', type: out.type };
   if (out.type === 'roundEnd') {
@@ -2021,7 +2066,7 @@ async function handleDeadlineClear(out, opts = {}) {
 function claimPack() {
   if (busy) return;
   const out = game.claimMemoryPack();
-  if (out && out.error) { toast('메모리 팩을 받을 수 없다 — 보유 코인만으로 빚을 완납할 수 있어야 한다', 'red'); return; }
+  if (out && out.error) { toast('메모리 팩을 받을 수 없다 — 서랍 #2 해금 · 코인+예치으로 빚 완납 가능 · 아직 홀로가 아닌 카드가 있어야 한다', 'red'); return; }
   audio.play('charmGet', { vol: 0.72 });
   stopCountdownUI();
   renderAll(); save();
@@ -2029,11 +2074,12 @@ function claimPack() {
 }
 
 function useFreeSpin() {
+  // v2.5.1 (P0-4): 무료 1스핀은 라운드 선택 화면에서만 (startRound('free') 별칭)
   const res = game.useFreeSpin();
   if (res.error) return;
   audio.play('ticket');
   toast('최후의 무료 스핀 · 티켓 +1', 'gold');
-  renderAll(); save();
+  renderAll(); refreshSlotScreen(); save();
 }
 
 function endRoundNow() {
@@ -2250,6 +2296,21 @@ function rerollShop() {
 // ── phone modal (the 3D vintage telephone is zoomed in the room behind) ──────
 // v2.3.2 (#41384/#41480 · IMG_8850): 순수 블랙 말풍선 + 선명한 붉은 대사 · 순수 블랙 1px 3장 카드(호버/선택 시 굵은 주황·노랑 테두리) · 하단 재배정(-N T) + "잠시만요" 보류
 const CALL_GLYPH = { '각인': '✥', '도박': '✪', '돌발': '↻', '재발동': '↻', '저주': '✕', '거래': '⚖', '보상': '✦', '폭발': '✸', '상점': '◈', '충전': '⚡', '확률': '❖', '성장': '▲', '패턴': '▦', '축복': '✚', '능력': '✚', '저당': 'Φ' };
+// v2.5.1 (P2-7): 전화 종류별 첫 수령 5문장 · 끊은 뒤 재수령 3문장 (오리지널 대사 · IMG_8850 톤)
+const CALL_PICKUP_LINES = {
+  normal: ['좀 즐겨보시는 건 어때요?', '오늘은 꽤 잘 풀릴 것 같은데요.', '수화기 너머로 작은 목소리가 들린다…', '거절해도 괜찮아요. 다음이 있으니까요.', '지금 도와드릴까요?'],
+  red: ['좀 즐겨보시는 건 어때요?', '여기 넘어오면 금세 풀릴 겁니다…', '겁나요? 그렇다면 끊으세요.', '값은 이미 정해져 있어요.', '하나만 받아도 벗어날 수 없는데요.'],
+  white: ['세 번의 거절 끝에 당신이 듣습니다.', '조용한 곳으로 안내하지요…', '이제는 6이 9로 보일 겁니다.', '성역에 오신 것을 환영합니다.', '손을 내밀어 보세요…'],
+};
+const CALL_REPICK_LINES = {
+  normal: ['또 오셨네요?', '역시 다시 받으실 줄 알았어요.', '아직 늦지 않았습니다.'],
+  red: ['끊고 또 받으시네요?', '역시 욕심을 잃지 않으셨군요.', '다시 온 걸 보니 각오는 되신 것 같아요.'],
+  white: ['다시 손을 내민 당신에게…', '기다리고 있었습니다.', '이번엔 끊지 않겠지요?'],
+};
+function callLineFor(tone, repick) {
+  const src = repick ? (CALL_REPICK_LINES[tone] || CALL_REPICK_LINES.normal) : (CALL_PICKUP_LINES[tone] || CALL_PICKUP_LINES.normal);
+  return src[Math.floor(Math.random() * src.length)];
+}
 function openPhoneModal() {
   const r = game.run;
   if (!r.pendingCall) {
@@ -2275,11 +2336,13 @@ function openPhoneModal() {
   const redLine = tone === 'red'
     ? `<div class="dp-call-decline-row"><button type="button" class="dp-call-decline" data-decline="1">끊는다 — 거절 (스트라이크 ${Math.min(3, r.redRejected)}/3${Math.min(3, r.redRejected) + 1 >= 3 ? ' · 다음 붉은 전화는 백색!' : ''})</button><small class="dp-call-note">집어서 끊어야 스트라이크가 찍힌다 · 받아 보고 "잠시만요"로 보류한 채 데드라인이 끝나도 X 1개</small></div>`
     : '';
+  const callLine = callLineFor(tone, !!r.callHungUp || !!r.callHeld);
   openModal('phone', `
     <div class="dp-phone tone-${tone}" id="dpPhoneCard">
       <div class="dp-phone-bubble">
         <small class="dp-mk en">${esc(meta.en)} · DEADLINE ${r.callForDeadline || r.deadlineIdx + 1}${r.callHeld ? ' · 보류 중' : ''}</small>
         <h3 class="dp-phone-say">${esc(meta.title)}</h3>
+        <p class="dp-phone-line tone-${tone}">“${esc(callLine)}”</p>
         <p class="dp-phone-sub">${esc(meta.sub)}</p>
       </div>
       ${tone === 'red' && r.redRejected > 0 ? `<div class="dp-red-callout">붉은 전화 거절 ${Math.min(3, r.redRejected)}/3 — 세 번 거절하면 다음 붉은 전화가 <b>백색 전화(성역)</b>로 바뀐다</div>` : ''}
@@ -2355,9 +2418,11 @@ function skipCall() {
   if (res.error) return;
   closeModal();
   audio.play('tick', { vol: 0.4 });
-  const toneTxt = res.tone === 'red' ? '붉은 전화를 집지 않고 지나쳤다 (스트라이크 없음)' : res.tone === 'white' ? '백색 전화를 지나쳤다' : '전화를 무시했다';
+  const toneTxt = res.redRejected != null
+    ? `붉은 전화를 보지 않고 넘겼다 — 거절 스트라이크 ${Math.min(3, res.redRejected)}/3`
+    : res.tone === 'red' ? '붉은 전화를 집지 않고 지나쳤다' : res.tone === 'white' ? '백색 전화를 지나쳤다' : '전화를 무시했다';
   subtitle(`${toneTxt} — DEADLINE ${game.run.deadlineIdx}`, { tone: res.tone === 'red' ? 'red' : 'hint', hold: 2600 });
-  toast(toneTxt);
+  toast(res.redRejected != null ? `붉은 전화 거절 — 666 디스크 X ${Math.min(3, res.redRejected)}/3` : toneTxt);
   renderAll(); save();
   if (room && roomReady) room.focus('overview');
 }
@@ -2484,12 +2549,13 @@ function openEndingModal(kind) {
         </div>
       </div>`, 'dp-modal-ending');
   };
+  let hideCut = null;
   if (room && roomReady) {
     tourRun([
       { at: 500, fn: () => { room.openDoor(); audio.play('doorCreak', { vol: 0.6 }); audio.play('doorIron', { vol: 0.45, delay: 420 }); } },
-      { at: 2000, fn: () => { room.focus('ending'); try { bgm.play('escape'); } catch (_) {} audio.play('jackpot', { vol: 0.42, delay: 160 }); } },
+      { at: 2000, fn: () => { room.focus('ending'); try { bgm.play('escape'); } catch (_) {} audio.play('jackpot', { vol: 0.42, delay: 160 }); hideCut = showEndingCut(good ? 'good' : 'bad'); } },
     ], { until: 2300, done: () => { busy = false; showEnding(); } });
-    tourSkipFn = () => { try { room.focus('ending'); room.openDoor(); room.pump(24, 0.06); } catch (_) {} busy = false; showEnding(); };
+    tourSkipFn = () => { try { room.focus('ending'); room.openDoor(); room.pump(24, 0.06); } catch (_) {} if (hideCut) hideCut(); busy = false; showEnding(); };
   } else {
     try { bgm.play('escape'); } catch (_) {}
     setTimeout(showEnding, 950);
@@ -2497,6 +2563,8 @@ function openEndingModal(kind) {
 }
 function endingAction(act) {
   tourCancel(); busy = false;
+  const ec = document.getElementById('dpEndCut'); if (ec) ec.remove();
+  const lastKind = game.run && game.run.endingKind;
   if (room && roomReady) { try { room.resetDoor(); room.setPhone(null); } catch (_) {} }
   if (act === 'endless') {
     closeModal();
@@ -2508,7 +2576,7 @@ function endingAction(act) {
     renderAll(); refreshSlotScreen(); save();
   } else {
     closeModal();
-    newRun();
+    newRun({ announcer: lastKind === 'bad' ? 'bad' : null });
     enterRoom();
   }
 }
@@ -2516,7 +2584,13 @@ function endingAction(act) {
 function selectedCardId() {
   try { const v = localStorage.getItem('debtPit_v1_card'); return (v && MEMORY_CARD[v] && game.records.cards && game.records.cards[v]) ? v : null; } catch (_) { return null; }
 }
-function hardModeOn() { try { return localStorage.getItem('debtPit_v1_hard') === '1' && !!game.records.hardUnlocked; } catch (_) { return false; } }
+function hardAllowedFor(cardId) {
+  if (!game.records.hardUnlocked) return false;
+  if (!cardId) return false;
+  const rec = game.records.cards && game.records.cards[cardId];
+  return !!(rec && (rec.golden || rec.rainbow));
+}
+function hardModeOn() { try { return localStorage.getItem('debtPit_v1_hard') === '1' && hardAllowedFor(selectedCardId()); } catch (_) { return false; } }
 
 function newRun(opts = {}) {
   closeModal();
@@ -2528,7 +2602,8 @@ function newRun(opts = {}) {
   clearRoundSummarySilent(); roundCostSum = 0;
   try { audio.stopLoop('phoneRing'); audio.stopLoop('phoneRed'); if (room && roomReady) room.setPhoneWaiting(false); } catch (_) {}
   game.newRun(cid, hard);
-  if (game.run) game.run.introDone = false;
+  if (game.run) { game.run.introDone = false; game.run.announcer = opts.announcer || null; }
+  try { if (room && roomReady && room.setWallNumber) room.setWallNumber((game.records.goodEndings || 0)); } catch (_) {}
   introActive = false;
   slotUi.win = null; slotUi.mode = 'reels'; slotUi.hover = 0;
   hasSave = true;
@@ -2641,6 +2716,11 @@ function enterRoom(opts = {}) {
     else room.focus('overview');
   }
   try { bgm.play(game.run && game.run.phase === 'ending' ? 'escape' : 'ingame'); } catch (_) {}
+  try { if (room && roomReady && room.setWallNumber) room.setWallNumber((game.records.goodEndings || 0)); } catch (_) {}
+  if (game.run && game.run.announcer === 'bad') {
+    game.run.announcer = null;
+    setTimeout(() => { subtitle('안내 방송 — “또 돌아오셨군요. 문 너머는… 여전히 여기였습니다.”', { tone: 'red', hold: 4200 }); }, 900);
+  }
   if (!opts.resume) renderReadoutIdle();
   renderAll();
   if (introPending) { startIntro(); return; }
@@ -2777,6 +2857,7 @@ function chooseSpinsHalf(u) {
   const r = game.run; if (!r || r.phase !== 'roundChoice') return;
   const cost = spinCostFor(r.deadlineIdx);
   if (r.coins < cost) { startRound('free'); return; }
+  if (r.card === 'M03') { audio.play('tick', { vol: 0.5 }); startRound('most'); return; }   // v2.5.1 (P0-5): M03은 Most Spins 전용
   audio.play('tick', { vol: 0.5 });
   startRound(u < 0.5 ? 'most' : 'fewer');
 }
@@ -2796,8 +2877,65 @@ function slotButtonPress() {
   toast(hasBtn ? '버튼 유물이 아직 충전되지 않았다' : '충전형 [버튼] 유물이 없다 — 상점에서 구하라');
   subtitle(hasBtn ? '[버튼] 유물이 충전되면 붉게 빛난다 — 라운드를 마치면 충전!' : '붉은 버튼 — 충전형 [버튼] 유물 발동용', { tone: 'hint', hold: 2200 });
 }
+// v2.5.1 (P2-2): Key Box 3D 동적 상태 — ??? → > N Φ → 해골/신성한 열쇠 → 수령 후 빈 박스
+function keyBoxState(r) {
+  if (!r) return { mode: 'locked' };
+  if (r.keyTaken) return { mode: 'taken' };
+  if (r.keyOffer) return { mode: r.keyOffer === 'holy' ? 'holy' : 'skeleton' };
+  const dk = game.records.drawerKeys || [];
+  const allDrawers = [0, 1, 2, 3].every((i) => !!dk[i]);
+  const allEq = CORPSE_IDS.every((id) => r.charms.some((c) => c.id === id));
+  if (allDrawers && allEq) {
+    const at = r.keyOfferAt || Math.max(8, r.deadlineIdx + 3);
+    return { mode: 'progress', label: fmtNum(deadlineDebt(at)) };
+  }
+  const drops = Object.keys(KEY_DROPS).map(Number).sort((a, b) => a - b);
+  const nxt = drops.find((d) => d >= r.deadlineIdx && !dk[KEY_DROPS[d] - 1]);
+  if (nxt && r.deadlineIdx >= nxt - 1) return { mode: 'progress', label: fmtNum(deadlineDebt(nxt)) };
+  return { mode: 'locked' };
+}
+// v2.5.1 (P2-5): 토이폰 — 이번 런 callHistory 이력 모달
+function openToyPhoneModal() {
+  const r = game.run; if (!r) return;
+  const hist = (r.callHistory || []).slice();
+  const cards = hist.length ? hist.map((id, i) => {
+    const c = CALL_BY_ID[id]; if (!c) return '';
+    const tone = c.tone === 'red' ? '붉은 전화' : c.tone === 'white' ? '백색 전화' : '저당 전화';
+    return `<div class="dp-toy-line tone-${c.tone}"><b>${String(i + 1).padStart(2, '0')}</b><div><small>${esc(tone)}</small><p>${esc(c.q)}</p><span>${esc(c.desc)}</span></div></div>`;
+  }).join('') : '<p class="dp-toy-empty">아직 받은 전화가 없다.</p>';
+  openModal('toyphone', `
+    <div class="dp-toy">
+      <div class="dp-modal-head">
+        <small class="dp-mk en">TOY PHONE · 통화 이력</small>
+        <h3>이번 런에서 받은 전화 능력</h3>
+        <button type="button" class="dp-modal-x" data-close="1" aria-label="닫기">✕</button>
+      </div>
+      <div class="dp-toy-list">${cards}</div>
+      <p class="dp-modal-note">전화 능력은 받은 순서대로 이번 런 내내 효과가 유지된다 · 총 ${hist.length}회 수령</p>
+    </div>`, 'dp-modal-toyphone');
+  audio.play('ding1', { vol: 0.4 });
+}
+// v2.5.1 (P2-1): 배드/굿 엔딩 컷신 오버레이 (굿 = 일출 + 크레딧 롤 · 배드 = 콘크리트 기둥 위 밀실 + 슬롯 조작판)
+function showEndingCut(kind) {
+  const old = document.getElementById('dpEndCut'); if (old) old.remove();
+  const good = kind === 'good';
+  const el = document.createElement('div');
+  el.id = 'dpEndCut'; el.className = `dp-endcut ${good ? 'is-good' : 'is-bad'}`;
+  if (good) {
+    const credits = ['DEBT PIT', '굿 엔딩 · 성역의 문', '', '3D 모델 — Sketchfab CC BY', 'brewed-e · zosfas · ZwiebelGames · DarkShiftStudios', 'mvrc.art · mkky · jtitorsouzadesign · INGSOC1984', 'denis_cliofas · brendanwood872 · mo7amed85 · GetDeadEntertainment', 'Gektark · incg5764 · KarolinaRenkiewicz · risteralline', 'drobluda · plaggy · jvitorsouzadesign', '', '효과음 · BGM — CC0 / CC BY 제작자', '감사합니다 — 벽의 거대 숫자가 하나 늘었습니다'];
+    el.innerHTML = `<div class="dp-endcut-sun"></div><div class="dp-endcut-road"></div><div class="dp-endcut-credits">${credits.map((t) => `<p>${esc(t)}</p>`).join('')}</div><small class="dp-endcut-skip">탭하여 건너뛰기</small>`;
+  } else {
+    el.innerHTML = `<div class="dp-endcut-pillars"></div><div class="dp-endcut-elev"><b>▼</b><span>SLOT</span></div><div class="dp-endcut-caption">문 밖 — 콘크리트 기둥 위로 수많은 밀실이 떠 있다.<br>중앙 엘리베이터의 조작판은 — 또 다른 슬롯머신이었다.</div><small class="dp-endcut-skip">탭하여 건너뛰기</small>`;
+  }
+  const app = document.getElementById('dpApp') || document.body;
+  app.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('on'));
+  const hide = () => { if (el.parentNode) el.parentNode.removeChild(el); };
+  el.addEventListener('click', hide);
+  return hide;
+}
 // v2.5.0 (#42427/#42438): 기기 클릭 → 먼저 그 기기 정면 줌인만. 실제 상호작용은 줌인 상태에서만.
-const FOCUS_TARGET = { arcade: 'slot', slot: 'slot', spinled: 'slot', slotbtn: 'slot', shop: 'shop', charm0: 'shop', charm1: 'shop', charm2: 'shop', charm3: 'shop', shop_reroll: 'shop', atm: 'atm', atm_deposit: 'atm', atm_withdraw: 'atm', tickets: 'tickets', bonus: 'tickets', phone: 'phone', drawer: 'drawer', door: 'door', hatch: 'hatch', posterL: 'posterL', posterR: 'posterR' };
+const FOCUS_TARGET = { toyphone: 'slot', keybox: 'tickets', arcade: 'slot', slot: 'slot', spinled: 'slot', slotbtn: 'slot', shop: 'shop', charm0: 'shop', charm1: 'shop', charm2: 'shop', charm3: 'shop', shop_reroll: 'shop', atm: 'atm', atm_deposit: 'atm', atm_withdraw: 'atm', tickets: 'tickets', bonus: 'tickets', phone: 'phone', drawer: 'drawer', door: 'door', hatch: 'hatch', posterL: 'posterL', posterR: 'posterR' };
 function handlePick(id) {
   if (!id || screenState !== 'room' || modalKind) return;
   if (id === 'arcade') id = 'slot';   // v2.4.2: 슬롯 베젤·본체 클릭도 슬롯으로 (구: arcade 무반응 버그)
@@ -2841,6 +2979,15 @@ function handlePick(id) {
   if (id === 'atm_deposit') { openSide('atm'); if (room && roomReady) { room.focus('atm'); room.bumpAtm(); } atmAction('dep5'); return; }
   if (id === 'atm_withdraw') { openSide('atm'); if (room && roomReady) { room.focus('atm'); room.bumpAtm(); } atmAction('wd5'); return; }
   if (id === 'tickets') { audio.play('tick', { vol: 0.35 }); if (room && roomReady) room.focus('tickets'); focusHint('tickets'); return; }
+  if (id === 'toyphone') { openToyPhoneModal(); return; }
+  if (id === 'keybox') {
+    audio.play('tick', { vol: 0.35 });
+    if (r.keyOffer) { openKeyOfferModal(r.keyOffer); return; }
+    const ks = keyBoxState(r);
+    toast(ks.mode === 'taken' ? '열쇠 박스는 비어 있다' : ks.mode === 'progress' ? `열쇠 박스 — 잠금 해제까지 빚 ${ks.label} Φ` : '열쇠 박스 — 아직 조건이 어둠 속에 있다 (서랍 4칸 + 시체 조각 5종 장착)');
+    if (room && roomReady) room.focus('tickets');
+    return;
+  }
   if (id === 'bonus') { audio.play('tick', { vol: 0.35 }); if (room && roomReady) room.focus('tickets'); focusHint('bonus'); return; }
   if (id === 'posterL') { if (fzPick !== 'posterL') { room.focus('posterL'); focusHint('posterL'); return; } openPosterModal('L'); return; }
   if (id === 'posterR') { if (fzPick !== 'posterR') { room.focus('posterR'); focusHint('posterR'); return; } openPosterModal('R'); return; }
@@ -3336,7 +3483,7 @@ function init() {
 
   // v2.5.0: hidden admin console — module only; no DOM, button, or global exists until the code gate passes.
   try {
-    import('./admin.js?v=2.5.0').then((m) => m.initAdmin({
+    import('./admin.js?v=2.5.1').then((m) => m.initAdmin({
       game, data: DATA, api: window.__DP__,
       save, renderAll, refreshHomeButtons, refreshSlotScreen, updateRoomDisplays,
       openPhoneModal, openGameOverModal, openEndingModal, openKeyOfferModal, openDoorWithKey,

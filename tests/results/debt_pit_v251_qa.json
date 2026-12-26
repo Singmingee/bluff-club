@@ -1,0 +1,462 @@
+{
+ "pass": 99,
+ "fail": 0,
+ "results": [
+  {
+   "name": "static: DP_VERSION 2.5.1",
+   "ok": true
+  },
+  {
+   "name": "static: index ?v=2.5.1 캐시버스트 전체",
+   "ok": true
+  },
+  {
+   "name": "static: v251.css 링크",
+   "ok": true
+  },
+  {
+   "name": "visual1: GHOST_ZONES 6개 상자 + removedComps",
+   "ok": true
+  },
+  {
+   "name": "visual2: ATM CRT 이자 확대 + 문구 정정",
+   "ok": true
+  },
+  {
+   "name": "visual2: ATM CRT 1024 캔버스",
+   "ok": true
+  },
+  {
+   "name": "visual3: 가격표 단일 렌더(N+클로버)",
+   "ok": true
+  },
+  {
+   "name": "visual3: 아래줄 가격표 y 0.778 · z 1.132",
+   "ok": true
+  },
+  {
+   "name": "visual3: 흰 삼각 파편 메시 제거 필터 + skull/goldbar 도트 전용",
+   "ok": true
+  },
+  {
+   "name": "P0-1: remainingRounds 헬퍼",
+   "ok": true
+  },
+  {
+   "name": "P0-1: app ATM 안내 perTicket",
+   "ok": true
+  },
+  {
+   "name": "P0-2: 28종 금지 목록",
+   "ok": true
+  },
+  {
+   "name": "P0-4: canFree roundChoice 전용",
+   "ok": true
+  },
+  {
+   "name": "P0-4: useFreeSpin roundChoice 전용",
+   "ok": true
+  },
+  {
+   "name": "P0-5: M03·M04 CRT 분기",
+   "ok": true
+  },
+  {
+   "name": "P1-1: STORE_RT 유물별 rt",
+   "ok": true
+  },
+  {
+   "name": "P1-2: decisionTone lastRound/round 기준",
+   "ok": true
+  },
+  {
+   "name": "P1-11: 사지 4종 장착 후 드롭 중단",
+   "ok": true
+  },
+  {
+   "name": "P1-12: 999 시체 조각",
+   "ok": true
+  },
+  {
+   "name": "P1-13: 해골 각인 허용 + 사지 fallback",
+   "ok": true
+  },
+  {
+   "name": "P2: 666 마퀴 (reels) + slowSix",
+   "ok": true
+  },
+  {
+   "name": "P2: 레버 스파크 + 알림음",
+   "ok": true
+  },
+  {
+   "name": "P2: Key Box 동적 + 토이폰 + 디스크 + 벽 숫자 API",
+   "ok": true
+  },
+  {
+   "name": "P2: 전화 랜덤 대사 5/3문장",
+   "ok": true
+  },
+  {
+   "name": "help: v2.5.1 규칙 8f 갱신",
+   "ok": true
+  },
+  {
+   "name": "P2: 엔딩 컷신 굿/배드 분기",
+   "ok": true
+  },
+  {
+   "name": "room ready (1024)",
+   "ok": true
+  },
+  {
+   "name": "load console errors 0",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "P0-1: remainingRounds 계산",
+   "ok": true,
+   "info": "[3,2]"
+  },
+  {
+   "name": "P0-1: IMG_8848 D7 보너스 티켓 12",
+   "ok": true,
+   "info": "12"
+  },
+  {
+   "name": "P0-1: IMG_8851 D3 보너스 티켓 8",
+   "ok": true,
+   "info": "8"
+  },
+  {
+   "name": "P0-1: payDebtNow skipped=2 → 티켓 +8",
+   "ok": true,
+   "info": "{\"skipped\":2,\"bonus\":8}"
+  },
+  {
+   "name": "P0-1: M03 Fixation ×2 (7라운드 중 round 5 → skipped 3 → +6)",
+   "ok": true,
+   "info": "{\"skipped\":3,\"bonus\":6}"
+  },
+  {
+   "name": "P0-1: claimMemoryPack skipped=3 → +12",
+   "ok": true,
+   "info": "{\"skipped\":3,\"bonus\":12}"
+  },
+  {
+   "name": "P0-2: 금지 목록 28종",
+   "ok": true,
+   "info": "28 / missing="
+  },
+  {
+   "name": "P0-2: M17 상점 풀에 금지 28종 0",
+   "ok": true,
+   "info": "pool=133"
+  },
+  {
+   "name": "P0-2: M17 60회 리롤 금지 유물 0회",
+   "ok": true,
+   "info": "0"
+  },
+  {
+   "name": "P0-2: M17 설명 갱신",
+   "ok": true,
+   "info": "단일 심볼 전용 유물 28종(스냅사진 7 · 황금 7 · 독점 7 · 카탄 7) 영구 등장 금지"
+  },
+  {
+   "name": "P0-3: 미장착(발견 이력만) → 열쇠 제안 없음",
+   "ok": true
+  },
+  {
+   "name": "P0-3: 5종 장착 + D8 클리어 → D11 열쇠 제안 = 해골 열쇠",
+   "ok": true,
+   "info": "{\"at\":11,\"offer\":\"skeleton\"}"
+  },
+  {
+   "name": "P0-3: 성역 + 5종 장착 → 신성한 열쇠 제안",
+   "ok": true,
+   "info": "holy"
+  },
+  {
+   "name": "P0-3: 장착 해제 시 keyOfferAt 철회(재장착 전 제안 없음)",
+   "ok": true,
+   "info": "0"
+  },
+  {
+   "name": "P0-3: 장착 깨진 세이브 keyOfferAt 철회",
+   "ok": true,
+   "info": "0"
+  },
+  {
+   "name": "P0-4: playing 중 useFreeSpin 차단",
+   "ok": true,
+   "info": "{\"error\":\"PHASE\"}"
+  },
+  {
+   "name": "P0-4: roundChoice 0코인 → 무료 1스핀 시작",
+   "ok": true,
+   "info": "{\"ok\":true,\"spins\":1,\"mode\":\"free\",\"tickets\":1,\"cost\":1,\"under\":false,\"free\":true,\"base\":1,\"upfront\":0,\"springSave\":0}"
+  },
+  {
+   "name": "P0-5: M04 most → 21스핀 · 티켓 3",
+   "ok": true,
+   "info": "{\"base\":21,\"spins\":21,\"tickets\":3,\"upfront\":21}"
+  },
+  {
+   "name": "P0-5: M03 fewer 눌러도 1스핀·Most 강제",
+   "ok": true,
+   "info": "{\"base\":1,\"mode\":\"most\",\"tickets\":1}"
+  },
+  {
+   "name": "P1-1: 원작 Store 등급 rt 매핑",
+   "ok": true,
+   "info": "mapped=101 bad="
+  },
+  {
+   "name": "P1-2: 이번 데드라인 666 이력만 → 일반 전화",
+   "ok": true,
+   "info": "normal"
+  },
+  {
+   "name": "P1-2: 직전 라운드 666 → 붉은 전화",
+   "ok": true,
+   "info": "red"
+  },
+  {
+   "name": "P1-2: 진행 중 라운드 666 → 붉은 전화",
+   "ok": true,
+   "info": "red"
+  },
+  {
+   "name": "P1-2: 성역 + 직전 999 → 백색 전화",
+   "ok": true,
+   "info": "white"
+  },
+  {
+   "name": "P1-2: 성역 + 데드라인 999 이력만 → 일반",
+   "ok": true,
+   "info": "normal"
+  },
+  {
+   "name": "P1-3: endRound에서 roundLost666 리셋",
+   "ok": true,
+   "info": "0"
+  },
+  {
+   "name": "P1-4: M09 free = most ×2, fewer ÷2",
+   "ok": true,
+   "info": "{\"cMost\":3,\"cFree\":3,\"cFew\":0.75}"
+  },
+  {
+   "name": "P1-5: 본 붉은 전화 무시 → redRejected +1",
+   "ok": true,
+   "info": "{\"type\":\"callSkipped\",\"tone\":\"red\",\"redRejected\":1,\"deadlineIdx\":3}"
+  },
+  {
+   "name": "P1-5: 안 본 붉은 전화 스킵 → 스트라이크 없음",
+   "ok": true,
+   "info": "{\"type\":\"callSkipped\",\"tone\":\"red\",\"redRejected\":null,\"deadlineIdx\":3}"
+  },
+  {
+   "name": "P1-5: 3회째 무시 → 다음 붉은 전화는 백색(성역)",
+   "ok": true,
+   "info": "3 / white"
+  },
+  {
+   "name": "P1-6: 첫 런 D1 → traitsUnlocked false",
+   "ok": true
+  },
+  {
+   "name": "P1-6: 첫 런 D1 상점 40회 리롤 → 각인 0",
+   "ok": true,
+   "info": "0"
+  },
+  {
+   "name": "P1-6: pickTrait() 미해금 시 null",
+   "ok": true,
+   "info": "0"
+  },
+  {
+   "name": "P1-6: D2 도달 → traitsUnlocked true",
+   "ok": true
+  },
+  {
+   "name": "P1-6: 서랍 0 → Devious(omen) 무작위 0",
+   "ok": true,
+   "info": "0"
+  },
+  {
+   "name": "P1-6: 서랍 1 해금 → Devious 가능 + 상점 각인 등장",
+   "ok": true,
+   "info": "{\"dev2\":66,\"anyT\":11}"
+  },
+  {
+   "name": "P1-7: Help! 풀 = 원작 10종 · white_candle 0",
+   "ok": true,
+   "info": "{\"god_eye\":5,\"sacred_heart\":5,\"holy_spirit\":8,\"halo_ring\":6,\"flesh\":7,\"wheel\":9,\"halo_glow\":5,\"blood\":5,\"rib\":4,\"angel_hand\":6}"
+  },
+  {
+   "name": "P1-8: 골든 카드 + 하드 → run.hard true",
+   "ok": true
+  },
+  {
+   "name": "P1-8: 비골든 카드 + 하드 → run.hard false",
+   "ok": true
+  },
+  {
+   "name": "P1-8: 카드 없음 + 하드 → run.hard false",
+   "ok": true
+  },
+  {
+   "name": "P1-9: 비홀로 카드만 보유 → 팩 가능",
+   "ok": true
+  },
+  {
+   "name": "P1-9: 예치금 있어도 코인+예치 ≥ 빚 → 가능",
+   "ok": true
+  },
+  {
+   "name": "P1-9: 비홀로 풀 20종(보유 M01 포함) · 중복 출현 · 홀로 0",
+   "ok": true,
+   "info": "{\"n\":20,\"dup\":35,\"holoOut\":0}"
+  },
+  {
+   "name": "P1-9: 전 카드 홀로 → 팩 불가",
+   "ok": true
+  },
+  {
+   "name": "P1-10: 보유 유물도 상점 풀에 재등장",
+   "ok": true,
+   "info": "[true,true]"
+  },
+  {
+   "name": "P1-10: 200회 리롤에 보유 유물 등장",
+   "ok": true,
+   "info": "7"
+  },
+  {
+   "name": "P1-11: 사지 4종 장착 중 → 서랍 변화 없음",
+   "ok": true
+  },
+  {
+   "name": "P1-11: 대기열 중복 사지 폐기",
+   "ok": true
+  },
+  {
+   "name": "P1-12: 성역 999 → 시체 조각 드롭",
+   "ok": true,
+   "info": "{\"sacred999\":true,\"limbs\":[\"corpse_leg_r\"],\"curse\":0}"
+  },
+  {
+   "name": "P1-13: 상점 해골에 각인이 붙는다",
+   "ok": true,
+   "info": "6 / 6"
+  },
+  {
+   "name": "P1-13: 각인 가능 유물 없음 → 사지(해골 제외)에 각인",
+   "ok": true,
+   "info": "corpse_arm_l"
+  },
+  {
+   "name": "P1-14: dispenseAtm API 존재",
+   "ok": true
+  },
+  {
+   "name": "P1-15: 리롤 비용 max(1,D-1)+n · 데드라인 종료 초기화",
+   "ok": true,
+   "info": "{\"c0\":3,\"c1\":4,\"c2\":3,\"cnt\":1,\"ok\":true}"
+  },
+  {
+   "name": "P1-16: playing 중 서랍 보관 차단",
+   "ok": true,
+   "info": "{\"error\":\"PLAYING\"}"
+  },
+  {
+   "name": "P1-16: roundChoice 서랍 보관 성공",
+   "ok": true,
+   "info": "{\"ok\":true,\"id\":\"spare_lever\",\"slot\":0}"
+  },
+  {
+   "name": "P1-16: 런 종료 → 다음 런 D1 서랍 유물이 시체 조각으로 변환",
+   "ok": true,
+   "info": "{\"id\":\"corpse_leg_l\",\"charge\":0,\"trait\":null,\"uses\":0}"
+  },
+  {
+   "name": "P1-17: endRound spinCostPaid 리셋 전 값 반환",
+   "ok": true,
+   "info": "{\"paid\":7,\"full\":7,\"up\":7}"
+  },
+  {
+   "name": "regress: 시작값 13/2/30/75",
+   "ok": true,
+   "info": "[13,2,30,75]"
+  },
+  {
+   "name": "P0-4: playing 중 무료 스핀 버튼 숨김",
+   "ok": true,
+   "info": "{'hidden': True}"
+  },
+  {
+   "name": "P0-5: 선택 오버레이 라벨 M04=21/M03=1(단일)",
+   "ok": true,
+   "info": "{'L': '21 SPINS', 'R': '3 SPINS', 'on': 'dp-slot-hit on', 'L3': '1 SPIN', 'R3vis': 'hidden'}"
+  },
+  {
+   "name": "P0-1: ATM 패널 조기 납부预览 D3 R2 → +8티켓",
+   "ok": true,
+   "info": "보유 + 예치 ≥ 목표 666 · 조기 납부 시 티켓 +8 (남은 라운드 2)"
+  },
+  {
+   "name": "P1-8: 앱 하드 토글 골든 카드 전용",
+   "ok": true,
+   "info": "{'allowedGold': None, 'hardOnWithNonGold': False, 'hardOnWithGold': True}"
+  },
+  {
+   "name": "P2: 토이폰 3D 노출 + 이력 모달",
+   "ok": true,
+   "info": "{'toy': 9, 'disk': 3, 'wall': 2, 'mk': 'toyphone', 'toyLines': 8, 'hasFirst': True}"
+  },
+  {
+   "name": "P2: 666 디스크 3D + 벽 거대 숫자",
+   "ok": true,
+   "info": "{'toy': 9, 'disk': 3, 'wall': 2, 'mk': 'toyphone', 'toyLines': 8, 'hasFirst': True}"
+  },
+  {
+   "name": "P2: 전화 모달 랜덤 픽업 대사 + 톤",
+   "ok": true,
+   "info": "{'txt': '“수화기 너머로 작은 목소리가 들린다…”', 'tone': 'dp-phone-line tone-normal'}"
+  },
+  {
+   "name": "P2: 굿 엔딩 컷신(일출+크레딧 롤)",
+   "ok": true,
+   "info": "{'exists': True, 'cls': 'dp-endcut is-good on', 'credits': True}"
+  },
+  {
+   "name": "P2: 배드 엔딩 컷신(콘크리트 기둥+엘리베이터 슬롯)",
+   "ok": true,
+   "info": "{'exists': True, 'cls': 'dp-endcut is-bad on', 'caption': True}"
+  },
+  {
+   "name": "P2: 레버 스파크 + ATM 배출 이펙트 실행",
+   "ok": true,
+   "info": "{'ok': True}"
+  },
+  {
+   "name": "P2: 릴 상단 666 마퀴 세팅(D3)",
+   "ok": true,
+   "info": "{'mq': '666 ◆ 1.5%'}"
+  },
+  {
+   "name": "perf: 정지 2초 렌더 0회",
+   "ok": true,
+   "info": "119->119"
+  },
+  {
+   "name": "전체 콘솔 에러 0",
+   "ok": true,
+   "info": ""
+  }
+ ]
+}

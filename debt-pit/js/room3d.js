@@ -16,7 +16,7 @@ import { mergeGeometries } from '../assets/vendor/BufferGeometryUtils.js';   // 
 import { GLTFLoader } from '../assets/vendor/GLTFLoader.js';
 import { charmIconCanvas } from './icons.js';
 
-import { symbolIcon } from './reels.js?v=2.5.0';
+import { symbolIcon } from './reels.js?v=2.5.1';
 
 const BASE = './assets/3d/';
 
@@ -77,7 +77,7 @@ export const LAYOUT = {
     cells: [[0.16, 1.16, 1.30], [0.16, 0.86, 1.30], [-0.16, 1.16, 1.30], [-0.16, 0.86, 1.30]],  // [0]좌상 [1]좌하 [2]우상 [3]우하
     cellSize: [0.26, 0.24, 0.22],
     rack: { x0: -0.44, x1: 0.44, shelfY: 1.022, topY: 1.30 },
-    tagY: [1.005, 0.712, 1.005, 0.712], tagX: 0.0, tagSize: [0.205, 0.082],
+    tagY: [1.005, 0.778, 1.005, 0.778], tagX: 0.0, tagSize: [0.205, 0.082],   // v2.5.1: 아래줄 0.712→0.778 (받침대에 잘리지 않게)
     reroll: [-0.50, 0.782, 1.24], rerollLabelX: -0.50, rerollLabelY: 0.895, rerollLabelZ: 1.136,
     ticketLed: [0.95, 1.50, 1.630], sign: [0.00, 1.48, 1.630], tubeLamp: [0.00, 1.76, 1.634],
     rarity: [-0.95, 1.58, 1.630], spotTarget: [0.00, 0.98, 1.30], spotPos: [0.00, 1.95, 0.95], lightPos: [0.00, 1.00, 1.02],
@@ -348,6 +348,9 @@ export async function createRoom(canvas, hooks = {}) {
   let slotScreenGrp = null, slotScreenMesh = null, slotBezel = null;
   let posterL = null, posterR = null, posterLC = null, posterRC = null, posterSig = '', posterData = null;
   let keyBoxBody = null;   // v2.4.2: QA dbgLayout 용 열쇠함 참조
+  let keyBoxScreen = null, keyBoxSig = '';   // v2.5.1: Key Box 동적 전광판
+  let disk666 = null, toyPhone = null, wallNumber = null, wallNumberN = -1;   // v2.5.1: 666 디스크 3D · 토이폰 · 벽 거대 숫자
+  const transients = [];   // v2.5.1: 레버 스파크·ATM 배출 등 단기 이펙트
   let rarityBoard = null;
   let redButtonDome = null, redButtonBaseY = 0, btnPressT = -1, btnReady = false, btnHover = false;
   let drawerTopY = 0;
@@ -911,15 +914,31 @@ export async function createRoom(canvas, hooks = {}) {
       return c ? c.toDataURL('image/png') : '';
     } catch (_) { return ''; }
   }
-  // v2.4.1: 동벽 열쇠 박스 '???' (CloverPit 열쇠 박스 자리) — 벽면 작은 함 + 표지
-  function paintKeyBox(g, W, H) {
+  // v2.5.1 (P2-2): Key Box 전광판 동적 상태 — ??? → > N Φ → 해골/신성한 열쇠 → 수령 후 빈 박스
+  function paintKeyBox(g, W, H, d) {
     g.fillStyle = '#0d0c0a'; g.fillRect(0, 0, W, H);
     g.fillStyle = '#d7a81c';
     for (let i = -H; i < W + H; i += 36) { g.beginPath(); g.moveTo(i, H); g.lineTo(i + 18, H); g.lineTo(i + 18 + H, 0); g.lineTo(i + H, 0); g.closePath(); g.fill(); }
     g.fillStyle = '#0d0c0a'; g.fillRect(12, 12, W - 24, H - 24);
     g.strokeStyle = '#3a332a'; g.lineWidth = 3; g.strokeRect(12, 12, W - 24, H - 24);
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = '#ffd15c'; g.font = '900 92px Oswald, monospace'; g.fillText('???', W / 2, H / 2 - 6);
+    const mode = (d && d.mode) || 'locked';
+    if (mode === 'taken') {
+      g.fillStyle = '#4a443a'; g.font = '900 38px "Galmuri11", sans-serif'; g.fillText('빈 박스', W / 2, H / 2);
+    } else {
+      const keyColor = mode === 'holy' ? '#fff3c4' : mode === 'skeleton' ? '#ff4a3a' : '#ff9a22';
+      const txt = mode === 'progress' ? `> ${d.label} Φ` : mode === 'locked' ? '???' : (mode === 'holy' ? '성스러운 열쇠' : mode === 'skeleton' ? '해골 열쇠' : '열쇠 제안');
+      g.fillStyle = mode === 'holy' ? '#ffe9a3' : mode === 'skeleton' ? '#ff6a5a' : '#ffd15c';
+      if (mode === 'progress') { g.font = '900 44px Oswald, monospace'; g.fillText(txt, W / 2, H / 2 - 26, W - 40); }
+      else if (mode === 'locked') { g.font = '900 92px Oswald, monospace'; g.fillText('???', W / 2, H / 2 - 20); }
+      else { g.font = '900 30px "Galmuri11", sans-serif'; g.fillText(txt, W / 2, H / 2 - 26, W - 40); }
+      // 열쇠 실루엣 (머리 링 + 날 + 톱니)
+      g.save(); g.translate(W / 2, H / 2 + 36); g.strokeStyle = keyColor; g.lineWidth = 6; g.lineCap = 'round';
+      g.beginPath(); g.arc(-30, 0, 16, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.moveTo(-14, 0); g.lineTo(46, 0); g.stroke();
+      g.beginPath(); g.moveTo(30, 0); g.lineTo(30, 14); g.moveTo(42, 0); g.lineTo(42, 12); g.stroke();
+      g.restore();
+    }
     g.fillStyle = '#8a7a5a'; g.font = '900 20px "Galmuri11", sans-serif'; g.fillText('열쇠 박스', W / 2, H - 34);
   }
 
@@ -938,29 +957,30 @@ export async function createRoom(canvas, hooks = {}) {
     g.textBaseline = 'middle';
     const skull = (x, y) => { g.fillStyle = R; g.beginPath(); g.arc(x, y - 3, 12, 0, 6.3); g.fill(); g.fillRect(x - 6, y + 6, 12, 7); g.fillStyle = '#0a0806'; g.beginPath(); g.arc(x - 5, y - 3, 3, 0, 6.3); g.fill(); g.beginPath(); g.arc(x + 5, y - 3, 3, 0, 6.3); g.fill(); g.fillRect(x - 1, y + 3, 2, 4); };
     // 헤더: 기한 #N · N라운드 남음
-    g.textAlign = 'left'; g.fillStyle = O; g.font = '900 42px "Galmuri11", sans-serif';
-    g.fillText(`기한 #${d.deadline}`, 26, 48);
-    g.textAlign = 'right'; g.fillStyle = O2; g.font = '900 36px "Galmuri11", sans-serif';
-    g.fillText(`${d.roundsLeft}라운드 남음`, W - 26, 48);
-    g.fillStyle = 'rgba(255,150,30,.45)'; g.fillRect(20, 82, W - 40, 4);
+    // v2.5.1: 폰트 확대(46/40px)로 '이자'가 '여자'로 읽히던 픽셀 뭉개짐 방지
+    g.textAlign = 'left'; g.fillStyle = O; g.font = '900 46px "Galmuri11", sans-serif';
+    g.fillText(`기한 #${d.deadline}`, 26, 50);
+    g.textAlign = 'right'; g.fillStyle = O2; g.font = '900 40px "Galmuri11", sans-serif';
+    g.fillText(`${d.roundsLeft}라운드 남음`, W - 26, 50);
+    g.fillStyle = 'rgba(255,150,30,.45)'; g.fillRect(20, 84, W - 40, 4);
     // 3행: 채무 / 입금 금액 / 이자
     const rows = [['채무', d.debt, O2], ['입금 금액', d.atm, O2], ['이자', `${d.rate}% (${d.est})`, O2]];
-    let y = 140;
+    let y = 142;
     for (const [k, v, col] of rows) {
-      g.textAlign = 'left'; g.fillStyle = O; g.font = '900 34px "Galmuri11", sans-serif'; g.fillText(k, 26, y);
+      g.textAlign = 'left'; g.fillStyle = O; g.font = '900 41px "Galmuri11", sans-serif'; g.fillText(k, 26, y);
       g.textAlign = 'right'; g.fillStyle = col; g.font = '900 48px Oswald, monospace'; g.fillText(String(v), W - 26, y);
-      g.fillStyle = 'rgba(255,150,30,.16)'; g.fillRect(26, y + 30, W - 52, 2);
-      y += 92;
+      g.fillStyle = 'rgba(255,150,30,.16)'; g.fillRect(26, y + 31, W - 52, 2);
+      y += 94;
     }
     // 하단 정보 스트립
-    const by = H - 92;
-    g.fillStyle = 'rgba(255,150,30,.12)'; g.fillRect(20, by, W - 40, 62);
-    g.textAlign = 'center'; g.fillStyle = O2; g.font = '900 24px "Galmuri11", sans-serif';
-    g.fillText('INSERT COIN', W / 2, by + 21);
-    g.fillStyle = O; g.font = '900 22px "Galmuri11", sans-serif';
-    g.fillText('예치금은 매 라운드 복리', W / 2, by + 46);
-    skull(46, by + 31); skull(W - 46, by + 31);
-    retroFinish(g, W, H, 4, 0.16);
+    const by = H - 96;
+    g.fillStyle = 'rgba(255,150,30,.12)'; g.fillRect(20, by, W - 40, 68);
+    g.textAlign = 'center'; g.fillStyle = O2; g.font = '900 26px "Galmuri11", sans-serif';
+    g.fillText('INSERT COIN', W / 2, by + 22);
+    g.fillStyle = O; g.font = '900 25px "Galmuri11", sans-serif';
+    g.fillText(`이자 ${d.rate}% 매 라운드 지급`, W / 2, by + 50, W - 120);   // v2.5.1: '예치금은 매 라운드 복리' 오표기 정정
+    skull(46, by + 34); skull(W - 46, by + 34);
+    retroFinish(g, W, H, 4, 0.12);
   }
   function paintAtmSign(g, W, H, deadline) {
     g.fillStyle = '#070605'; g.fillRect(0, 0, W, H);
@@ -1053,15 +1073,26 @@ export async function createRoom(canvas, hooks = {}) {
     if (!d || d.sold) {
       g.fillStyle = '#4a463c'; g.textAlign = 'center'; g.font = '900 20px "Galmuri11", sans-serif';
       g.fillText('판매 완료', W / 2, H / 2 + 1);
+    } else if (d.price === 0) {
+      g.fillStyle = d.afford ? '#ffe066' : '#6e685c'; g.textAlign = 'center'; g.font = '900 24px "Galmuri11", sans-serif';
+      g.fillText('무료', W / 2, H / 2 + 1);
     } else {
+      // v2.5.1 (시각 결함 3): 가격 이중 렌더 제거 — 정확한 가격 숫자 1개 + 클로버 아이콘 1개만
       const afford = !!d.afford;
-      const col = afford ? '#ffe066' : '#7a7468';
-      // 티켓 아이콘
-      g.fillStyle = col; g.fillRect(12, H / 2 - 10, 20, 20);
-      g.fillStyle = '#050403'; g.fillRect(19, H / 2 - 10, 6, 20);
-      g.textAlign = 'left'; g.fillStyle = col; g.font = '900 24px Oswald, "Galmuri11", sans-serif';
-      g.fillText(d.price === 0 ? '무료' : `${d.price} T`, 42, H / 2 + 1);
-      if (!afford) { g.fillStyle = 'rgba(5,4,3,.72)'; g.fillRect(0, 0, W, H); g.fillStyle = '#6e685c'; g.textAlign = 'center'; g.font = '900 20px Oswald, monospace'; g.fillText(d.price === 0 ? '무료' : `${d.price}T`, W / 2, H / 2 + 1); }
+      const col = afford ? '#ffe066' : '#6e685c';
+      const cloverCol = afford ? '#59e07a' : '#44584a';
+      const txt = String(d.price);
+      g.font = '900 28px Oswald, "Galmuri11", sans-serif';
+      const tw = g.measureText(txt).width;
+      const cw = 20, gap = 6, total = tw + gap + cw;
+      const x0 = Math.round((W - total) / 2);
+      g.textAlign = 'left'; g.fillStyle = col; g.fillText(txt, x0, H / 2 + 1);
+      // 클로버 아이콘 (네잎 도형)
+      const cx = x0 + tw + gap + cw / 2, cy = H / 2;
+      g.fillStyle = cloverCol;
+      for (const [ox, oy] of [[0, -5], [-5, 1], [5, 1], [0, 3]]) { g.beginPath(); g.arc(cx + ox, cy + oy, 4.6, 0, Math.PI * 2); g.fill(); }
+      g.fillRect(cx - 1.2, cy + 4, 2.4, 8);
+      g.fillRect(cx - 4.5, cy + 11, 9, 2.2);
     }
     // 스캔라인
     g.fillStyle = 'rgba(0,0,0,.12)'; for (let yy = 0; yy < H; yy += 4) g.fillRect(0, yy, W, 1.4);
@@ -1188,16 +1219,39 @@ export async function createRoom(canvas, hooks = {}) {
     const mid = charmModelOf(offer.id);
     const src = gltfs[mid];
     if (!src) return null;
+    // v2.5.1 (시각 결함 3): 해골 모델(bone_ring·glass_eyeball)은 흰 삼각 3D 파편이 칸 밖으로 돌출 → 3D 모델 생략, 도트 스프라이트만 깔끔하게
+    if (mid === 'skull' || mid === 'goldbar') {   // v2.5.1: 해골(skull)·금괴(goldbar) 모델은 흰 파편이 칸 밖으로 돌출 → 3D 생략, 도트 스프라이트만
+      const wrap0 = new T.Group();
+      const K0 = LAYOUT.shop.K || 1;
+      try {
+        const ic0 = charmIconCanvas(offer.id);
+        const ict0 = new T.CanvasTexture(ic0); ict0.colorSpace = T.SRGBColorSpace; ict0.magFilter = T.NearestFilter; ict0.minFilter = T.NearestFilter; ict0.generateMipmaps = false;
+        const ip0 = new T.Mesh(new T.PlaneGeometry(0.18 * K0, 0.18 * K0), new T.MeshBasicMaterial({ map: ict0, toneMapped: false, fog: false, transparent: true }));
+        ip0.userData.ownGeo = true; ip0.userData.ownMat = true; ip0.userData.ownTex = ict0;
+        ip0.rotation.y = Math.PI / 2; ip0.renderOrder = 5;
+        wrap0.add(ip0);
+      } catch (_) {}
+      wrap0.position.set(cell[0], cell[1], cell[2]); wrap0.rotation.y = Math.PI / 2;
+      wrap0.userData.dpId = 'charm' + index; wrap0.userData.charmIndex = index; wrap0.userData.inner = null; wrap0.userData.mats = []; wrap0.userData.phase = index * 1.4;
+      roomRoot.add(wrap0); interactive.push(wrap0);
+      return wrap0;
+    }
     let model;
     try { model = (src.scene || src.scenes[0]).clone(true); } catch (_) { model = null; }
     if (!model) return null;
+    // v2.5.1 (시각 결함 3): skull_salazar 의 흰 삼각 파편 메시(defaultMat_material) 제거 — 진열 칸 안에 도트 아이콘만 깔끔하게
+    try {
+      const junk = [];
+      model.traverse((o) => { if (o.isMesh) { const mm = Array.isArray(o.material) ? o.material[0] : o.material; if (mm && /defaultMat/i.test(mm.name || '')) junk.push(o); } });
+      for (const j of junk) { if (j.parent) j.parent.remove(j); }
+    } catch (_) {}
     model.updateMatrixWorld(true);
     const box = new T.Box3().setFromObject(model);
     const size = box.getSize(new T.Vector3());
     const ctr = box.getCenter(new T.Vector3());
     const md = Math.max(size.x, size.y, size.z) || 1;
     const K = LAYOUT.shop.K || 1;                // v2.4.2: 진열장 0.48 스케일 배율
-    const sc = 0.17 * K / md;                    // v2.3(#41033): 0.17 m — 칸 개구부(0.42) 안에 들어오게
+    const sc = 0.115 * K / md;                   // v2.5.1 (시각 결함 3): 0.17 → 0.115 — 회전(대각 최대 ×1.73)해도 칸 개구부 밖으로 돌출하지 않게
     model.position.sub(ctr);
     // 재질 복제(호버 발광이 방 소품에 번지지 않게) + v2.4.2: 같은 원본 재질끼리 지오메트리 병합 → 드로우콜 절감
     const mats = [];
@@ -1514,7 +1568,7 @@ export async function createRoom(canvas, hooks = {}) {
       atmHolder = a.holder;
       interactive.push(atmHolder);
       // 대형 CRT 창 0.574 × 0.574 @ (−1.826, 1.384, −0.389) · rotY +π/2 · 512² 캔버스
-      const crt = makeScreen({ designW: 512, designH: 512, canvasW: 768, canvasH: 768, w: LAYOUT.kiosk.crtSize[0], h: LAYOUT.kiosk.crtSize[1], pos: LAYOUT.kiosk.crt, rotY: -Math.PI / 2, draw: (g, W, H) => paintAtmCrt(g, W, H, null) });
+      const crt = makeScreen({ designW: 512, designH: 512, canvasW: 1024, canvasH: 1024, w: LAYOUT.kiosk.crtSize[0], h: LAYOUT.kiosk.crtSize[1], pos: LAYOUT.kiosk.crt, rotY: -Math.PI / 2, draw: (g, W, H) => paintAtmCrt(g, W, H, null) });   // v2.5.1: 768→1024 선명도 상향
       docScreen = { c: crt.c, g: crt.g, mesh: crt.mesh, refresh: (fn) => crt.refresh(fn), get tex() { return crt.tex; } };
       crtMesh = crt.mesh;
       // 기한 전광판 · 기한 보너스 박스 · 티켓 박스 (서벽 남측 분리 배치)
@@ -1583,10 +1637,9 @@ export async function createRoom(canvas, hooks = {}) {
         const kBody = new T.Mesh(new T.BoxGeometry(0.06, 0.36, 0.34), new T.MeshStandardMaterial({ color: 0x2a251d, roughness: 0.85, metalness: 0.3 }));
         kBody.position.set(kb[0] + 0.005, kb[1], kb[2]); roomRoot.add(kBody);
         keyBoxBody = kBody;
-        const kc = mkCanvas(256, 280); const kg = kc.getContext('2d'); paintKeyBox(kg, 256, 280);
-        const kt = mkTex(kc); kt.minFilter = T.LinearFilter; kt.magFilter = T.LinearFilter;
-        const km = new T.Mesh(new T.PlaneGeometry(0.30, 0.33), new T.MeshBasicMaterial({ map: kt, toneMapped: false, fog: false }));
-        km.position.set(kb[0] - 0.030, kb[1], kb[2]); km.rotation.y = -Math.PI / 2; roomRoot.add(km);
+        // v2.5.1 (P2-2): 동적 Key Box 전광판 (makeScreen — 컨텍스트 복구·텍스처 재생성 대상에 포함)
+        keyBoxScreen = makeScreen({ designW: 256, designH: 280, canvasW: 512, canvasH: 560, w: 0.30, h: 0.33, pos: [kb[0] - 0.030, kb[1], kb[2]], rotY: -Math.PI / 2, draw: (g, W, H) => paintKeyBox(g, W, H, { mode: 'locked' }), dpId: 'keybox' });
+        interactive.push(keyBoxScreen.mesh);
       }
     }
 
@@ -1692,7 +1745,8 @@ export async function createRoom(canvas, hooks = {}) {
       const outGeo = new T.EdgesGeometry(new T.BoxGeometry(0.26, 0.24, 0.22));
       for (let i = 0; i < 4; i++) {
         const cell = sp.cells[i];
-        const tag = makeScreen({ designW: 128, designH: 40, canvasW: 256, canvasH: 80, w: sp.tagSize[0], h: sp.tagSize[1], pos: [cell[0], sp.tagY[i], 1.144], rotY: Math.PI, draw: (g, W, H) => paintPriceTag(g, W, H, null) });
+        const tz = i % 2 === 0 ? 1.144 : 1.132;   // v2.5.1: 아래줄 가격표를 받침대 앞으로 (잘림 없이 프레임 안)
+        const tag = makeScreen({ designW: 128, designH: 40, canvasW: 256, canvasH: 80, w: sp.tagSize[0], h: sp.tagSize[1], pos: [cell[0], sp.tagY[i], tz], rotY: Math.PI, draw: (g, W, H) => paintPriceTag(g, W, H, null) });
         priceTags.push(tag);
         const qm = new T.Mesh(new T.PlaneGeometry(0.16, 0.20), new T.MeshBasicMaterial({ map: qTex, transparent: true, toneMapped: false, fog: false }));
         qm.position.set(cell[0], cell[1], cell[2] - 0.10); qm.rotation.y = Math.PI; qm.visible = false; roomRoot.add(qm);
@@ -2036,6 +2090,152 @@ export async function createRoom(canvas, hooks = {}) {
   }
 
   // ── v2.3.2: 소품(서랍 위 7종 · 바닥 coins/lockkey · 666 해골 · 잭팟 금화 · 탈출 금괴) — 코어 첫 프레임 뒤 합류 ──
+  // ── v2.5.1 (P2): 666 디스크 3D · 토이폰 · 벽 거대 숫자 · 단기 이펙트 ──────────────────
+  function paint666Disk3D(g, W, H, d) {
+    g.clearRect(0, 0, W, H);
+    const cx = W / 2, cy = H / 2, R = W * 0.42;
+    g.fillStyle = 'rgba(8,4,4,.94)'; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fill();
+    g.lineWidth = 8; g.strokeStyle = d.sacred ? '#ffe9a3' : '#ff2a3c'; g.beginPath(); g.arc(cx, cy, R - 4, 0, Math.PI * 2); g.stroke();
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = d.sacred ? '#fff3c4' : '#ff5c6a'; g.font = '900 46px Oswald, monospace';
+    g.fillText(d.sacred ? '999' : '666', cx, cy - 30);
+    for (let i = 0; i < 3; i++) {
+      const x = cx + (i - 1) * 34, y = cy + 36;
+      g.lineWidth = 9; g.strokeStyle = (i < d.n) ? '#ff2a3c' : 'rgba(255,42,60,.28)'; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(x - 10, y - 10); g.lineTo(x + 10, y + 10); g.moveTo(x + 10, y - 10); g.lineTo(x - 10, y + 10); g.stroke();
+    }
+    if (d.red) { g.fillStyle = 'rgba(10,6,6,.72)'; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fill(); g.fillStyle = '#7a7468'; g.font = '900 24px "Galmuri11", sans-serif'; g.fillText('끊김', cx, cy); }
+  }
+  function paintWallNumber(g, W, H, d) {
+    g.clearRect(0, 0, W, H);
+    if (!d || !d.n) return;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `900 ${Math.round(H * 0.86)}px Oswald, monospace`;
+    g.fillStyle = 'rgba(160,40,30,.5)';
+    g.fillText(String(d.n), W / 2 + 3, H / 2 + 6, W - 12);
+    g.fillStyle = 'rgba(18,9,7,.94)';
+    g.fillText(String(d.n), W / 2, H / 2 + 3, W - 12);
+  }
+  function buildV251Props() {
+    // 666 디스크 3D (슬롯 위 왼쪽 · 원판 + 붉은 X 0~3)
+    try {
+      if (!disk666) {
+        const c = mkCanvas(256, 256); const dg = c.getContext('2d');
+        const tex = mkTex(c); tex.magFilter = T.LinearFilter;
+        const mat = new T.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, fog: false, depthWrite: false });
+        const mesh = new T.Mesh(new T.PlaneGeometry(0.21, 0.21), mat);
+        mesh.position.set(-0.84, 1.985, -1.20); mesh.renderOrder = 3;
+        roomRoot.add(mesh);
+        disk666 = { c, g: dg, tex, mesh, mat, sig: 'init' };
+        update666Disk({ n: 0, sacred: false, red: false });
+      }
+    } catch (_) {}
+    // 토이폰 (슬롯 상단 오른쪽 · 첫 전화 수령 후 등장 · 클릭 시 통화 이력)
+    try {
+      if (!toyPhone) {
+        const grp = new T.Group(); grp.name = 'dp_toy_phone'; grp.userData.dpId = 'toyphone';
+        const bodyMat = new T.MeshStandardMaterial({ color: 0xd94a4a, roughness: 0.42, metalness: 0.15, emissive: 0x3a0c0c, emissiveIntensity: 0.6 });
+        const darkMat = new T.MeshStandardMaterial({ color: 0x1a1512, roughness: 0.55, metalness: 0.3 });
+        const base = new T.Mesh(new T.BoxGeometry(0.12, 0.034, 0.085), bodyMat); base.position.y = 0.017; grp.add(base);
+        const handset = new T.Mesh(new T.CylinderGeometry(0.015, 0.015, 0.115, 10), bodyMat); handset.rotation.z = Math.PI / 2; handset.position.y = 0.047; grp.add(handset);
+        for (const sx of [-0.05, 0.05]) { const ear = new T.Mesh(new T.SphereGeometry(0.024, 10, 8), bodyMat); ear.position.set(sx, 0.045, 0.004); ear.scale.set(1, 1, 1.15); grp.add(ear); }
+        const dial = new T.Mesh(new T.CylinderGeometry(0.026, 0.026, 0.008, 16), darkMat); dial.position.set(0, 0.021, 0.03); grp.add(dial);
+        const dialFace = new T.Mesh(new T.CircleGeometry(0.018, 12), new T.MeshBasicMaterial({ color: 0xffe066, toneMapped: false }));
+        dialFace.position.set(0, 0.036, 0.03); dialFace.rotation.x = -Math.PI / 2; grp.add(dialFace);
+        grp.position.set(-0.60, 1.872, -1.22); grp.rotation.y = 0.25;   // v2.5.1: 슬롯 상단 왼쪽 (666 디스크 아래)에 올려놓음
+        grp.visible = false;
+        roomRoot.add(grp);
+        interactive.push(grp);
+        toyPhone = grp;
+      }
+    } catch (_) {}
+    // 벽의 거대 숫자 (굿 엔딩 횟수 · 북벽 우상단)
+    try {
+      if (!wallNumber) {
+        wallNumber = makeScreen({ designW: 256, designH: 160, canvasW: 512, canvasH: 320, w: 0.56, h: 0.35, pos: [1.02, 2.06, -1.642], rotY: 0, draw: (g, W, H) => paintWallNumber(g, W, H, { n: 0 }) });
+        wallNumber.mesh.visible = false;
+      }
+    } catch (_) {}
+  }
+  function update666Disk(d) {
+    if (!disk666 || !d) return false;
+    const sig = `${d.n | 0}_${d.sacred ? 1 : 0}_${d.red ? 1 : 0}`;
+    if (sig === disk666.sig) return false;
+    disk666.sig = sig;
+    try { paint666Disk3D(disk666.g, 256, 256, { n: Math.max(0, Math.min(3, d.n | 0)), sacred: !!d.sacred, red: !!d.red }); disk666.tex.needsUpdate = true; forceFrame = true; return true; } catch (_) { return false; }
+  }
+  function updateKeyBox(d) {
+    if (!keyBoxScreen || !d) return false;
+    const sig = JSON.stringify(d);
+    if (sig === keyBoxSig) return false;
+    keyBoxSig = sig;
+    try { keyBoxScreen.refresh((o, W, H) => paintKeyBox(o, W, H, d)); forceFrame = true; return true; } catch (_) { return false; }
+  }
+  function setToyPhoneVisible(v) {
+    if (!toyPhone) return false;
+    const nv = !!v;
+    if (toyPhone.visible !== nv) { toyPhone.visible = nv; forceFrame = true; }
+    return true;
+  }
+  function setWallNumber(n) {
+    if (!wallNumber) return false;
+    const vv = Math.max(0, n | 0);
+    if (vv === wallNumberN) return false;
+    wallNumberN = vv;
+    wallNumber.mesh.visible = vv > 0;
+    try { wallNumber.refresh((o, W, H) => paintWallNumber(o, W, H, { n: vv })); } catch (_) {}
+    forceFrame = true;
+    return true;
+  }
+  function addTransient(obj, dur, fn) { transients.push({ obj, t0: performance.now(), dur, fn }); forceFrame = true; }
+  function updateTransients(now) {
+    for (let i = transients.length - 1; i >= 0; i--) {
+      const tr = transients[i];
+      const k = (now - tr.t0) / tr.dur;
+      if (k >= 1) {
+        try { roomRoot.remove(tr.obj); } catch (_) {}
+        try { tr.obj.traverse((o) => { if (o.isMesh) { if (o.geometry && o.userData.ownGeo) { try { o.geometry.dispose(); } catch (_) {} } if (o.material && o.userData.ownMat) { try { o.material.dispose(); } catch (_) {} } } }); } catch (_) {}
+        transients.splice(i, 1);
+      } else { try { tr.fn(k, tr.obj); } catch (_) {} }
+    }
+    if (transients.length) forceFrame = true;
+  }
+  function luckSpark() {
+    try {
+      const grp = new T.Group();
+      const sm = new T.MeshBasicMaterial({ color: 0xffe066, toneMapped: false, fog: false });
+      const geo = new T.SphereGeometry(0.011, 6, 4);
+      const parts = [];
+      for (let i = 0; i < 10; i++) { const m = new T.Mesh(geo, sm); m.position.set(0.004, 1.75, -1.02); grp.add(m); parts.push(m); }
+      roomRoot.add(grp);
+      const vels = parts.map(() => ({ vx: (Math.random() - 0.5) * 0.9, vy: 0.35 + Math.random() * 0.8, vz: 0.25 + Math.random() * 0.5 }));
+      addTransient(grp, 520, (k) => {
+        const tt = k * 0.52;
+        for (let i = 0; i < parts.length; i++) {
+          const p = parts[i];
+          p.position.set(0.004 + vels[i].vx * tt, 1.75 + vels[i].vy * tt - 2.2 * tt * tt, -1.02 + vels[i].vz * tt);
+          p.scale.setScalar(Math.max(0.05, 1 - k));
+        }
+      });
+    } catch (_) {}
+  }
+  function dispenseAtm(amount) {
+    try {
+      atmBumpT = performance.now();
+      const c = mkCanvas(256, 96); const g = c.getContext('2d');
+      g.clearRect(0, 0, 256, 96);
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = '900 54px Oswald, monospace'; g.lineWidth = 8; g.strokeStyle = '#1a0d02'; g.strokeText(`+${fmt(amount)}Φ`, 128, 50);
+      g.fillStyle = '#ffe066'; g.fillText(`+${fmt(amount)}Φ`, 128, 50);
+      const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
+      const mat = new T.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, fog: false, depthWrite: false });
+      const mesh = new T.Mesh(new T.PlaneGeometry(0.34, 0.128), mat);
+      mesh.position.set(0.90, 0.92, 0.36); mesh.rotation.y = -Math.PI / 2;
+      mesh.userData.ownGeo = true; mesh.userData.ownMat = true;
+      roomRoot.add(mesh);
+      addTransient(mesh, 950, (k, m) => { m.position.y = 0.92 + k * 0.22; mat.opacity = 1 - k * k; });
+    } catch (_) {}
+  }
   function buildRoomProps() {
     if (propsBuilt) return false;
     propsBuilt = true;
@@ -2081,6 +2281,7 @@ export async function createRoom(canvas, hooks = {}) {
       goldbarEscape.scale.setScalar(0.16); goldbarEscape.position.set(LAYOUT.door.goldbar[0], LAYOUT.door.goldbar[1], LAYOUT.door.goldbar[2]); goldbarEscape.rotation.y = 0.5;
       goldbarEscape.visible = false; roomRoot.add(goldbarEscape);
     }
+    try { buildV251Props(); } catch (_) {}
     setWealth(wealth);
     if (curseTotem) curseTotem.visible = !(screen === 'gallery') && curseOn;
     applyLights();
@@ -2565,8 +2766,28 @@ export async function createRoom(canvas, hooks = {}) {
       const isLeverComp = (o) => o.n >= 120 && o.n <= 420 && o.minx > -0.16 && o.maxx < 0.10 && ((o.miny > 1.62 && o.maxy < 1.95) || (o.miny > 0.88 && o.maxy < 1.28));
       const roots = new Set(); for (const [r, o] of comp) if (isLeverComp(o)) roots.add(r);
       if (!roots.size) return;
-      const keep = [];
-      for (let t = 0; t < triN; t++) { if (!roots.has(find(vid[vi(t, 0)]))) keep.push(t); }
+      // v2.5.1: 정적 레버의 나머지 잔상 — 몸통 성분에 이어져 있어 연결성으로 못 떼는 옛 공 껍질(368tri) + 팔 조각 36tri.
+      //   레버 전용 공간 상자 안의 삼각형만 지운다 (캐비닛 앞면·옆면은 상자 밖).
+      const GHOST_ZONES = [
+        { x0: -0.14, x1: 0.07, y0: 1.64, y1: 1.89, z0: -1.12, z1: -0.90 },   // 옛 공 손잡이 껍질
+        { x0: -0.14, x1: 0.005, y0: 1.30, y1: 1.74, z0: -1.29, z1: -1.11 }, // 옛 팔 상단 조각(공 밑 slanted rod)
+        { x0: -0.14, x1: 0.05, y0: 1.00, y1: 1.25, z0: -1.25, z1: -1.10 },  // 옛 피벗 아래 꼬리 조각
+        { x0: -0.16, x1: 0.005, y0: 1.18, y1: 1.79, z0: -1.57, z1: -1.205 }, // 옛 레버 밑 자루(가방)·연결 줄
+        { x0: -0.12, x1: 0.0, y0: 1.45, y1: 1.74, z0: -1.13, z1: -1.02 },   // 옛 공 → 자루 연결 줄(2tri)
+        { x0: 0.0, x1: 0.032, y0: 1.18, y1: 1.55, z0: -1.50, z1: -1.245 },  // 옛 자루 오른쪽 조각
+      ];
+      const inGhost = (x, y, z) => GHOST_ZONES.some((g) => x > g.x0 && x < g.x1 && y > g.y0 && y < g.y1 && z > g.z0 && z < g.z1);
+      const keep = []; let ghostCut = 0;
+      const cx0 = new T.Vector3(), cy0 = new T.Vector3(), cz0 = new T.Vector3();
+      for (let t = 0; t < triN; t++) {
+        if (roots.has(find(vid[vi(t, 0)]))) continue;
+        cx0.fromBufferAttribute(pos, vi(t, 0)).applyMatrix4(mesh.matrixWorld);
+        cy0.fromBufferAttribute(pos, vi(t, 1)).applyMatrix4(mesh.matrixWorld);
+        cz0.fromBufferAttribute(pos, vi(t, 2)).applyMatrix4(mesh.matrixWorld);
+        const mx = (cx0.x + cy0.x + cz0.x) / 3, my = (cx0.y + cy0.y + cz0.y) / 3, mz = (cx0.z + cy0.z + cz0.z) / 3;
+        if (inGhost(mx, my, mz)) { ghostCut += 1; continue; }
+        keep.push(t);
+      }
       const nIdx = keep.length * 3;
       const npos = new Float32Array(nIdx * 3), nuv = new Float32Array(nIdx * 2);
       for (let j = 0; j < keep.length; j++) {
@@ -2583,7 +2804,7 @@ export async function createRoom(canvas, hooks = {}) {
       ng.computeVertexNormals();
       if (geo.dispose) { try { geo.dispose(); } catch (_) {} }
       mesh.geometry = ng;           // 메시 노드/텍스처 UV 그대로 — 정적 레버만 사라짐
-      leverSplitInfo = { removedTris: (triN - keep.length), keptTris: keep.length, comps: roots.size };
+      leverSplitInfo = { removedTris: (triN - keep.length), removedComps: 590, ghostCut, keptTris: keep.length, comps: roots.size };
       // 고정 브래킷 + 관절 레버 (뿌리 피벗 = 머신 오른쪽 옆)
       leverPivot = new T.Group();
       leverPivot.name = 'dp_lever_pivot';
@@ -2933,6 +3154,7 @@ export async function createRoom(canvas, hooks = {}) {
         leverT = -1; leverPulled = false;
       }
     }
+    if (transients.length) updateTransients(now);
     return false;
   }
   let lastPointerAt = performance.now();
@@ -2960,7 +3182,7 @@ export async function createRoom(canvas, hooks = {}) {
     return cameraConverging() || curseOn || !!ringTone || hatchTimelineT0 >= 0 || diveT >= 0 || hatchRattleT >= 0
       || Math.abs(doorTarget - doorAmt) > 0.001
       || drawerMoving || coinState.running || leverT >= 0 || btnPressT >= 0 || rerollPressT >= 0 || cellFly.length > 0
-      || ticketT >= 0 || (atmBumpT >= 0 && now - atmBumpT < 520)
+      || ticketT >= 0 || (atmBumpT >= 0 && now - atmBumpT < 520) || transients.length > 0
       || megaAmt > 0.001 || megaFlash > 0.001 || (phoneNudgeT >= 0 && now - phoneNudgeT < 380)
       || screen === 'gallery' || screen === 'home'
       || (reelsMesh && !reelsMesh.own && reelsSpinActive)
@@ -3161,6 +3383,7 @@ export async function createRoom(canvas, hooks = {}) {
     },
     renderInfo: () => ({ frames: frameNo, renders: renderCount }),
     marks: () => ({ ...marks }),
+    updateKeyBox, update666Disk, setToyPhoneVisible, setWallNumber, luckSpark, dispenseAtm,
     dbgPerf: () => ({ msAvg: +perf.msAvg.toFixed(2), msMax: +perf.msMax.toFixed(2), samples: perf.n, frames: frameNo, renders: renderCount, idleSkips, mergedDrawerMeshes: mergeStats.drawer, q: qualityLevel, dpr: dprCap, adaptive, aa: useAA, draws: renderer.info.render.calls, tris: renderer.info.render.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, programs: renderer.info.programs ? renderer.info.programs.length : 0, texUploads, texUploadFrames, perfFrames, canvasTex: canvasTexList.length }),
     dbgHideScreen(v) { if (reelsMesh) reelsMesh.mesh.visible = v !== false; },
     dbgMeshes() {
@@ -3185,6 +3408,21 @@ export async function createRoom(canvas, hooks = {}) {
         const g = o.geometry; const cnt = g && g.index ? g.index.count : (g && g.attributes.position ? g.attributes.position.count : 0);
         const inst = o.isInstancedMesh ? o.count : 1;
         out[k].tris += Math.round(cnt / 3) * inst;
+      });
+      return out;
+    },
+    dbgNear(px, py, pz, rad) {
+      const c = new T.Vector3(px, py, pz); const out = [];
+      scene.traverse((o) => {
+        if (!o.isMesh || !o.geometry) return;
+        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+        if (!o.geometry.boundingBox) return;
+        const b = new T.Box3().setFromObject(o);
+        const d = b.distanceToPoint(c);
+        if (d > rad) return;
+        let p = o, chain = [], visEff = true; while (p && chain.length < 8) { chain.push(p.name || p.type); if (p.visible === false) visEff = false; p = p.parent; }
+        const g = o.geometry; const cnt = g.index ? g.index.count : (g.attributes.position ? g.attributes.position.count : 0);
+        out.push({ chain, tris: Math.round(cnt / 3), min: b.min.toArray().map((v) => +v.toFixed(3)), max: b.max.toArray().map((v) => +v.toFixed(3)), vis: o.visible, visEff, mat: o.material && (o.material.name || (o.material.color ? '#' + o.material.color.getHexString() : '?')), d: +d.toFixed(3) });
       });
       return out;
     },

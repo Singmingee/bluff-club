@@ -368,6 +368,15 @@ export class Reels {
     bg2.addColorStop(0, 'rgba(0,0,0,0)'); bg2.addColorStop(1, 'rgba(0,0,0,.72)');
     g.fillStyle = bg2; g.fillRect(0, H - this.rh * 0.32, W, this.rh * 0.32);
 
+    // v2.5.1 (P2-6): 상단 666 확률 마퀴
+    if (this.marquee) {
+      g.font = '900 20px Oswald, "Galmuri11", sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      const mw = Math.min(W - 24, g.measureText(this.marquee).width + 34);
+      g.fillStyle = 'rgba(6,3,2,.82)'; g.fillRect(W / 2 - mw / 2, 2, mw, 26);
+      g.strokeStyle = 'rgba(255,60,60,.55)'; g.lineWidth = 2; g.strokeRect(W / 2 - mw / 2, 2, mw, 26);
+      g.fillStyle = '#ff5c6a'; g.fillText(this.marquee, W / 2, 16);
+    }
     // highlight pass
     if (this.hl) this.drawHighlight();
     // v2.1 overlay (choice screen / win flash / LED / CRT finish)
@@ -459,8 +468,16 @@ export class Reels {
   }
 
   // ── spin animation ────────────────────────────────────────────────────────
+  // v2.5.1 (P2-6): 릴 위 666 확률 마퀴 (IMG_8847 `666 ◆ 2.7%`)
+  setMarquee(text) {
+    const t = String(text || '');
+    if (this.marquee === t) return;
+    this.marquee = t;
+    try { this.draw(); } catch (_) {}
+  }
+
   spinTo(grid, opts = {}) {
-    const { duration = 1.15, stagger = 0.15 } = opts;
+    const { duration = 1.15, stagger = 0.15, slowSix = false } = opts;
     return new Promise((resolve) => {
       this.hl = null;
       cancelAnimationFrame(this.hlRaf);
@@ -479,7 +496,10 @@ export class Reels {
         col.strip[N - 2] = grid[5 + c];
         col.strip[N - 1] = grid[10 + c];
         col.end = (N - 3) * this.rh;
-        col.dur = (duration + c * stagger) * 1000;
+        // v2.5.1 (P2-6): 666/999 전조 — 6·9가 걸린 열은 마지막에 살짝 늦게 + 스터터(두 번 멈칫)로 멈춘다
+        const hasSix = slowSix && (grid[c] === 'six' || grid[5 + c] === 'six' || grid[10 + c] === 'six' || grid[c] === 'nine' || grid[5 + c] === 'nine' || grid[10 + c] === 'nine');
+        col.slow = hasSix;
+        col.dur = (duration + c * stagger + (hasSix ? 0.24 : 0)) * 1000;
         col.t0 = start + c * 30;
       }
       cancelAnimationFrame(this.spinRaf);
@@ -488,7 +508,8 @@ export class Reels {
         for (let c = 0; c < 5; c++) {
           const col = this.columns[c];
           if (!col.spinning) continue;
-          const p = Math.max(0, Math.min(1, (now - col.t0) / col.dur));
+          let p = Math.max(0, Math.min(1, (now - col.t0) / col.dur));
+          if (col.slow && p > 0.86 && p < 0.97) { const q = (p - 0.86) / 0.11; p = 0.86 + (q > 0.5 ? (q - 0.5) * 0.11 : 0); }   // 스터터(멈칫) 전조
           const e = 1 - Math.pow(1 - p, 3);
           col.pos = col.end * e;
           if (p >= 1) {

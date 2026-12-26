@@ -1,0 +1,43 @@
+/* DEBT PIT v2.5.1 — 전화 랜덤 대사 · 엔딩 컷신(굿/배드) · 토이폰 통화 이력 모달 */
+.dp-phone-line { margin: 6px 0 2px; font: 900 15px "Galmuri11", sans-serif; line-height: 1.5; color: #f4e6c4; }
+.dp-phone-line.tone-red { color: #ff5a4a; }
+.dp-phone-line.tone-white { color: #fff3c4; text-shadow: 0 0 10px rgba(255,230,150,.55); }
+.dp-phone-line.tone-normal { color: #e8d7b0; }
+
+/* ── 토이폰 통화 이력 모달 ── */
+.dp-modal-toyphone { max-width: min(560px, calc(100vw - 24px)); }
+.dp-toy-list { display: flex; flex-direction: column; gap: 8px; max-height: 52vh; overflow: auto; padding: 4px 2px; }
+.dp-toy-line { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; border: 1px solid #2a241a; background: #0c0a08; }
+.dp-toy-line > b { font: 900 16px Oswald, monospace; color: #ffb21e; min-width: 26px; }
+.dp-toy-line small { display: block; font: 900 10px "Galmuri11", sans-serif; color: #9a8a6c; }
+.dp-toy-line p { margin: 2px 0; font: 900 14px "Galmuri11", sans-serif; color: #f4e6c4; }
+.dp-toy-line span { font: 700 12px "Galmuri11", sans-serif; color: #c8b88e; }
+.dp-toy-line.tone-red { border-color: #5a1a16; } .dp-toy-line.tone-red p { color: #ff8a7a; }
+.dp-toy-line.tone-white { border-color: #6a5a2a; } .dp-toy-line.tone-white p { color: #ffe9a3; }
+.dp-toy-empty { color: #8a8a80; font: 900 13px "Galmuri11", sans-serif; text-align: center; padding: 18px 0; }
+
+/* ── 엔딩 컷신 오버레이 ── */
+.dp-endcut { position: fixed; inset: 0; z-index: 9600; display: flex; align-items: center; justify-content: center; overflow: hidden; opacity: 0; transition: opacity .45s ease; cursor: pointer; }
+.dp-endcut.on { opacity: 1; }
+.dp-endcut.is-good { background: linear-gradient(180deg, #1a1026 0%, #5a2030 30%, #e8793a 58%, #ffd27a 78%, #fff3c4 100%); }
+.dp-endcut.is-good .dp-endcut-sun { position: absolute; left: 50%; bottom: 28%; width: 340px; height: 340px; margin-left: -170px; border-radius: 50%; background: radial-gradient(circle, #fffbe0 0%, #ffe27a 45%, rgba(255,180,80,0) 72%); animation: dp-sunrise 1.2s ease-out both; }
+.dp-endcut.is-good .dp-endcut-road { position: absolute; left: 0; right: 0; bottom: 0; height: 30%; background: linear-gradient(180deg, #3a2416, #120a06); }
+.dp-endcut.is-good .dp-endcut-credits { position: relative; z-index: 2; max-width: 620px; padding: 18px 20px; text-align: center; color: #1a0c06; animation: dp-rollup 6.5s linear both; }
+.dp-endcut.is-good .dp-endcut-credits p { margin: 3px 0; font: 900 14px "Galmuri11", sans-serif; text-shadow: 0 1px 0 rgba(255,255,255,.45); }
+.dp-endcut.is-good .dp-endcut-credits p:first-child { font: 900 34px Oswald, monospace; letter-spacing: .08em; }
+.dp-endcut.is-bad { background: radial-gradient(ellipse at 50% 40%, #241c1a 0%, #0c0908 62%, #050404 100%); }
+.dp-endcut.is-bad .dp-endcut-pillars { position: absolute; inset: 0; background-image: repeating-linear-gradient(90deg, rgba(120,110,100,.16) 0 22px, transparent 22px 84px); mask-image: linear-gradient(180deg, transparent 12%, #000 38%, #000 100%); animation: dp-coldzoom 2.6s ease-out both; }
+.dp-endcut.is-bad .dp-endcut-elev { position: absolute; left: 50%; top: 42%; width: 112px; height: 150px; margin-left: -56px; border: 3px solid #5a5048; background: linear-gradient(180deg, #181412, #0a0807); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; animation: dp-flicker .5s steps(2) 3; }
+.dp-endcut.is-bad .dp-endcut-elev b { color: #ff3b30; font-size: 26px; }
+.dp-endcut.is-bad .dp-endcut-elev span { font: 900 18px Oswald, monospace; color: #ffd15c; letter-spacing: .12em; }
+.dp-endcut.is-bad .dp-endcut-caption { position: absolute; left: 50%; bottom: 14%; transform: translateX(-50%); width: min(620px, 88vw); text-align: center; color: #d9c9a5; font: 900 14px "Galmuri11", sans-serif; line-height: 1.7; text-shadow: 0 2px 6px #000; }
+.dp-endcut .dp-endcut-skip { position: absolute; right: 16px; bottom: 12px; color: rgba(255,255,255,.62); font: 900 10px "Galmuri11", sans-serif; z-index: 3; }
+.dp-endcut.is-good .dp-endcut-skip { color: rgba(30,14,6,.72); }
+@keyframes dp-sunrise { from { transform: translateY(90px) scale(.8); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } }
+@keyframes dp-rollup { from { transform: translateY(46vh); } to { transform: translateY(-22vh); } }
+@keyframes dp-coldzoom { from { transform: scale(1.14); filter: brightness(.4); } to { transform: scale(1); filter: brightness(1); } }
+@keyframes dp-flicker { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
+@media (max-width: 480px) {
+  .dp-endcut.is-good .dp-endcut-credits p { font-size: 11px; }
+  .dp-endcut.is-bad .dp-endcut-caption { font-size: 11px; }
+}

@@ -14,7 +14,7 @@ import {
   REROLL_TIER_PCT, SHOP_REROLL_MAX, MODIFIERS, MODIFIER_IDS, TRAITS, TRAIT_IDS, TRAIT_CHANCE_PCT,
   CALL_GRADE_W, CALL_REROLL_MAX,
   MOD_GRANTS, MOD_SCALERS, MOD_SCALER_BY_CHARM, MEMORY_CARD, MEMORY_CARDS, CARD_GRADE_W, CARD_BANNED_CHARMS, TRAIT_FORCED_PCT,
-  CORPSE_IDS, CORPSE_LIMB_IDS, SACRED_CHARM_IDS, isButtonCharm,
+  CORPSE_IDS, CORPSE_LIMB_IDS, SACRED_CHARM_IDS, ORIGINAL_SACRED_IDS, isButtonCharm,
   spinCostFor, deadlineDebt, restockBaseFor,
 } from './data.js';
 
@@ -31,6 +31,10 @@ export function fmtNum(n) {
   }
   const s = String(Math.round(v));
   return s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+// v2.5.1 (P0-1): 조기 납부·메모리 팩·보너스 박스 공통 — 남은 라운드 수(endRound가 r.round를 이미 +1 한 뒤이므로 +1 보정)
+export function remainingRounds(r) {
+  return r ? Math.max(0, r.roundsTotal - r.round + 1) : 0;
 }
 
 export function defaultRecords() {
@@ -73,7 +77,7 @@ function freshRun() {
     roundEarned: 0, totalEarned: 0, bestSpin: 0, maxAssets: START_COINS + START_ATM,
     giltBrushSymbols: [], clockUses: 0, triggersThisRound: 0, triggersThisSpin: 0,
     dustUses: 0, chiliUses: 0,
-    pendingCall: null, callForDeadline: 0, callOptions: [], callHeld: false, callViewed: false, ringing: false, phoneRerollCount: 0, phoneRerollTotal: 0, phoneFreeUsed: false, callHistory: [], callUses: {},
+    pendingCall: null, callForDeadline: 0, callOptions: [], callHeld: false, callViewed: false, callHungUp: false, ringing: false, phoneRerollCount: 0, phoneRerollTotal: 0, phoneFreeUsed: false, callHistory: [], callUses: {},
     snapBonus, symMod, luckEventsDeadline: 0, rainUsedDeadline: false, brassUsedDeadline: false,
     tokenUsedRound: false, wobblyUsedRound: 0, pigeonUsedRound: false, thimbleUsedRound: false, dictUsedRound: false,
     diaryStep: 0, roundTopSym: {},
@@ -123,6 +127,8 @@ export function normalizeRun(saved) {
   out.modDecay = Object.assign({ tutor: 0, electric: 0, fortune: 0 }, saved.modDecay || {});
   if (out.card && !MEMORY_CARD[out.card]) out.card = null;
   if (out.phase === 'countdown' && !out.countdownUntil) out.countdownUntil = Date.now() + COUNTDOWN_MS;
+  // v2.5.1 (P0-3): 엔딩 열쇠 제안은 '시체 5종 장착 중'일 때만 — 장착이 깨진 세이브의 제안은 철회
+  if (out.keyOfferAt && !out.keyTaken && !CORPSE_IDS.every((id) => out.charms.some((c) => c.id === id))) { out.keyOfferAt = 0; out.keyOffer = null; }
   return out;
 }
 
@@ -249,7 +255,8 @@ export class Game {
     let mult = r.curseChanceMult || 1;
     if (r.card === 'M10') mult *= 2;
     if (r.card === 'M09' && r.phase === 'playing') {
-      if (r.roundMode === 'fewer') mult *= 0.5; else if (r.roundMode === 'most' || r.roundMode === 'under') mult *= 2;
+      // v2.5.1 (P1-4): 무료 1스핀은 'Most Spins 선택'으로 취급 → 666 ×2
+      if (r.roundMode === 'fewer') mult *= 0.5; else if (r.roundMode === 'most' || r.roundMode === 'under' || r.roundMode === 'free') mult *= 2;
     }
     return Math.min(CURSE_CAP, CURSE_BASE * mult + r.curseChanceAdd + this.traitCount('omen') * 0.6);
   }
@@ -444,7 +451,9 @@ export class Game {
     this.force = null;
     const r = this.run;
     r.card = (cardId && MEMORY_CARD[cardId] && this.records.cards && this.records.cards[cardId]) ? cardId : null;
-    r.hard = !!hard && !!this.records.hardUnlocked;
+    // v2.5.1 (P1-8): 하드 모드는 골든(또는 레인보우) 홀로그래픽 기억 카드에서만 접근 가능
+    const cardRec0 = r.card && this.records.cards ? this.records.cards[r.card] : null;
+    r.hard = !!hard && !!this.records.hardUnlocked && !!(cardRec0 && (cardRec0.golden || cardRec0.rainbow));
     this.records.runs = (this.records.runs || 0) + 1;
     this.records.bestDeadline = Math.max(this.records.bestDeadline || 0, 1);
     this._applyCardStart();
@@ -525,21 +534,17 @@ export class Game {
     // round-scoped resets
     r.tokenUsedRound = false; r.wobblyUsedRound = 0; r.pigeonUsedRound = false; r.thimbleUsedRound = false; r.dictUsedRound = false;
     r.diaryStep = 0; r.roundTopSym = {}; r.roundPatBaseAdd = 0; r.roundPatMul = 1;
-    r.roundSymMul = 1; r.retrigRound = 0; r.fruitRetrig = 0; r.roundHas999 = false; r.roundSaw666 = false; r.lockringUses = 0;
+    r.roundSymMul = 1; r.retrigRound = 0; r.fruitRetrig = 0; r.roundHas999 = false; r.roundSaw666 = false; r.lockringUses = 0; r.roundLost666 = 0;
     if (this.has('warm_kettle')) { r.pendingLuck += 2; }
     return { ok: true, spins, mode: m, tickets, cost, under, free, base, upfront, springSave };
   }
 
   useFreeSpin() {
+    // v2.5.1 (P0-4): 무료 1스핀은 라운드 시작 선택(roundChoice) 전용 — playing 중 추가 지급 금지.
+    //   roundChoice에서의 무료 스핀은 startRound('free')로 이미 처리되며, 이 함수는 그 별칭이다.
     const r = this.run;
-    if (!r || r.phase !== 'playing') return { error: 'PHASE' };
-    const cost = spinCostFor(r.deadlineIdx);
-    if (r.freeSpinUsed) return { error: 'USED' };
-    if (r.coins >= cost) return { error: 'NOT_NEEDED' };
-    // v2.3 bugfix #1: 남은 스핀을 1개로 덮어쓰지 않고 '무료 1스핀'을 더한다
-    r.freeSpinUsed = true; r.freeSpinActive = true; r.spinsLeft += 1;
-    r.roundTickets = Math.max(r.roundTickets || 0, 1);
-    return { ok: true };
+    if (!r || r.phase !== 'roundChoice') return { error: 'PHASE' };
+    return this.startRound('free');
   }
 
   // ── spin ───────────────────────────────────────────────────────────────────
@@ -812,6 +817,8 @@ export class Game {
       if (this.has('ash_circle')) { r.fruitRetrig = (r.fruitRetrig || 0) + 1; trig('ash_circle', '6 목격 · 이번 라운드까지 레몬·체리 패턴 1회 추가 발동'); }
     }
     const curseBlocked = !!curse;
+    // v2.5.1 (P1-12): 성역 999도 '666을 굴린 것'으로 취급 — 시체 조각 드롭
+    if (sacred999) this._spawnCorpsePiece(trig, '999');
 
     // symbol modifiers (per-tile chance) — v2.4: 유물 32종이 부여한 확률표 + QA setMod(r.symMod)
     const gridMods = new Array(15).fill(null);
@@ -1065,7 +1072,7 @@ export class Game {
         let n = 0;
         for (const c of r.charms) {
           const d = CHARM[c.id]; if (!d || c.trait || d.kind === 'instant' || d.kind === 'sacred' || d.kind === 'corpse') continue;
-          const t = this.pickTrait() || TRAIT_IDS[Math.floor(rand() * TRAIT_IDS.length)];
+          const t = this.pickTrait() || this.randomTraitId();
           c.trait = t; this.records.traitsSeen[t] = true; n += 1;
         }
         if (n) trig('holy_spirit', `성령 · 999 득점 — 유물 ${n}개 무작위 각인`);
@@ -1145,6 +1152,7 @@ export class Game {
       const c = charmId ? CHARM[charmId] : null;
       triggers.push({ charm: charmId, name: c ? c.name : '', emoji: c ? c.emoji : '✦', text });
     };
+    const paidOut = r.roundSpinCostPaid || 0, fullOut = r.roundCostFull || 0;   // v2.5.1 (P2-15): 리셋 전 값 반환
     let ticket = Math.max(0, r.roundTickets || (r.roundMode === 'fewer' ? 2 : 1));
     if (r.card === 'M05') ticket = 0;
     if (this.has('copper_piggy')) { ticket = Math.max(0, ticket - 1); trig('copper_piggy', '구리 저금통 · 완료 티켓 -1'); }
@@ -1196,6 +1204,7 @@ export class Game {
     // round-scoped reset
     r.lastRoundHad666 = r.roundHas666; r.roundHas666 = false;
     r.lastRoundHad999 = r.roundHas999; r.roundHas999 = false;
+    r.roundLost666 = 0;   // v2.5.1 (P1-3): M10 회수는 '같은 라운드' 안에서만
     r.roundSymMul = 1; r.retrigRound = 0; r.fruitRetrig = 0; r.roundSaw666 = false;
     r.roundEarned = 0; r.roundPatAdd = 0; r.roundPatBaseAdd = 0; r.roundPatDouble = 1; r.roundPatMul = 1;
     r.giltBrushSymbols = []; r.roundSpinIndex = 0; r.roundTopSym = {};
@@ -1203,7 +1212,7 @@ export class Game {
     r.tokenUsedRound = false; r.wobblyUsedRound = 0; r.pigeonUsedRound = false; r.thimbleUsedRound = false; r.dictUsedRound = false; r.diaryStep = 0;
     r.round += 1;
 
-    const out = { type: 'roundEnd', ticket, interest, triggers, round: r.round, spinCostPaid: r.roundSpinCostPaid || 0, spinCostFull: r.roundCostFull || 0 };
+    const out = { type: 'roundEnd', ticket, interest, triggers, round: r.round, spinCostPaid: paidOut, spinCostFull: fullOut };
     if (r.round > r.roundsTotal) {
       const d = this.deadlineEnd(triggers);
       return Object.assign(out, d);
@@ -1340,7 +1349,7 @@ export class Game {
       if (cands.length) { const c = cands[Math.floor(this.rand() * cands.length)]; c.trait = 'omen'; this.records.traitsSeen.omen = true; trig(null, `칠판 낙서 · ${CHARM[c.id].name}에 [불길] 각인`); }
       const dCh = []; for (let i = 0; i < 4; i++) if (r.drawers[i] && r.drawers[i][0]) dCh.push(r.drawers[i][0]);
       const dc = dCh.filter((c) => { const d = CHARM[c.id]; return d && !c.trait && d.kind !== 'instant' && d.kind !== 'sacred' && d.kind !== 'corpse'; });
-      if (dc.length) { const c = dc[Math.floor(this.rand() * dc.length)]; const t = this.pickTrait() || TRAIT_IDS[Math.floor(this.rand() * TRAIT_IDS.length)]; c.trait = t; this.records.traitsSeen[t] = true; trig(null, `칠판 낙서 · 서랍의 ${CHARM[c.id].name}에 [${TRAITS[t].name}] 각인`); }
+      if (dc.length) { const c = dc[Math.floor(this.rand() * dc.length)]; const t = this.pickTrait() || this.randomTraitId(); c.trait = t; this.records.traitsSeen[t] = true; trig(null, `칠판 낙서 · 서랍의 ${CHARM[c.id].name}에 [${TRAITS[t].name}] 각인`); }
     }
     if (r.card === 'M14') {
       const dCh = []; for (let i = 0; i < 4; i++) if (r.drawers[i] && r.drawers[i][0]) dCh.push(r.drawers[i][0]);
@@ -1350,7 +1359,7 @@ export class Game {
           trig(null, `동전 던지기 · 앞면 — 서랍 유물 ${n}개 전부 폐기`);
         } else {
           let n = 0;
-          for (const c of dCh) { const d = CHARM[c.id]; if (c.trait || d.kind === 'instant' || d.kind === 'sacred' || d.kind === 'corpse') continue; const t = this.pickTrait() || TRAIT_IDS[Math.floor(this.rand() * TRAIT_IDS.length)]; c.trait = t; this.records.traitsSeen[t] = true; n += 1; }
+          for (const c of dCh) { const d = CHARM[c.id]; if (c.trait || d.kind === 'instant' || d.kind === 'sacred' || d.kind === 'corpse') continue; const t = this.pickTrait() || this.randomTraitId(); c.trait = t; this.records.traitsSeen[t] = true; n += 1; }
           trig(null, `동전 던지기 · 뒷면 — 서랍 유물 ${n}개 전부 무작위 각인`);
         }
       }
@@ -1369,13 +1378,14 @@ export class Game {
     // v2.4.1 (A2): 엔딩 열쇠 제안 시점 = max(8, 시체 5종 완성 데드라인 + 3) — 구버전 D7 조기 제시 제거
     //   · (A4) 신성한 열쇠(굿 엔딩)는 성역 상태 + 서랍 4칸 해금 + 시체 조각 5종 '장착'을 모두 만족해야 한다 · D9 자동 엔딩 제거
     const allDrawers = this.records.drawerKeys.every(Boolean);
-    const allCorpses = CORPSE_IDS.every((id) => r.corpseFound && r.corpseFound[id]);
-    if (!r.keyOfferAt && allDrawers && allCorpses) {
+    // v2.5.1 (P0-3): 시체 조각은 '발견 이력'이 아니라 5종을 현재 전부 장착 중일 때만 조건 충족
+    const allCorpsesEquipped = CORPSE_IDS.every((id) => r.charms.some((c) => c.id === id));
+    if (!r.keyOfferAt && allDrawers && allCorpsesEquipped) {
       r.keyOfferAt = Math.max(8, r.deadlineIdx + 3);
-      trig(null, `봉인된 문이 들썩인다 — D${r.keyOfferAt} 데드라인 이후 열쇠가 제안된다 (서랍 4 · 시체 조각 5 완성)`);
+      trig(null, `봉인된 문이 들썩인다 — D${r.keyOfferAt} 데드라인 이후 열쇠가 제안된다 (서랍 4 · 시체 조각 5종 장착)`);
     }
     if (r.keyOfferAt && !r.keyTaken && r.deadlineIdx >= r.keyOfferAt) {
-      const goodOk = !!r.sacredMode && allDrawers && CORPSE_IDS.every((id) => r.charms.some((c) => c.id === id));
+      const goodOk = !!r.sacredMode && allDrawers && allCorpsesEquipped;
       r.keyOffer = goodOk ? 'holy' : 'skeleton';
       out.keyOffer = r.keyOffer;
       trig(null, r.keyOffer === 'holy' ? '성역 상태 — 신성한 열쇠가 제안된다 (굿 엔딩)' : '해골 열쇠가 제안된다 (배드 엔딩)');
@@ -1392,7 +1402,7 @@ export class Game {
     const r = this.run;
     if (!r || !['playing', 'roundChoice', 'countdown'].includes(r.phase)) return { error: 'PHASE' };
     if (r.coins + r.atm < r.debt) return { error: 'SHORT' };
-    const skipped = Math.max(0, r.roundsTotal - r.round);
+    const skipped = remainingRounds(r);   // v2.5.1 (P0-1)
     const out = this.clearDeadline(skipped);
     out.type = 'deadlineClearEarly';
     return out;
@@ -1422,7 +1432,7 @@ export class Game {
   prepareCall(nextIdx) {
     const r = this.run;
     r.callForDeadline = nextIdx;
-    r.phoneRerollCount = 0; r.phoneFreeUsed = false; r.callHeld = false; r.callViewed = false;
+    r.phoneRerollCount = 0; r.phoneFreeUsed = false; r.callHeld = false; r.callViewed = false; r.callHungUp = false;
     r.pendingCall = null; r.callOptions = [];
     r.ringing = nextIdx >= 2;
     return null;
@@ -1438,7 +1448,8 @@ export class Game {
   decisionTone() {
     const r = this.run;
     const D = r.deadlineIdx;
-    const redCond = D === 3 || D === 7 || !!r.deadlineHad666 || !!r.lastRoundHad666 || !!r.deadlineHad999 || !!r.lastRoundHad999;
+    // v2.5.1 (P1-2): 전화를 집기 직전 '마지막으로 플레이한/진행 중 라운드'만 본다 (데드라인 전체 X)
+    const redCond = D === 3 || D === 7 || !!r.lastRoundHad666 || !!r.roundHas666 || !!r.lastRoundHad999 || !!r.roundHas999;
     if (r.sacredMode) return redCond ? 'white' : 'normal';
     if (redCond) return (r.redRejected >= 3 && !r.acceptedRed) ? 'white' : 'red';
     return 'normal';
@@ -1499,8 +1510,14 @@ export class Game {
     const r = this.run;
     if (!r || !(r.phase === 'phone' || r.callHeld) || !r.pendingCall) return { error: 'PHASE' };
     const tone = r.pendingCall;
+    // v2.5.1 (P1-5): 붉은 전화를 '보고' 무시해도 거절(X) 1개 적립
+    let redRejected = null;
+    if (tone === 'red' && r.callViewed && !r.acceptedRed) {
+      r.redRejected = Math.min(3, (r.redRejected || 0) + 1);
+      redRejected = r.redRejected;
+    }
     r.pendingCall = null; r.callOptions = []; r.callHeld = false; r.callViewed = false; r.phase = 'roundChoice';
-    return { type: 'callSkipped', tone, deadlineIdx: r.deadlineIdx };
+    return { type: 'callSkipped', tone, redRejected, deadlineIdx: r.deadlineIdx };
   }
 
   chooseCall(id) {
@@ -1521,34 +1538,54 @@ export class Game {
   declineCall() {
     const r = this.run;
     if (!r || r.pendingCall !== 'red' || !(r.phase === 'phone' || r.callHeld)) return { error: 'PHASE' };
-    r.redRejected += 1;
+    r.redRejected = Math.min(3, (r.redRejected || 0) + 1);
+    r.callHungUp = true;   // v2.5.1 (P2-7): 끊은 뒤 재수령 대사 분기
     r.pendingCall = null; r.callOptions = []; r.callHeld = false; r.callViewed = false; r.phase = 'roundChoice';
     return { type: 'callDeclined', redRejected: r.redRejected, deadlineIdx: r.deadlineIdx };
   }
 
   // ── traits helpers ─────────────────────────────────────────────────────────
+  // v2.5.1 (P1-6): Traits 해금 — 3런 완료 OR 서랍 1개 해금 OR Deadline #1 이후. 서랍 0이면 Devious(불길) 무작위 불가.
+  traitsUnlocked() {
+    const rec = this.records || {};
+    const completed = (rec.deaths || 0) + (rec.escapes || 0);
+    const anyDrawer = Array.isArray(rec.drawerKeys) && rec.drawerKeys.some(Boolean);
+    const pastD1 = !!(this.run && this.run.deadlineIdx > 1);
+    return completed >= 3 || (rec.runs || 0) >= 3 || anyDrawer || pastD1;
+  }
+  anyDrawerUnlocked() { return Array.isArray(this.records.drawerKeys) && this.records.drawerKeys.some(Boolean); }
   pickTrait() {
+    if (!this.traitsUnlocked()) return null;
+    const deviousOk = this.anyDrawerUnlocked();
+    const ids = TRAIT_IDS.filter((id) => deviousOk || id !== 'omen');
+    const tot = ids.reduce((s, id) => s + TRAITS[id].pct, 0);
     const roll = this.rand() * 100;
-    if (roll >= TRAIT_CHANCE_PCT) return null;
+    if (roll >= tot) return null;
     let acc = 0;
-    for (const id of TRAIT_IDS) { acc += TRAITS[id].pct; if (roll < acc) return id; }
+    for (const id of ids) { acc += TRAITS[id].pct; if (roll < acc) return id; }
     return null;
   }
+  randomTraitId() { return this.pickTraitForced(); }
 
-  // v2.4.1: 강제 각인 확률표 (비싼 마음 카드 M19) — 9.5/14.3/14.3/19/19/9.5/14.3
+  // v2.4.1: 강제 각인 확률표 (비싼 마음 카드 M19) — 9.5/14.3/14.3/19/19/9.5/14.3 (v2.5.1: 서랍 0이면 불길 제외 후 재정규화)
   pickTraitForced() {
-    const roll = this.rand() * 100;
+    const deviousOk = this.anyDrawerUnlocked();
+    const ids = TRAIT_IDS.filter((id) => deviousOk || id !== 'omen');
+    const tot = ids.reduce((s, id) => s + (TRAIT_FORCED_PCT[id] || 0), 0) || 1;
+    const roll = this.rand() * tot;
     let acc = 0;
-    for (const id of TRAIT_IDS) { acc += TRAIT_FORCED_PCT[id] || 0; if (roll < acc) return id; }
-    return TRAIT_IDS[0];
+    for (const id of ids) { acc += (TRAIT_FORCED_PCT[id] || 0); if (roll < acc) return id; }
+    return ids[0];
   }
 
   grantTraitRandom(traitId) {
     const r = this.run;
     if (!TRAITS[traitId]) return null;
-    const cand = r.charms.filter((c) => { const d = CHARM[c.id]; return d && !c.trait && d.kind !== 'instant' && d.kind !== 'sacred' && d.kind !== 'curse' && d.kind !== 'corpse'; });
-    if (!cand.length) return null;
-    const pick = cand[Math.floor(this.rand() * cand.length)];
+    let pool = r.charms.filter((c) => { const d = CHARM[c.id]; return d && !c.trait && d.kind !== 'instant' && d.kind !== 'sacred' && d.kind !== 'curse' && d.kind !== 'corpse'; });
+    // v2.5.1 (P1-13): 각인 가능한 유물이 하나도 없으면 전화 각인은 사지(해골 제외)에 붙는다
+    if (!pool.length) pool = r.charms.filter((c) => { const d = CHARM[c.id]; return d && !c.trait && d.kind === 'corpse' && c.id !== 'skull'; });
+    if (!pool.length) return null;
+    const pick = pool[Math.floor(this.rand() * pool.length)];
     pick.trait = traitId;
     this.records.traitsSeen[traitId] = true;
     return pick.id;
@@ -1599,7 +1636,7 @@ export class Game {
           if (o.sold) continue;
           const d = CHARM[o.id];
           if (!d || d.kind === 'instant' || d.kind === 'sacred' || d.kind === 'curse') continue;
-          if (!o.trait) { const t = this.pickTrait() || TRAIT_IDS[Math.floor(this.rand() * TRAIT_IDS.length)]; o.trait = t; o.price = Math.max(0, o.price + TRAITS[t].price); n += 1; }
+          if (!o.trait) { const t = this.pickTrait() || this.randomTraitId(); o.trait = t; o.price = Math.max(0, o.price + TRAITS[t].price); n += 1; }
         }
         const cid = this.grantTraitRandom('omen');
         text = `상점 ${n}칸 무작위 각인${cid ? ` · 아무 유물 [불길] 각인 → ${CHARM[cid].name}` : ''}`; break;
@@ -1633,7 +1670,7 @@ export class Game {
           if (o.sold) continue;
           const d = CHARM[o.id];
           if (!d || d.kind === 'instant' || d.kind === 'sacred' || d.kind === 'curse') continue;
-          if (!o.trait) { const t = this.pickTrait() || TRAIT_IDS[Math.floor(this.rand() * TRAIT_IDS.length)]; o.trait = t; o.price = Math.max(0, o.price + TRAITS[t].price); n += 1; }
+          if (!o.trait) { const t = this.pickTrait() || this.randomTraitId(); o.trait = t; o.price = Math.max(0, o.price + TRAITS[t].price); n += 1; }
         }
         let freed = 0;
         for (const o of r.shopOffers || []) { if (!o.sold) { o.price = 0; freed = 1; break; } }
@@ -1643,9 +1680,10 @@ export class Game {
         if (!r.callUses.w_retrigger) { r.retriggerAll += 1; r.callUses.w_retrigger = 1; text = '모든 패턴 1회 영구 추가 발동'; }
         else text = '이미 받은 영구 재발동 (효과 없음)'; break;
       case 'w_help': {
-        // v2.4: 성역 유물 11종 풀 (원작 10종 + 백색 초) 중 미보유 우선 추첨
-        const cands = SACRED_CHARM_IDS.filter((cid) => !this.has(cid));
-        const pool = cands.length ? cands : SACRED_CHARM_IDS;
+        // v2.5.1 (P1-7): 원작 성역 유물 10종(#146~#155) 풀 — 자체 오리지널 white_candle 제외 · 미보유 우선 추첨
+        const pool10 = ORIGINAL_SACRED_IDS;
+        const cands = pool10.filter((cid) => !this.has(cid));
+        const pool = cands.length ? cands : pool10;
         const pickId = pool[Math.floor(this.rand() * pool.length)];
         r.charms.push({ id: pickId, charge: isButtonCharm(CHARM[pickId]) ? 1 : 0, trait: null, uses: 0 });
         this.applyCharmOnAcquire(pickId);
@@ -1688,7 +1726,7 @@ export class Game {
     r.roundSymMul = 1; r.retrigRound = 0; r.fruitRetrig = 0; r.roundHas999 = false; r.roundSaw666 = false; r.roundLost666 = 0;
     r.restockPaidCount = 0; r.giltBrushSymbols = [];
     r.deadlineHad666 = false; r.deadlineHad999 = false; r.roundHas666 = false; r.roundHas999 = false;
-    r.phoneRerollCount = 0; r.phoneFreeUsed = false; r.callHeld = false; r.callViewed = false; r.pendingCall = null; r.callOptions = []; r.ringing = false;
+    r.phoneRerollCount = 0; r.phoneFreeUsed = false; r.callHeld = false; r.callViewed = false; r.callHungUp = false; r.pendingCall = null; r.callOptions = []; r.ringing = false;
     r.clockUses = 0; r.snapBonus = Object.fromEntries(SYMBOL_IDS.map((id) => [id, 0]));
     r.luckEventsDeadline = 0; r.rainUsedDeadline = false; r.brassUsedDeadline = false;
     r.tokenUsedRound = false; r.wobblyUsedRound = 0; r.pigeonUsedRound = false; r.thimbleUsedRound = false; r.dictUsedRound = false; r.diaryStep = 0; r.lockringUses = 0;
@@ -1780,13 +1818,11 @@ export class Game {
     return Math.max(0, price);
   }
 
-  // v2.4: 상점 풀 — 보유(장착+서랍) 제외 · 잠긴 서랍(M17) 금지 · opts.excludeId 제외(강제 리롤)
+  // v2.5.1 (P1-10): 상점 풀 — 원작처럼 보유 여부와 무관하게 중복 등장 허용. M17 금지 목록 · opts.excludeId만 제외
   shopPool(excludeId = null) {
     const r = this.run;
-    const owned = new Set(r.charms.map((c) => c.id));
-    for (let i = 0; i < 4; i++) for (const c of (r.drawers[i] || [])) owned.add(c.id);
     const banned = new Set(r.card === 'M17' ? CARD_BANNED_CHARMS : []);
-    return SHOP_CHARMS.filter((c) => !owned.has(c.id) && !banned.has(c.id) && c.id !== excludeId);
+    return SHOP_CHARMS.filter((c) => !banned.has(c.id) && c.id !== excludeId);
   }
   // v2.4.1 (E7 · 1.3 규칙): Restock 발동 범위 — 상점 리롤·전화 리롤 포함, 강제 리롤(담배 등)은 제외
   _fireRestock(source, trig) {
@@ -1819,7 +1855,9 @@ export class Game {
       const pick = this._rollOffer(pool);
       pool.splice(pool.indexOf(pick), 1);
       let trait = null;
-      if (pick.kind !== 'instant' && pick.kind !== 'sacred' && pick.kind !== 'corpse') {
+      // v2.5.1 (P1-6 · P1-13): Traits 해금 전엔 각인 없음 · 해골은 각인 가능(사지·해골 중 상점 등장은 해골뿐)
+      const canTrait = pick.kind !== 'instant' && pick.kind !== 'sacred' && (pick.kind !== 'corpse' || pick.id === 'skull');
+      if (canTrait && this.traitsUnlocked()) {
         trait = r.card === 'M19' ? this.pickTraitForced() : this.pickTrait();
       }
       offers.push({ id: pick.id, price: this.offerPrice(pick, trait), sold: false, trait });
@@ -1954,28 +1992,33 @@ export class Game {
   }
 
   // ── v2.4: 시체 조각 — 666 드롭(빈 서랍 → 없으면 서랍 유물 1개 치환 · 서랍 미해금이면 대기) ──
-  _spawnCorpsePiece(trig) {
+  _spawnCorpsePiece(trig, label = '666') {
     const r = this.run;
     // v2.4.1 (C10): 666 드롭은 사지 4종만 (해골은 상점 전용) · 아직 장착하지 않은 사지 중에서 고른다
+    // v2.5.1 (P1-11): 사지 4종을 이미 다 장착했으면 중복 사지 드롭 중단 (원작: all four pieces have yet to be equipped)
     const missing = CORPSE_LIMB_IDS.filter((id) => !r.charms.some((c) => c.id === id));
-    const limbPool = missing.length ? missing : CORPSE_LIMB_IDS;
+    if (!missing.length) {
+      if (trig) trig(null, `${label} — 사지 4종을 모두 장착 중이라 시체 조각이 생기지 않는다`);
+      return;
+    }
+    const limbPool = missing;
     const limb = limbPool[Math.floor(this.rand() * limbPool.length)];
     const piece = () => ({ id: limb, charge: 0, trait: null, uses: 0 });
     const empty = [0, 1, 2, 3].filter((i) => this.drawerUnlocked(i) && !(r.drawers[i] && r.drawers[i].length));
     if (empty.length) {
       const slot = empty[Math.floor(this.rand() * empty.length)];
       r.drawers[slot].push(piece());
-      if (trig) trig(null, `666 — 서랍 #${slot + 1}에 ${CHARM[limb].name} 생성`);
+      if (trig) trig(null, `${label} — 서랍 #${slot + 1}에 ${CHARM[limb].name} 생성`);
     } else {
       const filled = [0, 1, 2, 3].filter((i) => this.drawerUnlocked(i) && r.drawers[i] && r.drawers[i].length);
       if (filled.length) {
         const slot = filled[Math.floor(this.rand() * filled.length)];
         const old = r.drawers[slot][0].id;
         r.drawers[slot][0] = piece();
-        if (trig) trig(null, `666 — 서랍 #${slot + 1}의 ${CHARM[old] ? CHARM[old].name : '유물'}이(가) ${CHARM[limb].name}(으)로 치환`);
+        if (trig) trig(null, `${label} — 서랍 #${slot + 1}의 ${CHARM[old] ? CHARM[old].name : '유물'}이(가) ${CHARM[limb].name}(으)로 치환`);
       } else {
         (r.corpseQueue = r.corpseQueue || []).push(limb);
-        if (trig) trig(null, `666 — ${CHARM[limb].name} 대기 (열린 서랍 없음 · 서랍 해금 시 배치)`);
+        if (trig) trig(null, `${label} — ${CHARM[limb].name} 대기 (열린 서랍 없음 · 서랍 해금 시 배치)`);
       }
     }
     this._markCorpseFound(limb);
@@ -1984,10 +2027,13 @@ export class Game {
   _flushCorpseQueue(trig) {
     const r = this.run;
     if (!r || !Array.isArray(r.corpseQueue) || !r.corpseQueue.length) return;
-    for (let k = 0; k < r.corpseQueue.length; k++) {
+    while (r.corpseQueue.length) {
+      const limb = r.corpseQueue[0];
+      // v2.5.1 (P1-11): 이미 장착된 사지는 대기열에서 폐기
+      if (r.charms.some((c) => c.id === limb)) { r.corpseQueue.shift(); continue; }
       const empty = [0, 1, 2, 3].filter((i) => this.drawerUnlocked(i) && r.drawers[i] && !r.drawers[i].length);
       if (!empty.length) break;
-      const limb = r.corpseQueue.shift();
+      r.corpseQueue.shift();
       const slot = empty[0];
       r.drawers[slot].push({ id: limb, charge: 0, trait: null, uses: 0 });
       if (trig) trig(null, `대기하던 ${CHARM[limb].name} → 서랍 #${slot + 1}`);
@@ -2000,7 +2046,7 @@ export class Game {
     if (!r || !this.has('skull') || r.deadlineIdx < 2) return;
     const others = r.charms.filter((c) => CHARM[c.id] && CHARM[c.id].kind === 'corpse' && c.id !== 'skull').length;
     if (others <= 0) return;
-    const pool = this.shopPool().filter((c) => c.kind !== 'corpse');
+    const pool = this.shopPool().filter((c) => c.kind !== 'corpse' && c.id !== 'gold_lighter');
     if (!pool.length) return;
     let made = 0;
     for (let k = 0; k < others; k++) {
@@ -2016,26 +2062,33 @@ export class Game {
   }
 
   // ── v2.4: 기억 카드 / 메모리 팩 / 하드 모드 / 엔딩 ──────────────────────────
+  // v2.5.1 (P1-9 · Steam 1.3): 메모리 팩은 '아직 홀로(골든/레인보우)가 아닌 카드'만 출현(이미 보유한 비홀로 카드 중복 가능) · 전 카드 홀로면 중단
+  //   · 빚 완납 가능 판정은 총 자산(코인+예치) — 예치금이 있어도 수락 가능
+  _packNotHolo() {
+    const rec = this.records;
+    return MEMORY_CARDS.filter((c) => { const x = rec.cards && rec.cards[c.id]; return !(x && (x.golden || x.rainbow)); });
+  }
   canMemoryPack() {
     const r = this.run; if (!r) return false;
     if (!(this.records.drawerKeys && this.records.drawerKeys[1])) return false;   // 서랍 #2 해금 후부터
     if (r.phase !== 'roundChoice') return false;
     if (r.round > r.roundsTotal) return false;
-    if (r.atm > 0) return false;
-    if (r.coins < r.debt) return false;    // 보유 코인만으로 이번 빚을 완납 가능
+    if (!this._packNotHolo().length) return false;   // 모든 카드가 홀로 → 더 이상 팩 없음
+    if (r.coins + r.atm < r.debt) return false;      // 코인+예치으로 이번 빚을 완납 가능해야
     return true;
   }
 
   _drawMemoryCard() {
-    const locked = MEMORY_CARDS.filter((c) => !(this.records.cards && this.records.cards[c.id]));
-    if (!locked.length) return null;
-    const first = locked[Math.floor(this.rand() * locked.length)];
+    const notHolo = this._packNotHolo();
+    if (!notHolo.length) return null;
+    const first = notHolo[Math.floor(this.rand() * notHolo.length)];
     let pick = first;
     for (let attempt = 0; attempt < 100; attempt++) {
-      const cand = locked[Math.floor(this.rand() * locked.length)];
-      if (this.rand() >= (CARD_GRADE_W[cand.grade] || 0)) { pick = cand; break; }
+      const cand = notHolo[Math.floor(this.rand() * notHolo.length)];
+      if (this.rand() < (CARD_GRADE_W[cand.grade] || 0)) { pick = cand; break; }   // v2.5.1: 등급 가중치 방향 정정 — common(1.0) 가장 잘 나오고 epic(0.5)이 가장 드물다 (이전 >= 는 common 불가)
     }
-    this.records.cards[pick.id] = { owned: true, golden: false, rainbow: false, at: Date.now() };
+    // 이미 보유한 비홀로 카드가 다시 나오면 기록은 그대로 유지하고 팩 수만 증가
+    if (!this.records.cards[pick.id]) this.records.cards[pick.id] = { owned: true, golden: false, rainbow: false, at: Date.now() };
     this.records.packs = (this.records.packs || 0) + 1;
     return pick.id;
   }
@@ -2047,7 +2100,7 @@ export class Game {
     const n = r.packAccepted * (r.hard ? 2 : 1);
     const gained = [];
     for (let k = 0; k < n; k++) { const c = this._drawMemoryCard(); if (c) gained.push(c); }
-    const skipped = Math.max(0, r.roundsTotal - r.round);
+    const skipped = remainingRounds(r);   // v2.5.1 (P0-1)
     const out = this.clearDeadline(skipped);
     out.type = 'memoryPack'; out.packs = n; out.cards = gained;
     return out;

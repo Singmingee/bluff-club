@@ -5,8 +5,8 @@
 //         · 심볼 수정자 6종 획득 경로 · 11패턴(X-CROSS 제거) · Luck 무작위 N칸 · 끝없는 전화
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const DP_VERSION = '2.5.0';
-export const DP_LABEL = 'v2.5.0';
+export const DP_VERSION = '2.5.1';
+export const DP_LABEL = 'v2.5.1';
 export const LS = {
   run: 'debtPit_v1_run',
   records: 'debtPit_v1_records',
@@ -169,6 +169,32 @@ export function rtFor(def) {
   const p = Math.max(0, Math.min(6, Math.round(Number(def.price) || 0)));
   return row[p] !== undefined ? row[p] : 0;
 }
+// v2.5.1 (P1-1): 원작 Store 등급표 그대로 — 0=Common 0% · 1=10% · 2=20% · 3=35% · 4=50% · 5=65% · 6=80%
+//   (원작 유물 대응이 확인된 유물만. 자체 오리지널은 rtFor() 추정 fallback 유지)
+export const STORE_RT = {
+  // ── 0% Common ──
+  spare_lever: 0, bent_pass: 0, silver_liner: 0, lucky_nail: 0, drip_candle: 0, last_tram_bell: 0, dust_pepper: 0, chili_tin: 0,
+  lucky_wire: 0, bent_clip: 0, broken_zipper: 0, gold_lighter: 0, coin_counter: 0, torn_binder: 0, pattern_poster: 0, small_star: 0, brass_bell: 0,
+  old_passbook: 0, gran_pouch: 0, drip_tap: 0, holey_wallet: 0, coupon_scissors: 0, pocket_notebook: 0, cracked_cross: 0, bell_talisman: 0, bone_ring: 0,
+  cardboard_box: 0, bike_dynamo: 0, loaded_dice: 0, moth_lamp: 0, snap_lemon: 0, snap_cherry: 0, mushroom_tin: 0, car_battery: 0,
+  crumpled_briefcase: 0, raffle_box: 0, gold_diamond: 0, gold_vault: 0, gold_seven: 0, tile_brick: 0, tile_log: 0, piece_thimble: 0, piece_iron: 0,
+  // ── 10% Uncommon ──
+  second_verse: 1, old_deed: 1, ram_horn: 1, snap_clover: 1, snap_bell: 1, mini_crowbar: 1, torn_calendar: 1, tile_wool: 1, tile_wheat: 1,
+  // ── 20% ──
+  prayer_bead: 2, mold_receipt: 2, iron_star: 2, snap_diamond: 2, drip_pipe: 2, loyal_stamp: 2, tip_jar: 2, snap_vault: 2,
+  tile_ore: 2, tile_harbor: 2, tile_thief: 2, gold_clover: 2, gold_bell: 2,
+  // ── 35% ──
+  rusty_anchor: 3, cheese_crumb: 3, gilt_brush: 3, inked_arcana: 3, glass_eyeball: 3, train_whistle: 3, potato_clock: 3, free_restock_die: 3,
+  snap_seven: 3, shopping_cart: 3, recorded_voicemail: 3, gold_lemon: 3, gold_cherry: 3,
+  dealing_dealer: 3, greedy_king: 3, angry_boss: 3, private_tutor: 3, electrician: 3, fortune_teller: 3,
+  piece_wheelbarrow: 3, piece_shoe: 3, piece_toycar: 3, piece_sailboat: 3, piece_tuba: 3,
+  // ── 50% ──
+  two_batteries: 4,
+  // ── 65% ──
+  stopped_clock: 5, black_curtain: 5, sticky_label: 5, brass_scrub: 5, goat_altar: 5, red_big_button: 5, collector_album: 5, canned_sardine: 5,
+  // ── 80% ──
+  split_cassette: 6, meter_box: 6, town_mic: 6,
+};
 
 // ── v2.3 심볼 수정자 6종 (원작 §3.4 E) ───────────────────────────────────────
 export const MODIFIERS = {
@@ -490,14 +516,24 @@ export const MEMORY_CARDS = [
   { id: 'M14', name: '동전 던지기', en: 'COIN FLIP', grade: 'rare', desc: '데드라인 종료 시 50%: 서랍 유물 전부 폐기 / 50%: 서랍 유물 전부 무작위 각인' },
   { id: 'M15', name: '낙제생 책상', en: 'FAILED DESK', grade: 'common', desc: '시작 시 무작위 심볼 2종 확률 반감 (영구)' },
   { id: 'M16', name: '찢어진 편지', en: 'TORN LETTER', grade: 'epic', desc: 'D3부터 매 데드라인 마지막 라운드에 666 최소 1개 보장' },
-  { id: 'M17', name: '잠긴 서랍', en: 'LOCKED DRAWER', grade: 'common', desc: '정해진 유물 8종 영구 등장 금지' },
+  { id: 'M17', name: '잠긴 서랍', en: 'LOCKED DRAWER', grade: 'common', desc: '단일 심볼 전용 유물 28종(스냅사진 7 · 황금 7 · 독점 7 · 카탄 7) 영구 등장 금지' },
   { id: 'M18', name: '첫 설렘', en: 'FIRST FLUTTER', grade: 'uncommon', desc: '전화 능력 1회 더 발동 · 매 데드라인 시작 시 상점 진열 비어 있음' },
   { id: 'M19', name: '비싼 마음', en: 'EXPENSIVE HEART', grade: 'rare', desc: '상점 유물 전부 무작위 각인(강제 확률표) · 시작 티켓 4' },
   { id: 'M20', name: '마지막 주사', en: 'LAST INJECTION', grade: 'epic', desc: '버튼 유물 1회 더 발동 · 라운드 종료 충전 없음' },
 ];
 export const MEMORY_CARD = Object.fromEntries(MEMORY_CARDS.map((c) => [c.id, c]));
 export const CARD_GRADE_W = { common: 1.0, uncommon: 0.85, rare: 0.65, epic: 0.5 };
-export const CARD_BANNED_CHARMS = ['dust_pepper', 'chili_tin', 'lucky_wire', 'bent_clip', 'broken_zipper', 'pocket_notebook', 'coupon_scissors', 'tip_jar'];
+export const CARD_BANNED_CHARMS = [
+  // M17 잠긴 서랍 — 원작 Repressed_Emotions: 단일 심볼에만 작용하는 유물 전부 (28종)
+  // 심볼 사진 7
+  'snap_lemon', 'snap_cherry', 'snap_clover', 'snap_bell', 'snap_diamond', 'snap_vault', 'snap_seven',
+  // 황금 심볼 7
+  'gold_lemon', 'gold_cherry', 'gold_clover', 'gold_bell', 'gold_diamond', 'gold_vault', 'gold_seven',
+  // 독점(Monopoly) 7
+  'piece_wheelbarrow', 'piece_shoe', 'piece_thimble', 'piece_iron', 'piece_toycar', 'piece_sailboat', 'piece_tuba',
+  // 카탄(Catan) 7
+  'tile_brick', 'tile_log', 'tile_wool', 'tile_wheat', 'tile_ore', 'tile_harbor', 'tile_thief',
+];
 // 강제 각인 확률표 (비싼 마음 카드) — 9.5 / 14.3 / 14.3 / 19 / 19 / 9.5 / 14.3 (v2.4.1 A3: Obsessive 9.5% 로 통일)
 export const TRAIT_FORCED_PCT = { dream: 9.5, mania: 14.3, omen: 14.3, regular: 19, gamble: 19, obsess: 9.5, invest: 14.3 };
 
@@ -511,8 +547,8 @@ export function normalizeCharm(c) {
   if (kind === 'corpse') { out.sellable = false; if (out.shop !== true) out.shop = false; }
   if (!out.slot && out.slot !== 0) out.slot = (kind === 'instant' || kind === 'sacred') ? 0 : 1;
   if (out.slotAdj) out.slotAdj = out.slotAdj;
-  // v2.4 (P1 #12): rt 명시 고정 표(RT_FIXED) 또는 유물별 override
-  if (out.rt === undefined) out.rt = rtFor(out);
+  // v2.5.1 (P1-1): 원작 Store 7단계 등급표(cloverpit.wiki.gg/wiki/Store) 유물별 rt 매핑. 미매핑 오리지널 유물만 rarity/price 추정 fallback.
+  if (out.rt === undefined) out.rt = (STORE_RT[out.id] !== undefined) ? STORE_RT[out.id] : rtFor(out);
   return out;
 }
 
@@ -524,6 +560,8 @@ export const CHARM_IDS = CHARMS.map((c) => c.id);
 export const CORE_CHARM_IDS = CORE_CHARMS.map((c) => c.id);
 export const EXT_CHARM_IDS = EXT_CHARMS.map((c) => c.id);
 export const SACRED_CHARM_IDS = CHARMS.filter((c) => c.kind === 'sacred').map((c) => c.id);
+// v2.5.1 (P1-7): 원작 성역 유물 10종(#146~#155) — 자체 오리지널 white_candle 제외. 전화 “Help!” 풀은 이 10종만.
+export const ORIGINAL_SACRED_IDS = ['angel_hand', 'god_eye', 'holy_spirit', 'sacred_heart', 'halo_glow', 'blood', 'flesh', 'rib', 'wheel', 'halo_ring'];
 export const GENERAL_CHARMS = CHARMS.filter((c) => c.kind !== 'sacred' && c.kind !== 'corpse' && c.kind !== 'curse');
 export const SHOP_CHARMS = CHARMS.filter((c) => (c.kind !== 'sacred' && c.kind !== 'curse' && c.kind !== 'corpse') || (c.kind === 'corpse' && c.shop === true));
 
