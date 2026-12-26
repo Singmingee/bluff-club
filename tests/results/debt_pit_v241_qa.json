@@ -5,23 +5,23 @@
  "failed": [],
  "results": [
   {
-   "name": "버전 2.4.1: data DP_VERSION/DP_LABEL",
+   "name": "버전 2.4.2: data DP_VERSION/DP_LABEL",
    "ok": true
   },
   {
-   "name": "index.html ?v=2.4.1 전 링크 + v241.css + title v2.4.1",
+   "name": "index.html ?v=2.4.2 전 링크 + v241/v242.css + title v2.4.2",
    "ok": true
   },
   {
-   "name": "app.js imports pinned ?v=2.4.1 (data/engine/audio/reels/room3d/icons/fx)",
+   "name": "app.js imports pinned ?v=2.4.2 (data/engine/audio/reels/room3d/icons/fx)",
    "ok": true
   },
   {
-   "name": "room3d version 2.4.1",
+   "name": "room3d version 2.4.2",
    "ok": true
   },
   {
-   "name": "credits v2.4.1 문구",
+   "name": "credits v2.4.2 문구",
    "ok": true
   },
   {
@@ -65,7 +65,7 @@
    "ok": true
   },
   {
-   "name": "포스터: 800×1056 / 800×1030 · 단일 캔버스 needsUpdate · posterDataURL · ensure in front of wall",
+   "name": "포스터: 800×1180 단일 캔버스 needsUpdate · posterDataURL · LAYOUT.posterL/R 벽면 배치(v2.4.2)",
    "ok": true
   },
   {
@@ -157,11 +157,11 @@
    "ok": true
   },
   {
-   "name": "시야: 보너스·티켓·전화·서랍·상점·포스터L/R·슬롯 모두 다른 소품에 가리지 않음 (arcade 제외 첫 히트)",
+   "name": "시야: 보너스·티켓·전화·서랍·상점·포스터L/R·슬롯 모두 다른 소품에 가리지 않음 (v2.4.2 새 배치)",
    "ok": true
   },
   {
-   "name": "포스터 2장: 800×1056 / 800×1030 · 벽 앞(z=−1.64) · 표시",
+   "name": "포스터 2장: 800×1180 · 서벽(x−1.4275)/동벽(x+1.4275) 부착 · 표시",
    "ok": true
   },
   {
@@ -281,5 +281,5 @@
    "ok": true
   }
  ],
- "at": "2026-12-26 18:33:35"
+ "at": "2026-12-26 21:45:25"
 }

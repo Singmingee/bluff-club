@@ -284,9 +284,10 @@ export class Reels {
     const w = Math.round(rect.width), h = Math.round(rect.height);
     if (w === this.w && h === this.h && this.spriteSize) return;
     this.w = rect.width; this.h = rect.height;
-    this.dpr = 1;
-    this.canvas.width = Math.max(2, Math.round(rect.width));
-    this.canvas.height = Math.round(rect.height * this.dpr);
+    // v2.4.2 (#42090): 슬롯 CRT 텍스처 최소 1024px 폭 — 작은 안내 문구까지 또렷하게
+    this.dpr = Math.min(5, Math.max(1, 1024 / Math.max(1, rect.width)));
+    this.canvas.width = Math.max(2, Math.round(rect.width * this.dpr));
+    this.canvas.height = Math.max(2, Math.round(rect.height * this.dpr));
     this.fxCanvas.width = this.canvas.width;
     this.fxCanvas.height = this.canvas.height;
     this.cw = this.w / 5; this.rh = this.h / 3;

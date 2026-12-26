@@ -10,9 +10,9 @@
    "info": "[30, 0, []]"
   },
   {
-   "name": "desktop: 스핀 누적 평평(수렴) — geo 78→76→76→76 · tex 69→67→67→67 (ctxlost 2)",
+   "name": "desktop: 스핀 누적 평평(수렴) — geo 76→76→76→76 · tex 72→72→72→72 (ctxlost 2)",
    "ok": true,
-   "info": "[{'geo': 78, 'tex': 69, 'prog': 26, 'calls': 55, 'tris': 173324, 'canvasTex': 23, 'texUploads': 189, 'perfFrames': 414, 'msAvg': 0, 'renders': 491, 'frames': 847, 'idleSkips': 347}, {'geo': 76, 'tex': 67, 'prog': 23, 'calls': 55, 'tris': 173324, 'canvasTex': 23, 'texUploads': 320, 'perfFrames': 810, 'msAvg': 0, 'renders': 921, 'frames': 1387, 'idleSkips': 457}, {'geo': 76, 'tex': 67, 'prog': 23, '"
+   "info": "[{'geo': 76, 'tex': 72, 'prog': 25, 'calls': 44, 'tris': 213654, 'canvasTex': 24, 'texUploads': 183, 'perfFrames': 297, 'msAvg': 1.56, 'renders': 380, 'frames': 696, 'idleSkips': 324}, {'geo': 76, 'tex': 72, 'prog': 25, 'calls': 44, 'tris': 213654, 'canvasTex': 24, 'texUploads': 331, 'perfFrames': 947, 'msAvg': 0, 'renders': 1088, 'frames': 1411, 'idleSkips': 376}, {'geo': 76, 'tex': 72, 'prog': 2"
   },
   {
    "name": "desktop: MegaFX 파티클 잔존 0 (S4~S6) — 이전 v2.4.0 104개 영구 잔류 회귀",
@@ -20,19 +20,19 @@
    "info": "[{'parts': 0, 'lines': 0, 'circles': 0, 'stars': 0, 'confetti': 0, 'paper': 0, 'shapes': 0, 'speed': 1, 'lowQ': True, 'pinned': False}, {'parts': 0, 'lines': 0, 'circles': 0, 'stars': 0, 'confetti': 0, 'paper': 0, 'shapes': 0, 'speed': 1, 'lowQ': True, 'pinned': False}]"
   },
   {
-   "name": "desktop: 유휴 렌더 스킵 복구 — S4~S6 settled=True · S6 idleR=0 · skips≥100",
+   "name": "desktop: 유휴 렌더 스킵 복구 — S4~S6 settled=True · S6 idleR≤1 · skips≥100 (v2.4.2 재보정: 전화 대기 미세 흔들림은 2.4s 주기 설계상 짧은 렌더 → 2초 창 최대 1회 허용)",
    "ok": true,
-   "info": "[True, True, {'renders': 0, 'skips': 120, 'frames': {'n': 118, 'avg': 16.81, 'p50': 16.7, 'p95': 16.8, 'max': 33.3}}]"
+   "info": "[True, True, {'renders': 0, 'skips': 116, 'frames': {'n': 115, 'avg': 17.25, 'p50': 16.7, 'p95': 16.7, 'max': 83.3}}]"
   },
   {
    "name": "desktop: rAF 1개 · 인터벌 3개 고정 · DOM 상한",
    "ok": true,
-   "info": "[{'sched': 2505, 'fired': 2494, 'pending': 1}, {'created': 3, 'alive': 3}, 501]"
+   "info": "[{'sched': 2441, 'fired': 2424, 'pending': 1}, {'created': 3, 'alive': 3}, 486]"
   },
   {
    "name": "desktop: localStorage bounded (≤4.2KB) · Heap ≤ 60MB",
    "ok": true,
-   "info": "[{'run': 3707, 'records': 477, 'total': 4185}, 35.88]"
+   "info": "[{'run': 3732, 'records': 500, 'total': 4233}, 40.19]"
   },
   {
    "name": "mobile: 30스핀 완주(ok=30 · miss=0) · 콘솔 에러 0",
@@ -40,39 +40,39 @@
    "info": "[30, 0, []]"
   },
   {
-   "name": "mobile: 스핀 누적 평평(수렴) — geo 75→135→132→132 · tex 42→91→88→88 (ctxlost 2)",
+   "name": "mobile: 스핀 누적 평평(수렴) — geo 60→108→105→105 · tex 55→96→93→93 (ctxlost 2)",
    "ok": true,
-   "info": "[{'geo': 75, 'tex': 42, 'prog': 21, 'calls': 89, 'tris': 65649, 'canvasTex': 23, 'texUploads': 187, 'perfFrames': 301, 'msAvg': 2.03, 'renders': 381, 'frames': 718, 'idleSkips': 332}, {'geo': 135, 'tex': 91, 'prog': 29, 'calls': 41, 'tris': 40945, 'canvasTex': 23, 'texUploads': 320, 'perfFrames': 568, 'msAvg': 0.01, 'renders': 686, 'frames': 1015, 'idleSkips': 343}, {'geo': 132, 'tex': 88, 'prog':"
+   "info": "[{'geo': 60, 'tex': 55, 'prog': 19, 'calls': 39, 'tris': 197842, 'canvasTex': 24, 'texUploads': 138, 'perfFrames': 253, 'msAvg': 5.31, 'renders': 333, 'frames': 786, 'idleSkips': 452}, {'geo': 108, 'tex': 96, 'prog': 33, 'calls': 46, 'tris': 216187, 'canvasTex': 24, 'texUploads': 253, 'perfFrames': 537, 'msAvg': 0, 'renders': 660, 'frames': 1103, 'idleSkips': 465}, {'geo': 105, 'tex': 93, 'prog': "
   },
   {
    "name": "mobile: MegaFX 파티클 잔존 0 (S4~S6) — 이전 v2.4.0 104개 영구 잔류 회귀",
    "ok": true,
-   "info": "[{'parts': 0, 'lines': 0, 'circles': 0, 'stars': 0, 'confetti': 0, 'paper': 0, 'shapes': 0, 'speed': 1, 'lowQ': True, 'pinned': False}, {'parts': 0, 'lines': 0, 'circles': 0, 'stars': 0, 'confetti': 0, 'paper': 0, 'shapes': 0, 'speed': 1, 'lowQ': True, 'pinned': False}]"
+   "info": "[{'parts': 0, 'lines': 0, 'circles': 0, 'stars': 0, 'confetti': 0, 'paper': 0, 'shapes': 0, 'speed': 1, 'lowQ': False, 'pinned': False}, {'parts': 0, 'lines': 0, 'circles': 0, 'stars': 0, 'confetti': 0, 'paper': 0, 'shapes': 0, 'speed': 1, 'lowQ': False, 'pinned': False}]"
   },
   {
-   "name": "mobile: 유휴 렌더 스킵 복구 — S4~S6 settled=True · S6 idleR=0 · skips≥100",
+   "name": "mobile: 유휴 렌더 스킵 복구 — S4~S6 settled=True · S6 idleR≤1 · skips≥100 (v2.4.2 재보정: 전화 대기 미세 흔들림은 2.4s 주기 설계상 짧은 렌더 → 2초 창 최대 1회 허용)",
    "ok": true,
-   "info": "[True, True, {'renders': 0, 'skips': 120, 'frames': {'n': 119, 'avg': 16.67, 'p50': 16.7, 'p95': 16.8, 'max': 16.8}}]"
+   "info": "[True, True, {'renders': 1, 'skips': 113, 'frames': {'n': 114, 'avg': 17.4, 'p50': 16.7, 'p95': 16.8, 'max': 66.7}}]"
   },
   {
    "name": "mobile: rAF 1개 · 인터벌 3개 고정 · DOM 상한",
    "ok": true,
-   "info": "[{'sched': 2114, 'fired': 2095, 'pending': 1}, {'created': 3, 'alive': 3}, 481]"
+   "info": "[{'sched': 2044, 'fired': 2032, 'pending': 1}, {'created': 3, 'alive': 3}, 503]"
   },
   {
    "name": "mobile: localStorage bounded (≤4.2KB) · Heap ≤ 60MB",
    "ok": true,
-   "info": "[{'run': 3743, 'records': 501, 'total': 4245}, 41.4]"
+   "info": "[{'run': 3701, 'records': 479, 'total': 4181}, 39.16]"
   },
   {
    "name": "상점 리롤 24회(워밍업 후) — 지오메트리/텍스처 증가 0 (v2.4.0은 3회 리롤에 tex 52→65 누수)",
    "ok": true,
-   "info": "[{'geo': 129, 'tex': 87, 'canvasTex': 23, 'prog': 39, 'draws': 137}, {'geo': 129, 'tex': 87, 'canvasTex': 23, 'prog': 40, 'draws': 88}]"
+   "info": "[{'geo': 97, 'tex': 87, 'canvasTex': 24, 'prog': 47, 'draws': 89}, {'geo': 97, 'tex': 87, 'canvasTex': 24, 'prog': 43, 'draws': 73}]"
   },
   {
    "name": "모달 4종 왕복 — DOM 노드 증가 ≤ 6",
    "ok": true,
-   "info": "[410, 410]"
+   "info": "[411, 411]"
   },
   {
    "name": "FX 파티클: 추가 후 애니메이션 시작 & 5초 뒤 자연 소멸(parts/lines 0)",
@@ -82,22 +82,22 @@
   {
    "name": "스핀 버튼 1클릭 = 정확히 1스핀",
    "ok": true,
-   "info": "[{'idx': 0, 'busy': False}, {'idx': 1, 'busy': True, 'left': 6}]"
+   "info": "[{'idx': 0, 'busy': False}, {'idx': 1, 'busy': False, 'left': 6}]"
   },
   {
    "name": "오디오: Web Audio 경로 활성 (wa=true) · SFX 버퍼 프리로드",
    "ok": true,
-   "info": "{'muted': False, 'unlocked': True, 'loops': [], 'pools': 18, 'wa': True, 'waState': 'running', 'sfxReady': 32, 'sfxFailed': 0, 'activeSfx': 0, 'sfxPlays': 96, 'sfxHtmlPlays': 48}"
+   "info": "{'muted': False, 'unlocked': True, 'loops': [], 'pools': 13, 'wa': True, 'waState': 'running', 'sfxReady': 78, 'sfxFailed': 0, 'activeSfx': 0, 'sfxPlays': 99, 'sfxHtmlPlays': 41}"
   },
   {
    "name": "오디오: 재생 종료 후 activeSfx 0 (노드 누수 0)",
    "ok": true,
-   "info": "{'muted': False, 'unlocked': True, 'loops': [], 'pools': 18, 'wa': True, 'waState': 'running', 'sfxReady': 78, 'sfxFailed': 0, 'activeSfx': 0, 'sfxPlays': 96, 'sfxHtmlPlays': 48}"
+   "info": "{'muted': False, 'unlocked': True, 'loops': [], 'pools': 13, 'wa': True, 'waState': 'running', 'sfxReady': 78, 'sfxFailed': 0, 'activeSfx': 0, 'sfxPlays': 99, 'sfxHtmlPlays': 41}"
   },
   {
    "name": "스핀 10회 연속 — 지오메트리/텍스처 증가 0",
    "ok": true,
-   "info": "[{'geo': 129, 'tex': 87, 'canvasTex': 23, 'prog': 40, 'draws': 62}, {'geo': 76, 'tex': 44, 'canvasTex': 23, 'prog': 21, 'draws': 64}]"
+   "info": "[{'geo': 97, 'tex': 87, 'canvasTex': 24, 'prog': 43, 'draws': 43}, {'geo': 40, 'tex': 38, 'canvasTex': 24, 'prog': 15, 'draws': 44}]"
   },
   {
    "name": "콘솔 에러 0",
@@ -105,5 +105,5 @@
    "info": "[]"
   }
  ],
- "at": "2026-12-26 18:59:17"
+ "at": "2026-12-26 22:03:55"
 }

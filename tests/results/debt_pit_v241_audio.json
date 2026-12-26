@@ -11,7 +11,7 @@
   "pools": 2,
   "wa": true,
   "waState": "running",
-  "sfxReady": 68,
+  "sfxReady": 75,
   "sfxFailed": 0,
   "activeSfx": 0,
   "sfxPlays": 0,
@@ -20,14 +20,14 @@
  "keys": [
   {
    "key": "leverPull",
-   "peakDb": 0.7,
-   "polls": 28,
+   "peakDb": -0.1,
+   "polls": 27,
    "htmlPlays": 2,
    "active": 1
   },
   {
    "key": "leverClack",
-   "peakDb": 1.7,
+   "peakDb": -0.1,
    "polls": 28,
    "htmlPlays": 2,
    "active": 1
@@ -41,57 +41,57 @@
   },
   {
    "key": "mech",
-   "peakDb": -1,
+   "peakDb": 1.7,
    "polls": 28,
    "htmlPlays": 2,
    "active": 1
   },
   {
    "key": "reelTick",
-   "peakDb": -3.7,
+   "peakDb": -3.3,
    "polls": 28,
    "htmlPlays": 2,
    "active": 0
   },
   {
    "key": "reelStop",
-   "peakDb": 1.7,
+   "peakDb": 0.6,
    "polls": 28,
    "htmlPlays": 2,
    "active": 0
   },
   {
    "key": "stopHeavy",
-   "peakDb": 1.8,
-   "polls": 28,
-   "htmlPlays": 2,
-   "active": 0
-  },
-  {
-   "key": "fanfare",
-   "peakDb": -4.9,
-   "polls": 28,
-   "htmlPlays": 2,
-   "active": 0
-  },
-  {
-   "key": "bell2",
    "peakDb": 0.2,
    "polls": 28,
    "htmlPlays": 2,
    "active": 1
   },
   {
+   "key": "fanfare",
+   "peakDb": -4.2,
+   "polls": 28,
+   "htmlPlays": 2,
+   "active": 0
+  },
+  {
+   "key": "bell2",
+   "peakDb": 0.1,
+   "polls": 28,
+   "htmlPlays": 2,
+   "active": 1
+  },
+  {
    "key": "impact",
-   "peakDb": -0.4,
+   "peakDb": -0.0,
    "polls": 28,
    "htmlPlays": 2,
    "active": 2
   }
  ],
  "spin": {
-  "peak": 1.2232,
-  "peakDb": 1.8,
+  "peak": 1.2422,
+  "peakDb": 1.9,
   "polls": 2
  },
  "spin_audio": {
@@ -139,7 +139,7 @@
     0
    ],
    "times": [
-    13.78,
+    20.05,
     0
    ],
    "looping": false,
@@ -152,20 +152,20 @@
      "b": false,
      "stopAt": 0,
      "gain": 1,
-     "startAt": 5.34,
+     "startAt": 6.02,
      "dur": 90,
      "looping": false
     }
    },
    "htmlPlaying": {},
-   "ctxNow": 19.12,
+   "ctxNow": 26.07,
    "activeCount": 1,
    "sceneCount": 1,
    "comp": {
     "threshold": -8,
     "ratio": 4,
     "knee": 6,
-    "reduction": -4.92
+    "reduction": -4.82
    },
    "volTarget": {
     "home": 1,

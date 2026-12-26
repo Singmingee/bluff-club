@@ -1,0 +1,210 @@
+{
+ "pass": 44,
+ "total": 44,
+ "fatal": [],
+ "stage": "flows",
+ "results": [
+  {
+   "name": "버전 2.4.2: DP_VERSION/DP_LABEL/room3d version",
+   "ok": true
+  },
+  {
+   "name": "index.html: ?v=2.4.2 전 링크 · v242.css 링크 · title v2.4.2",
+   "ok": true
+  },
+  {
+   "name": "v242.css 존재(미니멀 HUD) · .dp-hud-tl/.dp-hud-tr/.dp-hud-flags 규칙",
+   "ok": true
+  },
+  {
+   "name": "BUCKSHOT ROULETTE 루트(index.html·js/·css/) 0바이트 무변경 (0d42180 대비)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "createOscillator 호출 0건 (debt-pit 전체 — WebAudio 녹음 버퍼 전용)",
+   "ok": true
+  },
+  {
+   "name": "경쟁작 이름 UI·데이터 문자열 0 (index.html · data.js · 표시 문구 — 코드 주석/모델 파일명 제외)",
+   "ok": true
+  },
+  {
+   "name": "포스터 재제작: 800×1180 · 단일 CanvasTexture 재그리기(needsUpdate) · paintSymbolPoster/paintPatternPoster · posterSheet",
+   "ok": true
+  },
+  {
+   "name": "잔류 차단 코드: syncViewOverlays · 120ms 하트비트 focus 감지 · arcade→slot · updateShopTip 새 좌표",
+   "ok": true
+  },
+  {
+   "name": "스핀 카운터: paintSpinLed/updateSpinLed · app updateRoomDisplays 에서 호출 · dpSpinLeft",
+   "ok": true
+  },
+  {
+   "name": "랙 감량: mergeStatic / mergeModelByMaterial 병합 헬퍼 + setLook",
+   "ok": true
+  },
+  {
+   "name": "CloverPit 배치 상수: TABLE/LAYOUT.table · slotPos x<0 · posterL 서벽 / posterR 동벽 · spinLed",
+   "ok": true
+  },
+  {
+   "name": "HUD 최소화 DOM: dp-hud-tl/dp-hud-tr/dp-tl-coins/dp-tr-ticket · dpSpinLeft · dpReadout 유지",
+   "ok": true
+  },
+  {
+   "name": "2단계 구매(#41988): selectShopCell/openBuyConfirm/buyconfirm · [data-buyact] 취소·구매 · setShopSel",
+   "ok": true
+  },
+  {
+   "name": "스핀 비용 가시성(#42001): drawSpinChoice 스핀당/총 · showCoinDelta · dp-coin-delta CSS",
+   "ok": true
+  },
+  {
+   "name": "언더스핀 제목 분리(#42079): 제목=숫자+SPINS · measureText 동적 축소 · maxWidth · 배지",
+   "ok": true
+  },
+  {
+   "name": "라운드 정산(#42020): showRoundSummary/dismissRoundSummary/drawRoundSummaryCrt · #dpRoundSummary · finishRound 자동 전환",
+   "ok": true
+  },
+  {
+   "name": "전화 벨 정지(#42068): openPhoneModal 에서 audio.loop 제거 · stopLoop+setPhoneWaiting(false) · 하트비트 ringingNow 게이트",
+   "ok": true
+  },
+  {
+   "name": "전화 UI(#42068): dp-modal-phone 말풍선 꼬리 ::before · 카드 3장 가로 · 재배정/잠시만요 · 모바일 가로 스크롤 CSS",
+   "ok": true
+  },
+  {
+   "name": "CRT 가독성(#42090): mkTex Linear+Mipmap+anisotropy · reels dpr≥1024 · 스캔라인 완화 · ATM CRT 768²",
+   "ok": true
+  },
+  {
+   "name": "2단계 구매 ①: 유물 칸 1차 클릭 → 결제 없음(티켓 변동 0) · 상세 툴팁(이름·효과·가격·티켓/슬롯) · 구매 버튼",
+   "ok": true,
+   "info": "{'modal': None, 'tickets': 12, 'tipShown': True, 'tipTxt': '일반다리미IRON 종에 권표 수정자 부여 확률 +20%p ◈ 노름 — 데드라인마다 무료 리롤 +1 수정자권표 보유 티켓 12T → 9T유물 슬롯 0/7 → 1/7 구매: 3T', 'buy': True, 'buyTxt': '구매: 3T다리미 · ◈노름'}"
+  },
+  {
+   "name": "2단계 구매 ②: 구매 버튼 → 순수 블랙 1px 확인 모달(\"…에 구매할까요?\" + 보유 티켓/남는 슬롯 + [취소]/[구매]) · 아직 미차감",
+   "ok": true,
+   "info": "{'modal': 'buyconfirm', 'tickets': 12, 'title': '「다리미」을(를) 3T에 구매할까요?', 'state': ' 보유 티켓 12T → 9T 유물 슬롯 0/7 → 1/7 ', 'cancel': True, 'ok': True, 'cls': 'dp-modal-back dp-modal-buyconfirm open'}"
+  },
+  {
+   "name": "2단계 구매 ③: [취소] → 모달 닫힘 · 티켓 변동 0 · 구매 버튼 유지",
+   "ok": true,
+   "info": "{'modal': None, 'tickets': 12, 'buy': True}"
+  },
+  {
+   "name": "2단계 구매 ④: 선택 상태 재클릭 → 확인 모달",
+   "ok": true,
+   "info": "{'pre': 0, 'busy0': False, 'modal': 'buyconfirm', 'sel': 0, 'sold': False, 'side': True}"
+  },
+  {
+   "name": "2단계 구매 ⑤: [구매] → 티켓 정확히 차감 · 유물 장착(또는 즉발 적용) · 모달 닫힘",
+   "ok": true,
+   "info": "{'modal': None, 'tickets': 9, 'owned': True, 'nCharms': 1, 'price': 3}"
+  },
+  {
+   "name": "리롤 버튼: 상점 뷰에 표시 · 높이 ≥40px · 구매 버튼 바로 옆(간격 ≤ 40px)",
+   "ok": true,
+   "info": "{'btn': {'hid': False, 'x': 416, 'y': 668, 'w': 116, 'h': 44, 'r': 532, 'b': 712, 'txt': '리롤 3¢'}, 'buy': {'hid': False, 'x': 264, 'y': 667, 'w': 140, 'h': 45, 'r': 404, 'b': 712, 'txt': '구매: 3T체리 스냅사진 · ◈노름'}, 'cellP': [470, 321, 0.963], 'domeP': [516, 229, 0.959], 'domeBox': {'min': [-1.3502, 0.925, 0.4153], 'max': [-1.2498, 0.9687, 0.5147]}, 'shopMaxY': 0.9157, 'dist': 102.85912696499034, 'cost"
+  },
+  {
+   "name": "리롤 3D 돔: 진열장 4칸 바로 위 천장(제자리) · 화면 투영 거리 ≤ 240px · 카메라 화면 안",
+   "ok": true,
+   "info": "{'btn': {'hid': False, 'x': 416, 'y': 668, 'w': 116, 'h': 44, 'r': 532, 'b': 712, 'txt': '리롤 3¢'}, 'buy': {'hid': False, 'x': 264, 'y': 667, 'w': 140, 'h': 45, 'r': 404, 'b': 712, 'txt': '구매: 3T체리 스냅사진 · ◈노름'}, 'cellP': [470, 321, 0.963], 'domeP': [516, 229, 0.959], 'domeBox': {'min': [-1.3502, 0.925, 0.4153], 'max': [-1.2498, 0.9687, 0.5147]}, 'shopMaxY': 0.9157, 'dist': 102.85912696499034, 'cost"
+  },
+  {
+   "name": "리롤 버튼 1탭 → 진열 교체 · 코인 비용 차감",
+   "ok": true,
+   "info": "{'before': 'piece_iron,snap_cherry,lucky_nail,broken_zipper', 'after': 'electrician,bell_talisman,spare_lever,last_tram_bell', 'spent': 3, 'cost': 4}"
+  },
+  {
+   "name": "스핀 비용: spin() 이 cost(4¢·D3) 만큼 정확 차감(잔액 변화 = −cost + 상금) · 무료 스핀 cost 0",
+   "ok": true,
+   "info": "{'cost': 4, 'total': 3, 'delta': 1, 'deductOk': True, 'freeCost': 0, 'freeTotal': 3, 'freeDelta': -3, 'freeDeductOk': True, 'no': 'NO_COINS', 'coinsAfterNo': 1, 'under': {'under': True, 'spins': 2, 'cost': 4, 'phase': 'playing', 'left': 2}, 'free': {'err': None, 'mode': 'free', 'spins': 1, 'free': True, 'cost': 4}}"
+  },
+  {
+   "name": "스핀 비용: 잔액 부족 시 NO_COINS(차감 0) · 언더스핀 자동 축소(8¢→2 SPINS) · 0코인 → 무료 1스핀",
+   "ok": true,
+   "info": "{'cost': 4, 'total': 3, 'delta': 1, 'deductOk': True, 'freeCost': 0, 'freeTotal': 3, 'freeDelta': -3, 'freeDeductOk': True, 'no': 'NO_COINS', 'coinsAfterNo': 1, 'under': {'under': True, 'spins': 2, 'cost': 4, 'phase': 'playing', 'left': 2}, 'free': {'err': None, 'mode': 'free', 'spins': 1, 'free': True, 'cost': 4}}"
+  },
+  {
+   "name": "스핀 버튼 부제: -N¢/스핀 · 남은 N스핀 표시",
+   "ok": true,
+   "info": "-1¢/스핀 · 남은 3스핀"
+  },
+  {
+   "name": "-N¢ 차감 피드백: 스핀 시작 순간 .dp-coin-delta \"−1¢\" 표시",
+   "ok": true,
+   "info": "{'has': True, 'txt': '−1¢', 'show': True, 'busy': True}"
+  },
+  {
+   "name": "언더스핀 CRT: 슬롯 캔버스 텍스처 폭 ≥ 1024px (글자 선명)",
+   "ok": true,
+   "info": "{'phase': 'roundChoice', 'coins': 14, 'cw': 1024, 'ch': 614, 'warn': '3 SPINS — 슬롯머신을 눌러 레버를 당겨라 (남은 스핀 3)'}"
+  },
+  {
+   "name": "정산 자동 전환: 마지막 스핀 후 별도 클릭 없이 요약 카드·CRT 전환 (phase roundChoice · slot mode summary)",
+   "ok": true,
+   "info": "{'open': True, 'phase': 'roundChoice', 'slotMode': 'summary'}"
+  },
+  {
+   "name": "정산 내용: ROUND N 종료 · 이번 라운드 획득 +N¢ · 스핀 비용/순이익 · 이자 · 티켓 · 보유 코인/남은 빚 · 다음 라운드 버튼",
+   "ok": true,
+   "info": " ROUND 1 / 3 · SETTLEMENT ROUND 1 종료 이번 라운드 획득+36¢ 스핀 비용−3¢ 순이익+33¢ 이자 (7%)+2¢ 획득 티켓+2🎟 보유 코인 149¢ · 예치 30¢ 남은 빚 0¢ 빚 납부 가능! 다음 라운드"
+  },
+  {
+   "name": "정산 카드: 화면 안 · 진행 버튼 ≥40px",
+   "ok": true,
+   "info": "[True, 44]"
+  },
+  {
+   "name": "정산 [다음 라운드] → 카드 닫힘 · 다음 라운드(2) 7/3 선택 화면 · 티켓/코인 중복 지급 0",
+   "ok": true,
+   "info": "{'open': False, 'modal': None, 'phase': 'roundChoice', 'round': 2, 'tickets': 7, 'coins': 149, 'slotMode': 'choice', 'hid': True, 'visChoice': 'overview'}"
+  },
+  {
+   "name": "마지막 라운드 정산: \"데드라인 N 마지막 라운드 종료\" + [ATM 납부 · 결산] 버튼",
+   "ok": true,
+   "info": "{'open': True, 'last': True, 'type': 'deadlineClear', 'btn': 'ATM 납부 · 결산', 'dl': 2, 'coins': 4970, 'tickets': 9, 'cleared': 1, 'c0': 0, 'dl0': 1, 'title': '데드라인 1 마지막 라운드 종료'}"
+  },
+  {
+   "name": "결산 클릭 → 데드라인 2 전환(clearDeadlines 정확히 +1 · 1회 정산) · 카드 닫힘 · roundChoice",
+   "ok": true,
+   "info": "{'dv': {'open': False, 'dl': 2, 'phase': 'roundChoice', 'coins': 4970, 'tickets': 9, 'cleared': 1, 'modal': None, 'busy': False}, 'lm': {'dl': 2, 'dl0': 1, 'c0': 0, 'cleared': 1}}"
+  },
+  {
+   "name": "전화 울림: 벨 루프 재생 중 (ringPlaying true · activeLoops ≥ 1)",
+   "ok": true,
+   "info": "{'loops': ['phoneRing'], 'activeLoops': 1, 'ringPlaying': True, 'rn': True, 'phase': 'roundChoice', 'modalKind': None, 'sumOpen': False, 'intro': False, 'screen': 'room', 'ringing': True, 'pendingCall': None, 'callHeld': False, 'phoneWait': True}"
+  },
+  {
+   "name": "★전화 수락 즉시 벨소리 정지: activeLoops 0 · ringPlaying false · phoneWait false",
+   "ok": true,
+   "info": "{'modal': 'phone', 'loops': 0, 'ring': False, 'phoneWait': False, 'keys': []}"
+  },
+  {
+   "name": "전화 UI(IMG_8850): 우측 상단 검정 말풍선(왼쪽 꼬리) · 우측 하단 세로 긴 검정 카드 3장 · 재배정/잠시만요 버튼",
+   "ok": true,
+   "info": "{'bubble': {'x': 402, 'y': 168, 'w': 600, 'h': 102, 'r': 1002, 'b': 270}, 'opts': [{'w': 193, 'h': 232, 'x': 402}, {'w': 193, 'h': 232, 'x': 605}, {'w': 193, 'h': 232, 'x': 809}], 'tools': {'x': 402, 'y': 530, 'w': 600, 'h': 44, 'r': 1002, 'b': 574}, 'hold': True, 'reroll': True, 'tail': {'content': '\"\"', 'brw': '16px'}, 'card': {'bg': 'rgb(0, 0, 0)', 'bw': '1px'}, 'say': 'rgb(255, 255, 255)', 'mo"
+  },
+  {
+   "name": "전화 카드 호버 → 굵은 주황 테두리(3px · rgb(255,138,30))",
+   "ok": true,
+   "info": "{'bw': '3px', 'col': 'rgb(255, 138, 30)'}"
+  },
+  {
+   "name": "\"잠시만요\" → 모달 닫힘 · 벨 루프 정지(0) · callHeld",
+   "ok": true,
+   "info": "{'modal': None, 'loops': 0, 'ring': False, 'held': True}"
+  },
+  {
+   "name": "flows 콘솔/pageerror 0",
+   "ok": true,
+   "info": "[]"
+  }
+ ]
+}

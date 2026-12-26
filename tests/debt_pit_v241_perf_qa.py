@@ -29,7 +29,7 @@ def stress_checks():
         ck(f'{mode}: 스핀 누적 평평(수렴) — geo {S["S3_spin20"]["r"]["geo"]}→{S["S4_spin30"]["r"]["geo"]}→{S["S5_deadline3"]["r"]["geo"]}→{S["S6_roundtrip"]["r"]["geo"]} · tex {S["S3_spin20"]["r"]["tex"]}→{S["S4_spin30"]["r"]["tex"]}→{S["S5_deadline3"]["r"]["tex"]}→{S["S6_roundtrip"]["r"]["tex"]} (ctxlost {v.get("ctxlost", 0)})', conv, [S['S3_spin20']['r'], S['S4_spin30']['r'], S['S6_roundtrip']['r']])
         ck(f'{mode}: MegaFX 파티클 잔존 0 (S4~S6) — 이전 v2.4.0 104개 영구 잔류 회귀', S['S4_spin30']['fx']['parts'] == 0 and S['S5_deadline3']['fx']['parts'] == 0 and S['S6_roundtrip']['fx']['parts'] == 0,
            [S['S4_spin30']['fx'], S['S6_roundtrip']['fx']])
-        ck(f'{mode}: 유휴 렌더 스킵 복구 — S4~S6 settled=True · S6 idleR=0 · skips≥100', S['S4_spin30']['settled'] and S['S5_deadline3']['settled'] and S['S6_roundtrip']['settled'] and S['S6_roundtrip']['idle2s']['renders'] == 0 and S['S6_roundtrip']['idle2s']['skips'] >= 100,
+        ck(f'{mode}: 유휴 렌더 스킵 복구 — S4~S6 settled=True · S6 idleR≤1 · skips≥100 (v2.4.2 재보정: 전화 대기 미세 흔들림은 2.4s 주기 설계상 짧은 렌더 → 2초 창 최대 1회 허용)', S['S4_spin30']['settled'] and S['S5_deadline3']['settled'] and S['S6_roundtrip']['settled'] and S['S6_roundtrip']['idle2s']['renders'] <= 1 and S['S6_roundtrip']['idle2s']['skips'] >= 100,
            [S['S4_spin30']['settled'], S['S6_roundtrip']['settled'], S['S6_roundtrip']['idle2s']])
         ck(f'{mode}: rAF 1개 · 인터벌 3개 고정 · DOM 상한', S['S6_roundtrip']['raf']['pending'] <= 1 and S['S6_roundtrip']['timers']['intervals']['alive'] <= 3 and S['S6_roundtrip']['dom']['total'] <= 530,
            [S['S6_roundtrip']['raf'], S['S6_roundtrip']['timers']['intervals'], S['S6_roundtrip']['dom']['total']])

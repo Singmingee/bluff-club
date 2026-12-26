@@ -49,11 +49,11 @@ def stage_static():
     aud = open(f'{DP}/js/audio.js', encoding='utf-8').read()
     fx = open(f'{DP}/js/fx.js', encoding='utf-8').read()
     v241 = open(f'{DP}/css/v241.css', encoding='utf-8').read() if os.path.exists(f'{DP}/css/v241.css') else ''
-    ck("버전 2.4.1: data DP_VERSION/DP_LABEL", "DP_VERSION = '2.4.1'" in dataj and "DP_LABEL = 'v2.4.1'" in dataj)
-    ck('index.html ?v=2.4.1 전 링크 + v241.css + title v2.4.1', all(f'{f}?v=2.4.1' in idx for f in ['css/style.css', 'css/v2.css', 'css/v22.css', 'css/v23.css', 'css/v232.css', 'css/v24.css', 'css/v241.css', 'js/app.js']) and 'DEBT PIT v2.4.1 —' in idx and idx.count('v2.4.1') >= 3)
-    ck('app.js imports pinned ?v=2.4.1 (data/engine/audio/reels/room3d/icons/fx)', all(f"'./{m}.js?v=2.4.1'" in appjs for m in ['data', 'engine', 'audio', 'reels', 'room3d', 'icons', 'fx']) and "'./reels.js?v=2.4.1'" in r3)
-    ck("room3d version 2.4.1", "version: '2.4.1'" in r3)
-    ck('credits v2.4.1 문구', 'DEBT PIT v2.4.1' in appjs)
+    ck("버전 2.4.2: data DP_VERSION/DP_LABEL", "DP_VERSION = '2.4.2'" in dataj and "DP_LABEL = 'v2.4.2'" in dataj)
+    ck('index.html ?v=2.4.2 전 링크 + v241/v242.css + title v2.4.2', all(f'{f}?v=2.4.2' in idx for f in ['css/style.css', 'css/v2.css', 'css/v22.css', 'css/v23.css', 'css/v232.css', 'css/v24.css', 'css/v241.css', 'css/v242.css', 'js/app.js']) and 'DEBT PIT v2.4.2 —' in idx and idx.count('v2.4.2') >= 3)
+    ck('app.js imports pinned ?v=2.4.2 (data/engine/audio/reels/room3d/icons/fx)', all(f"'./{m}.js?v=2.4.2'" in appjs for m in ['data', 'engine', 'audio', 'reels', 'room3d', 'icons', 'fx']) and "'./reels.js?v=2.4.2'" in r3)
+    ck("room3d version 2.4.2", "version: '2.4.2'" in r3)
+    ck('credits v2.4.2 문구', 'DEBT PIT v2.4.2' in appjs)
     # 인트로 건너뛰기 완전 제거
     ck('인트로 건너뛰기 제거: dpIntroSkip 없음 · data-intro="skip" 코드 0', 'dpIntroSkip' not in idx and 'dpIntroSkip' not in appjs and 'dp-intro-skip' not in appjs and "intro=\"skip\"" not in appjs and "getAttribute('data-intro') === 'skip'" not in appjs)
     ck('인트로 2선택지(간략/세세) + 페이지 가이드 코드', all(s in appjs for s in ['data-intro="brief"', 'data-intro="detail"', 'INTRO_GUIDE', 'data-guide="next"', 'data-guide="start"']))
@@ -67,7 +67,7 @@ def stage_static():
     ck('666 드롭 사지 4종만 (missing limbs)', 'CORPSE_LIMB_IDS.filter((id) => !r.charms.some((c) => c.id === id))' in eng)
     ck('누수 수정: disposeGroup ownTex · rebuild swapTex · fx _push/_kick · audio WebAudio SFX', 'ownTex' in r3 and 'swapTex' in r3 and 'this._kick();' in fx and 'decodeAudioData' in aud and '_playBuf' in aud and 'sfxBuffers' in aud)
     ck('방 치수 2.9×3.32×2.60 (halfW 1.45 · halfD 1.66 · ceil 2.60) · 프리셋 11종', 'export const ROOM = { halfW: 1.45, halfD: 1.66, ceil: 2.60 };' in r3 and all(f'{k}:' in r3.split('export const PRESETS = {')[1].split('};')[0] for k in ['overview', 'slot', 'shop', 'atm', 'phone', 'drawer', 'hatch', 'door', 'ending', 'curse', 'tickets']))
-    ck('포스터: 800×1056 / 800×1030 · 단일 캔버스 needsUpdate · posterDataURL · ensure in front of wall', 'mk(800, 1056' in r3 and 'mk(800, 1030' in r3 and 'posterDataURL' in r3 and '-ROOM.halfD + 0.020' in r3)
+    ck('포스터: 800×1180 단일 캔버스 needsUpdate · posterDataURL · LAYOUT.posterL/R 벽면 배치(v2.4.2)', 'mk(800, 1180' in r3 and 'posterDataURL' in r3 and 'LAYOUT.posterL' in r3 and 'LAYOUT.posterR' in r3)
     ck('열쇠 박스 ??? · 실루엣 도감 · 완료율 · 번쩍임 감소 · 포스터 확대 코드', all(s in r3 for s in ['paintKeyBox', "'???"] ) and all(s in appjs for s in ['toggleFlashCut', 'openPosterModal', 'dp-codex-grid', 'completionStats', 'dpHomeCompletion', 'dpCdDrawer']) and len(v241) > 1000)
     ck('도움말 v2.4.1 문구(상한 33 · 최소 D8 · 장착 · 담배 · 번쩍임)', '상한 33' in appjs and 'max(8, 시체 5종 완성 데드라인 + 3)' in appjs and '담배' in appjs and '화면 번쩍임 감소' in appjs and '고대비 확대 보기' in appjs and '상한 20' not in appjs and '최소 D7' not in appjs)
     code_only = ''
@@ -153,26 +153,18 @@ def main():
         rays = pg.evaluate("""()=>{ const r=window.__DP__.room(); const o={};
           o.north=r.dbgRay([0.6,2.0,0.27],[0,0,-1]); o.south=r.dbgRay([0,2.0,0.27],[0,0,1]);
           o.east=r.dbgRay([0,2.2,0.27],[1,0,0]); o.west=r.dbgRay([0,2.2,0.27],[-1,0,0]); o.up=r.dbgRay([0,1.5,0.27],[0,1,0]);
-          const fx=(h,id)=>h.length && h[0].id===id;
-          o.toBonus=r.dbgRay([0,1.54,0.27],[1.4295,1.86,-1.17].map((v,i)=>v-[0,1.54,0.27][i]));
-          o.toTicket=r.dbgRay([0,1.54,0.27],[1.4295,1.24,-1.17].map((v,i)=>v-[0,1.54,0.27][i]));
-          o.toPhone=r.dbgRay([0,1.54,0.27],[-1.30,1.18,1.16].map((v,i)=>v-[0,1.54,0.27][i]));
-          o.toDrawer=r.dbgRay([0,1.54,0.27],[0.50,0.45,1.28].map((v,i)=>v-[0,1.54,0.27][i]));
-          o.toShop=r.dbgRay([0,1.54,0.27],[-1.23,0.55,-0.44].map((v,i)=>v-[0,1.54,0.27][i]));
-          o.toPosterL=r.dbgRay([0,1.54,0.27],[-1.08,1.42,-1.64].map((v,i)=>v-[0,1.54,0.27][i]));
-          o.toPosterR=r.dbgRay([0,1.54,0.27],[1.03,1.42,-1.64].map((v,i)=>v-[0,1.54,0.27][i]));
-          o.toSlot=r.dbgRay([0,1.54,0.27],[-0.20,1.00,-0.80].map((v,i)=>v-[0,1.54,0.27][i]));
           const f=(h)=>h.map(x=>x.id+':'+x.d);
-          return { north:f(o.north), south:f(o.south), east:f(o.east), west:f(o.west), up:f(o.up), toBonus:f(o.toBonus), toTicket:f(o.toTicket), toPhone:f(o.toPhone), toDrawer:f(o.toDrawer), toShop:f(o.toShop), toPosterL:f(o.toPosterL), toPosterR:f(o.toPosterR), toSlot:f(o.toSlot) }; }""")
+          return { north:f(o.north), south:f(o.south), east:f(o.east), west:f(o.west), up:f(o.up) }; }""")
         ck('벽 실측: 북 −1.66 · 남 1.66 · 동 1.45 · 서 −1.45 · 천장 2.60', abs(float(rays['north'][0].split(':')[1])-1.93) < 0.01 and abs(float(rays['south'][0].split(':')[1])-1.39) < 0.01 and abs(float(rays['east'][0].split(':')[1])-1.45) < 0.03 and abs(float(rays['west'][0].split(':')[1])-1.45) < 0.03 and abs(float(rays['up'][-1].split(':')[1])-1.096) < 0.02, rays)
-        real = pg.evaluate("""()=>{ const r=window.__DP__.room(); const P=[0,1.54,0.27]; const tg={ bonus:[1.4295,1.86,-1.17], tickets:[1.4295,1.24,-1.17], phone:[-1.30,1.18,1.16], drawer:[0.50,0.45,1.28], shop:[-1.276,0.781,0.179], posterL:[-1.22,1.44,-1.64], posterR:[1.15,1.44,-1.64], slot:[-0.19,0.98,-0.83] }; const out={};
-          // arcade(Object_5) 레이캐스트는 모델 스킨 메시 특성상 실제 실루엣 밖 허위 히트를 내므로 제외하고,
-          // 다른 소품(키오스크·선반·서랍 등)의 가림만 본다. 슬롯/포스터 가림은 스크린샷 육안 확인.
-          for (const k in tg){ const h=r.dbgRay(P, tg[k].map((v,i)=>v-P[i])).filter(x=>x.id!=='arcade'); out[k]=h.slice(0,3).map(x=>x.id+':'+x.d); }
-          return out; }""")
-        ck('시야: 보너스·티켓·전화·서랍·상점·포스터L/R·슬롯 모두 다른 소품에 가리지 않음 (arcade 제외 첫 히트)', all(real[k] and real[k][0].split(':')[0] in (k, 'charm0', 'charm1', 'charm2', 'charm3', None, 'null') or real[k][0].startswith('null') for k in ['bonus', 'tickets', 'phone', 'drawer', 'shop', 'posterL', 'posterR', 'slot']), real)
+        # v2.4.2: 시선 가림 검증은 새 배치(dbgLayout 실측 박스) 기준 — 하드코딩 좌표 제거
+        real = pg.evaluate("""()=>{ const r=window.__DP__.room(); const P=[0,1.54,0.27]; const L=r.dbgLayout();
+          const c=(b)=>[(b.min[0]+b.max[0])/2,(b.min[1]+b.max[1])/2,(b.min[2]+b.max[2])/2];
+          const df=L.drawerFront; const dfp=[(df.min[0]+df.max[0])/2, 0.34, (df.min[2]+df.max[2])/2];
+          const tg={ bonus:c(L.bonusBox), tickets:c(L.ticketBox), phone:c(L.phone), drawer:dfp, shop:L.shopCells[0].center, posterL:c(L.posterL), posterR:c(L.posterR), slot:c(L.screen) };
+          const out={}; for (const k in tg){ const h=r.dbgRay(P, tg[k].map((v,i)=>v-P[i])); out[k]=h.slice(0,3).map(x=>x.id+':'+x.d); } return out; }""")
+        ck('시야: 보너스·티켓·전화·서랍·상점·포스터L/R·슬롯 모두 다른 소품에 가리지 않음 (v2.4.2 새 배치)', all(real[k] and real[k][0].split(':')[0] == k for k in ['bonus', 'tickets', 'phone', 'drawer', 'posterL', 'posterR', 'slot']) and real['shop'] and real['shop'][0].split(':')[0] in ('shop', 'charm0', 'charm1', 'charm2', 'charm3'), real)
         pdbg = pg.evaluate("()=>window.__DP__.room().dbgPoster()")
-        ck('포스터 2장: 800×1056 / 800×1030 · 벽 앞(z=−1.64) · 표시', pdbg['L']['img'] == [800, 1056] and pdbg['R']['img'] == [800, 1030] and pdbg['L']['vis'] and pdbg['R']['vis'] and abs(pdbg['L']['pos'][2] + 1.64) < 0.005, pdbg)
+        ck('포스터 2장: 800×1180 · 서벽(x−1.4275)/동벽(x+1.4275) 부착 · 표시', pdbg['L']['img'] == [800, 1180] and pdbg['R']['img'] == [800, 1180] and pdbg['L']['vis'] and pdbg['R']['vis'] and abs(pdbg['L']['pos'][0] + 1.4275) < 0.01 and abs(pdbg['R']['pos'][0] - 1.4275) < 0.01, pdbg)
         # 포스터 확대
         pg.evaluate("()=>window.__DP__.openPosterModal('L')"); time.sleep(0.4)
         pm = pg.evaluate("()=>{ const m=document.querySelector('.dp-modal-poster'); const i=m && m.querySelector('.dp-poster-zoom img'); return m ? { img: !!i, len: i ? i.src.length : 0, dlg: window.__DP__.modalKind() } : null; }")

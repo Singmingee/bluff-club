@@ -14,7 +14,7 @@ TAP = r'''
   const W = window;
   W.__tap = { ok: false };
   W.__audTapSetup = async () => {
-    const m = await import('./js/audio.js?v=2.4.1');
+    const m = await import('./js/audio.js?v=2.4.2');
     const bg = m.bgm, au = m.audio;
     W.__au = au; W.__bg = bg;
     const ctx = bg._ensureCtx();

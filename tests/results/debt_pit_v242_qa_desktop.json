@@ -1,0 +1,344 @@
+{
+ "pass": 72,
+ "total": 72,
+ "fatal": [],
+ "stage": "desktop",
+ "results": [
+  {
+   "name": "버전 2.4.2: DP_VERSION/DP_LABEL/room3d version",
+   "ok": true
+  },
+  {
+   "name": "index.html: ?v=2.4.2 전 링크 · v242.css 링크 · title v2.4.2",
+   "ok": true
+  },
+  {
+   "name": "v242.css 존재(미니멀 HUD) · .dp-hud-tl/.dp-hud-tr/.dp-hud-flags 규칙",
+   "ok": true
+  },
+  {
+   "name": "BUCKSHOT ROULETTE 루트(index.html·js/·css/) 0바이트 무변경 (0d42180 대비)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "createOscillator 호출 0건 (debt-pit 전체 — WebAudio 녹음 버퍼 전용)",
+   "ok": true
+  },
+  {
+   "name": "경쟁작 이름 UI·데이터 문자열 0 (index.html · data.js · 표시 문구 — 코드 주석/모델 파일명 제외)",
+   "ok": true
+  },
+  {
+   "name": "포스터 재제작: 800×1180 · 단일 CanvasTexture 재그리기(needsUpdate) · paintSymbolPoster/paintPatternPoster · posterSheet",
+   "ok": true
+  },
+  {
+   "name": "잔류 차단 코드: syncViewOverlays · 120ms 하트비트 focus 감지 · arcade→slot · updateShopTip 새 좌표",
+   "ok": true
+  },
+  {
+   "name": "스핀 카운터: paintSpinLed/updateSpinLed · app updateRoomDisplays 에서 호출 · dpSpinLeft",
+   "ok": true
+  },
+  {
+   "name": "랙 감량: mergeStatic / mergeModelByMaterial 병합 헬퍼 + setLook",
+   "ok": true
+  },
+  {
+   "name": "CloverPit 배치 상수: TABLE/LAYOUT.table · slotPos x<0 · posterL 서벽 / posterR 동벽 · spinLed",
+   "ok": true
+  },
+  {
+   "name": "HUD 최소화 DOM: dp-hud-tl/dp-hud-tr/dp-tl-coins/dp-tr-ticket · dpSpinLeft · dpReadout 유지",
+   "ok": true
+  },
+  {
+   "name": "2단계 구매(#41988): selectShopCell/openBuyConfirm/buyconfirm · [data-buyact] 취소·구매 · setShopSel",
+   "ok": true
+  },
+  {
+   "name": "스핀 비용 가시성(#42001): drawSpinChoice 스핀당/총 · showCoinDelta · dp-coin-delta CSS",
+   "ok": true
+  },
+  {
+   "name": "언더스핀 제목 분리(#42079): 제목=숫자+SPINS · measureText 동적 축소 · maxWidth · 배지",
+   "ok": true
+  },
+  {
+   "name": "라운드 정산(#42020): showRoundSummary/dismissRoundSummary/drawRoundSummaryCrt · #dpRoundSummary · finishRound 자동 전환",
+   "ok": true
+  },
+  {
+   "name": "전화 벨 정지(#42068): openPhoneModal 에서 audio.loop 제거 · stopLoop+setPhoneWaiting(false) · 하트비트 ringingNow 게이트",
+   "ok": true
+  },
+  {
+   "name": "전화 UI(#42068): dp-modal-phone 말풍선 꼬리 ::before · 카드 3장 가로 · 재배정/잠시만요 · 모바일 가로 스크롤 CSS",
+   "ok": true
+  },
+  {
+   "name": "CRT 가독성(#42090): mkTex Linear+Mipmap+anisotropy · reels dpr≥1024 · 스캔라인 완화 · ATM CRT 768²",
+   "ok": true
+  },
+  {
+   "name": "홈: #dpIntroSkip 없음 · #dpHomeNew 존재",
+   "ok": true
+  },
+  {
+   "name": "새 게임 → 인트로 전화 대기(받기 버튼만, 건너뛰기 없음)",
+   "ok": true
+  },
+  {
+   "name": "인트로 2선택지(간략/세세)만 존재 · 닫기 없음",
+   "ok": true,
+   "info": "['brief', 'detail']"
+  },
+  {
+   "name": "간략 시작 → D1 roundChoice · 모달 없음",
+   "ok": true
+  },
+  {
+   "name": "배치: 슬롯이 테이블 위 (slot.min.y == 0.77) · 왼쪽 (slot center x < −0.2)",
+   "ok": true,
+   "info": "[[-0.8977, 0.77, -1.6438], [-0.42000000000000004, 1.32, -1.218]]"
+  },
+  {
+   "name": "배치: 스핀 카운터(0/7)가 슬롯 오른쪽·선반 안 (spinLed.min.x > slot.max.x · y 1.02~1.52)",
+   "ok": true,
+   "info": "{'min': [0.315, 1.135, -1.196], 'max': [0.615, 1.235, -1.196]}"
+  },
+  {
+   "name": "배치: 서랍이 테이블 아래 (drawer.max.y < 0.77) · 앞면이 방(+Z)을 향함",
+   "ok": true,
+   "info": "[[0.9, 0.7013, -0.919], {'min': [-0.06, 0, -1.119], 'max': [0.9, 0.7013, -0.919]}]"
+  },
+  {
+   "name": "배치: PATTERNS=동벽 북코너(x+1.4275, z −1.59~−1.13) · SYMBOLS=서벽 북코너(x−1.4275, z −1.50~−1.04)",
+   "ok": true,
+   "info": "[{'min': [-1.4275, 1.1, -1.5], 'max': [-1.4275, 1.78, -1.04]}, {'min': [1.4275, 1.1, -1.59], 'max': [1.4275, 1.78, -1.13]}]"
+  },
+  {
+   "name": "배치: 동벽 순서(북→남) 포스터R → 기한 보너스(위)/티켓(아래) → kiosk → 열쇠함",
+   "ok": true,
+   "info": "[[1.4275, 1.78, -1.13], [1.4295, 1.6575, -1.09], [1.4295, 2.1025, -0.71], [1.4295, 1.03, -1.09], [1.4295, 1.41, -0.71], [0.925, 0, -0.3709], [1.4742, 1.594, 0.5098], {'min': [1.41, 1.26, 0.53], 'max': [1.47, 1.62, 0.87]}]"
+  },
+  {
+   "name": "배치: 서벽 포스터L → 진열장 → 전화 (겹침 0)",
+   "ok": true,
+   "info": "[[-1.4275, 1.78, -1.04], [-1.4476, 0, -0.9998], [-1.1923, 0.9157, 1.1744], [-1.4236, 1.049, 1.1563]]"
+  },
+  {
+   "name": "배치: kiosk 가 동벽 안 (max x <= 1.49) · 높이 ~1.6m (CloverPit 비율)",
+   "ok": true,
+   "info": "[[1.4742, 1.594, 0.5098]]"
+  },
+  {
+   "name": "배치: 철문=남벽(z>1.4) · 해치=발밑(중앙 z 0~0.4) · 시계=슬롯 위",
+   "ok": true,
+   "info": "[[-1.3891, 0, 1.409], [0.0, 0.0828, 0.23600000000000002], {'min': [-0.57, 1.93, -1.645], 'max': [-0.27, 2.23, -1.645]}]"
+  },
+  {
+   "name": "방 치수: 북 −1.66 · 남 1.66 · 동 1.45 · 서 −1.45 · 천장 2.60",
+   "ok": true,
+   "info": "{'north': ['room:1.93'], 'south': ['room:1.39'], 'east': ['room:1.45'], 'west': ['room:1.45'], 'up': ['null:0.978', 'room:1.096']}"
+  },
+  {
+   "name": "시야: 보너스·티켓·전화·서랍·상점·포스터L/R·슬롯 모두 다른 소품에 가리지 않음",
+   "ok": true,
+   "info": "{'bonus': ['bonus:1.878', 'room:1.905'], 'tickets': ['tickets:1.875', 'room:1.902'], 'phone': ['phone:1.93', 'room:1.956'], 'drawer': ['drawer:1.836', 'drawer:1.851', 'drawer:1.901'], 'posterL': ['posterL:2.102', 'room:2.135'], 'posterR': ['posterR:2.169', 'room:2.203'], 'slot': ['slot:1.409', 'arcade:1.411', 'arcade:1.412'], 'shop': ['charm0:1.471', 'shop:1.475', 'charm0:1.552']}"
+  },
+  {
+   "name": "레버 공이 PATTERNS/SYMBOLS 포스터 모서리를 가리지 않음 (포스터 시선 first-hit = poster)",
+   "ok": true
+  },
+  {
+   "name": "포스터 2장: 800×1180 · 서벽/동벽 부착 · 표시",
+   "ok": true,
+   "info": "{'L': {'vis': True, 'pos': [-1.43, 1.44, -1.27], 'size': [0.46, 0.68], 'mapok': True, 'img': [800, 1180]}, 'R': {'vis': True, 'pos': [1.43, 1.44, -1.36], 'size': [0.46, 0.68], 'mapok': True, 'img': [800, 1180]}}"
+  },
+  {
+   "name": "포스터 캔버스 800×1180 · 콘크리트 회백 시트(저채도) + 앰버 도트 존재",
+   "ok": true,
+   "info": "[(800, 1180), (800, 1180)]"
+  },
+  {
+   "name": "스핀 카운터: renderAll → updateSpinLed(0,7) 호출 · HUD #dpSpinLeft = spinsLeft",
+   "ok": true,
+   "info": "{'calls': [[0, 7], [0, 7]], 'txt': '0', 'state': [0, 0], 'sceneTex': 24}"
+  },
+  {
+   "name": "포스터 확대 모달(L): PNG dataURL · 800×1180 · modalKind=poster",
+   "ok": true,
+   "info": "{'img': True, 'w': 800, 'h': 1180, 'dlg': 'poster'}"
+  },
+  {
+   "name": "포스터 확대 모달(R): 800×1180",
+   "ok": true,
+   "info": "{'w': 800, 'h': 1180, 'dlg': 'poster'}"
+  },
+  {
+   "name": "11개 시점 전환 정상 (focus 일치 · NaN 없음)",
+   "ok": true,
+   "info": "{'overview': {'focus': 'overview', 'nan': [0, -15.6], 'buy': False, 'buyTxt': '', 'tip': False, 'hasBuyText': False, 'ptr': False, 'cd': False, 'sub': 'dp-subtitle tone-gold'}, 'slot': {'focus': 'slot', 'nan': [-21.9, -12.2], 'buy': False, 'buyTxt': '', 'tip': False, 'hasBuyText': False, 'ptr': False, 'cd': False, 'sub': 'dp-subtitle tone-gold'}, 'shop': {'focus': 'shop', 'nan': [-98.9, -38.2], 'b"
+  },
+  {
+   "name": "잔류 감사: 상점 외 10개 시점에서 구매 버튼(#dpBuyNow) 전부 숨김 · \"구매:\" 텍스트 0",
+   "ok": true,
+   "info": "{'overview': (False, ''), 'slot': (False, ''), 'shop': (True, '구매: 2T도둑'), 'atm': (False, ''), 'phone': (False, ''), 'drawer': (False, ''), 'hatch': (False, ''), 'door': (False, ''), 'ending': (False, ''), 'curse': (False, ''), 'tickets': (False, '')}"
+  },
+  {
+   "name": "잔류 감사: 11개 시점 모두 상점 툴팁(#dpShopTip) 숨김 상태 (상점에서도 미호버 시)",
+   "ok": true,
+   "info": "{'overview': False, 'slot': False, 'shop': False, 'atm': False, 'phone': False, 'drawer': False, 'hatch': False, 'door': False, 'ending': False, 'curse': False, 'tickets': False}"
+  },
+  {
+   "name": "상점 시점: 구매 버튼 표시(첫 미판매 유물) · \"구매:\" 텍스트",
+   "ok": true,
+   "info": "{'focus': 'shop', 'nan': [-98.9, -38.2], 'buy': True, 'buyTxt': '구매: 2T도둑', 'tip': False, 'hasBuyText': True, 'ptr': False, 'cd': False, 'sub': 'dp-subtitle tone-gold'}"
+  },
+  {
+   "name": "잔류 감사: 11개 시점 모두 카운트다운(#dpCountdown) 숨김",
+   "ok": true
+  },
+  {
+   "name": "UI: 상점 탭 클릭 → focus shop · 사이드 열림 · 구매 버튼 표시",
+   "ok": true,
+   "info": "{'focus': 'shop', 'side': True, 'buy': True, 'txt': '구매: 2T도둑'}"
+  },
+  {
+   "name": "UI: 상점 진열 칸 호버 → 툴팁이 화면 안(새 진열장 좌표) · 선택 유물 이름 표시",
+   "ok": true,
+   "info": "{'txt': '고급도둑THIEF\\n    7에 징표 수정자 부여 확률 ', 'x': 354, 'y': 86, 'w': 236, 'h': 171, 'inView': True}"
+  },
+  {
+   "name": "★ATM 뷰 잔류 버그 완치: focus atm · 구매 버튼·툴팁·\"구매:\" 텍스트 0 · ATM 탭 활성",
+   "ok": true,
+   "info": "{'focus': 'atm', 'buy': False, 'tip': False, 'buyTxt': False, 'tabOn': 'atm', 'side': True}"
+  },
+  {
+   "name": "UI: 전체 뷰 클릭 → 사이드 닫힘 · focus overview · 구매 버튼 숨김",
+   "ok": true,
+   "info": "{'focus': 'overview', 'buy': False, 'side': False}"
+  },
+  {
+   "name": "UI: 상점에서 좌우 회전 → focus 이동 · 구매 버튼·툴팁 숨김",
+   "ok": true,
+   "info": "{'focus': 'phone', 'buy': False, 'tip': False, 'side': False}"
+  },
+  {
+   "name": "버그 수정: 슬롯 본체/베젤 픽(\"arcade\") → 슬롯 시점으로 처리 (roundChoice 에선 7/3 선택으로 이어짐)",
+   "ok": true
+  },
+  {
+   "name": "3D 픽: 슬롯 화면 좌측 = slot 히트",
+   "ok": true,
+   "info": "{'left': [317, 307, 0.954], 'right': [386, 307, 0.954], 'pick': [{'name': '', 'id': 'arcade', 'd': 1.44, 'vis': False}, {'name': '', 'id': 'slot', 'd': 1.45, 'vis': True}]}"
+  },
+  {
+   "name": "슬롯 화면 좌측 절반 클릭 → 7 SPINS 시작 (phase playing · spinsLeft 7 · HUD 7)",
+   "ok": true,
+   "info": "{'phase': 'playing', 'spins': 7, 'round': 1, 'ui': '7', 'sub': 'dp-subtitle show tone-hint tone-hint'}"
+  },
+  {
+   "name": "스핀 1회 → spinsLeft 6 · 카운터 LED (1,7) 갱신 · HUD 6",
+   "ok": true,
+   "info": "{'calls': [[1, 7], [1, 7]], 'ok': True, 'phase': 'playing', 'spins': 6, 'rs': 1, 'txt': '6', 'lastCall': [1, 7]}"
+  },
+  {
+   "name": "3D 픽: 상점 진열 칸(상점 시점) → charm0..3 히트",
+   "ok": true,
+   "info": "{'p': [468, 320, 0.963], 'pick': [{'name': '', 'id': 'charm0', 'd': 1.47, 'vis': True}, {'name': 'Object_8', 'id': 'shop', 'd': 1.48, 'vis': True}, {'name': '', 'id': 'charm0', 'd': 1.54, 'vis': True}]}"
+  },
+  {
+   "name": "서랍 시점(유물 탭): focus drawer · 서랍 앞면 +Z 로 열림(drawerShift) · 구매 버튼 숨김",
+   "ok": true,
+   "info": "{'before': 0, 'after': 0.24, 'shiftNow': 0.24, 'focus': 'drawer', 'buy': False, 'side': True}"
+  },
+  {
+   "name": "카운트다운 시작 → #dpCountdown 표시 · 녹슨 닻 버튼 표시",
+   "ok": true,
+   "info": "{'phase': 'countdown', 'vis': True, 'anchor': True}"
+  },
+  {
+   "name": "녹슨 닻 사용 → 카운트다운 종료 · 해치 복귀 · 닻 소모",
+   "ok": true,
+   "info": "{'phase': 'roundChoice', 'hid': True, 'has': False}"
+  },
+  {
+   "name": "담배(금박 라이터): 해금(charmsSeen) 후 상점에 1T 로 등장",
+   "ok": true,
+   "info": "{'offs': ['gold_lighter', 'electrician', 'tile_wool', 'double_ledger'], 'i': 0, 'price': 1, 't0': 3}"
+  },
+  {
+   "name": "담배 구매: 표시가(1T) 차감 · 즉발(심볼 영구 성장) · 다음 가격 +1T · 상점 즉시 리롤(강제·제외)",
+   "ok": true,
+   "info": "{'t0': 5, 't1': 4, 'lp0': 1, 'lp1': 2, 'kept': False, 'gone': True, 'offs0': 'gold_lighter,electrician,tile_wool,double_ledger', 'offs1': 'lucky_nail,hand_crank,snap_clover,bone_ring', 'sym0': 4}"
+  },
+  {
+   "name": "상점 리롤 → 진열 변경 · 코인 비용(restockCost) 차감",
+   "ok": true,
+   "info": "{'a': 'lucky_nail,hand_crank,snap_clover,bone_ring', 'b': 'gold_lighter,silver_liner,penny_well,iron_star', 'cost': 3, 'expect': 3}"
+  },
+  {
+   "name": "판매 훅(sellValue) 동작",
+   "ok": true,
+   "info": "{'val': 1, 'ok': True}"
+  },
+  {
+   "name": "기억 카드 모달 · 하드 모드 토글 동작",
+   "ok": true,
+   "info": "{'cards': 21, 'hard': False}"
+  },
+  {
+   "name": "저장하고 나가기 → 홈 · 이어하기 버튼 표시",
+   "ok": true,
+   "info": "{'screen': 'home', 'cont': True}"
+  },
+  {
+   "name": "이어하기 → 방 복귀 · 인트로 생략 · 상태 유지(playing→roundChoice 재개 · spinNum 7 · 코인 88 · 티켓 6)",
+   "ok": true,
+   "info": "{'screen': 'room', 'phase': 'roundChoice', 'intro': False, 'spins': 0, 'spinNum': 7, 'coins': 88, 'tickets': 6}"
+  },
+  {
+   "name": "새로고침 → 이어하기 버튼 → 진행 상태(spinNum 7 · 코인 88 · 티켓 6) 복원",
+   "ok": true,
+   "info": "{'screen': 'room', 'phase': 'roundChoice', 'spins': 0, 'spinNum': 7, 'coins': 88, 'tickets': 6}"
+  },
+  {
+   "name": "번쩍임 감소 토글 버튼(#dpFlashCut) 2회 클릭 동작",
+   "ok": true,
+   "info": "[False, True, False]"
+  },
+  {
+   "name": "엔딩 분기 게이트: 서랍 4칸·시체 5종 없으면 굿 엔딩 불가",
+   "ok": true,
+   "info": "{'goodNoEquip': False}"
+  },
+  {
+   "name": "미니멀 HUD 배치: 좌상단 패널 ≤ 240px · 우상단 티켓 패널 ≤ 120px · 상단 바 ≤ 36px",
+   "ok": true,
+   "info": "{'tl': {'x': 10, 'y': 38, 'w': 228, 'h': 124}, 'tr': {'x': 955, 'y': 38, 'w': 59, 'h': 60}, 'ro': {'x': 10, 'y': 720, 'w': 269, 'h': 40}, 'cb': {'x': 324, 'y': 720, 'w': 377, 'h': 40}, 'ct': {'x': 851, 'y': 716, 'w': 163, 'h': 44}, 'st': {'x': 903, 'y': 674, 'w': 111, 'h': 40}, 'top': {'x': 0, 'y': 0, 'w': 1024, 'h': 34}, 'spin': {'x': 851, 'y': 716, 'w': 163, 'h': 44}, 'look': {'x': 6, 'y': 345, "
+  },
+  {
+   "name": "핵심 수치 가독: 코인 ≥ 24px · 티켓 ≥ 22px · 스핀/유물 표시 · 값 일치(120/5)",
+   "ok": true,
+   "info": "{'tl': {'x': 10, 'y': 38, 'w': 228, 'h': 124}, 'tr': {'x': 955, 'y': 38, 'w': 59, 'h': 60}, 'ro': {'x': 10, 'y': 720, 'w': 269, 'h': 40}, 'cb': {'x': 324, 'y': 720, 'w': 377, 'h': 40}, 'ct': {'x': 851, 'y': 716, 'w': 163, 'h': 44}, 'st': {'x': 903, 'y': 674, 'w': 111, 'h': 40}, 'top': {'x': 0, 'y': 0, 'w': 1024, 'h': 34}, 'spin': {'x': 851, 'y': 716, 'w': 163, 'h': 44}, 'look': {'x': 6, 'y': 345, "
+  },
+  {
+   "name": "터치 타깃: 스핀 버튼·시점 버튼·사이드 토글·룩 화살표 모두 높이 ≥ 40px",
+   "ok": true,
+   "info": "{'spin': {'x': 851, 'y': 716, 'w': 163, 'h': 44}, 'cam0': {'x': 324, 'y': 720, 'w': 52, 'h': 40}, 'st': {'x': 903, 'y': 674, 'w': 111, 'h': 40}, 'look': {'x': 6, 'y': 345, 'w': 46, 'h': 78}}"
+  },
+  {
+   "name": "하단 컨트롤 1024: 리드아웃·시점바·컨트롤·토글 겹침 0",
+   "ok": true,
+   "info": "{'ro': {'x': 10, 'y': 720, 'w': 269, 'h': 40}, 'cb': {'x': 324, 'y': 720, 'w': 377, 'h': 40}, 'ct': {'x': 851, 'y': 716, 'w': 163, 'h': 44}, 'st': {'x': 903, 'y': 674, 'w': 111, 'h': 40}}"
+  },
+  {
+   "name": "데스크톱 콘솔/pageerror 0",
+   "ok": true,
+   "info": "[]"
+  }
+ ]
+}

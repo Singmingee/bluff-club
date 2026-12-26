@@ -1,0 +1,107 @@
+{
+ "pass": 20,
+ "total": 20,
+ "fatal": [],
+ "stage": "mobile",
+ "results": [
+  {
+   "name": "mobile390 (390×844): 문서 오버플로 0px (scrollWidth/Height ≤ 뷰포트)",
+   "ok": true,
+   "info": "[390, 844, 390, 844, 390, 844]"
+  },
+  {
+   "name": "mobile390: HUD·컨트롤 전부 뷰포트 안 (잘림 0)",
+   "ok": true,
+   "info": "{}"
+  },
+  {
+   "name": "mobile390: HUD 패널·리드아웃·시점바·컨트롤·토글 상호 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "mobile390: 터치 타깃 — 스핀 ≥40 · 시점바 ≥40 · 사이드 토글 ≥40 · 코인 ≥18px · 티켓 ≥18px",
+   "ok": true,
+   "info": "[{'x': 241, 'y': 794, 'w': 143, 'h': 44, 'r': 384, 'b': 838}, 40, {'x': 287, 'y': 702, 'w': 97, 'h': 40, 'r': 384, 'b': 742}, '24px', '21px']"
+  },
+  {
+   "name": "mobile390: 슬롯 뷰에서 구매 버튼 숨김",
+   "ok": true,
+   "info": "{'buy': False, 'focus': 'slot'}"
+  },
+  {
+   "name": "mobile390: 상점 시트 리롤 버튼 터치 타깃 ≥40px · 화면 안",
+   "ok": true,
+   "info": "{'h': 40, 'w': 84, 'inView': True, 'vis': True}"
+  },
+  {
+   "name": "mobile390: 정산 카드 자동 표시 · 화면 안 · 버튼 ≥40 · 시점 바와 겹침 0 · 오버플로 0px",
+   "ok": true,
+   "info": "{'open': True, 'inView': True, 'btnH': 44, 'overlapCam': False, 'sw': 390, 'vw': 390}"
+  },
+  {
+   "name": "mobile390: 전화 통화 UI — 벨 정지(0) · 말풍선/카드 3장(가로 스크롤)/도구줄 화면 안 · 겹침·오버플로 0px",
+   "ok": true,
+   "info": "{'modal': 'phone', 'loops': 0, 'ring': False, 'bubble': {'x': 8, 'y': 494, 'w': 374, 'h': 83, 'r': 382, 'b': 578}, 'tools': {'x': 8, 'y': 755, 'w': 374, 'h': 44, 'r': 382, 'b': 799}, 'optsBox': {'x': 8, 'y': 594, 'w': 374, 'h': 153, 'r': 382, 'b': 747}, 'm': {'x': 0, 'y': 485, 'w': 390, 'h': 359, 'b': 844}, 'vw': 390, 'vh': 844, 'sw': 390, 'nCards': 3}"
+  },
+  {
+   "name": "mobile390 콘솔/pageerror 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "land844 (844×390): 문서 오버플로 0px (scrollWidth/Height ≤ 뷰포트)",
+   "ok": true,
+   "info": "[844, 390, 844, 390, 844, 390]"
+  },
+  {
+   "name": "land844: HUD·컨트롤 전부 뷰포트 안 (잘림 0)",
+   "ok": true,
+   "info": "{}"
+  },
+  {
+   "name": "land844: HUD 패널·리드아웃·시점바·컨트롤·토글 상호 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "land844: 터치 타깃 — 스핀 ≥40 · 시점바 ≥40 · 사이드 토글 ≥40 · 코인 ≥18px · 티켓 ≥18px",
+   "ok": true,
+   "info": "[{'x': 691, 'y': 344, 'w': 145, 'h': 40, 'r': 836, 'b': 384}, 40, {'x': 744, 'y': 300, 'w': 92, 'h': 40, 'r': 836, 'b': 340}, '21px', '19px']"
+  },
+  {
+   "name": "land844 콘솔/pageerror 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "mobile360 (360×780): 문서 오버플로 0px (scrollWidth/Height ≤ 뷰포트)",
+   "ok": true,
+   "info": "[360, 780, 360, 780, 360, 780]"
+  },
+  {
+   "name": "mobile360: HUD·컨트롤 전부 뷰포트 안 (잘림 0)",
+   "ok": true,
+   "info": "{}"
+  },
+  {
+   "name": "mobile360: HUD 패널·리드아웃·시점바·컨트롤·토글 상호 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "mobile360: 터치 타깃 — 스핀 ≥40 · 시점바 ≥40 · 사이드 토글 ≥40 · 코인 ≥18px · 티켓 ≥18px",
+   "ok": true,
+   "info": "[{'x': 215, 'y': 730, 'w': 139, 'h': 44, 'r': 354, 'b': 774}, 40, {'x': 257, 'y': 638, 'w': 97, 'h': 40, 'r': 354, 'b': 678}, '24px', '19px']"
+  },
+  {
+   "name": "mobile360 콘솔/pageerror 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "포스터 3자 비교 합성 저장: poster_compare_L.png / poster_compare_R.png (실제 CloverPit 크롭 ↔ v2.4.1 ↔ v2.4.2)",
+   "ok": true
+  }
+ ]
+}

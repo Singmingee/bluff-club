@@ -5,8 +5,8 @@
 //         · 심볼 수정자 6종 획득 경로 · 11패턴(X-CROSS 제거) · Luck 무작위 N칸 · 끝없는 전화
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const DP_VERSION = '2.4.1';
-export const DP_LABEL = 'v2.4.1';
+export const DP_VERSION = '2.4.2';
+export const DP_LABEL = 'v2.4.2';
 export const LS = {
   run: 'debtPit_v1_run',
   records: 'debtPit_v1_records',

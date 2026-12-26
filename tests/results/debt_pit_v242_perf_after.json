@@ -1,0 +1,204 @@
+{
+ "tag": "after",
+ "root": "/workspace/bluff-club",
+ "views": [
+  {
+   "label": "desktop_1024x768",
+   "vp": [
+    1024,
+    768
+   ],
+   "navMs": 5375,
+   "errs": [],
+   "marks": {
+    "t0": 678,
+    "firstRender": 696,
+    "coreLoaded": 1789,
+    "built": 2098,
+    "firstRoomFrame": 2961,
+    "propsLoaded": 3093,
+    "lazyLoaded": 5326
+   },
+   "load": {
+    "t0": 678,
+    "core": 1111,
+    "built": 1420,
+    "firstFrame": 2283,
+    "props": 2415,
+    "lazy": 4648
+   },
+   "views": {
+    "overview": {
+     "draws": 74,
+     "tris": 88135,
+     "falls": 0
+    },
+    "slot": {
+     "draws": 42,
+     "tris": 53266,
+     "falls": 0
+    },
+    "shop": {
+     "draws": 59,
+     "tris": 30788,
+     "falls": 0
+    },
+    "atm": {
+     "draws": 33,
+     "tris": 38380,
+     "falls": 0
+    },
+    "phone": {
+     "draws": 28,
+     "tris": 22097,
+     "falls": 0
+    },
+    "drawer": {
+     "draws": 35,
+     "tris": 44327,
+     "falls": 0
+    },
+    "hatch": {
+     "draws": 65,
+     "tris": 57906,
+     "falls": 0
+    },
+    "door": {
+     "draws": 44,
+     "tris": 29142,
+     "falls": 0
+    },
+    "ending": {
+     "draws": 37,
+     "tris": 22609,
+     "falls": 0
+    },
+    "curse": {
+     "draws": 45,
+     "tris": 60594,
+     "falls": 0
+    },
+    "tickets": {
+     "draws": 45,
+     "tris": 73468,
+     "falls": 0
+    }
+   },
+   "idle2s": {
+    "renders": 0,
+    "skips": 121
+   },
+   "mem": {
+    "geo": 108,
+    "tex": 91,
+    "canvasTex": 24,
+    "prog": 55,
+    "draws": 74,
+    "tris": 88135,
+    "mergedDrawer": 50
+   },
+   "heapMB": 36.79,
+   "dom": 412,
+   "notes": "v242"
+  },
+  {
+   "label": "mobile_390x844",
+   "vp": [
+    390,
+    844
+   ],
+   "navMs": 2619,
+   "errs": [],
+   "marks": {
+    "t0": 359,
+    "firstRender": 379,
+    "coreLoaded": 666,
+    "built": 891,
+    "firstRoomFrame": 1021,
+    "propsLoaded": 2318,
+    "lazyLoaded": 2603
+   },
+   "load": {
+    "t0": 359,
+    "core": 307,
+    "built": 532,
+    "firstFrame": 662,
+    "props": 1959,
+    "lazy": 2244
+   },
+   "views": {
+    "overview": {
+     "draws": 76,
+     "tris": 111683,
+     "falls": 0
+    },
+    "slot": {
+     "draws": 47,
+     "tris": 60066,
+     "falls": 0
+    },
+    "shop": {
+     "draws": 68,
+     "tris": 48203,
+     "falls": 0
+    },
+    "atm": {
+     "draws": 45,
+     "tris": 36048,
+     "falls": 0
+    },
+    "phone": {
+     "draws": 37,
+     "tris": 39516,
+     "falls": 0
+    },
+    "drawer": {
+     "draws": 56,
+     "tris": 79513,
+     "falls": 0
+    },
+    "hatch": {
+     "draws": 47,
+     "tris": 71339,
+     "falls": 0
+    },
+    "door": {
+     "draws": 48,
+     "tris": 46687,
+     "falls": 0
+    },
+    "ending": {
+     "draws": 42,
+     "tris": 46321,
+     "falls": 0
+    },
+    "curse": {
+     "draws": 46,
+     "tris": 69571,
+     "falls": 0
+    },
+    "tickets": {
+     "draws": 44,
+     "tris": 55867,
+     "falls": 0
+    }
+   },
+   "idle2s": {
+    "renders": 0,
+    "skips": 121
+   },
+   "mem": {
+    "geo": 110,
+    "tex": 90,
+    "canvasTex": 24,
+    "prog": 53,
+    "draws": 76,
+    "tris": 111683,
+    "mergedDrawer": 50
+   },
+   "heapMB": 35.5,
+   "dom": 411,
+   "notes": "v242"
+  }
+ ]
+}
