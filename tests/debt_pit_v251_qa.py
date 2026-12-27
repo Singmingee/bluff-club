@@ -4,7 +4,7 @@ sys.path.insert(0, '/workspace/.pylibs')
 from playwright.sync_api import sync_playwright
 
 ROOT = '/workspace/bluff-club'; DP = f'{ROOT}/debt-pit'; PORT = int(os.environ.get('PORT', '9461'))
-OUT = '/workspace/tmp/dp253/v251_rerun'; os.makedirs(OUT, exist_ok=True)   # v2.6.0: 재통과 런 스샷은 임시 폴더로 (원본 debt-pit-v251 보존)
+OUT = '/workspace/tmp/dp253/v251_rerun'; os.makedirs(OUT, exist_ok=True)   # v3.0.0: 재통과 런 스샷은 임시 폴더로 (원본 debt-pit-v251 보존)
 RES = f'{ROOT}/tests/results/debt_pit_v251_qa.json'
 CHROME = '/workspace/.cache/ms-playwright/chromium_headless_shell-1259/chrome-headless-shell-linux64/chrome-headless-shell'
 ENV = dict(os.environ); ENV['LD_LIBRARY_PATH'] = '/workspace/.local/chrome-deps/usr/lib/x86_64-linux-gnu:' + ENV.get('LD_LIBRARY_PATH', '')
@@ -64,9 +64,9 @@ def stage_static():
     appj = open(f'{DP}/js/app.js', encoding='utf-8').read()
     r3 = open(f'{DP}/js/room3d.js', encoding='utf-8').read()
     rl = open(f'{DP}/js/reels.js', encoding='utf-8').read()
-    ck('static: DP_VERSION 2.6.0', "DP_VERSION = '2.6.0'" in dataj)
-    ck('static: index ?v=2.6.0 캐시버스트 전체', idx.count('?v=2.6.0') >= 10 and '?v=2.5.2' not in idx and '?v=2.5.1' not in idx and '?v=2.5.0' not in idx)
-    ck('static: v251.css 링크', 'css/v251.css?v=2.6.0' in idx)
+    ck('static: DP_VERSION 3.0.0', "DP_VERSION = '3.0.0'" in dataj)
+    ck('static: index ?v=3.0.0 캐시버스트 전체', idx.count('?v=3.0.0') >= 10 and '?v=2.5.2' not in idx and '?v=2.5.1' not in idx and '?v=2.5.0' not in idx)
+    ck('static: v251.css 링크', 'css/v251.css?v=3.0.0' in idx)
     ck('visual1: GHOST_ZONES 6개 상자 + removedComps', 'GHOST_ZONES' in r3 and 'ghostCut' in r3 and r3.count('x0:') >= 6)
     ck('visual2: ATM CRT 이자 확대 + 문구 정정', '이자 ${d.rate}% 매 라운드 지급' in r3 and "fillText('예치금은 매 라운드 복리'" not in r3 and '900 41px "Galmuri11"' in r3 and '900 46px "Galmuri11"' in r3)
     ck('visual2: ATM CRT 1024 캔버스', 'canvasW: 1024, canvasH: 1024' in r3)

@@ -153,3 +153,27 @@
   .dpa-cardgrid { grid-template-columns: 1fr; }
   .dpa-fab { bottom: 108px; }
 }
+
+/* ── v3.0.0 — 관리자 콘솔: 접속자 배지 · 접속자/유저 로그 탭 ─────────────────── */
+.dpa-live-badge { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; margin-right: 10px; padding: 4px 10px; border: 1px solid rgba(89,224,122,.45); background: rgba(89,224,122,.08); color: #c9f2d4; font-size: 12px; white-space: nowrap; }
+.dpa-live-badge b { font-size: 15px; color: #59e07a; font-family: Oswald, monospace; }
+.dpa-live-dot { width: 7px; height: 7px; border-radius: 50%; background: #59e07a; box-shadow: 0 0 8px rgba(89,224,122,.8); }
+.dpa-live { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border: 1px solid rgba(242,239,232,.2); background: rgba(255,255,255,.03); margin-bottom: 8px; }
+.dpa-live-big { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; color: #f2efe8; }
+.dpa-live-big b { font-size: 22px; color: #59e07a; font-family: Oswald, monospace; }
+.dpa-live small { font-size: 11px; color: rgba(242,239,232,.6); }
+.dpa-live .dpa-btn { margin-left: auto; }
+.dpa-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.dpa-table th { text-align: left; font-size: 11px; letter-spacing: .06em; color: rgba(242,239,232,.55); padding: 5px 6px; border-bottom: 1px solid rgba(242,239,232,.25); font-weight: 700; }
+.dpa-table td { padding: 5px 6px; border-bottom: 1px solid rgba(242,239,232,.1); color: #f2efe8; vertical-align: top; }
+.dpa-table td small { display: block; font-size: 11px; color: rgba(242,239,232,.55); }
+.dpa-table tr:hover td { background: rgba(255,209,92,.06); }
+.dpa-empty { text-align: center; color: rgba(242,239,232,.5); padding: 14px 0 !important; }
+.dpa-dev { font-style: normal; font-size: 11px; padding: 1px 6px; border: 1px solid rgba(242,239,232,.3); color: #f2efe8; }
+.dpa-dev-pad { border-color: rgba(255,209,92,.6); color: #ffd15c; }
+.dpa-dev-phone { border-color: rgba(89,224,122,.6); color: #59e07a; }
+.dpa-logtype { font-style: normal; font-size: 11px; padding: 1px 6px; border: 1px solid rgba(255,209,92,.45); color: #ffd15c; white-space: nowrap; }
+.dpa-logbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
+.dpa-inp { height: 34px; padding: 0 8px; background: #0b0b0b; border: 1px solid rgba(242,239,232,.25); color: #f2efe8; font-size: 12px; min-width: 0; }
+.dpa-inp[type="search"] { flex: 1 1 160px; }
+.dpa-hint { font-size: 11px; color: rgba(242,239,232,.6); line-height: 1.5; margin: 4px 0 8px; }

@@ -1,0 +1,482 @@
+/* ═══════════════════════════════════════════════════════════════════════════════
+   DEBT PIT v3.0.0 — STEAM INDIE UI 전면 리디자인
+   · 시네마틱 다크 미니멀: 순수 블랙 + 1px 헤어라인 + 코너 브래킷 + 디스플레이/모노 타이포
+   · 팔레트: 앰버 #ffd15c · 초록 #59e07a · 레드 #ff4d5a · 아이보리 #f2efe8
+   · 시야 중앙을 비우는 코너 앵커링 · 4뷰포트(1024×768 · 390×844 · 844×390 · 844×280)
+   · 레트로(필름 그레인/스캔라인)는 3D 방에만 — 모든 UI 텍스트는 쨍하게
+   ═══════════════════════════════════════════════════════════════════════════════ */
+:root {
+  --v3-amber: #ffd15c; --v3-green: #59e07a; --v3-red: #ff4d5a; --v3-ivory: #f2efe8;
+  --v3-dim: rgba(242, 239, 232, .66); --v3-faint: rgba(242, 239, 232, .38);
+  --v3-line: rgba(242, 239, 232, .20); --v3-line-strong: rgba(242, 239, 232, .42);
+  --v3-bg: rgba(4, 4, 4, .90); --v3-solid: #050505;
+  --v3-mono: Oswald, "Galmuri11", monospace;
+}
+
+/* ── 0. 레트로 레이어는 3D 캔버스 위까지만 — UI 글씨를 흐리지 않는다 ─────────── */
+.dp-retro-fx {
+  z-index: 2 !important; opacity: .42 !important;
+  background:
+    repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0px, rgba(0,0,0,.16) 1px, rgba(0,0,0,0) 1px, rgba(0,0,0,0) 3px),
+    radial-gradient(130% 100% at 50% 46%, rgba(0,0,0,0) 50%, rgba(0,0,0,.34) 84%, rgba(0,0,0,.72) 100%) !important;
+  background-size: auto, auto !important;
+}
+.dp-vignette2 { opacity: .78; }
+#dpApp, .dp-game, .dp-home, .dp-gallery { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+.dp-game *, .dp-modal, .dp-home *, .dp-gallery * { text-shadow: none; }
+
+/* ── 1. 상단 스트립 — 얇은 헤어라인, 코너 앵커 ──────────────────────────────── */
+.dp-game .dp-top {
+  height: 44px; padding: 0 10px; gap: 8px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, .78), rgba(0, 0, 0, .28) 70%, rgba(0, 0, 0, 0));
+  border-bottom: 0;
+}
+.dp-game .dp-top .dp-back, #dpBackOv.dp-back {
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+  height: 40px; min-width: 72px; padding: 0 12px; border-radius: 0;
+  border: 1px solid var(--v3-line); background: rgba(0, 0, 0, .62);
+  color: var(--v3-ivory); font-size: 13px; font-weight: 700; letter-spacing: .04em;
+  white-space: nowrap;
+}
+.dp-game .dp-top .dp-back .dp-back-kr, #dpBackOv .dp-back-kr { white-space: nowrap; flex-shrink: 0; }
+.dp-game .dp-top .dp-back .dp-back-arrow { font-size: 15px; line-height: 1; color: var(--v3-amber); }
+.dp-game .dp-top .dp-back:hover, #dpBackOv.dp-back:hover { border-color: var(--v3-amber); background: rgba(255, 209, 92, .08); color: #fff6d6; }
+#dpBackOv.dp-back { border-color: rgba(255, 209, 92, .75); color: #fff3c8; }
+.dp-game .dp-top .dp-brand { min-width: 0; overflow: hidden; }
+.dp-game .dp-top .dp-logo { font-size: 15px; letter-spacing: .18em; color: var(--v3-ivory); }
+.dp-game .dp-top .dp-logo em { font-style: normal; color: var(--v3-amber); }
+.dp-game .dp-top .dp-logo-sub { font-size: 9.5px; letter-spacing: .16em; color: var(--v3-faint); }
+.dp-game .dp-top .dp-top-actions { gap: 4px; }
+.dp-game .dp-top .dp-tbtn {
+  height: 40px; min-width: 40px; padding: 0 9px; border-radius: 0;
+  border: 1px solid var(--v3-line); background: rgba(0, 0, 0, .55);
+  color: var(--v3-ivory); font-size: 15px; font-weight: 700;
+}
+.dp-game .dp-top .dp-tbtn-txt { font-size: 12px; letter-spacing: .04em; padding: 0 10px; }
+.dp-game .dp-top .dp-tbtn:hover { border-color: var(--v3-amber); color: var(--v3-amber); background: rgba(255, 209, 92, .08); }
+.dp-game .dp-top .dp-tbtn.on { border-color: var(--v3-amber); color: var(--v3-amber); background: rgba(255, 209, 92, .10); }
+
+/* ── 2. HUD 좌상단 — 라벨 명시 3단 · 높이 압축 · 순수 블랙 헤어라인 ───────────── */
+.dp-hud-tl {
+  left: 10px; top: 48px; width: 250px; padding: 5px 10px 6px; gap: 1px;
+  background: #000; border: 1px solid var(--v3-line); border-left: 2px solid var(--v3-amber);
+  border-radius: 0; color: var(--v3-ivory);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .55);
+}
+.dp-hud-tl .dp-tl-row { font-size: 12px; color: var(--v3-dim); gap: 6px; }
+.dp-hud-tl .dp-tl-top { justify-content: space-between; align-items: baseline; }
+.dp-dl-k { font-size: 12px; letter-spacing: .10em; color: var(--v3-amber); font-weight: 800; }
+.dp-dl-k b { font-size: 16px; color: var(--v3-ivory); font-family: var(--v3-mono); margin-left: 2px; }
+.dp-dl-k i { font-size: 11px; padding: 0 4px; border: 1px solid var(--v3-amber); color: var(--v3-amber); border-radius: 0; }
+.dp-dl-goal { font-size: 12px; color: var(--v3-dim); }
+.dp-dl-goal b { font-size: 16px; color: var(--v3-amber); font-family: var(--v3-mono); }
+.dp-phi { font-style: normal; color: var(--v3-amber); font-size: 12px; }
+
+/* 보유 Φ (크게·노랑) + ATM (초록) */
+.dp-hud-tl .dp-tl-hold { display: flex; align-items: baseline; gap: 4px; position: relative; min-height: 27px; }
+.dp-hold-lbl { font-size: 11.5px; font-weight: 800; color: var(--v3-ivory); letter-spacing: .04em; opacity: .92; }
+.dp-tl-coins > b#dpCoins, .dp-hud-tl #dpCoins {
+  font-size: 29px; line-height: 1; color: var(--v3-amber); font-family: var(--v3-mono); font-weight: 700; letter-spacing: .01em;
+}
+.dp-coin-sym { font-size: 19px; color: var(--v3-amber); font-style: normal; }
+.dp-coin-sym2 { font-size: 13px; color: var(--v3-green); font-style: normal; margin-left: 1px; }
+.dp-coin-delta {
+  position: absolute; left: 142px; top: 2px; font-family: var(--v3-mono); font-weight: 700;
+  font-size: 16px; color: var(--v3-amber); opacity: 0; pointer-events: none; white-space: nowrap;
+  text-shadow: 0 0 12px rgba(255, 209, 92, .65);
+}
+.dp-coin-delta.show { animation: dpDeltaPop 1.5s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes dpDeltaPop {
+  0% { opacity: 0; transform: translateY(6px) scale(.86); }
+  14% { opacity: 1; transform: translateY(-2px) scale(1.08); }
+  70% { opacity: 1; transform: translateY(-4px) scale(1); }
+  100% { opacity: 0; transform: translateY(-12px) scale(.98); }
+}
+.dp-tl-atm { margin-left: auto; font-size: 11.5px; color: #bfe6c8; white-space: nowrap; }
+.dp-tl-atm small { font-size: 11px; letter-spacing: .08em; color: #8bc49a; font-weight: 700; margin-right: 3px; }
+.dp-tl-atm b { font-size: 16px; color: var(--v3-green); font-family: var(--v3-mono); }
+.dp-tl-atm i#dpRate { font-size: 11px; color: #7fd897; margin-left: 3px; }
+
+/* 진행바 + 모은 금액 / 남은 빚 */
+.dp-hud-tl .dp-debt-bar { height: 3px; margin: 2px 0 1px; background: rgba(242, 239, 232, .14); border-radius: 0; overflow: hidden; }
+.dp-hud-tl .dp-debt-bar i { background: linear-gradient(90deg, #ffb21e, var(--v3-amber)); }
+.dp-hud-tl .dp-tl-bot { justify-content: space-between; font-size: 11.5px; color: var(--v3-dim); gap: 6px; }
+.dp-have-lbl { white-space: nowrap; }
+.dp-have-lbl b { font-size: 14px; color: var(--v3-ivory); font-family: var(--v3-mono); }
+.dp-have-sep { font-style: normal; color: var(--v3-faint); margin: 0 1px; }
+.dp-tl-bot #dpDebtLeft { font-size: 12px; color: #ffc983; font-weight: 700; font-family: var(--v3-mono); white-space: nowrap; }
+.dp-tl-bot #dpDebtLeft.ok { color: var(--v3-green); }
+.dp-hud-tl .dp-tl-spins { align-items: center; gap: 6px; }
+.dp-tl-spinlbl small { font-size: 11px; letter-spacing: .04em; color: var(--v3-dim); font-weight: 700; }
+.dp-tl-spinlbl b { font-size: 17px; color: var(--v3-ivory); font-family: var(--v3-mono); }
+.dp-hud-tl .dp-spin-pips i { width: 7px; height: 7px; background: var(--v3-amber); border-radius: 0; }
+.dp-hud-tl .dp-spin-pips em { font-size: 11px; color: var(--v3-dim); }
+.dp-hud-tl .dp-round-pips { margin-left: auto; }
+.dp-hud-tl .dp-round-pips i { border-radius: 50%; width: 7px; height: 7px; }
+.dp-hud-tl .dp-hud-flags { gap: 3px; margin-top: 2px; }
+.dp-hud-tl .dp-flag { font-size: 11px; padding: 0 5px; line-height: 1.6; background: rgba(255, 255, 255, .04); border: 1px solid var(--v3-line); color: var(--v3-ivory); border-radius: 0; }
+
+/* HUD 우상단 — 티켓(♣ 초록) · 유물 슬롯 */
+.dp-hud-tr {
+  right: 10px; top: 50px; padding: 6px 12px 7px; background: #000; border: 1px solid var(--v3-line);
+  border-right: 2px solid var(--v3-green); border-radius: 0; box-shadow: 0 8px 24px rgba(0, 0, 0, .5);
+}
+.dp-tr-ticket { gap: 5px; }
+.dp-ticket-sym { font-size: 18px; color: var(--v3-green); font-style: normal; }
+.dp-tr-ticket b { font-size: 28px; line-height: 1; color: var(--v3-ivory); font-family: var(--v3-mono); }
+.dp-tr-slots { font-size: 11px; color: var(--v3-dim); letter-spacing: .02em; }
+.dp-tr-slots b { font-size: 14px; color: var(--v3-ivory); font-family: var(--v3-mono); }
+
+/* ── 3. 하단 리드아웃 (WIN THIS SPIN · LUCK) — 얇은 바 ───────────────────────── */
+.dp-readout {
+  left: 10px; bottom: 10px; height: 46px; padding: 0 12px; gap: 10px;
+  background: var(--v3-bg); border: 1px solid var(--v3-line); border-left: 2px solid var(--v3-amber);
+  border-radius: 0; max-width: 260px;
+}
+.dp-win-box small { font-size: 11px; letter-spacing: .14em; color: var(--v3-dim); }
+.dp-win-box b { font-size: 23px; color: var(--v3-amber); font-family: var(--v3-mono); }
+.dp-pat-empty { font-size: 12px; color: var(--v3-dim); }
+.dp-luck-badge { font-size: 11px; padding: 2px 7px; color: #c7f0d2; background: rgba(89, 224, 122, .08); border: 1px solid rgba(89, 224, 122, .4); border-radius: 0; letter-spacing: .06em; font-family: var(--v3-mono); }
+
+/* ── 4. 시점 바 · 하단 컨트롤 — 박스 대신 헤어라인 + 활성 앰버 밑줄 ─────────── */
+.dp-cambar { bottom: 10px; gap: 2px; padding: 2px; background: rgba(4, 4, 4, .72); border: 1px solid var(--v3-line); border-radius: 0; }
+.dp-cam {
+  height: 44px; min-width: 42px; padding: 0 9px; gap: 5px; border-radius: 0;
+  border: 0; border-bottom: 2px solid transparent; background: transparent;
+  color: var(--v3-dim); font-size: 12px; font-weight: 700; letter-spacing: .02em;
+}
+.dp-cam i { font-size: 14px; opacity: .85; }
+.dp-cam:hover { color: var(--v3-ivory); background: rgba(255, 255, 255, .05); }
+.dp-cam.on { border-bottom-color: var(--v3-amber); background: rgba(255, 209, 92, .08); color: var(--v3-amber); }
+.dp-controls { right: 10px; bottom: 10px; gap: 6px; }
+.dp-spin-btn {
+  min-height: 48px; min-width: 132px; padding: 4px 18px; border-radius: 0;
+  border: 1px solid var(--v3-amber); background: rgba(255, 209, 92, .10); color: #fff3c8;
+}
+.dp-spin-btn .dp-spin-lbl { font-size: 17px; letter-spacing: .04em; }
+.dp-spin-btn small { font-size: 11px; opacity: .88; }
+.dp-spin-btn:hover:not(:disabled) { background: rgba(255, 209, 92, .2); }
+.dp-mini-btn { min-height: 48px; padding: 4px 14px; font-size: 14px; border-radius: 0; border: 1px solid var(--v3-line); background: rgba(0, 0, 0, .6); color: var(--v3-ivory); }
+.dp-mini-btn small { font-size: 11px; }
+.dp-side-toggle { right: 10px; bottom: 68px; height: 42px; padding: 0 14px; font-size: 12px; letter-spacing: .03em; border: 1px solid var(--v3-line); border-radius: 0; background: rgba(0, 0, 0, .66); color: var(--v3-ivory); }
+.dp-side-toggle:hover { border-color: var(--v3-amber); color: var(--v3-amber); }
+.dp-side-toggle span { font-size: 14px; }
+.dp-charm-buttons { right: 10px; bottom: 118px; gap: 5px; }
+.dp-cbtn { font-size: 12px; padding: 5px 10px; border-radius: 0; }
+.dp-cbtn-charge { font-size: 11px; }
+.dp-cbtn.ready { border-color: var(--v3-amber); box-shadow: 0 0 0 1px rgba(255, 209, 92, .35), 0 0 14px rgba(255, 209, 92, .35); }
+.dp-subtitle { bottom: 68px; font-size: 13px; letter-spacing: .01em; }
+.dp-buynow { padding: 6px 18px; min-width: 150px; border-radius: 0; }
+.dp-buynow span { font-size: 18px; }
+.dp-buynow small { font-size: 11px; }
+.dp-shop-reroll { height: 46px; border-radius: 0; font-size: 14px; }
+.dp-lookarrow { border-radius: 0; border-color: var(--v3-line); background: rgba(0, 0, 0, .45); }
+.dp-lookarrow:hover { border-color: var(--v3-amber); color: var(--v3-amber); }
+
+/* ── 5. 사이드 패널(유물 · ATM · 상점) — 순수 블랙 + 좌측 헤어라인 ─────────── */
+.dp-side { border-left: 1px solid var(--v3-line); background: #050505; box-shadow: -18px 0 48px rgba(0, 0, 0, .6); }
+.dp-tabs { border-bottom: 1px solid var(--v3-line); }
+.dp-tab { font-size: 13.5px; font-weight: 700; padding: 12px 6px; color: var(--v3-dim); letter-spacing: .04em; border-bottom: 2px solid transparent; border-radius: 0; }
+.dp-tab i { font-size: 11px; color: var(--v3-faint); }
+.dp-tab.on { color: var(--v3-amber); border-bottom-color: var(--v3-amber); }
+.dp-pane-head b { font-size: 15px; letter-spacing: .02em; }
+.dp-pane-head > small { font-size: 11px; color: var(--v3-dim); line-height: 1.5; }
+.dp-charm-top b, .dp-offer-name b { font-size: 14.5px; }
+.dp-charm-en, .dp-offer-name small { font-size: 11px; letter-spacing: .08em; color: var(--v3-faint); }
+.dp-charm-body p, .dp-offer-desc { font-size: 12.5px; line-height: 1.55; color: var(--v3-ivory); }
+.dp-charm-tags i, .dp-offer-tags i { font-size: 11px; padding: 0 5px; color: var(--v3-dim); background: transparent; border: 1px solid var(--v3-line); border-radius: 0; }
+.dp-rar { font-size: 11px; padding: 0 5px; border-radius: 0; }
+.dp-mini { font-size: 12px; padding: 6px 10px; min-height: 36px; border-radius: 0; }
+.dp-reroll { font-size: 12.5px; min-height: 40px; padding: 6px 12px; border-radius: 0; }
+.dp-buy { height: 42px; font-size: 14px; border-radius: 0; letter-spacing: .03em; }
+.dp-buy b { font-size: 15px; }
+.dp-offer-hint { font-size: 11px; color: var(--v3-faint); }
+.dp-atm-line small { font-size: 12px; color: var(--v3-dim); }
+.dp-atm-line b { font-size: 18px; font-family: var(--v3-mono); }
+.dp-atm-btns .dp-mini { font-size: 12px; padding: 8px 4px; min-height: 40px; }
+.dp-paydebt { font-size: 15px; border-radius: 0; }
+.dp-atm-note, .dp-shop-note { font-size: 11.5px; line-height: 1.55; color: var(--v3-dim); }
+.dp-pack-head b { font-size: 14px; }
+.dp-drawer-head b { font-size: 13px; }
+.dp-drawer-item b { font-size: 13px; }
+.dp-empty b { font-size: 15px; }
+.dp-empty small { font-size: 12px; }
+
+/* ── 6. 모달 공통 — 코너 브래킷 · 1px 헤어라인 · 각진 카드 ─────────────────── */
+.dp-modal-back { background: rgba(2, 2, 2, .78); }
+.dp-modal {
+  position: relative; background: var(--v3-solid); border: 1px solid var(--v3-line-strong);
+  border-radius: 0; box-shadow: 0 24px 90px rgba(0, 0, 0, .85);
+}
+.dp-modal::before {
+  content: ''; position: absolute; inset: -1px; pointer-events: none;
+  background:
+    linear-gradient(var(--v3-amber), var(--v3-amber)) 0 0 / 16px 1px no-repeat,
+    linear-gradient(var(--v3-amber), var(--v3-amber)) 0 0 / 1px 16px no-repeat,
+    linear-gradient(var(--v3-amber), var(--v3-amber)) 100% 0 / 16px 1px no-repeat,
+    linear-gradient(var(--v3-amber), var(--v3-amber)) 100% 0 / 1px 16px no-repeat,
+    linear-gradient(var(--v3-amber), var(--v3-amber)) 0 100% / 16px 1px no-repeat,
+    linear-gradient(var(--v3-amber), var(--v3-amber)) 0 100% / 1px 16px no-repeat,
+    linear-gradient(var(--v3-amber), var(--v3-amber)) 100% 100% / 16px 1px no-repeat,
+    linear-gradient(var(--v3-amber), var(--v3-amber)) 100% 100% / 1px 16px no-repeat;
+}
+.dp-mk { font-size: 11px; letter-spacing: .18em; color: var(--v3-amber); }
+.dp-modal-head h3 { font-size: 20px; letter-spacing: .02em; color: var(--v3-ivory); }
+.dp-modal-x { width: 40px; height: 40px; font-size: 16px; border-radius: 0; border: 1px solid var(--v3-line); background: transparent; color: var(--v3-ivory); }
+.dp-btn { min-height: 42px; font-size: 14px; border-radius: 0; letter-spacing: .04em; font-weight: 700; }
+.dp-btn-gold { border: 1px solid var(--v3-amber); background: rgba(255, 209, 92, .12); color: #fff3c8; }
+.dp-btn-ghost { border: 1px solid var(--v3-line); background: transparent; color: var(--v3-ivory); }
+.dp-modal-note { font-size: 12px; color: var(--v3-dim); }
+.dp-rec small { font-size: 11px; color: var(--v3-faint); letter-spacing: .06em; }
+.dp-rec b { font-size: 15px; font-family: var(--v3-mono); }
+.dp-codex-head b { font-size: 14px; }
+.dp-card b { font-size: 14px; }
+.dp-card small.en { font-size: 11px; color: var(--v3-faint); }
+.dp-card p { font-size: 12px; line-height: 1.5; }
+.dp-hard-toggle { font-size: 14px; }
+.dp-hard-row small { font-size: 11.5px; }
+.dp-help-body p, .dp-guide-body p, .dp-intro-list li { font-size: 13.5px; line-height: 1.66; color: var(--v3-ivory); }
+.dp-help-body code, .dp-guide-body code { font-size: 12.5px; color: var(--v3-amber); }
+.dp-help-credit { font-size: 11.5px !important; color: var(--v3-dim) !important; }
+.dp-guide-head h3 { font-size: 19px; letter-spacing: .01em; }
+.dp-guide-foot .dp-btn { font-size: 13px; }
+.dp-guide-dots i { width: 14px; height: 2px; border-radius: 0; background: var(--v3-line-strong); }
+.dp-guide-dots i.on { background: var(--v3-amber); }
+/* 인트로 세세한 설명 — 쉬운 목록 + 숫자 예시 박스 */
+.dp-gi-list { margin: 4px 0 8px; padding: 0; list-style: none; display: grid; gap: 5px; }
+.dp-gi-list li { position: relative; padding-left: 15px; font-size: 13px; line-height: 1.62; color: var(--v3-ivory); }
+.dp-gi-list li::before { content: ''; position: absolute; left: 2px; top: .62em; width: 5px; height: 5px; background: var(--v3-amber); }
+.dp-gi-list b { color: #fff6d8; }
+.dp-guide-body .dp-gi-ex { margin: 6px 0 4px; padding: 6px 10px; border-left: 2px solid var(--v3-amber); background: rgba(255, 209, 92, .07); font-size: 12.5px; color: #ffe9b0; line-height: 1.55; }
+.dp-ending p { font-size: 14px; line-height: 1.6; }
+.dp-ending h3 em { font-size: 16px; font-style: normal; }
+.dp-ending-card { font-size: 12.5px; color: var(--v3-dim); }
+.dp-end-stats small { font-size: 11px; color: var(--v3-faint); }
+.dp-end-stats b { font-size: 14px; font-family: var(--v3-mono); }
+.dp-key h3 { font-size: 24px; letter-spacing: .04em; }
+.dp-key p { font-size: 14px; line-height: 1.62; color: var(--v3-ivory); }
+.dp-key-sub { font-size: 12px !important; color: var(--v3-dim) !important; }
+.dp-credit-row b { font-size: 13px; }
+.dp-credit-row span { font-size: 12px; line-height: 1.55; color: var(--v3-dim); }
+.dp-credit-row a { font-size: 11px; }
+.dp-toast { font-size: 13px; border-radius: 0; }
+
+/* ── 7. 구매 확인 · 정산 카드 ──────────────────────────────────────────────── */
+.dp-bc-k { font-size: 11px; letter-spacing: .14em; }
+.dp-bc-title { font-size: 19px; }
+.dp-bc-sub { font-size: 12px; }
+.dp-bc-desc { font-size: 13.5px; line-height: 1.55; }
+.dp-bc-trait { font-size: 12.5px; }
+.dp-bc-state { font-size: 13px; }
+.dp-bc-state b { font-size: 15px; font-family: var(--v3-mono); }
+.dp-rsum {
+  width: 320px; border-radius: 0; background: #050505; border: 1px solid var(--v3-line-strong);
+  position: relative; box-shadow: 0 18px 60px rgba(0, 0, 0, .8);
+}
+.dp-rsum::before {
+  content: ''; position: absolute; inset: -1px; pointer-events: none;
+  background:
+    linear-gradient(var(--v3-amber), var(--v3-amber)) 0 0 / 14px 1px no-repeat, linear-gradient(var(--v3-amber), var(--v3-amber)) 0 0 / 1px 14px no-repeat,
+    linear-gradient(var(--v3-amber), var(--v3-amber)) 100% 0 / 14px 1px no-repeat, linear-gradient(var(--v3-amber), var(--v3-amber)) 100% 0 / 1px 14px no-repeat,
+    linear-gradient(var(--v3-amber), var(--v3-amber)) 0 100% / 14px 1px no-repeat, linear-gradient(var(--v3-amber), var(--v3-amber)) 0 100% / 1px 14px no-repeat,
+    linear-gradient(var(--v3-amber), var(--v3-amber)) 100% 100% / 14px 1px no-repeat, linear-gradient(var(--v3-amber), var(--v3-amber)) 100% 100% / 1px 14px no-repeat;
+}
+.dp-rsum .rs-k { font-size: 11px; letter-spacing: .16em; color: var(--v3-amber); }
+.dp-rsum .rs-title { font-size: 17px; }
+.dp-rsum .rs-won span { font-size: 12px; }
+.dp-rsum .rs-won b { font-size: 32px; font-family: var(--v3-mono); color: var(--v3-amber); }
+.dp-rsum .rs-rows { font-size: 13px; }
+.dp-rsum .rs-rows b { font-size: 15px; font-family: var(--v3-mono); }
+.dp-rsum .rs-state { font-size: 12px; }
+.dp-rsum .rs-state b { font-size: 14px; }
+.dp-rsum-btn { font-size: 15px; border-radius: 0; }
+
+/* ── 8. 전화 통화 — 블랙 말풍선 + 3지선다 카드 (IMG_8850 1:1) ──────────────── */
+.dp-modal-phone .dp-phone-bubble { background: #050505; border: 1px solid var(--v3-line-strong); border-radius: 0; position: relative; }
+.dp-modal-phone .dp-phone-bubble::after { content: ''; position: absolute; left: -9px; top: 26px; border: 8px solid transparent; border-right-color: var(--v3-line-strong); border-left: 0; }
+.dp-modal-phone .dp-phone-say { font-size: 27px; letter-spacing: .01em; color: var(--v3-ivory); }
+.dp-modal-phone .dp-phone-sub { font-size: 13px; color: var(--v3-dim); }
+.dp-modal-phone .dp-phone-line.tone-red { color: var(--v3-red); }
+.dp-modal-phone .dp-phone-line.tone-white { color: var(--v3-amber); }
+.dp-modal-phone .dp-phone-bubble .dp-mk { font-size: 11px; }
+.dp-modal-phone .dp-call-opt { border-radius: 0; background: #050505; border: 1px solid var(--v3-line); }
+.dp-modal-phone .dp-call-opt:hover, .dp-modal-phone .dp-call-opt.sel { border-color: var(--v3-amber); box-shadow: inset 0 0 0 1px rgba(255, 209, 92, .5); }
+.dp-modal-phone .dp-call-opt.tone-red:hover { border-color: var(--v3-red); }
+.dp-modal-phone .dp-call-q { font-size: 16px; }
+.dp-modal-phone .dp-call-d { font-size: 13.5px; line-height: 1.55; }
+.dp-modal-phone .dp-call-tag { font-size: 11px; }
+.dp-modal-phone .dp-call-pick { font-size: 12px; }
+.dp-modal-phone .dp-call-tool { font-size: 15px; border-radius: 0; }
+.dp-modal-phone .dp-call-tool.dp-call-skip { font-size: 12px; color: var(--v3-dim); border: 1px solid transparent; background: transparent; margin-left: auto; }
+.dp-modal-phone .dp-call-tool.dp-call-skip:hover { color: var(--v3-red); border-color: rgba(255, 77, 90, .5); }
+.dp-modal-phone .dp-call-tool.dp-call-skip.armed { color: #fff; border: 1px solid var(--v3-red); background: rgba(255, 77, 90, .22); }
+.dp-modal-phone .dp-call-tools { border-top: 1px solid var(--v3-line); padding-top: 8px; margin-top: 10px; }
+.dp-modal-phone .dp-call-note { font-size: 11px; color: var(--v3-dim); }
+.dp-modal-phone .dp-call-decline { font-size: 13px; border-radius: 0; }
+.dp-modal-phone .dp-red-callout, .dp-modal-phone .dp-white-callout { font-size: 12px; border-radius: 0; }
+
+/* ── 9. 상점 툴팁 — 순수 블랙 + 헤어라인 ──────────────────────────────────── */
+.dp-shop-tip { border-radius: 0; background: #050505; border: 1px solid var(--v3-line-strong); box-shadow: 0 18px 50px rgba(0, 0, 0, .8); }
+.dp-shop-tip .dst-top b { font-size: 16px; }
+.dp-shop-tip .dst-top small { font-size: 11px; color: var(--v3-faint); letter-spacing: .06em; }
+.dp-shop-tip .dst-rar { font-size: 11px; }
+.dp-shop-tip .dst-desc { font-size: 13px; line-height: 1.5; color: var(--v3-ivory); }
+.dp-shop-tip .dst-tags i { font-size: 11px; color: var(--v3-dim); }
+.dp-shop-tip .dst-trait { font-size: 12px; }
+.dst-state { font-size: 12.5px; }
+.dst-state b { font-size: 13.5px; font-family: var(--v3-mono); }
+.dp-chip { font-size: 12px; border-radius: 0; }
+.dp-chip b { font-size: 12.5px; font-family: var(--v3-mono); }
+.dp-chip small { font-size: 11px; }
+.dp-chip-sym { font-size: 11px; }
+
+/* ── 10. 카운트다운 ────────────────────────────────────────────────────────── */
+.dp-countdown { background: rgba(5, 2, 2, .95); border: 1px solid rgba(255, 77, 90, .6); border-radius: 0; }
+.dp-cd-sub { font-size: 13px; }
+.dp-cd-btn { font-size: 13px; min-height: 42px; border-radius: 0; }
+
+/* ── 11. 잭팟/메가 타이포 — 고대비 볼드 키네틱 ─────────────────────────────── */
+.dp-mega-title { letter-spacing: .06em; }
+.dp-mega-amt { font-family: var(--v3-mono); letter-spacing: .01em; }
+.dp-jackpot-burst b { font-family: var(--v3-mono); letter-spacing: .08em; }
+
+/* ── 12. 홈 — 시네마틱 다크 미니멀 ─────────────────────────────────────────── */
+.dp-home-top { align-items: center; }
+.dp-home-ver { font-size: 11px; letter-spacing: .24em; color: var(--v3-faint); }
+.dp-presence {
+  display: inline-flex; align-items: center; gap: 6px; margin-left: auto;
+  font-size: 11.5px; letter-spacing: .04em; color: var(--v3-dim);
+  padding: 4px 10px; border: 1px solid var(--v3-line); background: rgba(0, 0, 0, .55);
+}
+.dp-presence[hidden] { display: none; }
+.dp-presence b { font-family: var(--v3-mono); font-size: 13px; color: var(--v3-green); }
+.dp-presence-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--v3-green); box-shadow: 0 0 8px rgba(89, 224, 122, .8); animation: dpDotPulse 2.4s ease-in-out infinite; }
+.dp-presence.zero .dp-presence-dot { background: var(--v3-faint); box-shadow: none; animation: none; }
+.dp-presence.zero b { color: var(--v3-dim); }
+@keyframes dpDotPulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+.dp-home-kicker { font-size: 11px; letter-spacing: .32em; color: var(--v3-amber); }
+.dp-home-logo { font-family: var(--v3-mono); font-size: clamp(46px, 9vw, 96px); letter-spacing: .06em; color: var(--v3-ivory); line-height: .95; }
+.dp-home-logo em { font-style: normal; color: var(--v3-amber); }
+.dp-home-sub { font-size: 13px; line-height: 1.7; color: var(--v3-dim); }
+.dp-home-sub b { color: var(--v3-amber); font-family: var(--v3-mono); }
+.dp-menu { gap: 0; border-top: 1px solid var(--v3-line); max-width: 420px; }
+.dp-mitem {
+  border: 0; border-bottom: 1px solid var(--v3-line); border-radius: 0; background: transparent;
+  min-height: 48px; padding: 10px 6px 10px 12px; text-align: left; position: relative;
+  transition: background .15s, padding-left .15s;
+}
+.dp-mitem::before { content: ''; position: absolute; left: 0; top: 50%; width: 0; height: 1px; background: var(--v3-amber); transition: width .15s; }
+.dp-mitem b { font-size: 18px; letter-spacing: .02em; color: var(--v3-ivory); }
+.dp-mitem small.en { font-size: 11px; letter-spacing: .18em; color: var(--v3-faint); }
+.dp-mitem:hover:not(:disabled), .dp-mitem:focus-visible { background: rgba(255, 209, 92, .06); padding-left: 22px; }
+.dp-mitem:hover:not(:disabled)::before { width: 14px; }
+.dp-mitem:hover:not(:disabled) b { color: var(--v3-amber); }
+.dp-mitem-main b { color: var(--v3-amber); }
+.dp-mitem-main small.en { color: rgba(255, 209, 92, .7); }
+.dp-mitem:disabled { opacity: .36; }
+.dp-menu-sep { display: none; }
+.dp-menu-row { display: contents; }
+.dp-home-foot { font-size: 11px; letter-spacing: .06em; color: var(--v3-faint); }
+.dp-home-credit { color: var(--v3-faint); }
+.dp-credit-mini { border-radius: 0; border: 1px solid var(--v3-line); background: transparent; color: var(--v3-dim); }
+
+/* 도감 */
+.dp-gallery { background: rgba(3, 3, 3, .92); }
+.dp-gal-top { border-bottom: 1px solid var(--v3-line); }
+.dp-gal-title small { letter-spacing: .22em; color: var(--v3-amber); }
+.dp-gal-list button, .dp-gal-item { border-radius: 0; }
+
+/* ══ 모바일 세로 (≤759px) ═══════════════════════════════════════════════════ */
+@media (max-width: 759px) {
+  .dp-game .dp-top { height: 46px; padding: 0 6px; gap: 4px; }
+  .dp-game .dp-top .dp-back, #dpBackOv.dp-back { height: 40px; min-width: 64px; padding: 0 10px; font-size: 12.5px; }
+  .dp-hud-tl { left: 6px; top: 50px; width: min(232px, 62vw); padding: 6px 8px 6px; }
+  .dp-hud-tl #dpCoins { font-size: 27px; }
+  .dp-coin-sym { font-size: 16px; }
+  .dp-coin-delta { left: 112px; font-size: 15px; }
+  .dp-dl-k { font-size: 11.5px; }
+  .dp-dl-k b, .dp-dl-goal b { font-size: 15px; }
+  .dp-dl-goal { font-size: 11.5px; }
+  .dp-tl-atm { font-size: 11px; }
+  .dp-tl-atm b { font-size: 14px; }
+  .dp-hud-tl .dp-tl-bot { font-size: 11px; gap: 4px; }
+  .dp-have-lbl b { font-size: 13px; }
+  .dp-tl-bot #dpDebtLeft { font-size: 11px; }
+  .dp-tl-spinlbl b { font-size: 15px; }
+  .dp-hud-tr { right: 6px; top: 50px; padding: 5px 9px 6px; }
+  .dp-tr-ticket b { font-size: 24px; }
+  .dp-readout { left: 6px; bottom: 106px; height: 42px; max-width: calc(100vw - 130px); padding: 0 8px; gap: 6px; }
+  .dp-win-box b { font-size: 19px; }
+  .dp-cambar { left: 6px; right: 6px; bottom: 58px; height: 44px; gap: 0; }
+  .dp-cam { height: 40px; padding: 0 8px; font-size: 11.5px; }
+  .dp-controls { right: 6px; bottom: 6px; gap: 5px; }
+  .dp-spin-btn { min-height: 46px; min-width: 104px; padding: 3px 10px; }
+  .dp-side-toggle { right: 6px; bottom: 158px; height: 40px; padding: 0 11px; font-size: 11px; }
+  .dp-subtitle { bottom: 206px; font-size: 12px; }
+  .dp-gi-list li { font-size: 12.5px; line-height: 1.58; }
+  .dp-guide-body .dp-gi-ex { font-size: 12px; }
+  .dp-modal-phone .dp-phone-say { font-size: 20px; }
+  .dp-modal-phone .dp-call-tool.dp-call-skip { font-size: 12px; }
+  .dp-presence { font-size: 11px; padding: 3px 8px; }
+}
+
+/* ══ 가로 폰 (높이 ≤ 520px) ═════════════════════════════════════════════════ */
+@media (min-width: 760px) and (max-height: 520px) {
+  .dp-game .dp-top { height: 44px; }
+  .dp-hud-tl { left: 8px; top: 48px; width: 238px; padding: 5px 9px 5px; }
+  .dp-hud-tl #dpCoins { font-size: 24px; }
+  .dp-coin-sym { font-size: 15px; }
+  .dp-tl-hold { min-height: 25px; }
+  .dp-dl-k { font-size: 11px; }
+  .dp-dl-k b, .dp-dl-goal b { font-size: 14px; }
+  .dp-tl-atm b { font-size: 13px; }
+  .dp-tl-spinlbl b { font-size: 14px; }
+  .dp-hud-tr { right: 8px; top: 48px; }
+  .dp-readout { left: 8px; bottom: 6px; height: 42px; max-width: 205px; }
+  .dp-cambar { bottom: 6px; max-width: 404px; gap: 0; padding: 0; }
+  .dp-cam { height: 42px; min-width: 40px; padding: 0 6px; font-size: 11px; }
+  .dp-controls { right: 8px; bottom: 6px; }
+  .dp-side-toggle { right: 8px; bottom: 58px; height: 40px; font-size: 11px; }
+  .dp-subtitle { bottom: 52px; }
+  .dp-gi-list li { font-size: 12.5px; line-height: 1.55; }
+  .dp-guide-body .dp-gi-ex { font-size: 12px; }
+}
+@media (orientation: landscape) and (max-height: 340px) {
+  .dp-hud-tl { top: 44px; width: 226px; padding: 4px 8px 4px; }
+  .dp-hud-tl #dpCoins { font-size: 22px; }
+  .dp-coin-delta { left: 96px; font-size: 14px; }
+  .dp-hud-tl .dp-tl-hold { min-height: 22px; }
+  .dp-hud-tr { top: 44px; }
+  .dp-readout { max-width: 176px; height: 40px; }
+  .dp-cam { height: 40px; padding: 0 7px; }
+  .dp-spin-btn { min-height: 44px; }
+  .dp-gi-list li { font-size: 12px; line-height: 1.5; }
+  .dp-guide-body p, .dp-intro-list li { font-size: 12px; }
+}
+@media (max-width: 379px) {
+  .dp-hud-tl { width: min(216px, 60vw); }
+  .dp-coin-delta { left: 104px; }
+  .dp-game .dp-top .dp-tbtn { min-width: 36px; padding: 0 6px; }
+}
+
+/* ── 13. 새 업데이트 배너 · What's New 패치노트 (v3.0.0) ────────────────────── */
+.dp-update-banner {
+  position: fixed; top: 0; left: 50%; transform: translateX(-50%); z-index: 90;
+  display: flex; align-items: center; gap: 10px; max-width: 96vw;
+  padding: 6px 8px 6px 12px; background: #050505; border: 1px solid var(--v3-amber); border-top: 0;
+  color: var(--v3-ivory); font-size: 12.5px; font-weight: 700; letter-spacing: .02em;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .7);
+}
+.dp-update-banner[hidden] { display: none; }
+.dp-update-banner .dp-ub-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--v3-amber); box-shadow: 0 0 8px rgba(255, 209, 92, .8); flex-shrink: 0; }
+.dp-update-banner button {
+  height: 32px; padding: 0 12px; border: 1px solid var(--v3-amber); background: rgba(255, 209, 92, .14);
+  color: var(--v3-amber); font-size: 12px; font-weight: 800; border-radius: 0; cursor: pointer; white-space: nowrap;
+}
+.dp-update-banner button:hover { background: rgba(255, 209, 92, .26); }
+.dp-wn-list { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; gap: 7px; max-height: 54vh; overflow-y: auto; }
+.dp-wn-list li { display: flex; gap: 10px; font-size: 13px; line-height: 1.58; color: var(--v3-ivory); align-items: flex-start; }
+.dp-wn-list .wn-num { flex-shrink: 0; width: 22px; font-family: var(--v3-mono); font-size: 12px; color: var(--v3-amber); padding-top: 2px; }
+.dp-modal-whatsnew .dp-modal { width: min(560px, 94vw); }
+@media (max-width: 759px) { .dp-wn-list li { font-size: 12.5px; } .dp-update-banner { font-size: 11.5px; padding: 5px 6px 5px 10px; gap: 6px; } }

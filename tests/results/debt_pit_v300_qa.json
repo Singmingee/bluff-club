@@ -1,0 +1,627 @@
+{
+ "pass": 137,
+ "fail": 0,
+ "results": [
+  {
+   "name": "static: DP_VERSION 3.0.0 · DP_LABEL v3.0.0",
+   "ok": true
+  },
+  {
+   "name": "static: index ?v=3.0.0 캐시버스트 전체 · v300.css 링크",
+   "ok": true
+  },
+  {
+   "name": "static: JS import 쿼리 3.0.0",
+   "ok": true
+  },
+  {
+   "name": "static: version.json — v 300 · label v3.0.0 · notes 공개 문구(관리자 비노출)",
+   "ok": true
+  },
+  {
+   "name": "static: bluff-club 루트(BUCKSHOT 본체) 무변경 — git diff 없음",
+   "ok": true
+  },
+  {
+   "name": "glb: garage_table_old_2.glb 존재 · WebP 텍스처 · 경량(≤0.6MB)",
+   "ok": true,
+   "info": "{'size': 454212, 'magic_ok': True, 'imgs': ['image/webp', 'image/webp', 'image/webp'], 'mats': [['baseColorTexture', 'metallicRoughnessTexture']], 'nodes': 6}"
+  },
+  {
+   "name": "glb: rusted_metal_shelf.glb 존재 · WebP 텍스처 · 경량(≤0.5MB)",
+   "ok": true,
+   "info": "{'size': 344864, 'magic_ok': True, 'imgs': ['image/webp', 'image/webp', 'image/webp'], 'mats': [['baseColorTexture', 'metallicRoughnessTexture']], 'nodes': 6}"
+  },
+  {
+   "name": "glb: alarm_button.glb 존재 · WebP 텍스처 · 경량(≤0.3MB)",
+   "ok": true,
+   "info": "{'size': 174732, 'magic_ok': True, 'imgs': ['image/webp', 'image/webp', 'image/webp'], 'mats': [['baseColorTexture', 'metallicRoughnessTexture']], 'nodes': 3}"
+  },
+  {
+   "name": "glb: fan_industrial.glb 존재 · WebP 텍스처 · 경량(≤0.8MB)",
+   "ok": true,
+   "info": "{'size': 621348, 'magic_ok': True, 'imgs': ['image/webp', 'image/webp', 'image/webp'], 'mats': [['baseColorTexture', 'metallicRoughnessTexture']], 'nodes': 5}"
+  },
+  {
+   "name": "glb: old_rusty_townhall_clock.glb 존재 · WebP 텍스처 · 경량(≤3.2MB)",
+   "ok": true,
+   "info": "{'size': 2994004, 'magic_ok': True, 'imgs': ['image/webp', 'image/webp', 'image/webp', 'image/webp', 'image/webp', 'image/webp'], 'mats': [['baseColorTexture', 'metallicRoughnessTexture'], ['baseColorTexture', 'metallicRoughnessTexture']], 'nodes': 6}"
+  },
+  {
+   "name": "glb: CREDITS.md CC BY 4.0 출처 5건 추가",
+   "ok": true
+  },
+  {
+   "name": "room3d: FILES 5종 등록 + LOAD_CORE 합류",
+   "ok": true
+  },
+  {
+   "name": "room3d: 코드 BoxGeometry 탁자·선반 제거 (woodParts/rack post 없음)",
+   "ok": true
+  },
+  {
+   "name": "room3d: 벽시계 투명 바늘 레이어 + 실사 시계 중앙",
+   "ok": true
+  },
+  {
+   "name": "room3d: 리롤 = alarm_button.glb + pressReroll/누름 애니메이션 유지",
+   "ok": true
+  },
+  {
+   "name": "room3d: 선풍기 = fan_industrial.glb (코드 날개 제거)",
+   "ok": true
+  },
+  {
+   "name": "room3d: 포스터 1024×1510 캔버스 · LinearFilter · anisotropy 16",
+   "ok": true
+  },
+  {
+   "name": "room3d: 버튼 접지 ARC.BTN y=0.70(실측 상판) · 금색 펄스 · reducedFlash",
+   "ok": true
+  },
+  {
+   "name": "room3d: slot 정면 줌인 전진 (p z 0.05 · fov 52)",
+   "ok": true
+  },
+  {
+   "name": "room3d: shopPortrait 세로 상점 프리셋 + effectivePreset",
+   "ok": true
+  },
+  {
+   "name": "room3d: ATM 기한 라벨·CRT 동일 deadline 참조",
+   "ok": true
+  },
+  {
+   "name": "room3d: GALLERY 27종 (실사 5종 추가)",
+   "ok": true
+  },
+  {
+   "name": "index: 27 MODELS 표기",
+   "ok": true
+  },
+  {
+   "name": "audio: createOscillator 0건 (audio.js/app.js/room3d.js)",
+   "ok": true
+  },
+  {
+   "name": "audio: 레이어링 레시피(layered) — 레버·릴정지·당첨·잭팟·666·전화·서랍·상점·ATM",
+   "ok": true
+  },
+  {
+   "name": "audio: Room Reverb Convolver 센드(14% wet 내외) + BGM 덕킹",
+   "ok": true
+  },
+  {
+   "name": "audio: 미세 피치/볼륨 랜덤화 (±3.5% / ±5%)",
+   "ok": true
+  },
+  {
+   "name": "audio: MAP 모든 파일 assets/sfx 실재",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audio: volumedetect 전 SFX 클리핑 0건 (max ≤ −0.3 dB)",
+   "ok": true,
+   "info": "{'clips': [], 'worst': -0.3}"
+  },
+  {
+   "name": "audio: BGM 3종 실재 · 앱 배선 layered 호출",
+   "ok": true
+  },
+  {
+   "name": "ui v300: 토큰(앰버/초록/레드/아이보리) + 1px 헤어라인 + 코너 브래킷",
+   "ok": true
+  },
+  {
+   "name": "ui v300: 레트로 레이어 z-index 2 (UI 텍스트 위 겹침 제거) · 강도 완화",
+   "ok": true
+  },
+  {
+   "name": "ui v300: ← 홈 nowrap · flex-shrink 0",
+   "ok": true
+  },
+  {
+   "name": "ui v300: HUD 라벨 3단(보유/ATM/모은 금액/남은/남은 스핀) + +N Φ 팝업",
+   "ok": true
+  },
+  {
+   "name": "ui v300: 4뷰포트 미디어쿼리",
+   "ok": true
+  },
+  {
+   "name": "ui v300: 홈 접속자 배지 · 업데이트 배너 · What's New 스타일",
+   "ok": true
+  },
+  {
+   "name": "app: HUD 새 구조 — 기한/목표/보유/ATM/모은 금액/남은/남은 스핀",
+   "ok": true
+  },
+  {
+   "name": "app: 전화 오버레이 정리(closeAuxOverlays) · closeModal 가드 · Esc 로 전화 안 닫힘",
+   "ok": true
+  },
+  {
+   "name": "app: 넘기기 2단 확인(armed) · 통화 중 사이드/회전 가드",
+   "ok": true
+  },
+  {
+   "name": "engine: chooseCall — pendingCall/선택지 유효 시 phase 완화(스킵 0)",
+   "ok": true
+  },
+  {
+   "name": "app: 비줌인 결제 가드 — UV 스핀은 focus==='slot' 에서만 · chooseSpinsHalf 줌인 가드",
+   "ok": true
+  },
+  {
+   "name": "app: 인트로 세세한 설명 9페이지(①~⑨) + 예시 박스",
+   "ok": true
+  },
+  {
+   "name": "app: 업데이트 배너(version.json fetch) · What's New 1회(seenVersion) · 패치노트 버튼",
+   "ok": true
+  },
+  {
+   "name": "presence: 전용 /debtPit 네임스페이스 · 25s hb · 90s TTL · visibilitychange 정리",
+   "ok": true
+  },
+  {
+   "name": "presence: adminLogs 12s 타임아웃 GET 3회 재시도",
+   "ok": true
+  },
+  {
+   "name": "admin: 접속자 · 유저 로그 탭 + 헤더 배지 + 필터/검색/숨김/더 보기",
+   "ok": true
+  },
+  {
+   "name": "admin: 유저용 비노출 — index/홈에 관리자·유저 로그 문구 없음",
+   "ok": true
+  },
+  {
+   "name": "load: room ready (1024)",
+   "ok": true
+  },
+  {
+   "name": "load: console errors 0",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "load: WebGL 컨텍스트 손실 0",
+   "ok": true
+  },
+  {
+   "name": "whatsnew: 홈 진입 시 What's New v3.0.0 자동 모달 1회",
+   "ok": true
+  },
+  {
+   "name": "whatsnew: 공개 문구만(관리자/유저 로그 비노출)",
+   "ok": true
+  },
+  {
+   "name": "whatsnew: 닫으면 seenVersion = 3.0.0",
+   "ok": true
+  },
+  {
+   "name": "whatsnew: 닫은 뒤 auto 재호출해도 재노출 0",
+   "ok": true
+  },
+  {
+   "name": "presence: 실시간 접속자 폴링 → 홈 배지 표시",
+   "ok": true
+  },
+  {
+   "name": "presence: 온라인 목록에 신선한 2명(Ace·Bolt) · 90초 TTL 만료 GhostOld 제외",
+   "ok": true,
+   "info": "{'badge': '2\\n명 접속 중', 'online': 2, 'names': ['Ace', 'Bolt'], 'st': {'started': True, 'base': 'https://card-game-e5dc6-default-rtdb.firebaseio.com/debtPit', 'online': 2, 'me': 's137256cd1e522793', 'pollMs': 5000, 'heartbeatMs': 25000, 'ttlMs': 90000}}"
+  },
+  {
+   "name": "presence: 하트비트 PUT 기록 (25s 주기 · /debtPit/presence)",
+   "ok": true,
+   "info": "[{'id': 's137256cd1e522793', 'uid': 'dp_2efd944ba005', 'name': 'dp_2efd944', 'isGuest': True, 'device': 'pc', 'screen': 'home', 'deadline': 1, 'phase': 'home', 'lastSeen': 1798358661307}]"
+  },
+  {
+   "name": "presence: 홈 배지 미니멀 1줄 — \"N명 접속 중\"",
+   "ok": true
+  },
+  {
+   "name": "update: 실제 version.json(v300) 과 현재(v3.0.0) 같으면 배너 숨김",
+   "ok": true
+  },
+  {
+   "name": "update: 라이브 v3.1.0(v400) 감지 → 상단 \"새 업데이트\" 배너 + 새로고침 버튼",
+   "ok": true
+  },
+  {
+   "name": "update: 실제 버전 복귀 시 배너 다시 숨김",
+   "ok": true
+  },
+  {
+   "name": "update: 홈 패치노트 버튼으로 What's New 다시 열기",
+   "ok": true
+  },
+  {
+   "name": "glb runtime: table/shelf/clock/alarmbtn/fan 5종 로드",
+   "ok": true,
+   "info": "[{'id': 'table', 'loaded': True, 'file': 'garage_table_old_2.glb'}, {'id': 'shelf', 'loaded': True, 'file': 'rusted_metal_shelf.glb'}, {'id': 'clock', 'loaded': True, 'file': 'old_rusty_townhall_clock.glb'}, {'id': 'alarmbtn', 'loaded': True, 'file': 'alarm_button.glb'}, {'id': 'fan', 'loaded': True, 'file': 'fan_industrial.glb'}]"
+  },
+  {
+   "name": "glb table: TABLE 실측 경계(x −1.40..0.90 · z −1.64..−0.84 · topY 0.77) · 접지 y0=0",
+   "ok": true,
+   "info": "{'min': [-1.4, -0.0, -1.64], 'max': [0.9, 0.77, -0.84]}"
+  },
+  {
+   "name": "glb shelf: rack 경계(x 0.09..0.84 · z −1.61..−1.21 · 상판 1.516) · 테이블 상판 위 접지",
+   "ok": true,
+   "info": "{'min': [0.09, 0.77, -1.61], 'max': [0.84, 1.516, -1.21]}"
+  },
+  {
+   "name": "glb shelf: 실측 단 상판 4단(0.9528/1.1393/1.3258/1.5123) 산출",
+   "ok": true,
+   "info": "[0.9528, 1.1393, 1.3258, 1.5123]"
+  },
+  {
+   "name": "glb clock: 벽면 밀착(z min ≈ −1.656) · 외곽 0.36m · 바늘 오버레이 정중앙",
+   "ok": true,
+   "info": "{'clock3d': {'min': [-0.6, 1.9, -1.656], 'max': [-0.24, 2.26, -1.6004]}, 'face': {'min': [-0.52, 1.98, -1.5984], 'max': [-0.32, 2.18, -1.5984]}}"
+  },
+  {
+   "name": "glb alarm: 받침판 위 접지(y min 0.7313) · 진열대 기둥과 겹침 0(x max < −0.4575)",
+   "ok": true,
+   "info": "{'min': [-0.5919, 0.7313, 1.2707], 'max': [-0.4681, 0.9313, 1.3293]}"
+  },
+  {
+   "name": "glb fan: 천장 배기팬 — 바닥에서 2.15m 이상 · 천장 근접(≤2.66)",
+   "ok": true,
+   "info": "{'min': [-0.4183, 2.1511, -0.0983], 'max': [0.4183, 2.6434, 0.7383]}"
+  },
+  {
+   "name": "glb shelf: 유물 소품 7종이 실측 단 상판에 정확히 접지(≤4mm · 파고듦 0)",
+   "ok": true,
+   "info": "{'cthulhu': 0.0040000000000000036, 'bell': 0.0040000000000000036, 'goldbar': 0.0040000000000000036, 'horseshoe': 0.0040000000000000036, 'dice': 0.0040000000000000036, 'skey': 0.0040000000000000036, 'diamond': 0.0040000000000000036}"
+  },
+  {
+   "name": "glb shelf: 0/7 LED 가 선반 1단 앞 모서리 위(겹침 0) — shelf z max(−1.21) 보다 앞",
+   "ok": true,
+   "info": "{'min': [0.265, 0.957, -1.198], 'max': [0.665, 1.107, -1.198]}"
+  },
+  {
+   "name": "glb 중복 0: table/shelf/clock/alarm/fan 각 1회 등록 · LOAD_CORE 유일",
+   "ok": true
+  },
+  {
+   "name": "poster: 캔버스 1024×1510 고해상도",
+   "ok": true,
+   "info": "{'L': [1024, 1510], 'R': [1024, 1510]}"
+  },
+  {
+   "name": "poster: 고대비 잉크/종이(어두운 잉크 ≥4% · 밝은 종이 ≥45%)",
+   "ok": true,
+   "info": "{'L': {'vis': True, 'pos': [-1.43, 1.42, -1.24], 'size': [0.76, 1.12], 'mapok': True, 'img': [1024, 1510], 'darkRatio': 0.107, 'brightRatio': 0.648}, 'R': {'vis': True, 'pos': [1.43, 1.42, -1.24], 'size': [0.76, 1.12], 'mapok': True, 'img': [1024, 1510], 'darkRatio': 0.051, 'brightRatio': 0.734}}"
+  },
+  {
+   "name": "e2e 인트로: ☎ 전화 받기 표시",
+   "ok": true
+  },
+  {
+   "name": "e2e 인트로: 간략/세세 2선택 모달",
+   "ok": true
+  },
+  {
+   "name": "e2e 인트로: 세세한 설명 1/9 페이지",
+   "ok": true
+  },
+  {
+   "name": "e2e 인트로: 9페이지 전부 순차 넘김 · ①~⑨ 제목",
+   "ok": true,
+   "info": "['① 목표와 기한 (DEADLINE)', '② 돈 Φ 와 티켓 ♣ 의 차이', '③ 7 SPINS · 3 SPINS — 선불 레버 비용', '④ 당첨 & 포스터 읽는 법', '⑤ 슬롯 전면 버튼 & 유물 발동', '⑥ ATM · 이자 7% · 기한 보너스 · Key Box', '⑦ 상점 · 서랍 · 시체 조각', '⑧ 666 저주 & 전화(백색 · 붉은)', '⑨ 조작법']"
+  },
+  {
+   "name": "e2e 인트로: 9페이지 가로 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "e2e 인트로: 마지막 페이지 → 알겠다·시작하기",
+   "ok": true
+  },
+  {
+   "name": "e2e 인트로 종료: 방 진입·roundChoice",
+   "ok": true
+  },
+  {
+   "name": "guard: overview 에서 7 SPINS 영역 클릭 → 코인 차감 0 · 스핀 시작 0 · slot 줌인만",
+   "ok": true,
+   "info": "{'before': {'coins': 13, 'focus': 'overview', 'phase': 'roundChoice'}, 'after': {'coins': 13, 'focus': 'slot', 'phase': 'roundChoice'}}"
+  },
+  {
+   "name": "guard: slot 줌인 상태에서 7/3 SPINS 히트 오버레이 활성",
+   "ok": true
+  },
+  {
+   "name": "guard: 줌인 상태에서 7 SPINS 클릭 → 정상 선불 차감 + 스핀 시작(playing · 7)",
+   "ok": true,
+   "info": "{'coins': 6}"
+  },
+  {
+   "name": "e2e 스핀: 릴 회전 후 정지(spinsLeft 6 · idle)",
+   "ok": true
+  },
+  {
+   "name": "audio 런타임: WebAudio · Room Reverb Convolver 센드 활성 · 전 SFX 디코드(sfxFailed 0 · ready ≥ 64)",
+   "ok": true,
+   "info": "{'muted': False, 'unlocked': True, 'loops': [], 'pools': 2, 'wa': True, 'waState': 'running', 'sfxReady': 80, 'sfxFailed': 0, 'activeSfx': 1, 'sfxPlays': 38, 'sfxHtmlPlays': 2, 'reverb': True, 'wet': 0.15, 'layered': 8, 'lastLayer': 'winSmall'}"
+  },
+  {
+   "name": "audio 런타임: layered 레이어링 발화(uiClick/leverPull/reelStop) · lastLayer 기록",
+   "ok": true,
+   "info": "{'layered': 8, 'last': 'winSmall'}"
+  },
+  {
+   "name": "audio 런타임: createOscillator 0건 (세션 누적)",
+   "ok": true
+  },
+  {
+   "name": "audio 런타임: 잔류 루프 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "e2e 스핀: 콘솔 에러 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "button: 전면 붉은 버튼 접지 gap ≈ 0 (dome.min.y = 슬롯 상판 1.155)",
+   "ok": true,
+   "info": "{'domeMinY': 1.155, 'expect': 1.155}"
+  },
+  {
+   "name": "button: 발동 불가 = 붉은색(#ff1a1a) · 발동 가능 = 금색(#ffd15c) 펄스",
+   "ok": true,
+   "info": "{'off': {'y': 0.7, 'ready': False, 'reducedFlash': False, 'emissive': '#ff1a1a', 'inten': 0.3}, 'on': {'y': 0.7, 'ready': True, 'reducedFlash': False, 'emissive': '#ffd15c', 'inten': 0.45}}"
+  },
+  {
+   "name": "button: reducedFlash ON → 깜빡임 대신 정적 금색(두 샘플 동일 강도)",
+   "ok": true,
+   "info": "{'rf1': {'y': 0.7, 'ready': True, 'reducedFlash': True, 'emissive': '#ffd15c', 'inten': 0.85}, 'rf2': {'y': 0.7, 'ready': True, 'reducedFlash': True, 'emissive': '#ffd15c', 'inten': 0.85}}"
+  },
+  {
+   "name": "atm: 상단 기한 라벨·CRT 모두 동일 deadline(4) 참조",
+   "ok": true,
+   "info": "{'sig': '{\"roundsLeft\":3,\"debt\":\"2,222\",\"atm\":\"30\",\"rate\":\"7.0\",\"est\":\"+2\",\"deadline\":4,\"bonusCoin\":\"24\",\"bonusTicket\":12,\"ticket', 'sign': 1, 'doc': 1}"
+  },
+  {
+   "name": "atm: 줌인 화면 기한 #4 라벨·CRT 일치(스샷 저장)",
+   "ok": true
+  },
+  {
+   "name": "perf: 시점 왕복(슬롯·상점·ATM·전화·전체) 반복 후 텍스처 누수 0",
+   "ok": true,
+   "info": "{'texA': 103, 'texB': 103, 'drA': 85, 'drB': 85, 'frameA': 73, 'frameB': 73}"
+  },
+  {
+   "name": "perf: 시점 왕복 후 컨텍스트 손실 0",
+   "ok": true
+  },
+  {
+   "name": "perf: 유휴 2초 렌더 0회",
+   "ok": true,
+   "info": "0"
+  },
+  {
+   "name": "perf: 컨텍스트 손실 0건",
+   "ok": true,
+   "info": "0"
+  },
+  {
+   "name": "perf: 드로우콜/트라이앵글 측정 기록",
+   "ok": true,
+   "info": "{'draws': 85, 'tris': 145202, 'tex': 103}"
+  },
+  {
+   "name": "final: 콘솔 에러 0 (perf)",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "phone: 통화 페이지 콘솔 오류 0 · 컨텍스트 손실 0 (파트1)",
+   "ok": true,
+   "info": "{'lost': 0, 'errs': []}"
+  },
+  {
+   "name": "phone: 통화 중 ATM 시트/회전/시점 전환 가드 (모달 유지 · 사이드 안 열림)",
+   "ok": true,
+   "info": "{'modal': 'phone', 'side': False, 'focus': 'phone'}"
+  },
+  {
+   "name": "phone: 넘기기 1차 클릭 = 확인 단계(armed) · 모달 유지 · 스킵 0",
+   "ok": true,
+   "info": "{'modal': 'phone', 'armed': True}"
+  },
+  {
+   "name": "phone: 넘기기 2차 클릭 → 실제 넘김(pendingCall null)",
+   "ok": true,
+   "info": "{'modal': None, 'pending': None}"
+  },
+  {
+   "name": "phone: 콘솔 오류 0 · 컨텍스트 손실 0 (전화 파트2)",
+   "ok": true,
+   "info": "{'lost': 0, 'errs': []}"
+  },
+  {
+   "name": "phone: ATM 시트 열린 채 수신 → 통화 모달 유지 → 선택 → 효과 적용 6/6 (스킵 0)",
+   "ok": true,
+   "info": "[0, 1, 2, 3, 4, 5]"
+  },
+  {
+   "name": "admin: 헤더 실시간 접속자 배지 표시",
+   "ok": true,
+   "info": "2\n명 접속 중"
+  },
+  {
+   "name": "admin: 접속자 탭 — 실시간 목록(닉네임/기기/화면·기한) 렌더 · 오래된 GhostOld 제외",
+   "ok": true,
+   "info": "2\n명 접속 중\n하트비트 25초 · TTL 90초 · card-game-e5dc6-default-rtdb.firebaseio.\n지금 새로고침\n접속자 (닉네임 · 계정명)\t기기\t현재 화면 · 기한\t마지막 활동\nAce\nm_alice · 게스트\n\t패드\t독방 · D3 · playing\t방금\nBolt\nm_bob · 게스트\n\t폰\t홈\t15초 전\n\n모든 유저의 홈 화면에"
+  },
+  {
+   "name": "admin: 유저 로그 탭 — 자동 로드 → 65건 중 60건 표시(더 보기 전)",
+   "ok": true
+  },
+  {
+   "name": "admin: 유저 로그 UI — 검색/타입 필터/운영자 숨김/새로고침/전체 삭제/더 보기 컨트롤",
+   "ok": true,
+   "info": "{'q': True, 'ty': True, 'hide': True, 'more': True, 'refresh': True, 'clear': True}"
+  },
+  {
+   "name": "admin: 유저 로그 검색 \"Bolt\" → 22건 필터",
+   "ok": true,
+   "info": "22"
+  },
+  {
+   "name": "admin: 유저 로그 타입 필터 round_end → 21건",
+   "ok": true,
+   "info": "21"
+  },
+  {
+   "name": "admin: 유저 로그 더 보기(+60) → 65건 전체 표시",
+   "ok": true,
+   "info": "65"
+  },
+  {
+   "name": "admin: 콘솔 오류 0건",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[home_390x844]: 본문 최소 11px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[home_390x844]: 터치 타겟 ≥40px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[home_390x844]: 화면 밖/가로 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_390x844]: 본문 최소 11px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_390x844]: 터치 타겟 ≥40px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_390x844]: HUD 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_390x844]: 화면 밖/가로 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "shop 390×844: RARITY 포스터 좌단 · 티켓 LED 우단 모두 화면 안(잘림 0)",
+   "ok": true,
+   "info": "{'rarityL': 386, 'ledR': 43, 'w': 390, 'h': 844}"
+  },
+  {
+   "name": "ui[home_844x390]: 본문 최소 11px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[home_844x390]: 터치 타겟 ≥40px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[home_844x390]: 화면 밖/가로 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_844x390]: 본문 최소 11px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_844x390]: 터치 타겟 ≥40px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_844x390]: HUD 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_844x390]: 화면 밖/가로 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[home_844x280]: 본문 최소 11px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[home_844x280]: 터치 타겟 ≥40px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[home_844x280]: 화면 밖/가로 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_844x280]: 본문 최소 11px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_844x280]: 터치 타겟 ≥40px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_844x280]: HUD 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_844x280]: 화면 밖/가로 넘침 0",
+   "ok": true,
+   "info": "[]"
+  }
+ ]
+}

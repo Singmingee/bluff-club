@@ -3,15 +3,15 @@
  "fail": 0,
  "results": [
   {
-   "name": "static: DP_VERSION 2.6.0",
+   "name": "static: DP_VERSION 3.0.0",
    "ok": true
   },
   {
-   "name": "static: index ?v=2.6.0 캐시버스트 전체",
+   "name": "static: index ?v=3.0.0 캐시버스트 전체",
    "ok": true
   },
   {
-   "name": "static: import 쿼리 2.6.0",
+   "name": "static: import 쿼리 3.0.0",
    "ok": true
   },
   {
@@ -35,7 +35,7 @@
    "ok": true
   },
   {
-   "name": "sweep: Key Box 0.70×0.60 전광판 + 42px 조건 줄 (v2.6.0 확대)",
+   "name": "sweep: Key Box 0.70×0.60 전광판 + 42px 조건 줄 (v3.0.0 확대)",
    "ok": true
   },
   {
@@ -201,12 +201,12 @@
   {
    "name": "HUD: 티켓 ♣ 초록 · 코인 Φ 노랑",
    "ok": true,
-   "info": "{'sym': '♣', 'symColor': 'rgb(89, 224, 122)', 'coin': 'Φ', 'coinColor': 'rgb(255, 209, 92)', 'hud': 'DEADLINE 1\\n목표 75\\n120\\nΦ\\nATM\\n30\\n7%\\n0 SPINS\\n—\\n모은 150\\n목표 달성 — 빚 납부 가능!\\n♣\\n5\\n유물 0/7'}"
+   "info": "{'sym': '♣', 'symColor': 'rgb(89, 224, 122)', 'coin': 'Φ', 'coinColor': 'rgb(255, 209, 92)', 'hud': '기한 1\\n목표 75 Φ\\n보유\\n120\\nΦ\\n+107 Φ\\nATM\\n30\\nΦ\\n7%\\n모은 금액 150/75 Φ\\n납부 가능!\\n남은 스핀 0\\n—\\n♣\\n5\\n유물 0/7'}"
   },
   {
    "name": "HUD: ✦ 흔적 0",
    "ok": true,
-   "info": "DEADLINE 1\n목표 75\n120\nΦ\nATM\n30\n7%\n0 SPINS\n—\n모은 150\n목표 달성 — 빚 납부 가능!\n♣\n5\n유물 0/7"
+   "info": "기한 1\n목표 75 Φ\n보유\n120\nΦ\n+107 Φ\nATM\n30\nΦ\n7%\n모은 금액 150/75 Φ\n납부 가능!\n남은 스핀 0\n—\n♣\n5\n유물 "
   },
   {
    "name": "툴팁: 보유 티켓 5♣ → 3♣ 초록(dk-tk)",
@@ -263,7 +263,7 @@
   {
    "name": "레버 당김 애니메이션: 실 rAF 로 idle 대비 당김(> 20°)·상한 55° 이내",
    "ok": true,
-   "info": "{'best': 55, 'maxAbs': 79.1}"
+   "info": "{'best': 54.9, 'maxAbs': 78.9}"
   },
   {
    "name": "레버 당김 자세 고정(+55°) · idle 24.1° + 55° = 79.1°",
@@ -273,7 +273,7 @@
   {
    "name": "perf: 정지 2초 유휴 렌더 0회",
    "ok": true,
-   "info": "247->247"
+   "info": "196->196"
   },
   {
    "name": "audio: createOscillator 0건",

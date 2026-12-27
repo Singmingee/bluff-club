@@ -63,6 +63,9 @@ class AudioBus {
     this.sfxFailed = new Set();    // key → 디코드 실패
     this.activeSfx = 0;            // 현재 재생 중인 SFX 소스 수 (QA/누수 추적)
     this.sfxPlays = 0; this.sfxHtmlPlays = 0;
+    // v3.0.0: 스팀 인디급 사운드 디자인 — 밀실 Room Reverb 센드 + 레이어링 + 미세 랜덤화
+    this.send = null; this.conv = null; this.wet = null; this._reverbTried = false;
+    this.layeredCount = 0; this.lastLayer = null;
     try { this.muted = localStorage.getItem(LS.muted) === '1'; } catch (_) {}
   }
 
@@ -88,8 +91,30 @@ class AudioBus {
         this.out = this.bus;
       }
       if (ctx.state === 'suspended' || ctx.state === 'interrupted') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
+      this._buildReverb();
     } catch (_) { this.ctx = null; this.out = null; }
     return this.ctx;
+  }
+  // 가벼운 밀실 Room Reverb — 0.26s 지수 감쇠 노이즈 임펄스(합성 오실레이터 0건) → Convolver → wet 14% 센드
+  _buildReverb() {
+    if (this._reverbTried) return; this._reverbTried = true;
+    try {
+      const ctx = this.ctx; if (!ctx || !ctx.createConvolver) return;
+      const len = Math.max(1, Math.floor(ctx.sampleRate * 0.26));
+      const ir = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch);
+        let lp = 0;
+        for (let i = 0; i < len; i++) { const t = i / len; const env = Math.pow(1 - t, 3.2) * (t < 0.004 ? t / 0.004 : 1); const n = (Math.random() * 2 - 1); lp = lp * 0.62 + n * 0.38; d[i] = lp * env * 0.72; }
+      }
+      const conv = ctx.createConvolver(); conv.buffer = ir;
+      const send = ctx.createGain(); send.gain.value = 1;
+      const wet = ctx.createGain(); wet.gain.value = 0.15;
+      send.connect(conv); conv.connect(wet); wet.connect(this.out);
+      this.send = send; this.conv = conv; this.wet = wet;
+    } catch (_) { this.send = null; }
+  }
+  _state() { return this.ctx && this.out ? null : null;
   }
   _loadBuf(key) {
     if (this.sfxBuffers.has(key) || this.sfxLoading.has(key) || this.sfxFailed.has(key)) return;
@@ -138,6 +163,9 @@ class AudioBus {
       const g = ctx.createGain();
       g.gain.value = Math.max(0, Math.min(1.6, vol));
       src.connect(g); g.connect(this.out);
+      const sendAmt = rate && typeof rate === 'object' ? 0 : (arguments.length > 5 ? 0 : 0);
+      const snd = (typeof arguments[4] === 'number') ? arguments[4] : 0;
+      if (snd > 0 && this.send) { try { const sg = ctx.createGain(); sg.gain.value = Math.max(0, Math.min(1, snd)); g.connect(sg); sg.connect(this.send); } catch (_) {} }
       const t0 = ctx.currentTime + (delay > 0 ? delay / 1000 : 0);
       src.onended = () => { this.activeSfx = Math.max(0, this.activeSfx - 1); try { src.disconnect(); } catch (_) {} try { g.disconnect(); } catch (_) {} };
       src.start(t0);
@@ -192,8 +220,12 @@ class AudioBus {
     if (typeof document !== 'undefined' && document.hidden) return null;   // v2.3.2: 비활성 탭에서 SFX 발화 금지
     if (!MAP[key]) return null;
     const { rate = 1, vol = 0.62, delay = 0 } = opts;
+    // v3.0.0: 반복 피로 제거 — 미세 피치(±3.5%)·볼륨(±5%) 랜덤화 (opts.noRand 로 고정 가능)
+    const rndR = opts.noRand ? 1 : 1 + (Math.random() * 2 - 1) * 0.035;
+    const rndV = opts.noRand ? 1 : 1 + (Math.random() * 2 - 1) * 0.05;
+    const rateF = rate * rndR;
     // v2.3.2: SFX_MASTER 배율 적용 (vol * 1.35 · 상한 1.0 — 찢어짐 없이 시원하게)
-    const outVol = Math.max(0, Math.min(1, vol * SFX_MASTER * (opts.boost != null ? opts.boost : 1)));
+    const outVol = Math.max(0, Math.min(1, vol * rndV * SFX_MASTER * (opts.boost != null ? opts.boost : 1)));
     // v2.3.2: 같은 키 35ms 이내 중복 발화(pointerdown+click 이중 트리거 등) 차단 — 단 연속 틱(55ms+ 간격)은 유지
     const nowMs = performance.now();
     this._lastAt = this._lastAt || {};
@@ -202,7 +234,7 @@ class AudioBus {
     // 1순위: Web Audio 버퍼 재생 (iOS 무음 스위치에서도 BGM 과 같은 경로로 재생)
     const buf = this.sfxBuffers.get(key);
     if (buf && this.ctx && this.out) {
-      const src = this._playBuf(buf, rate, outVol, delay);
+      const src = this._playBuf(buf, rateF, outVol, delay, opts.send || 0);
       if (src) return src;
     }
     if (!this.sfxBuffers.has(key) && !this.sfxFailed.has(key)) this._loadBuf(key);   // 다음 재생부터 Web Audio
@@ -212,13 +244,88 @@ class AudioBus {
     const a = arr.find((x) => x.paused || x.ended) || arr[0];
     try {
       a.currentTime = 0;
-      a.playbackRate = Math.max(0.5, Math.min(2.5, rate));
+      a.playbackRate = Math.max(0.5, Math.min(2.5, rateF));
       a.volume = outVol;
       this.sfxHtmlPlays++;
       if (delay > 0) setTimeout(() => { try { if (this.muted || (typeof document !== 'undefined' && document.hidden)) return; const p = a.play(); if (p && p.catch) p.catch(() => {}); } catch (_) {} }, delay);
       else { const p = a.play(); if (p && p.catch) p.catch(() => {}); }
     } catch (_) {}
     return a;
+  }
+
+  // ── v3.0.0: 스팀 인디게임급 레이어링 — 기계음 + 저역 펀치 + 미세 금속 잔향 ──
+  //   각 레시피: [{k, r, v, d, s(send 0..1), b(boost)}] · 모든 레이어는 CC0 실녹음 파일만 사용
+  layered(name, p = {}) {
+    if (this.muted) return null;
+    this.layeredCount++; this.lastLayer = name;
+    const L = (k, r, v, d = 0, s = 0.12, b) => this.play(k, { rate: r, vol: v, delay: d, send: s, boost: b });
+    const low = (d = 0, v = 0.5) => this.play('impact', { rate: 0.62, vol: v, delay: d, send: 0.08 });
+    switch (name) {
+      case 'uiClick': // 무거운 기계식 스위치/릴레이 클릭 (싸구려 틱 금지)
+        L('leverClack2', 0.82, 0.34, 0, 0.14); this.play('tick', { rate: 0.7, vol: 0.16, delay: 4, send: 0.06 }); low(2, 0.16); break;
+      case 'uiBack':
+        L('leverClack', 0.78, 0.3, 0, 0.14); this.play('tick', { rate: 0.62, vol: 0.14, delay: 4, send: 0.06 }); break;
+      case 'leverPull': // 당김 → 홀드 → 스프링 복귀 3단
+        L('leverPull', 0.94, 0.72, 0, 0.16); L('leverClack', 0.9, 0.68, 28, 0.16); L('mech', 0.9, 0.5, 70, 0.14); low(8, 0.5);
+        L('leverClack2', 1.14, 0.42, 250, 0.14); this.play('metalRing', { rate: 0.86, vol: 0.2, delay: 300, send: 0.18 }); break;
+      case 'leverRelease':
+        L('leverClack2', 1.16, 0.5, 0, 0.16); L('leverClack', 1.24, 0.34, 18, 0.14); this.play('tick', { rate: 0.9, vol: 0.2, delay: 6, send: 0.08 }); break;
+      case 'reelTick':
+        L('reelTick', 0.96 + Math.random() * 0.08, 0.26, 0, 0.07); break;
+      case 'reelStop': {
+        const c = Math.max(1, Math.min(5, p.step || 1));
+        const rate = 0.86 + c * 0.075;                      // 1→5 단계마다 피치·강도 상승
+        this.play(c >= 4 ? 'reelStop2' : 'reelStop', { rate, vol: 0.5 + c * 0.07, send: 0.12 });
+        this.play('tick', { rate: 1.0 + c * 0.08, vol: 0.28 + c * 0.03, delay: 6, send: 0.08 });
+        low(4, 0.22 + c * 0.07);
+        if (c >= 5) { this.play('stopHeavy', { rate: 0.86, vol: 0.85, delay: 2, send: 0.16 }); this.play('metalRing', { rate: 0.8, vol: 0.34, delay: 26, send: 0.2 }); }
+        break; }
+      case 'coinGain':
+        this.coin(p.step || 0, { vol: 0.62, rate: p.rate || 1 }); L('coinDrop', 1.0 + Math.random() * 0.06, 0.3, 14, 0.1); break;
+      case 'winSmall':
+        L('ding1', 1.0, 0.6, 0, 0.14); this.coin(0, { vol: 0.5 }); L('chime', 1.0, 0.4, 30, 0.16); break;
+      case 'winMedium':
+        L('ding2', 1.0, 0.68, 0, 0.14); L('bell', 1.02, 0.62, 24, 0.18); L('chime', 1.04, 0.52, 12, 0.16); low(6, 0.3);
+        this.cascade(p.step || 0, { count: 5, gap: 55, vol: 0.5 }); break;
+      case 'winBig': // JACKPOT / 고배율 — 베젤 발광 + 히트스톱 + 코인 분수 + BGM 덕킹
+        L('bell2', 1.04, 0.8, 0, 0.18); L('combo', 1.0, 0.7, 50, 0.16); low(10, 0.66); L('impact', 1.04, 0.5, 22, 0.1);
+        L('chime', 1.1, 0.6, 36, 0.18); L('metalRing', 1.0, 0.42, 150, 0.22);
+        L('coinSplash', 1.0, 0.66, 90, 0.14); L('coinSplash', 1.05, 0.5, 300, 0.14);
+        this.cascade(0, { count: 10, gap: 50, vol: 0.58, rate: 1.0 }); this.play('fanfare', { rate: 0.94, vol: 0.78, delay: 40, send: 0.2 });
+        try { bgm.duck(0.42, 380); } catch (_) {}
+        break;
+      case 'winMega': // T4 끝장난 잭팟 — 묵직한 저역 펀치 + 대형 코인 캐스케이드 + 벨 + BGM 순간 덕킹
+        low(0, 0.9); L('fanfare', 1.0, 0.92, 30, 0.22); L('jackpot', 1.0, 0.8, 110, 0.22); L('impact', 0.9, 0.7, 12, 0.12);
+        L('bell2', 1.08, 0.82, 80, 0.2); L('bell', 1.2, 0.7, 220, 0.2); L('combo', 1.04, 0.72, 180, 0.16);
+        L('chime', 1.16, 0.64, 60, 0.2); L('metalRing', 1.02, 0.5, 180, 0.22);
+        L('coinSplash', 1.0, 0.82, 100, 0.14); L('coinSplash', 1.04, 0.72, 250, 0.14); L('coinSplash', 1.08, 0.64, 400, 0.14);
+        L('cashSack', 1.0, 0.8, 320, 0.16); this.cascade(0, { count: 18, gap: 46, vol: 0.62, rate: 1.0 });
+        try { bgm.duck(0.62, 620); } catch (_) {}
+        break;
+      case 'curse666':
+        this.play('alarm', { rate: 0.62, vol: 0.62, send: 0.18 }); this.play('buzz', { rate: 0.7, vol: 0.5, delay: 120, send: 0.14 }); low(0, 0.74);
+        this.play('shutdown', { rate: 0.78, vol: 0.42, delay: 60, send: 0.16 }); break;
+      case 'phonePickup': // 수화기 집기 — 딸깍 + 저역 + 삐
+        L('leverClack2', 0.9, 0.54, 0, 0.14); low(0, 0.28); this.play('phoneBeep', { rate: 1.0, vol: 0.5, delay: 40, send: 0.12 }); break;
+      case 'phoneHangup':
+        L('slam', 0.9, 0.72, 0, 0.16); low(0, 0.4); L('metalRing', 0.84, 0.24, 40, 0.2); break;
+      case 'phoneBell':
+        L('phoneRing', 1.0, 0.5, 0, 0.14); break;
+      case 'drawerOpen':
+        L('drawerOpen', 1.0, 0.56, 0, 0.12); L('mech', 0.78, 0.22, 10, 0.12); break;
+      case 'drawerClose':
+        L('drawerClose', 1.0, 0.52, 0, 0.12); low(6, 0.2); break;
+      case 'shopBuy': // 구매 — 계산대 벨 + 종이 + 금속
+        L('purchase', 0.94, 0.8, 0, 0.14); L('cashSack', 0.96, 0.62, 24, 0.14); L('charmGet', 0.98, 0.6, 90, 0.16); L('coinGold', 1.0, 0.64, 150, 0.12); this.play('bell', { rate: 1.08, vol: 0.3, delay: 60, send: 0.2 }); break;
+      case 'shopReroll': // 리롤 — 철컥 + 기계 + 돈 + 잔향
+        L('leverClack2', 0.92, 0.7, 0, 0.16); L('mech', 0.86, 0.52, 60, 0.14); L('cashSack', 0.94, 0.56, 30, 0.14); low(20, 0.3); break;
+      case 'atmDeposit': // 입금 — 캡 철컥 + 코인 쏟아짐 + 기계
+        L('leverClack', 0.86, 0.6, 0, 0.14); L('coinSplash', 0.96, 0.58, 16, 0.14); L('mech', 0.8, 0.36, 50, 0.12); low(10, 0.24); break;
+      case 'atmTray': // 트레이 배출
+        L('drawerClose', 0.9, 0.5, 0, 0.12); L('coinGold', 0.94, 0.56, 40, 0.12); low(8, 0.22); break;
+      default: break;
+    }
+    return name;
   }
 
   coin(step = 0, opts = {}) {
@@ -579,6 +686,24 @@ class BgmBus {
     this._startTimer();
   }
 
+  // v3.0.0: 순간 덕킹 — 대당첨/전화 순간 BGM 을 부드럽게 눌렀다 복귀
+  duck(amount = 0.45, holdMs = 320) {
+    try {
+      const sc = this.scene; const s = sc ? this.scenes[sc] : null; const ctx = this.ctx;
+      if (!s || !s.gain || !ctx) return false;
+      const base = (s.vol != null ? s.vol : (BGM_VOL[sc] || 1));
+      const now = ctx.currentTime; const g = s.gain.gain;
+      const target = Math.max(0, base * (1 - Math.max(0, Math.min(0.85, amount))));
+      try { g.cancelScheduledValues(now); } catch (_) {}
+      g.setValueAtTime(Math.max(0.0001, g.value), now);
+      g.linearRampToValueAtTime(target, now + 0.045);
+      g.setValueAtTime(target, now + Math.max(0.06, holdMs / 1000));
+      g.linearRampToValueAtTime(base, now + Math.max(0.06, holdMs / 1000) + 0.55);
+      this.duckAt = now;
+      return true;
+    } catch (_) { return false; }
+  }
+
   stop() {
     this.scene = null;
     for (const k of Object.keys(this.scenes)) this._killScene(k);
@@ -659,7 +784,7 @@ export const bgm = new BgmBus();
 try {
   window.__dpDebug = Object.assign(window.__dpDebug || {}, {
     bgmState: () => bgm.state(),
-    audioState: () => ({ muted: audio.muted, unlocked: audio.unlocked, loops: Array.from(audio.loops.keys()), pools: audio.pools.size, wa: !!audio.ctx, waState: audio.ctx ? audio.ctx.state : 'none', sfxReady: audio.sfxBuffers.size, sfxFailed: audio.sfxFailed.size, activeSfx: audio.activeSfx, sfxPlays: audio.sfxPlays, sfxHtmlPlays: audio.sfxHtmlPlays }),
+    audioState: () => ({ muted: audio.muted, unlocked: audio.unlocked, loops: Array.from(audio.loops.keys()), pools: audio.pools.size, wa: !!audio.ctx, waState: audio.ctx ? audio.ctx.state : 'none', sfxReady: audio.sfxBuffers.size, sfxFailed: audio.sfxFailed.size, activeSfx: audio.activeSfx, sfxPlays: audio.sfxPlays, sfxHtmlPlays: audio.sfxHtmlPlays, reverb: !!(audio.conv && audio.wet), wet: audio.wet ? +audio.wet.gain.value.toFixed(3) : 0, layered: audio.layeredCount, lastLayer: audio.lastLayer }),
     bgmFiles: BGM_FILES, bgmVol: BGM_VOL, sfxMaster: SFX_MASTER,
   });
 } catch (_) {}

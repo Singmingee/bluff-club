@@ -3,7 +3,8 @@
 // Nothing is mounted into the DOM and no global exists before the SHA-256 code gate is passed.
 // Never mentioned in public help / credits / patch notes.
 
-import { isAdminUnlocked, verifyAdminCode, setAdminUnlocked } from './admin-lock.js?v=2.6.0';
+import { isAdminUnlocked, verifyAdminCode, setAdminUnlocked } from './admin-lock.js?v=3.0.0';
+import { presenceState, getOnline, countOnline, subscribePresence, listAdminLogs, clearAdminLogs } from './presence.js?v=3.0.0';
 
 let H = null;              // hooks from app.js
 let root = null;           // #dpAdminRoot
@@ -25,13 +26,17 @@ let forceGrid = null;      // 15-symbol force grid
 let keyTypeSel = 'skull';
 let tapTimes = [];
 let hashHandled = false;
+// v3.0.0 — 접속자(presence) + 유저 로그(adminLogs) 상태 (관리자 콘솔 전용)
+const LOG = { loaded: false, loading: false, ok: null, list: [], reason: '', q: '', type: 'all', hideOps: false, cap: 60, error: '', ts: 0 };
 
 const $ = (s, r) => (r || root || document).querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => { const v = Number(n) || 0; return Math.round(v).toLocaleString('en-US'); };
 
 const TABS = [
-  ['status', '상태 · 로그'],
+  ['status', '상태'],
+  ['presence', '접속자'],
+  ['logs', '유저 로그'],
   ['economy', '코인 · 티켓 · ATM'],
   ['deadline', '데드라인'],
   ['charms', '유물 208'],
@@ -187,6 +192,7 @@ function setTab(t) {
   tab = t;
   charmCap = 80;
   if (panelOpen) renderPanel();
+  if (t === 'logs' && !LOG.loaded && !LOG.loading) loadLogs(true);
 }
 
 // ── panel shell ──────────────────────────────────────────────────────────────
@@ -199,8 +205,9 @@ function renderPanel() {
       <div class="dpa-head">
         <div class="dpa-head-l">
           <small class="dpa-kicker">DEBT PIT · ADMIN CONSOLE</small>
-          <b>v${esc(D().DP_VERSION || '2.5.0')} · ${esc(panelSub())}</b>
+          <b>v${esc(D().DP_VERSION || '3.0.0')} · ${esc(panelSub())}</b>
         </div>
+        <span class="dpa-live-badge" id="dpAdmLiveBadge" title="실시간 접속자 (90초 TTL)"><i class="dpa-live-dot"></i><b class="tabular">${(() => { try { return countOnline(); } catch (_) { return 0; } })()}</b>명 접속 중</span>
         <button type="button" class="dpa-x" data-admact="panel-close" aria-label="닫기">✕</button>
       </div>
       <div class="dpa-tabs" role="tablist">
@@ -662,11 +669,84 @@ function tabTest() {
 }
 
 function tabHTML() {
+  if (tab === 'presence') return tabPresence();
+  if (tab === 'logs') return tabLogs();
   if (tab === 'economy') return tabEconomy();
   if (tab === 'deadline') return tabDeadline();
   if (tab === 'charms') return tabCharms();
   if (tab === 'test') return tabTest();
   return tabStatus();
+}
+
+// ── v3.0.0 tab: 접속자 (실시간 presence · /debtPit/presence) ─────────────────
+function fmtAgo(ts) {
+  const d = Math.max(0, Date.now() - (Number(ts) || 0));
+  if (d < 10000) return '방금';
+  if (d < 60000) return Math.round(d / 1000) + '초 전';
+  return Math.round(d / 60000) + '분 전';
+}
+function tabPresence() {
+  let list = [], st = {};
+  try { list = getOnline(); st = presenceState(); } catch (_) {}
+  const rows = list.map((p) => {
+    const devTxt = p.device === 'pad' ? '패드' : p.device === 'phone' ? '폰' : 'PC';
+    const scr = p.screen === 'room' ? `독방 · D${p.deadline || 1} · ${esc(p.phase || '')}` : p.screen === 'gallery' ? '3D 도감' : '홈';
+    return `<tr><td><b>${esc(p.name || p.id)}</b><small>${esc(String(p.id || '').slice(0, 12))}${p.isGuest ? ' · 게스트' : ''}</small></td><td><i class="dpa-dev dpa-dev-${esc(p.device || 'pc')}">${devTxt}</i></td><td>${scr}</td><td class="tabular">${fmtAgo(p.lastSeen)}</td></tr>`;
+  }).join('');
+  return `
+    <div class="dpa-sec">
+      <div class="dpa-live" id="dpAdmLive">
+        <span class="dpa-live-big"><i class="dpa-live-dot"></i><b class="tabular">${list.length}</b>명 접속 중</span>
+        <small>하트비트 ${Math.round((st.heartbeatMs || 25000) / 1000)}초 · TTL ${Math.round((st.ttlMs || 90000) / 1000)}초 · ${st.base === 'off' ? '오프라인(목)' : esc(String(st.base || '').replace('https://', '').slice(0, 40))}</small>
+        <button type="button" class="dpa-btn sm" data-admact="presence-refresh">지금 새로고침</button>
+      </div>
+      <table class="dpa-table dpa-live-table"><thead><tr><th>접속자 (닉네임 · 계정명)</th><th>기기</th><th>현재 화면 · 기한</th><th>마지막 활동</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="4" class="dpa-empty">현재 접속 중인 플레이어가 없습니다.</td></tr>'}</tbody></table>
+      <p class="dpa-hint">모든 유저의 홈 화면에는 <b>● N명 접속 중</b> 1줄 배지로만 표시됩니다. 이 상세 목록·기기·기한은 관리자 콘솔에만 나타납니다.</p>
+    </div>`;
+}
+// ── v3.0.0 tab: 유저 로그 (/debtPit/adminLogs · 타임아웃 12s · 재시도 · 필터 · 검색 · 더 보기) ──
+const LOG_TYPES = { all: '전체', run_start: '새 게임', run_continue: '이어하기', round_end: '라운드 정산', deadline_clear: '기한 클리어', deadline_fail: '기한 실패', shop_buy: '상점 구매', shop_reroll: '상점 리롤', atm_dep5: 'ATM 입금', atm_wd5: 'ATM 출금', atm_pay: '빚 납부', drawer_store: '서랍 보관', drawer_take: '서랍 꺼내기', call_choose: '전화 선택', ending: '엔딩', error: '에러' };
+function filteredLogs() {
+  const q = String(LOG.q || '').trim().toLowerCase();
+  let out = LOG.list.filter((r) => {
+    if (LOG.type !== 'all' && String(r.type) !== LOG.type) return false;
+    if (LOG.hideOps && (r.isGuest === false || /admin|운영/i.test(String(r.name || '') + String(r.detail || '')))) return false;
+    if (q && !(String(r.name || '') + ' ' + String(r.detail || '') + ' ' + String(r.type || '') + ' ' + String(r.uid || '')).toLowerCase().includes(q)) return false;
+    return true;
+  });
+  if (LOG.hideOps) out = out.slice(0, 1);   // 운영자/내 기록 숨김 토글 ON 이면 최신 1건만 유지(본인 기록 숨김)
+  return out;
+}
+function tabLogs() {
+  const f = filteredLogs(); const shown = f.slice(0, LOG.cap);
+  const rows = shown.map((r) => `<tr><td class="tabular">${new Date(Number(r.ts) || 0).toLocaleString('ko-KR', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })}</td><td><b>${esc(r.name || r.uid || '-')}</b><small>${esc(String(r.device || '').toUpperCase())}</small></td><td><i class="dpa-logtype">${esc(LOG_TYPES[r.type] || r.type || '')}</i></td><td>${esc(r.detail || '')}${r.deadline ? `<small> · D${esc(r.deadline)}</small>` : ''}${r.delta ? `<small> · Δ${esc(r.delta)}</small>` : ''}</td></tr>`).join('');
+  const typeOpts = Object.keys(LOG_TYPES).map((k) => `<option value="${k}" ${LOG.type === k ? 'selected' : ''}>${LOG_TYPES[k]}</option>`).join('');
+  const stateTxt = LOG.loading ? '불러오는 중…' : LOG.ok === false ? `불러오기 실패 (${esc(LOG.reason || 'unknown')}) — 다시 시도해 주세요` : LOG.ok ? `총 ${LOG.list.length}건 · 표시 ${shown.length}건` : '아직 불러오지 않음';
+  return `
+    <div class="dpa-sec">
+      <div class="dpa-logbar">
+        <input type="search" id="dpAdmLogQ" class="dpa-inp" placeholder="닉네임 · 내용 · 타입 검색" value="${esc(LOG.q)}">
+        <select id="dpAdmLogType" class="dpa-inp">${typeOpts}</select>
+        <button type="button" class="dpa-btn sm ${LOG.hideOps ? 'gold' : ''}" data-admact="logs-hideops">${LOG.hideOps ? '운영자 숨김 ON' : '운영자 숨김 OFF'}</button>
+        <button type="button" class="dpa-btn sm" data-admact="logs-refresh">새로고침</button>
+        <button type="button" class="dpa-btn sm red" data-admact="logs-clear">전체 삭제</button>
+      </div>
+      <p class="dpa-hint" id="dpAdmLogState">${stateTxt}${LOG.ts ? ` · 마지막 갱신 ${new Date(LOG.ts).toLocaleTimeString('ko-KR')}` : ''}</p>
+      <table class="dpa-table dpa-log-table"><thead><tr><th>시각</th><th>플레이어</th><th>이벤트</th><th>내용</th></tr></thead>
+      <tbody>${rows || `<tr><td colspan="4" class="dpa-empty">${LOG.loading ? '불러오는 중…' : '기록이 없습니다.'}</td></tr>`}</tbody></table>
+      ${f.length > shown.length ? `<button type="button" class="dpa-btn gold" data-admact="logs-more">더 보기 (+60 · 남은 ${f.length - shown.length}건)</button>` : ''}
+    </div>`;
+}
+async function loadLogs(force) {
+  if (LOG.loading) return;
+  LOG.loading = true; LOG.error = '';
+  try { if (panelOpen && tab === 'logs') { const st = $('#dpAdmLogState'); if (st) st.textContent = '불러오는 중… (최대 12초)'; } } catch (_) {}
+  const res = await listAdminLogs();
+  LOG.loading = false; LOG.loaded = true; LOG.ok = !!res.ok; LOG.list = res.list || []; LOG.reason = res.reason || ''; LOG.ts = Date.now();
+  if (res.ok) LOG.cap = Math.max(LOG.cap, 60);
+  if (panelOpen) renderPanel();
+  setStatus(res.ok ? `유저 로그 ${LOG.list.length}건을 불러왔습니다.` : `유저 로그 불러오기 실패: ${res.reason}`, res.ok ? 'ok' : 'err');
 }
 
 // ── actions ──────────────────────────────────────────────────────────────────
@@ -729,6 +809,14 @@ function runByData(act, el) {
     case 'gate-close': gateErr = ''; closeGate(); return;
     case 'panel-close': closePanel(); return;
     case 'refresh': renderPanel(); setStatus('새로고침됨', 'ok'); renderPanel(); return;
+    case 'presence-refresh': renderPanel(); setStatus(`접속자 ${countOnline()}명`, 'ok'); return;
+    case 'logs-refresh': loadLogs(true); return;
+    case 'logs-more': LOG.cap += 60; renderPanel(); return;
+    case 'logs-hideops': LOG.hideOps = !LOG.hideOps; renderPanel(); return;
+    case 'logs-clear': {
+      if (!armed || armed.key !== 'logs-clear' || Date.now() > armed.until) { armed = { key: 'logs-clear', until: Date.now() + 4000 }; renderPanel(); setStatus('전체 삭제 — 4초 안에 한 번 더 누르면 /debtPit/adminLogs 를 지웁니다.', 'warn'); return; }
+      armed = null; clearAdminLogs().then((ok) => { LOG.list = []; LOG.ts = Date.now(); renderPanel(); setStatus(ok ? '유저 로그를 모두 삭제했습니다.' : '삭제 실패', ok ? 'ok' : 'err'); }); return;
+    }
     case 'copy-json': {
       let txt = '{}'; try { txt = JSON.stringify(R(), null, 1); } catch (_) {}
       copyText(txt).then((ok) => setStatus(ok ? 'RAW JSON 을 클립보드에 복사했습니다.' : '복사 실패 — 브라우저가 클립보드를 막았습니다.', ok ? 'ok' : 'err'));
@@ -1232,6 +1320,7 @@ function onClick(e) {
 function onChange(e) {
   const t = e.target;
   if (!t) return;
+  if (t.id === 'dpAdmLogType') { LOG.type = t.value || 'all'; LOG.cap = 60; renderPanel(); return; }
   if (t.id === 'dpAdmCharmRar') { charmRarity = t.value || 'all'; charmCap = 80; paintCharmList(); return; }
   if (t.id === 'dpAdmCharmQ') return;
   if (t.id === 'dpAdmKeyType') { keyTypeSel = t.value === 'holy' ? 'holy' : 'skull'; return; }
@@ -1248,6 +1337,7 @@ function onChange(e) {
 function onInput(e) {
   const t = e.target;
   if (t && t.id === 'dpAdmCharmQ') { charmQuery = t.value || ''; charmCap = 80; paintCharmList(); return; }
+  if (t && t.id === 'dpAdmLogQ') { LOG.q = t.value || ''; LOG.cap = 60; if (panelOpen && tab === 'logs') { const b = $('#dpAdmBody'); const sc = b ? b.scrollTop : 0; const st = $('#dpAdmLogState'); /* 입력 중 재렌더는 포커스를 잃으므로 tbody만 교체 */ try { const tmp = document.createElement('div'); tmp.innerHTML = tabLogs(); const nb = tmp.querySelector('.dpa-log-table tbody'); const ob = $('.dpa-log-table tbody'); if (nb && ob) ob.innerHTML = nb.innerHTML; if (st) st.textContent = `총 ${LOG.list.length}건 · 검색 ${filteredLogs().length}건`; } catch (_) {} } return; }
 }
 
 // ── hidden entry points ──────────────────────────────────────────────────────
@@ -1288,6 +1378,7 @@ export function initAdmin(hooks) {
   H = hooks;
   ensureRoot();
   bindEntry();
+  try { subscribePresence(() => { if (!panelOpen) return; try { const b = $('#dpAdmLiveBadge b'); if (b) b.textContent = String(countOnline()); if (tab === 'presence') renderPanel(); } catch (_) {} }); } catch (_) {}
   if (isAdminUnlocked()) {
     // Same-tab unlock from BUCKSHOT carries over — expose the panel + a small ADMIN chip, but do not force it open.
     unlocked = true;
@@ -1299,6 +1390,7 @@ export function initAdmin(hooks) {
     document.body.appendChild(fab);
     window.__DP_ADMIN__ = {
       open: () => openPanel(), close: () => closePanel(), isOpen: () => panelOpen, tab: (t) => setTab(t),
+      logs: () => ({ ok: LOG.ok, loading: LOG.loading, count: LOG.list.length, reason: LOG.reason, shown: filteredLogs().length }), loadLogs: () => loadLogs(true), presence: () => ({ online: countOnline(), list: getOnline() }),
       state: () => R(), records: () => REC(), unlocked: () => true,
       giveCharm: (id, trait) => giveCharm(id, trait), setForce: (o) => { G().force = o || null; return G().force; },
       forceGrid: () => (forceGrid ? forceGrid.slice() : null),

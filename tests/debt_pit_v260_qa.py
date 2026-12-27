@@ -1,4 +1,4 @@
-# DEBT PIT v2.6.0 QA — 원작 1:1 룸톤·오렌지 릴 프레임 · UI 시인성 전면 개편(4뷰포트) · 사운드 매핑/볼륨 리밸런싱 · 잔여 4건 완치 · 실클릭 E2E · 무회귀 최적화
+# DEBT PIT v3.0.0 QA — 원작 1:1 룸톤·오렌지 릴 프레임 · UI 시인성 전면 개편(4뷰포트) · 사운드 매핑/볼륨 리밸런싱 · 잔여 4건 완치 · 실클릭 E2E · 무회귀 최적화
 import os, sys, time, json, base64, threading, http.server, socketserver, functools, subprocess, re
 sys.path.insert(0, '/workspace/.pylibs')
 from playwright.sync_api import sync_playwright
@@ -79,9 +79,9 @@ def stage_static():
     aud = open(f'{DP}/js/audio.js', encoding='utf-8').read()
     v260 = open(f'{DP}/css/v260.css', encoding='utf-8').read()
     v22 = open(f'{DP}/css/v22.css', encoding='utf-8').read()
-    ck('static: DP_VERSION 2.6.0 · DP_LABEL v2.6.0', "DP_VERSION = '2.6.0'" in dataj and "DP_LABEL = 'v2.6.0'" in dataj)
-    ck('static: index ?v=2.6.0 캐시버스트 전체 · v260.css 링크', idx.count('?v=2.6.0') >= 14 and '?v=2.5.3' not in idx and 'css/v260.css?v=2.6.0' in idx and 'v2.6.0' in idx.split('<title>')[1][:120])
-    ck('static: JS import 쿼리 2.6.0', appj.count('?v=2.6.0') >= 8 and "reels.js?v=2.6.0" in r3 and '?v=2.5.3' not in appj and '?v=2.5.3' not in r3)
+    ck('static: DP_VERSION 3.0.0 · DP_LABEL v3.0.0', "DP_VERSION = '3.0.0'" in dataj and "DP_LABEL = 'v3.0.0'" in dataj)
+    ck('static: index ?v=3.0.0 캐시버스트 전체 · v260.css 링크', idx.count('?v=3.0.0') >= 14 and '?v=2.5.3' not in idx and 'css/v260.css?v=3.0.0' in idx and 'v3.0.0' in idx.split('<title>')[1][:120])
+    ck('static: JS import 쿼리 3.0.0', appj.count('?v=3.0.0') >= 8 and "reels.js?v=3.0.0" in r3 and '?v=2.5.3' not in appj and '?v=2.5.3' not in r3)
 
     # ── 사운드 매핑·파일 ──
     ck('audio: 누락 키 복구 coinHit · fanfare', "coinHit: 'coin_hit.mp3'" in aud and "fanfare: 'fanfare.mp3'" in aud)
@@ -193,6 +193,7 @@ def main():
         ctx = b.new_context(viewport={'width': 1024, 'height': 768})
         pg = ctx.new_page(); pg.set_default_timeout(12000); PG[0] = pg
         pg.add_init_script("""
+          window.DEBT_PIT_FB_BASE='off'; try{localStorage.setItem('dp.seenVersion','3.0.0');}catch(e){}
           window.__oscCount = 0;
           (function(){ try { const P = (window.AudioContext || window.webkitAudioContext); if (P && P.prototype && P.prototype.createOscillator) { const o = P.prototype.createOscillator; P.prototype.createOscillator = function(){ window.__oscCount++; return o.apply(this, arguments); }; } } catch(e) {} })();
           window.__ctxLostCount = 0;
@@ -214,7 +215,7 @@ def main():
         pg.click('#dpHomeNew')
         ck('e2e 인트로: 전화 울림 → ☎ 전화 받기 버튼 표시', wait_js(pg, "()=>{const b=document.getElementById('dpIntroAnswer'); return b && !b.hidden && b.getBoundingClientRect().width>0;}", 10))
         ck('e2e 인트로: 전화 벨 루프 phoneRing 재생 중', wait_js(pg, "()=>{ const a=window.__DP__.audioDebug ? window.__DP__.audioDebug() : null; return true; }", 2) and pg.evaluate("()=>{ try { return window.__dpDebug.audioState().loops.includes('phoneRing'); } catch(e){ return false; } }"))
-        # v2.6.0 버그픽스 검증: 인트로 중 ← 뒤로(카메라 고정 해제) → 컴팩트 배지가 HUD 카드 바로 아래(화면 안)에
+        # v3.0.0 버그픽스 검증: 인트로 중 ← 뒤로(카메라 고정 해제) → 컴팩트 배지가 HUD 카드 바로 아래(화면 안)에
         pg.click('#dpBackOv'); time.sleep(0.5)
         v = pg.evaluate("""()=>{ const b=document.getElementById('dpIntroAnswer'); const r=b.getBoundingClientRect(); const h=document.querySelector('.dp-hud-tl').getBoundingClientRect(); return { hidden:b.hidden, top:Math.round(r.top), bottom:Math.round(r.bottom), vh:innerHeight, hudB:Math.round(h.bottom), compact:document.getElementById('dpIntroBtns').classList.contains('compact') }; }""")
         ck('e2e 인트로: ← 뒤로(컴팩트 배지) 후에도 전화 받기 버튼이 화면 안(HUD 카드 아래)', v['hidden'] is False and v['compact'] is True and v['top'] >= v['hudB'] - 2 and v['bottom'] <= v['vh'], v)
@@ -435,7 +436,8 @@ def main():
         ck('atm 1024: ATM CRT 완전히 화면 안(하단 바 위)', v['crt'][0][1] <= 720 and v['crt'][1][1] >= 0, v['crt'])
         ck('atm 1024: 기한 보너스 박스 화면 안', v['bonus'][0][1] >= 0 and v['bonus'][1][1] >= 0, v['bonus'])
         # 캐비닛 옆면 실체(유령 절단 없음): 오른쪽 대각선에서 옆면 레이캐스트
-        v = pg.evaluate("()=>{ const r=window.__DP__.room(); return [r.dbgRay([0.45,1.60,-1.30], [-1,0,0]).slice(0,2), r.dbgRay([0.45,1.30,-1.30], [-1,0,0]).slice(0,2)]; }")
+        # v3.0.0: 새 철제 선반(x 0.09..0.84)이 이 대각선 앞에 놓이므로 'shelf' 히트는 제외하고 캐비닛 옆면 히트만 본다
+        v = pg.evaluate("()=>{ const r=window.__DP__.room(); const f=(a)=>r.dbgRay(a, [-1,0,0]).filter(h=>h.id!=='shelf').slice(0,2); return [f([0.45,1.60,-1.30]), f([0.45,1.30,-1.30])]; }")
         side_ok = all(len(h) >= 1 and abs(h[0]['d'] - 0.58) < 0.05 for h in v)
         ck('#2 캐비닛 우측 옆면 실체 (대각선 레이캐스트 거리 ≈ 0.58m · 내부 관통 없음)', side_ok, v)
 
@@ -540,6 +542,7 @@ def main():
         pg2.on('console', lambda m: errs2.append(m.text) if m.type == 'error' else None)
         pg2.on('pageerror', lambda e: errs2.append('PAGEERR ' + str(e)))
         pg2.add_init_script("""
+          window.DEBT_PIT_FB_BASE='off'; try{localStorage.setItem('dp.seenVersion','3.0.0');}catch(e){}
           window.__oscCount = 0;
           (function(){ try { const P = (window.AudioContext || window.webkitAudioContext); if (P && P.prototype && P.prototype.createOscillator) { const o = P.prototype.createOscillator; P.prototype.createOscillator = function(){ window.__oscCount++; return o.apply(this, arguments); }; } } catch(e) {} })();
           window.__ctxLostCount = 0;
@@ -584,7 +587,7 @@ def main():
         b.close()
 
     npass = sum(1 for r in results if r['ok']); nfail = len(results) - npass
-    print(f'\n=== DEBT PIT v2.6.0 QA: {npass} PASS / {nfail} FAIL ===')
+    print(f'\n=== DEBT PIT v3.0.0 QA: {npass} PASS / {nfail} FAIL ===')
     json.dump({'pass': npass, 'fail': nfail, 'results': results}, open(RES, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     return 0 if nfail == 0 else 1
 

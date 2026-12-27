@@ -1801,7 +1801,8 @@ export class Game {
 
   chooseCall(id) {
     const r = this.run;
-    if (!r || !(r.phase === 'phone' || (r.callHeld && r.pendingCall))) return { error: 'PHASE' };
+    // v3.0.0: 통화 모달이 떠 있고 pendingCall·선택지가 살아 있으면 phase 가 잠깐 바뀌어 있어도 계약이 스킵되지 않게 허용
+    if (!r || !r.pendingCall) return { error: 'PHASE' };
     if (!r.callOptions.includes(id)) return { error: 'BAD_OPTION' };
     const tone = r.pendingCall;
     // v2.4 (#18 동네 방송 마이크 · M18 첫 설렘): 전화에서 고른 능력이 1회 더 발동

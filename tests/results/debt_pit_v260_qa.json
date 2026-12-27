@@ -3,15 +3,15 @@
  "fail": 0,
  "results": [
   {
-   "name": "static: DP_VERSION 2.6.0 · DP_LABEL v2.6.0",
+   "name": "static: DP_VERSION 3.0.0 · DP_LABEL v3.0.0",
    "ok": true
   },
   {
-   "name": "static: index ?v=2.6.0 캐시버스트 전체 · v260.css 링크",
+   "name": "static: index ?v=3.0.0 캐시버스트 전체 · v260.css 링크",
    "ok": true
   },
   {
-   "name": "static: JS import 쿼리 2.6.0",
+   "name": "static: JS import 쿼리 3.0.0",
    "ok": true
   },
   {
@@ -114,7 +114,7 @@
   {
    "name": "e2e 인트로: ← 뒤로(컴팩트 배지) 후에도 전화 받기 버튼이 화면 안(HUD 카드 아래)",
    "ok": true,
-   "info": "{'hidden': False, 'top': 225, 'bottom': 253, 'vh': 768, 'hudB': 213, 'compact': True}"
+   "info": "{'hidden': False, 'top': 183, 'bottom': 211, 'vh': 768, 'hudB': 171, 'compact': True}"
   },
   {
    "name": "e2e 인트로: 간략/세세 2선택 모달",
@@ -356,12 +356,12 @@
   {
    "name": "audio 런타임: 전 SFX 디코드 성공 (sfxFailed 0 · sfxReady ≥ 64)",
    "ok": true,
-   "info": "{'muted': False, 'unlocked': True, 'loops': [], 'pools': 2, 'wa': True, 'waState': 'running', 'sfxReady': 80, 'sfxFailed': 0, 'activeSfx': 0, 'sfxPlays': 75, 'sfxHtmlPlays': 3}"
+   "info": "{'muted': False, 'unlocked': True, 'loops': [], 'pools': 4, 'wa': True, 'waState': 'running', 'sfxReady': 80, 'sfxFailed': 0, 'activeSfx': 0, 'sfxPlays': 202, 'sfxHtmlPlays': 6, 'reverb': True, 'wet': 0.15, 'layered': 49, 'lastLayer': 'uiClick'}"
   },
   {
    "name": "audio 런타임: WebAudio 활성 · 잔류 루프 0",
    "ok": true,
-   "info": "{'before': 75, 'loops': [], 'wa': True, 'state': 'running'}"
+   "info": "{'before': 202, 'loops': [], 'wa': True, 'state': 'running'}"
   },
   {
    "name": "audio 런타임: __dpDebug 노출",
@@ -465,32 +465,32 @@
   {
    "name": "#4 door: 문 상단(2.116m) ~ 하단 모두 뷰포트 안",
    "ok": true,
-   "info": "{'top': [513, 7, 0.962], 'bot': [513, 760, 0.962], 'h': [1024, 768]}"
+   "info": "{'top': [510, 7, 0.962], 'bot': [510, 760, 0.962], 'h': [1024, 768]}"
   },
   {
    "name": "#4 door: 문 높이 ≥ 600px (1024)",
    "ok": true,
-   "info": "{'top': [513, 7, 0.962], 'bot': [513, 760, 0.962], 'h': [1024, 768]}"
+   "info": "{'top': [510, 7, 0.962], 'bot': [510, 760, 0.962], 'h': [1024, 768]}"
   },
   {
    "name": "#3 atm 1024: Key Box 온전히 화면 안 (우측 여백 > 0)",
    "ok": true,
-   "info": "[[715, 501, 0.971], [931, 306, 0.972]]"
+   "info": "[[710, 502, 0.971], [924, 308, 0.972]]"
   },
   {
    "name": "#3 atm 1024: 상점 LED(유물 0/7) 우측 끝 화면 밖",
    "ok": true,
-   "info": "[1521, 288, 0.948]"
+   "info": "[1506, 291, 0.948]"
   },
   {
    "name": "atm 1024: ATM CRT 완전히 화면 안(하단 바 위)",
    "ok": true,
-   "info": "[[529, 650, 0.962], [529, 453, 0.962]]"
+   "info": "[[524, 651, 0.962], [524, 454, 0.962]]"
   },
   {
    "name": "atm 1024: 기한 보너스 박스 화면 안",
    "ok": true,
-   "info": "[[307, 315, 0.971], [307, 199, 0.971]]"
+   "info": "[[302, 316, 0.971], [302, 200, 0.971]]"
   },
   {
    "name": "#2 캐비닛 우측 옆면 실체 (대각선 레이캐스트 거리 ≈ 0.58m · 내부 관통 없음)",
@@ -615,7 +615,7 @@
   {
    "name": "#3 844×390: Key Box 화면 안 · 상점 LED 화면 밖",
    "ok": true,
-   "info": "{'kb': [[523, 255, 0.971], [631, 156, 0.972]], 'led': 927}"
+   "info": "{'kb': [[524, 256, 0.971], [634, 157, 0.972]], 'led': 932}"
   },
   {
    "name": "ui[room_choice_844x280]: 본문 최소 11px",
@@ -719,17 +719,17 @@
   {
    "name": "perf: 정지 2초 유휴 렌더 0회",
    "ok": true,
-   "info": "17->17 {'cam': False, 'curse': False, 'ring': False, 'hatchTL': False, 'dive': False, 'rattle': False, 'door': False, 'drawer': False, 'coins': False, 'lever': False, 'btn': False, 'reroll': False, 'cellFly': False, 'ticket': False, 'atm': False, 'mega': False, 'screen': 'room', 'reels': False, 'posterL': False, 'posterR': False, 'force': False}"
+   "info": "24->24 {'cam': False, 'curse': False, 'ring': False, 'hatchTL': False, 'dive': False, 'rattle': False, 'door': False, 'drawer': False, 'coins': False, 'lever': False, 'btn': False, 'reroll': False, 'cellFly': False, 'ticket': False, 'atm': False, 'mega': False, 'screen': 'room', 'reels': False, 'posterL': False, 'posterR': False, 'force': False}"
   },
   {
    "name": "perf: 리롤 8회 후 지오메트리/텍스처 누수 0 (허용 ±3)",
    "ok": true,
-   "info": "{'before': [123, 87], 'after': [124, 89]}"
+   "info": "{'before': [125, 107], 'after': [125, 107]}"
   },
   {
    "name": "perf: 카메라 프리셋 9회 왕복 후 누수 0 (허용 ±3)",
    "ok": true,
-   "info": "{'before': [128, 93], 'after': [128, 93]}"
+   "info": "{'before': [129, 111], 'after': [129, 111]}"
   },
   {
    "name": "webgl: 컨텍스트 손실 0건 (새 세션: 진입·리롤 8·카메라 9회 이동)",
