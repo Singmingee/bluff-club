@@ -1,0 +1,8 @@
+{
+ "perf": {
+  "idleRenders": 0,
+  "draws": 86,
+  "tris": 136899,
+  "lost": 0
+ }
+}

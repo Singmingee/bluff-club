@@ -16,7 +16,7 @@ import { mergeGeometries } from '../assets/vendor/BufferGeometryUtils.js';   // 
 import { GLTFLoader } from '../assets/vendor/GLTFLoader.js';
 import { charmIconCanvas } from './icons.js';
 
-import { symbolIcon } from './reels.js?v=3.0.0';
+import { symbolIcon } from './reels.js?v=3.0.1';
 
 const BASE = './assets/3d/';
 
@@ -29,8 +29,9 @@ export const PIVOT = [0.0, 1.54, 0.27];
 
 // ── 카메라 프리셋 11종 (전부 P0 고정 · yaw/pitch 는 t(바라보는 점)로부터 결정) — v2.4.2 CloverPit cell_1b 정렬 기준 재계산
 export const PRESETS = {
-  overview: { p: PIVOT, t: [0.00, 1.00, -1.66], fov: 94 },   // 정면 북벽 전체(양옆 1.65배 포스터 포함)
-  overviewPortrait: { p: PIVOT, t: [0.00, 1.00, -1.66], fov: 112 },   // 세로 폰(390×844) 전용 넓은 화각
+  overview: { p: PIVOT, t: [0.00, 1.08, -1.66], fov: 104 },   // v3.0.1: 정면 북벽 전체 — 양옆 SYMBOLS/PATTERNS 포스터 제목이 HUD·화면 밖에 가리지 않게 (94→104 · 시선 1.00→1.08)
+  overviewPortrait: { p: [0.00, 1.54, 0.45], t: [0.00, 1.00, -1.66], fov: 120 },   // v3.0.1: 세로 폰(390×844) 전용 — 0.18m 뒤로 + 화각 112→120, 양옆 포스터 제목까지 화면 안
+  overviewWide: { p: PIVOT, t: [-0.35, 1.08, -1.66], fov: 104 },   // v3.0.1: 가로 폰(844×390·844×280) 전용 — 시선을 살짝 왼쪽으로 돌려 SYMBOLS 제목이 좌상단 HUD 오른쪽으로 비켜나게
   // v3.0.0: 세로 폰 상점 정면 — RARITY 포스터(−1.16) ~ 티켓 LED(+0.94) 가 좌우로 잘리지 않게 뒤로 물러서고 화각 확대
   shopPortrait: { p: [0.00, 1.25, -0.72], t: [0.00, 1.05, 1.66], fov: 66 },
   // v2.5.0 (#42325/#42438): 각 기기 = 그 벽면 법선에 정확히 수직인 '정면' 카메라. p = 정면 카메라 위치, dir = t−p (yaw/pitch 0)
@@ -215,6 +216,8 @@ function presetYawDeg(name) {
 // v3.0.0: 세로 화면(폰 390×844) 전용 프리셋 해석 — overview → overviewPortrait · shop → shopPortrait (RARITY·티켓 LED 잘림 0)
 function effectivePreset(name, asp) {
   if (name === 'overview' && asp < 0.8 && PRESETS.overviewPortrait) return 'overviewPortrait';
+  // v3.0.1: 가로 폰(짧은 높이 ≤520 · 넓은 화각 asp ≥ 1.65) overview — 시선을 왼쪽으로 살짝 돌려 SYMBOLS 제목이 HUD에 안 가리게
+  if (name === 'overview' && asp >= 1.65 && typeof window !== 'undefined' && window.innerHeight <= 520 && PRESETS.overviewWide) return 'overviewWide';
   if (name === 'shop' && asp < 0.8 && PRESETS.shopPortrait) return 'shopPortrait';
   return name;
 }
@@ -2182,12 +2185,12 @@ export async function createRoom(canvas, hooks = {}) {
       // v2.6.0 (#42763): 파리 스프라이트 4마리 제거 — 카메라 바로 앞(0.10,1.45,−0.35)을 떠다니며
       //   PATTERNS 포스터·벽면에 검은 점이 붙은 것처럼 보이던 원인(사용자 제보). flies = null 유지.
       flies = null;
-      // 배관 (남벽 y 2.86 Ø0.09 · 2.72 Ø0.06 x −1.0…2.40 · 서벽 수직 2줄 z −2.85 · −2.70 y 1.90…3.15)
+      // 배관 (남벽 y 2.42 Ø0.09 · 2.30 Ø0.06 x −1.0…1.40 · 서벽 수직 2줄 z −1.20 · −1.08 · v3.0.1: y 2.10…2.60 천장 쪽으로 올려 SYMBOLS 포스터 제목 가림 제거)
       const pipeMat = new T.MeshStandardMaterial({ color: 0x3a3026, roughness: 0.9, metalness: 0.3 });
       const p1 = new T.Mesh(new T.CylinderGeometry(0.045, 0.045, 2.50, 12), pipeMat); p1.rotation.z = Math.PI / 2; p1.position.set(0.15, 2.42, ROOM.halfD - 0.02); roomRoot.add(p1);
       const p2 = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 2.50, 10), pipeMat); p2.rotation.z = Math.PI / 2; p2.position.set(0.15, 2.30, ROOM.halfD - 0.02); roomRoot.add(p2);
-      const p3 = new T.Mesh(new T.CylinderGeometry(0.038, 0.038, 0.70, 10), pipeMat); p3.position.set(-ROOM.halfW + 0.02, 2.25, -1.20); roomRoot.add(p3);
-      const p4 = new T.Mesh(new T.CylinderGeometry(0.028, 0.028, 0.70, 10), pipeMat); p4.position.set(-ROOM.halfW + 0.02, 2.25, -1.08); roomRoot.add(p4);
+      const p3 = new T.Mesh(new T.CylinderGeometry(0.038, 0.038, 0.50, 10), pipeMat); p3.position.set(-ROOM.halfW + 0.02, 2.35, -1.20); roomRoot.add(p3);
+      const p4 = new T.Mesh(new T.CylinderGeometry(0.028, 0.028, 0.50, 10), pipeMat); p4.position.set(-ROOM.halfW + 0.02, 2.35, -1.08); roomRoot.add(p4);
       mergeStatic([p1, p2, p3, p4], pipeMat, roomRoot);       // v2.4.2: 배관 4 → 1
     }
     if (gltfs.lantern) {
@@ -3462,7 +3465,7 @@ export async function createRoom(canvas, hooks = {}) {
 
   return {
     ready: true,
-    version: '3.0.0',
+    version: '3.0.1',
     room: ROOM, pivot: PIVOT, presets: PRESETS,
     posterSig: () => posterSig,   // v2.5.0 QA: current live poster data signature (changes only when a poster was redrawn)
     focusLocked: () => !!(focusName && focusName !== 'overview' && focusName !== 'home' && PRESETS[focusName]),

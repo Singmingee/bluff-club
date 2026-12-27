@@ -3,14 +3,14 @@
 //   v2.5.2: 유물 208종(일반 192 · 성역 11 · 시체 5) · 서랍 4칸 · 기억 카드 20 + 메모리 팩 + 하드 모드
 //         · 엔딩 배드/굿 분기 + ENDLESS · 심볼 수정자 6종 획득 경로 · 전화 종류는 집는 순간 결정
 // ─────────────────────────────────────────────────────────────────────────────
-import * as DATA from './data.js?v=3.0.0';
-import * as ENG from './engine.js?v=3.0.0';
-import { audio, bgm } from './audio.js?v=3.0.0';
-import { Reels } from './reels.js?v=3.0.0';
-import { createRoom, GALLERY } from './room3d.js?v=3.0.0';
-import { charmIcon, charmIconTag } from './icons.js?v=3.0.0';
-import { MegaFX } from './fx.js?v=3.0.0';
-import { initPresence, setPresenceInfo, subscribePresence, countOnline, getOnline, logEvent, listAdminLogs, clearAdminLogs, presenceState } from './presence.js?v=3.0.0';
+import * as DATA from './data.js?v=3.0.1';
+import * as ENG from './engine.js?v=3.0.1';
+import { audio, bgm } from './audio.js?v=3.0.1';
+import { Reels } from './reels.js?v=3.0.1';
+import { createRoom, GALLERY } from './room3d.js?v=3.0.1';
+import { charmIcon, charmIconTag } from './icons.js?v=3.0.1';
+import { MegaFX } from './fx.js?v=3.0.1';
+import { initPresence, setPresenceInfo, subscribePresence, countOnline, getOnline, logEvent, listAdminLogs, clearAdminLogs, presenceState } from './presence.js?v=3.0.1';
 
 const {
   LS, DP_VERSION, DP_LABEL, SYMB, SYMBOLS, SYMBOL_IDS, CHARM, CHARMS, CHARM_IDS, RARITY, PATTERN, PATTERNS, PATTERN_IDS, BASE_PATTERN_IDS,
@@ -3400,6 +3400,7 @@ function buildSlotHitOverlay() {
 // ── v3.0.0: 새 업데이트 알림(version.json) + What's New 패치노트 ───────────────
 const WHATS_NEW_KEY = 'dp.seenVersion';
 const UPDATE_NOTES_FALLBACK = [
+  "🔧 v3.0.1 마감 패치 — 시점 바와 승리 패턴 바(예: +2 레몬 LINE-3)가 겹치지 않게 정리하고, 폰 세로 overview에서 SYMBOLS·PATTERNS 포스터 제목이 HUD와 천장 배관에 가리지 않고 온전히 보이도록 카메라를 조정했습니다. 가로 폰에서는 자막이 시점 버튼·스핀 버튼을 덮지 않으며, 상점 구매·리롤 버튼도 시점 바와 4px 간격을 둡니다",
   '실사 3D 소품 5종 · 고해상도 포스터 · 스팀 인디 UI 전면 리디자인',
   '좌상단 HUD 정리 · 슬롯 정면 줌인 확대 · 전면 버튼 접지와 금색 발광',
   '레이어링 사운드 · 전화/실수 결제 방지 · 세세한 설명 9장 · What\'s New',
@@ -3442,8 +3443,12 @@ function showWhatsNew(manual) {
     </div>`, 'dp-modal-whatsnew');
 }
 function markWhatsNewSeen() { try { localStorage.setItem(WHATS_NEW_KEY, DP_VERSION); } catch (_) {} }
-function maybeAutoWhatsNew() {
-  try { if (localStorage.getItem(WHATS_NEW_KEY) !== DP_VERSION && screenState === 'home' && !modalKind && !introActive) showWhatsNew(false); } catch (_) {}
+async function maybeAutoWhatsNew() {
+  try {
+    // v3.0.1: version.json 노트를 아직 못 받았으면 먼저 받아 최신 패치노트로 연다 (느린 네트워크에서 구버전 폴백 노트 방지)
+    if (!updateInfo) { try { await checkUpdateBanner(); } catch (_) {} }
+    if (localStorage.getItem(WHATS_NEW_KEY) !== DP_VERSION && screenState === 'home' && !modalKind && !introActive) showWhatsNew(false);
+  } catch (_) {}
 }
 function updatePresenceBadge() {
   const n = (() => { try { return countOnline(); } catch (_) { return 0; } })();
@@ -3650,7 +3655,7 @@ function init() {
 
   // v2.5.0: hidden admin console — module only; no DOM, button, or global exists until the code gate passes.
   try {
-    import('./admin.js?v=3.0.0').then((m) => m.initAdmin({
+    import('./admin.js?v=3.0.1').then((m) => m.initAdmin({
       game, data: DATA, api: window.__DP__,
       save, renderAll, refreshHomeButtons, refreshSlotScreen, updateRoomDisplays,
       openPhoneModal, openGameOverModal, openEndingModal, openKeyOfferModal, openDoorWithKey,

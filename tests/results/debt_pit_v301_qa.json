@@ -1,0 +1,567 @@
+{
+ "pass": 115,
+ "fail": 0,
+ "results": [
+  {
+   "name": "static: DP_VERSION 3.0.1 · DP_LABEL v3.0.1",
+   "ok": true
+  },
+  {
+   "name": "static: index ?v=3.0.1 캐시버스트 전체 · v301.css 링크 (v300 뒤)",
+   "ok": true
+  },
+  {
+   "name": "static: JS import 쿼리 3.0.1 · 잔여 ?v=3.0.0 없음",
+   "ok": true
+  },
+  {
+   "name": "static: version.json — v 301 · label v3.0.1 · notes[0] v3.0.1 공개 문구(관리자 비노출)",
+   "ok": true
+  },
+  {
+   "name": "static: 서벽 배관 상승 (p3/p4 y 2.35 · h 0.50 → y 2.10~2.60, 포스터 top 1.98 위)",
+   "ok": true
+  },
+  {
+   "name": "static: overview fov 104 · t.y 1.08 · overviewPortrait p z 0.45 · fov 120",
+   "ok": true
+  },
+  {
+   "name": "static: v301.css — 사이드 열림 스택 · 가로 폰 자막 · 상단 바 여백 · 세로 폰 유물 버튼",
+   "ok": true
+  },
+  {
+   "name": "static: 가로 폰 overviewWide 프리셋 · effectivePreset(asp ≥ 1.65 · 높이 ≤ 520)",
+   "ok": true
+  },
+  {
+   "name": "static: UPDATE_NOTES_FALLBACK[0] v3.0.1 · maybeAutoWhatsNew 는 version.json 먼저 대기(await checkUpdateBanner)",
+   "ok": true
+  },
+  {
+   "name": "static: audio createOscillator 0건 (debt-pit)",
+   "ok": true
+  },
+  {
+   "name": "static BUCKSHOT: v356.css 잠금 버튼·안내문 진한 대비 (버건디 #7a1c1c · 갈색 #5c3a00 · opacity 1)",
+   "ok": true
+  },
+  {
+   "name": "static BUCKSHOT: 루트 version.json v35 / v3.5.6 그대로 · v356.css 캐시 토큰만 갱신",
+   "ok": true
+  },
+  {
+   "name": "desk: What's New v3.0.1 자동 1회 노출",
+   "ok": true
+  },
+  {
+   "name": "desk: What's New 에 v3.0.1 첫 항목 · 관리자 문구 0",
+   "ok": true,
+   "info": "WHAT'S NEW · v3.0.1\nWhat's New v3.0.1\n✕\n01\n🔧 v3.0.1 마감 패치 — 시점 바와 승리 패턴 바(예: +2 레몬 LINE-3)가 겹치지 않게 정리하고, 폰 세로 overview에서"
+  },
+  {
+   "name": "desk: seenVersion = 3.0.1",
+   "ok": true
+  },
+  {
+   "name": "desk: 로드 콘솔 오류 0 · 컨텍스트 손실 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "desk overview: SYMBOLS·PATTERNS 제목 4꼭짓점 모두 화면 안 (margin ≥ 8)",
+   "ok": true,
+   "info": "{'L': {'x': 76, 'r': 264, 'y': 182, 'b': 255}, 'R': {'x': 756, 'r': 942, 'y': 183, 'b': 256}}"
+  },
+  {
+   "name": "desk overview: 좌상단 HUD·우상단 HUD 가 포스터 제목을 가리지 않음",
+   "ok": true,
+   "info": "{'vw': 1024, 'vh': 768, 'fov': 103.3, 'L': {'x': 76, 'r': 264, 'y': 182, 'b': 255}, 'R': {'x': 756, 'r': 942, 'y': 183, 'b': 256}, 'hud': {'x': 10, 'y': 48, 'r': 260, 'b': 170.6875}, 'hudr': {'x': 944.328125, 'y': 50, 'r': 1014, 'b': 115.84375}, 'L_hud': False, 'R_hud': False, 'R_hudL': False, 'L_hudR': False, 'rays': [{'z': -1, 'hit': 'posterL'}, {'z': -1.08, 'hit': 'posterL'}, {'z': -1.15, 'hit': 'posterL'}, {'z': -1.22, 'hit': 'posterL'}, {'z': -1.3, 'hit': 'posterL'}, {'z': -1.5, 'hit': 'posterL'}]}"
+  },
+  {
+   "name": "desk overview: 제목 띠 광선 첫 히트가 모두 posterL (서벽 배관 가림 0)",
+   "ok": true,
+   "info": "[{'z': -1, 'hit': 'posterL'}, {'z': -1.08, 'hit': 'posterL'}, {'z': -1.15, 'hit': 'posterL'}, {'z': -1.22, 'hit': 'posterL'}, {'z': -1.3, 'hit': 'posterL'}, {'z': -1.5, 'hit': 'posterL'}]"
+  },
+  {
+   "name": "audit[1024:overview_closed]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[1024:overview_closed]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[1024]: 터치 타겟 ≥40px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[1024]: 화면 본문 최소 11px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[1024:overview_open]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[1024:overview_open]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[1024:atm_open]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[1024:atm_open]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[1024:slot_closed]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[1024:slot_closed]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[1024:slot_open]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[1024:slot_open]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[1024:shop_closed]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[1024:shop_closed]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[1024:shop_tab_open]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[1024:shop_tab_open]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[1024:slot_charms]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[1024:slot_charms]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[1024:drawer_open_long]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[1024:drawer_open_long]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "desk shop: 구매·리롤 버튼이 시점 바와 겹치지 않음 (gap ≥ 2px)",
+   "ok": true,
+   "info": "{'buy': 708, 'reroll': 708, 'buyHidden': True}"
+  },
+  {
+   "name": "e2e 스핀: WIN THIS SPIN·패턴 리드아웃 갱신 (스핀 후 idle)",
+   "ok": true,
+   "info": "{'win': '+2', 'pats': '레몬 LINE-3 3칸 ×1 +2', 'amt': 8}"
+  },
+  {
+   "name": "audio 런타임: WebAudio · Reverb · sfxFailed 0 · layered ≥ 3 · oscillator 0 · 잔류 루프 0",
+   "ok": true,
+   "info": "{'wa': True, 'reverb': True, 'sfxFailed': 0, 'layered': 8, 'loops': []}"
+  },
+  {
+   "name": "atm zoom(1024·사이드 열림): 리드아웃 ↔ 시점 탭바 겹침 0 (gap ≥ 2px)",
+   "ok": true,
+   "info": "{'sideOpen': True, 'focus': 'atm', 'readout': [10, 656, 250, 702], 'camber': [118, 708, 550, 758], 'sub': [14, 620.8125, 446, 654], 'subOp': 0, 'gap': 6, 'subGap': 0, 'readoutTxt': '레몬 LINE-3 3칸 ×1 +2'}"
+  },
+  {
+   "name": "atm zoom(1024·사이드 열림): 자막 ↔ 리드아웃 겹침 0",
+   "ok": true,
+   "info": "{'sideOpen': True, 'focus': 'atm', 'readout': [10, 656, 250, 702], 'camber': [118, 708, 550, 758], 'sub': [14, 620.8125, 446, 654], 'subOp': 0, 'gap': 6, 'subGap': 0, 'readoutTxt': '레몬 LINE-3 3칸 ×1 +2'}"
+  },
+  {
+   "name": "desk: 콘솔 오류 0 (메인 동선)",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "perf: 로드 콘솔 오류 0 · 컨텍스트 손실 0 (신선한 페이지)",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "perf: 시점 왕복 반복 후 텍스처 누수 0",
+   "ok": true,
+   "info": "{'texA': 102, 'texB': 102, 'drawA': 86, 'drawB': 86}"
+  },
+  {
+   "name": "perf: 유휴 2.3초 렌더 0회 · 컨텍스트 손실 0",
+   "ok": true,
+   "info": "{'idleRenders': 0, 'draws': 86, 'tris': 136899, 'lost': 0}"
+  },
+  {
+   "name": "perf: 콘솔 오류 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "390x844 overview: SYMBOLS·PATTERNS 포스터 제목 4꼭짓점 모두 화면 안 (margin ≥ 8)",
+   "ok": true,
+   "info": "{'L': {'x': 21, 'r': 90, 'y': 334, 'b': 362}, 'R': {'x': 300, 'r': 369, 'y': 334, 'b': 362}}"
+  },
+  {
+   "name": "390x844 overview: 좌상단 HUD 가 포스터 제목을 가리지 않음",
+   "ok": true,
+   "info": "{'hud': {'x': 6, 'y': 50, 'r': 238, 'b': 167.796875}, 'hudr': {'x': 320.328125, 'y': 50, 'r': 384, 'b': 110.84375}}"
+  },
+  {
+   "name": "390x844 overview: 제목 띠 광선 첫 히트가 모두 posterL (서벽 배관 가림 0)",
+   "ok": true,
+   "info": "[{'z': -1, 'hit': 'posterL'}, {'z': -1.08, 'hit': 'posterL'}, {'z': -1.15, 'hit': 'posterL'}, {'z': -1.22, 'hit': 'posterL'}, {'z': -1.3, 'hit': 'posterL'}, {'z': -1.5, 'hit': 'posterL'}]"
+  },
+  {
+   "name": "390x844: 콘솔 오류 0 · 컨텍스트 손실 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "844x390 overview: SYMBOLS·PATTERNS 포스터 제목 4꼭짓점 모두 화면 안 (margin ≥ 8)",
+   "ok": true,
+   "info": "{'L': {'x': 274, 'r': 341, 'y': 108, 'b': 135}, 'R': {'x': 601, 'r': 754, 'y': 73, 'b': 127}}"
+  },
+  {
+   "name": "844x390 overview: 좌상단 HUD 가 포스터 제목을 가리지 않음",
+   "ok": true,
+   "info": "{'hud': {'x': 8, 'y': 48, 'r': 246, 'b': 157.796875}, 'hudr': {'x': 766.328125, 'y': 48, 'r': 836, 'b': 113.84375}}"
+  },
+  {
+   "name": "844x390 overview: 제목 띠 광선 첫 히트가 모두 posterL (서벽 배관 가림 0)",
+   "ok": true,
+   "info": "[{'z': -1, 'hit': 'posterL'}, {'z': -1.08, 'hit': 'posterL'}, {'z': -1.15, 'hit': 'posterL'}, {'z': -1.22, 'hit': 'posterL'}, {'z': -1.3, 'hit': 'posterL'}, {'z': -1.5, 'hit': 'posterL'}]"
+  },
+  {
+   "name": "844x390: 콘솔 오류 0 · 컨텍스트 손실 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "844x280 overview: SYMBOLS·PATTERNS 포스터 제목 4꼭짓점 모두 화면 안 (margin ≥ 8)",
+   "ok": true,
+   "info": "{'L': {'x': 316, 'r': 364, 'y': 78, 'b': 97}, 'R': {'x': 551, 'r': 661, 'y': 53, 'b': 91}}"
+  },
+  {
+   "name": "844x280 overview: 좌상단 HUD 가 포스터 제목을 가리지 않음",
+   "ok": true,
+   "info": "{'hud': {'x': 8, 'y': 48, 'r': 234, 'b': 153.796875}, 'hudr': {'x': 766.328125, 'y': 48, 'r': 836, 'b': 113.84375}}"
+  },
+  {
+   "name": "844x280 overview: 제목 띠 광선 첫 히트가 모두 posterL (서벽 배관 가림 0)",
+   "ok": true,
+   "info": "[{'z': -1, 'hit': 'posterL'}, {'z': -1.08, 'hit': 'posterL'}, {'z': -1.15, 'hit': 'posterL'}, {'z': -1.22, 'hit': 'posterL'}, {'z': -1.3, 'hit': 'posterL'}, {'z': -1.5, 'hit': 'posterL'}]"
+  },
+  {
+   "name": "844x280: 콘솔 오류 0 · 컨텍스트 손실 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[390x844:overview_closed]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[390x844:overview_closed]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[390x844]: 터치 타겟 ≥40px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[390x844]: 화면 본문 최소 11px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[390x844:overview_open]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[390x844:overview_open]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[390x844:slot_closed]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[390x844:slot_closed]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[390x844:slot_charms]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[390x844:slot_charms]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[390x844:overview_charms_long]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[390x844:overview_charms_long]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[390x844:shop_closed]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[390x844:shop_closed]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[390x844:shop_tab_open]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[390x844:shop_tab_open]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[390x844:drawer_open_long]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[390x844:drawer_open_long]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x390:overview_closed]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x390:overview_closed]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x390]: 터치 타겟 ≥40px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x390]: 화면 본문 최소 11px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x390:overview_open]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x390:overview_open]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x390:slot_closed]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x390:slot_closed]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x390:slot_charms]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x390:slot_charms]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x390:overview_charms_long]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x390:overview_charms_long]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x390:shop_closed]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x390:shop_closed]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x390:shop_tab_open]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x390:shop_tab_open]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x390:drawer_open_long]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x390:drawer_open_long]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x280:overview_closed]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x280:overview_closed]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x280]: 터치 타겟 ≥40px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x280]: 화면 본문 최소 11px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x280:overview_open]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x280:overview_open]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x280:slot_closed]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x280:slot_closed]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x280:slot_charms]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x280:slot_charms]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x280:overview_charms_long]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x280:overview_charms_long]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x280:shop_closed]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x280:shop_closed]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x280:shop_tab_open]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x280:shop_tab_open]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x280:drawer_open_long]: 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audit[844x280:drawer_open_long]: 화면 밖 넘침 0",
+   "ok": true,
+   "info": "[]"
+  }
+ ]
+}

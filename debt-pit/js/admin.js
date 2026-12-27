@@ -3,8 +3,8 @@
 // Nothing is mounted into the DOM and no global exists before the SHA-256 code gate is passed.
 // Never mentioned in public help / credits / patch notes.
 
-import { isAdminUnlocked, verifyAdminCode, setAdminUnlocked } from './admin-lock.js?v=3.0.0';
-import { presenceState, getOnline, countOnline, subscribePresence, listAdminLogs, clearAdminLogs } from './presence.js?v=3.0.0';
+import { isAdminUnlocked, verifyAdminCode, setAdminUnlocked } from './admin-lock.js?v=3.0.1';
+import { presenceState, getOnline, countOnline, subscribePresence, listAdminLogs, clearAdminLogs } from './presence.js?v=3.0.1';
 
 let H = null;              // hooks from app.js
 let root = null;           // #dpAdminRoot
@@ -205,7 +205,7 @@ function renderPanel() {
       <div class="dpa-head">
         <div class="dpa-head-l">
           <small class="dpa-kicker">DEBT PIT · ADMIN CONSOLE</small>
-          <b>v${esc(D().DP_VERSION || '3.0.0')} · ${esc(panelSub())}</b>
+          <b>v${esc(D().DP_VERSION || '3.0.1')} · ${esc(panelSub())}</b>
         </div>
         <span class="dpa-live-badge" id="dpAdmLiveBadge" title="실시간 접속자 (90초 TTL)"><i class="dpa-live-dot"></i><b class="tabular">${(() => { try { return countOnline(); } catch (_) { return 0; } })()}</b>명 접속 중</span>
         <button type="button" class="dpa-x" data-admact="panel-close" aria-label="닫기">✕</button>
