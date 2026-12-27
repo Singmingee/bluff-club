@@ -13,13 +13,13 @@ import {
   BAILOUT_THRESHOLD,
   START_CHIPS,
   runStatsResetV21,
-} from './storage.js?v=3.5.5';
-import { shopItem, titleIdOf, titleTextOf, SHOP, SHOP_CATS, defaultShop, effectivePrice, themeItemKind, themeOwnedByShop, avatarItem, avatarOwnedByShop } from './shop.js?v=3.5.5';
-import { AVATAR_3D_IDS } from './identity.js?v=3.5.5';
-import { kstDay, fmt } from './util.js?v=3.5.5';
-import { verifyAdminCode, ADMIN_UNLOCK_KEY } from './admin-lock.js?v=3.5.5';
-import { queueLeaderboardSync } from './leaderboard.js?v=3.5.5';
-import { logEvent } from './social.js?v=3.5.5';
+} from './storage.js?v=3.5.6';
+import { shopItem, titleIdOf, titleTextOf, SHOP, SHOP_CATS, defaultShop, effectivePrice, themeItemKind, themeOwnedByShop, avatarItem, avatarOwnedByShop } from './shop.js?v=3.5.6';
+import { AVATAR_3D_IDS } from './identity.js?v=3.5.6';
+import { kstDay, fmt } from './util.js?v=3.5.6';
+import { verifyAdminCode, ADMIN_UNLOCK_KEY } from './admin-lock.js?v=3.5.6';
+import { queueLeaderboardSync } from './leaderboard.js?v=3.5.6';
+import { logEvent } from './social.js?v=3.5.6';
 
 export const GAME_META = {
   'lucky-wheel': { en: 'LUCKY WHEEL', kr: '골드 휠' },
@@ -166,8 +166,10 @@ class State {
   get norm() { return this.identity.norm || null; }
   get shop() { return this.profile.shop; }
   // v3.4 settings (localStorage-persisted via profile)
-  get settings() { return this.profile.settings || (this.profile.settings = { autoOpenCrate: false, roomTheme: 'basement', lightMood: 'tungsten' }); }
+  get settings() { return this.profile.settings || (this.profile.settings = { autoOpenCrate: false, roomTheme: 'basement', lightMood: 'tungsten', origMode: true }); }
   get autoOpenCrate() { return this.settings.autoOpenCrate === true; }
+  // v3.5.6 — 원작 모드 (기본 ON): 잔탄 카운터 HUD 숨김 · R3 탄 수 비공지. OFF → 편의 카운터 표시
+  get origMode() { return this.settings.origMode !== false; }
   // v3.4.1 #38177: an unowned saved theme always falls back to the free default (basement / tungsten)
   themeOwned(id) { return themeOwnedByShop(this.profile.shop, id); }
   get roomTheme() {
@@ -418,6 +420,13 @@ class State {
     this.save();
     this.emit();
     return this.settings.autoOpenCrate;
+  }
+  // v3.5.6 — 원작 모드 토글
+  setOrigMode(v) {
+    this.settings.origMode = !!v;
+    this.save();
+    this.emit();
+    return this.origMode;
   }
   setRoomTheme(v) {
     const next = ['basement', 'warehouse', 'bunker', 'wine_cellar'].includes(v) ? v : 'basement';

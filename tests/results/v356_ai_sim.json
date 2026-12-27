@@ -1,0 +1,43 @@
+{
+ "seed": 20261227,
+ "gamesPerDiff": 1000,
+ "rules": "standard duel · HP 6/6 · R3 wire-cut · 4 items/reload · 9-item pool + DoN caps · R3 loads · player = fixed reference bot",
+ "results": [
+  {
+   "diff": "easy",
+   "games": 1000,
+   "dealerWins": 94,
+   "playerWins": 906,
+   "dealerWinRate": 0.094,
+   "playerWinRate": 0.906,
+   "avgTurns": 20.6
+  },
+  {
+   "diff": "normal",
+   "games": 1000,
+   "dealerWins": 329,
+   "playerWins": 671,
+   "dealerWinRate": 0.329,
+   "playerWinRate": 0.671,
+   "avgTurns": 23.5
+  },
+  {
+   "diff": "hard",
+   "games": 1000,
+   "dealerWins": 562,
+   "playerWins": 438,
+   "dealerWinRate": 0.562,
+   "playerWinRate": 0.438,
+   "avgTurns": 25.6
+  },
+  {
+   "diff": "hardcore",
+   "games": 1000,
+   "dealerWins": 667,
+   "playerWins": 333,
+   "dealerWinRate": 0.667,
+   "playerWinRate": 0.333,
+   "avgTurns": 25.3
+  }
+ ]
+}

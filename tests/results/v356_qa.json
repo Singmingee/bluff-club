@@ -1,0 +1,740 @@
+{
+ "stages": {
+  "static": {
+   "pass": 11,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "A1 version.json v==35 label==v3.5.6 + v3.5.6 public notes present",
+     "ok": true,
+     "detail": "(35, 'v3.5.6')"
+    },
+    {
+     "name": "A2 update.js APP_VERSION 35 / APP_LABEL v3.5.6 + WHATS_NEW mirrors new notes + shouldShowWhatsNew exported",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "A3 v3.5.6 public notes: no admin-only / hidden-AI wording",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "A4 stale ?v=<not 3.5.6> == 0 · ?v=3.5.6 across main bundle (>=54 files) · createOscillator == 0",
+     "ok": true,
+     "detail": "{'stale': [], 'qv': 54, 'osc': []}"
+    },
+    {
+     "name": "A5 index.html links css/v356.css?v=3.5.6 after v355.css + js/main.js?v=3.5.6",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "A6 new files: js/games/buckshot-ai.js + tests sim (core/html/py/mjs) + css/v356.css exist",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "A7 DIFF_MAX_ANTE = easy 500 · normal 1000 · hard 50000 · hardcore 200000 (engine) + play.js caps",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "A8 story pool BASIC_POOL 5종 · DON_POOL 9종 · ROUNDS items 0/2/4 · R1~R3 pool===BASIC_POOL",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "A9 ui.js RULES updated: 4-tier difficulty · no revive wording · 5-tool story pool · betting caps · orig mode",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "A10 debt-pit/ untouched (no diff)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "A11 AI module: 4 tiers + mistake table easy<normal<hard<hardcore=0",
+     "ok": true,
+     "detail": ""
+    }
+   ]
+  },
+  "sim": {
+   "pass": 5,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "B1 sim page module loads (buckshot-ai.js imported)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "B2 1000 games per difficulty · same fixed reference player bot · dealer win-rate staircase easy < normal < hard < hardcore",
+     "ok": true,
+     "detail": "[0.094, 0.329, 0.562, 0.667]"
+    },
+    {
+     "name": "B3 clear separation: each step ≥ 5pt · easy ≤ 15% · hardcore ≥ 60% (measured 9.4 / 32.9 / 56.2 / 66.7)",
+     "ok": true,
+     "detail": "[0.094, 0.329, 0.562, 0.667]"
+    },
+    {
+     "name": "B4 all 4 difficulties ran 1000 games (games == 1000 each) & no errors",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "B5 sim page: no page errors / unhandled rejections",
+     "ok": true,
+     "detail": ""
+    }
+   ]
+  },
+  "ai": {
+   "pass": 17,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "D1 intentional mistake rates: easy ≈ 40% · normal ≈ 20% · hard ≈ 4% · hardcore 0%",
+     "ok": true,
+     "detail": "{'easy': 0.401, 'normal': 0.195, 'hard': 0.041, 'hardcore': 0}"
+    },
+    {
+     "name": "D2 hardcore kill-line: known LIVE + opponent HP 2 → 쇠톱 first (2 dmg = lethal)",
+     "ok": true,
+     "detail": "{'diff': 'hardcore', 'madeMistake': False, 'action': 'item', 'key': 'saw', 'stealKey': None, 'target': None, 'front': 'L', 'p0': 1}"
+    },
+    {
+     "name": "D3 hardcore combo: saw armed, opponent HP 3 (non-lethal 2 dmg → still alive) → 수갑 next for the extra skip",
+     "ok": true,
+     "detail": "{'diff': 'hardcore', 'madeMistake': False, 'action': 'item', 'key': 'cuffs', 'stealKey': None, 'target': None, 'front': 'L', 'p0': 1}"
+    },
+    {
+     "name": "D4 hardcore no-waste: 쿨다운(SKIP 직후) 중인 상대에게 수갑을 다시 걸지 않음 → 바로 사격",
+     "ok": true,
+     "detail": "{'diff': 'hardcore', 'madeMistake': False, 'action': 'shoot', 'key': None, 'stealKey': None, 'target': 'player', 'front': 'L', 'p0': 1}"
+    },
+    {
+     "name": "D5 hardcore no-waste: known BLANK 에 절대 쇠톱을 쓰지 않음 → 자신을 쏘아 추가 턴",
+     "ok": true,
+     "detail": "{'diff': 'hardcore', 'madeMistake': False, 'action': 'shoot', 'key': None, 'stealKey': None, 'target': 'dealer', 'front': 'B', 'p0': 0}"
+    },
+    {
+     "name": "D6 hardcore invert kill-line: known BLANK + 반전기 + 쇠톱 + 상대 HP 2 → 반전기로 실탄 전환",
+     "ok": true,
+     "detail": "{'diff': 'hardcore', 'madeMistake': False, 'action': 'item', 'key': 'invert', 'stealKey': None, 'target': None, 'front': 'B', 'p0': 0}"
+    },
+    {
+     "name": "D7 hardcore info-first: unknown chamber → 돋보기 (never charge at full HP)",
+     "ok": true,
+     "detail": "{'diff': 'hardcore', 'madeMistake': False, 'action': 'item', 'key': 'magnifier', 'stealKey': None, 'target': None, 'front': None, 'p0': 0.5}"
+    },
+    {
+     "name": "D8 hardcore no-waste: chamber already known → magnifier not used",
+     "ok": true,
+     "detail": "{'diff': 'hardcore', 'madeMistake': False, 'action': 'shoot', 'key': None, 'stealKey': None, 'target': 'player', 'front': 'L', 'p0': 1}"
+    },
+    {
+     "name": "D9 hardcore phone: unknown chamber with 4 shells → 예언폰으로 미래 탄 추적 (idx ≥ 1 only)",
+     "ok": true,
+     "detail": "{'diff': 'hardcore', 'madeMistake': False, 'action': 'item', 'key': 'phone', 'stealKey': None, 'target': None, 'front': None, 'p0': 0.25}"
+    },
+    {
+     "name": "D10 hardcore steal priority: 쇠톱/수갑 등 핵심 도구 우선 강탈 (수갑 최우선)",
+     "ok": true,
+     "detail": "{'diff': 'hardcore', 'madeMistake': False, 'action': 'item', 'key': 'steal', 'stealKey': 'cuffs', 'target': None, 'front': 'L', 'p0': 1}"
+    },
+    {
+     "name": "D11 hardcore EV: unknown chamber 75% LIVE → 사격 대상은 상대",
+     "ok": true,
+     "detail": "{'diff': 'hardcore', 'madeMistake': False, 'action': 'shoot', 'key': None, 'stealKey': None, 'target': 'player', 'front': None, 'p0': 0.75}"
+    },
+    {
+     "name": "D12 hardcore EV: unknown chamber 25% LIVE → 자기 자신 사격(공탄 추가 턴)",
+     "ok": true,
+     "detail": "{'diff': 'hardcore', 'madeMistake': False, 'action': 'shoot', 'key': None, 'stealKey': None, 'target': 'dealer', 'front': None, 'p0': 0.25}"
+    },
+    {
+     "name": "D13 tier divergence on the same view (no mistake roll): easy skips the combo (just shoots) while hard/hardcore arm 쇠톱",
+     "ok": true,
+     "detail": "{'easy': {'diff': 'easy', 'madeMistake': False, 'action': 'shoot', 'key': None, 'stealKey': None, 'target': 'player', 'front': 'L', 'p0': 1}, 'hard': {'diff': 'hard', 'madeMistake': False, 'action': 'item', 'key': 'saw', 'stealKey': None, 'target': None, 'front': 'L', 'p0': 1}}"
+    },
+    {
+     "name": "D14 easy mistake roll: madeMistake true + skips items + random target",
+     "ok": true,
+     "detail": "{'diff': 'easy', 'madeMistake': True, 'action': 'shoot', 'key': None, 'stealKey': None, 'target': 'player', 'front': 'L', 'p0': 1}"
+    },
+    {
+     "name": "D15 normal uses tools (saw/cuffs) on a known LIVE shell with a mid roll",
+     "ok": true,
+     "detail": "{'diff': 'normal', 'madeMistake': False, 'action': 'item', 'key': 'saw', 'stealKey': None, 'target': None, 'front': 'L', 'p0': 1}"
+    },
+    {
+     "name": "D16 hidden high-stakes tier brain hook intact (tierLv 2 → 0% mistakes even on easy; qaDealerPlanTier works)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "D17 AI probe page: no page errors / rejections",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "rules": {
+   "pass": 46,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "C1 R1 start: HP 2/2 · items 0/dealer 0 · first magazine 1L/2B (3 shells) · player turn",
+     "ok": true,
+     "detail": "{'hp': {'player': 2, 'dealer': 2}, 'comp': {'live': 1, 'blank': 2}, 'items': {'magnifier': 0, 'drink': 0, 'cuffs': 0, 'saw': 0, 'charge': 0, 'invert': 0, 'phone': 0, 'steal': 0, 'pill': 0}}"
+    },
+    {
+     "name": "C2 R1 cfg: items 0 · pool = basic 5 (no invert/phone/steal/pill) · loads[0..4] = [1,2],[3,2],[3,2],[3,3],[5,2] · wireCut false",
+     "ok": true,
+     "detail": "{'hp': 2, 'items': 0, 'pool': ['magnifier', 'drink', 'cuffs', 'saw', 'charge'], 'cap': {'magnifier': 8, 'drink': 8, 'cuffs': 8, 'saw': 8, 'charge': 2}, 'loads': [[1, 2], [3, 2], [3, 2], [3, 3], [5, 2]], 'wireCut': False, 'rule': 'HP 2 vs 2 · 도구 없음 · 탄창 1L/2B → 3L/2B', 'tag': 'ROUND 1 · WARM-UP'}"
+    },
+    {
+     "name": "C3 R2 cfg: HP 4 · items 2 · pool basic5 · loads [1,1],[2,2],[3,2],[3,3],[5,2] · R3 cfg: HP 6 · items 4 · loads [1,2],[4,4],[3,2],[4,2],[5,3] · wireCut true",
+     "ok": true,
+     "detail": "({'hp': 4, 'items': 2, 'pool': ['magnifier', 'drink', 'cuffs', 'saw', 'charge'], 'cap': {'magnifier': 8, 'drink': 8, 'cuffs': 8, 'saw': 8, 'charge': 2}, 'loads': [[1, 1], [2, 2], [3, 2], [3, 3], [5, 2]], 'wireCut': False, 'rule': 'HP 4 vs 4 · 재장전마다 도구 2개 (최대 8칸) · 기본 5종', 'tag': 'ROUND 2 · TACTICAL'}, {'hp': 6, 'items': 4, 'pool': ['magnifier', 'drink', 'cuffs', 'saw', 'charge'], 'cap': {'magnifier': 8, 'drink': 8, 'cuffs': 8, 'saw': 8, 'charge': 2}, 'loads': [[1, 2], [4, 4], [3, 2], [4, 2], [5, 3]], 'wireCut': True, 'rule': 'HP 6 vs 6 (정상 4 + 흐릿 2) · 도구 4개 · HP 2 이하 타격 시 전선 절단 → HP 1 고정 · 회복 불가', 'tag': 'ROUND 3 · FINAL'})"
+    },
+    {
+     "name": "C4 R2 ready: HP 4/4 · first magazine 1L/1B (2 shells) · 2 items dealt each side · all from basic 5 pool",
+     "ok": true,
+     "detail": "{'comp': {'live': 1, 'blank': 1}, 'items': {'magnifier': 1, 'drink': 0, 'cuffs': 0, 'saw': 0, 'charge': 1, 'invert': 0, 'phone': 0, 'steal': 0, 'pill': 0}, 'drawn': {'magnifier': 1, 'drink': 0, 'cuffs': 0, 'saw': 0, 'charge': 1, 'invert': 0, 'phone': 0, 'steal': 0, 'pill': 0}}"
+    },
+    {
+     "name": "C5 R2 draw caps counters: drawn totals == 2 per side (story caps state present)",
+     "ok": true,
+     "detail": "({'magnifier': 1, 'drink': 0, 'cuffs': 0, 'saw': 0, 'charge': 1, 'invert': 0, 'phone': 0, 'steal': 0, 'pill': 0}, {'magnifier': 1, 'drink': 1, 'cuffs': 0, 'saw': 0, 'charge': 0, 'invert': 0, 'phone': 0, 'steal': 0, 'pill': 0})"
+    },
+    {
+     "name": "C6 R3 ready: HP 6/6 · first magazine 1L/2B · 4 items dealt each side · basic 5 pool only (no DoN-only tools)",
+     "ok": true,
+     "detail": "{'comp': {'live': 1, 'blank': 2}, 'drawn': {'magnifier': 0, 'drink': 2, 'cuffs': 2, 'saw': 0, 'charge': 0, 'invert': 0, 'phone': 0, 'steal': 0, 'pill': 0}, 'ddrawn': {'magnifier': 0, 'drink': 0, 'cuffs': 0, 'saw': 2, 'charge': 2, 'invert': 0, 'phone': 0, 'steal': 0, 'pill': 0}}"
+    },
+    {
+     "name": "C7 original mode HUD (default): counter hidden (.bs-nextwrap.orig · no .bs-tube) + SHOOT DEALER shows no LIVE %",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "C8 original mode: 6 HP cells in R3 with last 2 faded",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "C9 orig mode OFF → convenience counter HUD returns (tube + LIVE counts + % odds)",
+     "ok": true,
+     "detail": "{'tube': True, 'comp': '이번 탄창 LIVE 1 · BLANK 2 · 남은 LIVE 1 / BLANK 2', 'pct': '딜러 쏘기 · LIVE 33%'}"
+    },
+    {
+     "name": "C10 R1 fixed magazine list [1,2] → [3,2] → [3,2] → [3,3] → [5,2] → [5,2](5th repeats)",
+     "ok": true,
+     "detail": "[(1, 2), (3, 2), (3, 2), (3, 3), (5, 2), (5, 2)]"
+    },
+    {
+     "name": "C11 reload first turn ①: player hits dealer with last shell → reload → player first",
+     "ok": true,
+     "detail": "{'turn': 'player', 'phase': 'player', 'shells': 8}"
+    },
+    {
+     "name": "C12 reload first turn ②: dealer self-BLANK last shell → reload → player first",
+     "ok": true,
+     "detail": "{'turn': 'player', 'phase': 'player', 'shells': 8}"
+    },
+    {
+     "name": "C13 reload first turn ③: dealer hits player with last shell → reload → player first",
+     "ok": true,
+     "detail": "{'turn': 'player', 'phase': 'player', 'shells': 8}"
+    },
+    {
+     "name": "C14 cuffs armed: dealer cuffed=true after player uses 수갑",
+     "ok": true,
+     "detail": "True"
+    },
+    {
+     "name": "C15 cuffs principle ①: self-BLANK extra turn does NOT consume the cuff skip (cuffed still true)",
+     "ok": true,
+     "detail": "{'cuffed': True, 'turn': 'player'}"
+    },
+    {
+     "name": "C16 cuffs principle ②: skipped dealer cannot be re-cuffed — skip consumed → cuffCd.dealer true, cuffed false",
+     "ok": true,
+     "detail": "{'cuffed': False, 'cuffCd': {'player': False, 'dealer': True}}"
+    },
+    {
+     "name": "C17 cuffs blocked in cooldown: qaCanUse(cuffs) false + reason mentions 스킵",
+     "ok": true,
+     "detail": "{'can': False, 'why': 'SKIP 대기 / 방금 스킵됨 — 실제 턴을 치기 전에는 다시 걸 수 없음'}"
+    },
+    {
+     "name": "C18 cuffs principle ②: dealer takes a real turn → cuffCd.dealer cleared (cuff usable again)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "C19 cuffs principle ③: reload clears all cuffs + cooldowns (cuffed/playerCuffed/cuffCd all false) and player shoots first",
+     "ok": true,
+     "detail": "{'cuffed': False, 'pc': False, 'cd': {'player': False, 'dealer': False}}"
+    },
+    {
+     "name": "C20 phone: current chamber (idx 0) is NEVER revealed — 14/14 uses pick idx 1..3 only",
+     "ok": true,
+     "detail": "[[3], [2], [1], [2], [2], [3]]"
+    },
+    {
+     "name": "C21 phone with 1 shell left: fails (\"How unfortunate…\") — nothing revealed, item consumed",
+     "ok": true,
+     "detail": "{'r': {'ejectedLast': False, 'diedByPill': None, 'healBlocked': False, 'phoneFail': True, 'noEffect': False}, 'preds': [], 'items': {'magnifier': 0, 'drink': 0, 'cuffs': 0, 'saw': 0, 'charge': 0, 'invert': 0, 'phone': 0, 'steal': 0, 'pill': 0}}"
+    },
+    {
+     "name": "C22 multiple phones stack (2 predictions kept · same shell allowed) · dealer phone also excludes current chamber",
+     "ok": true,
+     "detail": "{'preds': [{'idx': 4, 'type': 'L'}], 'dpreds': [{'idx': 3, 'type': 'B'}], 'dp': {'ejectedLast': False, 'diedByPill': None, 'healBlocked': False, 'phoneFail': False, 'noEffect': False}}"
+    },
+    {
+     "name": "C23 R3 wire cut: hit leaving HP 2 (3→2) → cable cut → HP fixed at 1, blackout on, player survives",
+     "ok": true,
+     "detail": "{'hp': {'player': 1, 'dealer': 3}, 'blackout': {'player': True, 'dealer': False}}"
+    },
+    {
+     "name": "C24 after wire cut: healing is void — charge usable (consumed) but HP +0 stays 1",
+     "ok": true,
+     "detail": "({'blocked': True}, {'r': {'ejectedLast': False, 'diedByPill': None, 'healBlocked': True, 'phoneFail': False, 'noEffect': True}, 'hp': 1, 'items': {'magnifier': 0, 'drink': 0, 'cuffs': 0, 'saw': 0, 'charge': 0, 'invert': 0, 'phone': 0, 'steal': 0, 'pill': 0}})"
+    },
+    {
+     "name": "C25 R3 saw at HP 3: 2 damage → HP 1 (cut) — survives exactly like the original",
+     "ok": true,
+     "detail": "{'hp': {'player': 1, 'dealer': 4}}"
+    },
+    {
+     "name": "C26 after wire cut: the next hit is fatal — R3 death ends the run (GAME OVER, no revive)",
+     "ok": true,
+     "detail": "{'win': False, 'payout': 0, 'net': -250, 'ante': 250, 'pot': 500, 'sets': 0, 'banked': False, 'rounds': 2}"
+    },
+    {
+     "name": "C27 full HP: charge (cigarette) still usable — consumed, HP +0 · magnifier reusable on a known shell",
+     "ok": true,
+     "detail": "({'charge': True, 'mag': True}, {'r': {'ejectedLast': False, 'diedByPill': None, 'healBlocked': False, 'phoneFail': False, 'noEffect': True}, 'hp': 4, 'items': {'magnifier': 1, 'drink': 0, 'cuffs': 0, 'saw': 0, 'charge': 0, 'invert': 0, 'phone': 0, 'steal': 0, 'pill': 0}})"
+    },
+    {
+     "name": "C28 R1 defeat → doctor revive → stage restarts from the top (HP 2/2, first magazine 1L/2B, deaths 1 / revives 1)",
+     "ok": true,
+     "detail": "{'stats': {'shots': 1, 'ejected': 1, 'deaths': 1, 'revives': 1}, 'comp': {'live': 1, 'blank': 2}, 'hp': {'player': 2, 'dealer': 2}}"
+    },
+    {
+     "name": "C29 R2 defeat → doctor revive → R2 restarts (HP 4/4, first magazine 1L/1B) · revives 2",
+     "ok": true,
+     "detail": "{'comp': {'live': 1, 'blank': 1}, 'stats': {'shots': 1, 'ejected': 1, 'deaths': 2, 'revives': 2}}"
+    },
+    {
+     "name": "C30 saw kept after beer ejection (drink does not consume the saw)",
+     "ok": true,
+     "detail": "{'sawed': True, 'shells': ['B', 'L']}"
+    },
+    {
+     "name": "C31 saw kept through a reload (beer-last-shell reload carries the saw to the next magazine)",
+     "ok": true,
+     "detail": "{'sawed': True}"
+    },
+    {
+     "name": "C32 player self-BLANK consumes the player saw (extra turn, sawed false)",
+     "ok": true,
+     "detail": "False"
+    },
+    {
+     "name": "C33 dealer self-BLANK keeps the dealer saw (dsawed stays true while the dealer chains its extra turn)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "C34 steal chip is consumed the moment it is used (items.steal 1→0 · steal mode open)",
+     "ok": true,
+     "detail": "{'steal': 0, 'mode': True, 'log': ['YOU → YOU: BLANK! 철컥', '탄창 장전 (ROUND 2)', '쇠톱: 다음 발사 피해가 2배!'], 'phase': 'player', 'busy': False, 'tension': False, 'ditems': {'magnifier': 0, 'drink': 0, 'cuffs': 1, 'saw': 1, 'charge': 0, 'invert': 0, 'phone': 0, 'steal': 0, 'pill': 0}, 'cuffCd': {'player': False, 'dealer': False}}"
+    },
+    {
+     "name": "C35 steal → chosen item used immediately (dealer saw stolen → player sawed · dealer saw removed)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "C36 cancelling the steal pick does NOT refund the chip (consumed = lost, original rule)",
+     "ok": true,
+     "detail": "{'steal': 0, 'ditems': {'magnifier': 0, 'drink': 1, 'cuffs': 0, 'saw': 0, 'charge': 0, 'invert': 0, 'phone': 0, 'steal': 0, 'pill': 0}}"
+    },
+    {
+     "name": "C37 steal with no targets: still usable — chip consumed empty-handed, steal mode not opened",
+     "ok": true,
+     "detail": "{'log': ['스틸칩: 훔칠 상대 도구가 없다 — 빈손 소모.', '스틸칩 취소 — 빈손 소모.']}"
+    },
+    {
+     "name": "C38 DoN start after ×2: 3-stage set restarts at STAGE 1 · pot ×2 (1000) · HP 2~4 random · 9-item pool · loads from the 7-type table (live ≤ blank)",
+     "ok": true,
+     "detail": "{'maxHp': 2, 'comp': {'live': 3, 'blank': 4}, 'cfg': {'hp': 2, 'items': 2, 'pool': ['magnifier', 'drink', 'cuffs', 'saw', 'charge', 'invert', 'phone', 'steal', 'pill'], 'cap': {'saw': 3, 'magnifier': 3, 'drink': 2, 'charge': 1, 'cuffs': 1, 'pill': 1, 'phone': 1, 'steal': 2, 'invert': 8}, 'loads': [[3, 4], [3, 4], [1, 1], [3, 4], [2, 3]], 'wireCut': False, 'rule': 'HP 2 vs 2 · 도구 2개 · 랜덤 탄창 · 9종 풀 (전선 절단 없음)', 'tag': 'DOUBLE OR NOTHING · SET 2 · STAGE 1'}}"
+    },
+    {
+     "name": "C39 DoN stage 1 dealt 2~5 items each side from the 9-tool pool",
+     "ok": true,
+     "detail": "{'items': {'magnifier': 1, 'drink': 1, 'cuffs': 0, 'saw': 0, 'charge': 0, 'invert': 0, 'phone': 0, 'steal': 0, 'pill': 0}, 'want': 2}"
+    },
+    {
+     "name": "C40 DoN: no wire-cut rule — HP 2→1 hit does not cut / blackout stays off",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "C41 DoN defeat: no doctor revive — run ends (GAME OVER · revives 0)",
+     "ok": true,
+     "detail": "{'win': False, 'payout': 0, 'net': -250, 'ante': 250, 'pot': 1000, 'sets': 1, 'banked': False, 'rounds': 0}"
+    },
+    {
+     "name": "C42 DoN set → set: STAGE 3 items carry over into the next set STAGE 1 (magnifier×2 · drink×1 kept + new draw)",
+     "ok": true,
+     "detail": "{'items': {'magnifier': 3, 'drink': 1, 'cuffs': 1, 'saw': 2, 'charge': 0, 'invert': 0, 'phone': 0, 'steal': 0, 'pill': 0}, 'ditems': {'magnifier': 0, 'drink': 1, 'cuffs': 1, 'saw': 0, 'charge': 0, 'invert': 2, 'phone': 0, 'steal': 0, 'pill': 1}}"
+    },
+    {
+     "name": "C43 story draw caps (R2, 10 reloads → 20 draws/side): charge ≤ 2 · other basic tools ≤ 8 · no DoN-only tool ever drawn",
+     "ok": true,
+     "detail": "{'drawn': {'magnifier': 3, 'drink': 3, 'cuffs': 7, 'saw': 5, 'charge': 2, 'invert': 0, 'phone': 0, 'steal': 0, 'pill': 0}, 'ddrawn': {'magnifier': 5, 'drink': 3, 'cuffs': 4, 'saw': 6, 'charge': 2, 'invert': 0, 'phone': 0, 'steal': 0, 'pill': 0}}"
+    },
+    {
+     "name": "C44 8 slots full: incoming tools are refused/discarded (no swap offer · item total stays 8 · log \"8칸 가득\")",
+     "ok": true,
+     "detail": "{'items': {'magnifier': 8, 'drink': 0, 'cuffs': 0, 'saw': 0, 'charge': 0, 'invert': 0, 'phone': 0, 'steal': 0, 'pill': 0}, 'offer': None, 'log': ['딜러 — 8칸 가득: 음료 캔 받지 못함', '공급 상자 — 8칸 가득: 음료 캔 받지 못함', '딜러 — 8칸 가득: 쇠톱 받지 못함']}"
+    },
+    {
+     "name": "C45 expired medicine applies ±1/+2 randomness (hp 3 → 5 or 2)",
+     "ok": true,
+     "detail": "{2, 5}"
+    },
+    {
+     "name": "C46 rules page: zero page errors / unhandled rejections during the whole rule suite",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "betting": {
+   "pass": 15,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "E1 play setup loads with 4 difficulty buttons + ante buttons",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "E2 normal difficulty: 1,000 ante button enabled (not locked)",
+     "ok": true,
+     "detail": "{'a1000': False, 'lock': False}"
+    },
+    {
+     "name": "E3 select 1,000 ante on normal → state.ante 1000",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "E4 easy: 1,000 ante locked (disabled + lock icon + \"보통 필요\") and selected ante auto-lowered 1,000 → 500",
+     "ok": true,
+     "detail": "{'ante': 500, 'diff': 'easy', 'a1000': {'dis': True, 'lock': True, 'txt': '1,000\\n보통 필요'}, 'a500': {'active': True, 'dis': False}, 'note': ' 쉬움 난이도 베팅 상한 — 최대 500 · 잠긴 판돈: 1,000 (더 높은 난이도에서 열립니다)', 'lockIcons': 1}"
+    },
+    {
+     "name": "E5 easy cap note shows max 500 and locked stakes",
+     "ok": true,
+     "detail": " 쉬움 난이도 베팅 상한 — 최대 500 · 잠긴 판돈: 1,000 (더 높은 난이도에서 열립니다)"
+    },
+    {
+     "name": "E6 clicking the locked 1,000 button changes nothing (ante stays 500)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "E7 hard: 1,000 unlocked · cap note = VIP 50K",
+     "ok": true,
+     "detail": "{'dis': False, 'lock': False, 'note': ' 어려움 난이도 베팅 상한 — 최대 VIP 50K (일반 테이블 1,000까지) · 모든 판돈 사용 가능'}"
+    },
+    {
+     "name": "E8 hardcore: cap note = HIGH ROLLER 200K",
+     "ok": true,
+     "detail": "{'note': ' 하드코어 난이도 베팅 상한 — 최대 HIGH ROLLER 200K (일반 테이블 1,000까지) · 모든 판돈 사용 가능'}"
+    },
+    {
+     "name": "E9 URL bypass ante=200000&diff=easy → clamped to 500 (easy max)",
+     "ok": true,
+     "detail": "{'ante': 500, 'tier': 'normal', 'diff': 'easy'}"
+    },
+    {
+     "name": "E10 URL bypass ante=50000&diff=normal → clamped to 1,000 (normal max)",
+     "ok": true,
+     "detail": "{'ante': 1000, 'tier': 'normal', 'diff': 'normal'}"
+    },
+    {
+     "name": "E11 URL bypass ante=200000&diff=hard → clamped to 50,000 (VIP 50K max)",
+     "ok": true,
+     "detail": "{'ante': 50000, 'tier': 'vip', 'diff': 'hard'}"
+    },
+    {
+     "name": "E12 URL ante=200000&diff=hardcore → allowed 200,000 (HIGH ROLLER)",
+     "ok": true,
+     "detail": "{'ante': 200000, 'tier': 'high', 'diff': 'hardcore'}"
+    },
+    {
+     "name": "E13 invalid URL stake ante=100000 → falls back to saved ante 50,000 (allowed under hardcore)",
+     "ok": true,
+     "detail": "{'ante': 50000, 'tier': 'vip', 'diff': 'hardcore'}"
+    },
+    {
+     "name": "E14 console/saved-profile bypass (ante 1000 saved + easy) → clamped to 500 at mount",
+     "ok": true,
+     "detail": "500"
+    },
+    {
+     "name": "E15 betting stage: no page errors",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "banner": {
+   "pass": 10,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "F1 previous shown version (v3.5.5) ≠ current → What's New v3.5.6 modal auto-opens once on home entry",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "F2 modal content: v3.5.6 title · 11 new + archive notes · first note = 원작 룰 100% 교정 · zero admin/hidden wording",
+     "ok": true,
+     "detail": "{'title': \"WHAT'S NEW v3.5.6 업데이트\", 'sub': 'BUCKSHOT ROULETTE v3.5.6 — 원작 룰 100% 교정 · 4단계 AI · 난이도별 베팅 상한 · 원작 모드', 'items': 47, 'first': '01\\n🎯 원작 벅샷 룰 100% 교정 — 라운드별 HP와 도구: R1 HP 2 · 도구 0개, R2 HP 4 · 도구 2개, R3 HP 6(정상 4 + 흐릿 2) · 도구 4개. 스토리 도구는 기본 5종(돋보기 · 음료 캔 · 구급함 · 쇠톱 · 수갑)만 나오고, 탄창도 원작 순서(1L/2B → 3L/2B …)를 그대로 따릅니다', 'shown': 'v3.5.6', 'leaks': []}"
+    },
+    {
+     "name": "F3 shown key persisted as v3.5.6 at open",
+     "ok": true,
+     "detail": "v3.5.6"
+    },
+    {
+     "name": "F4 modal closes via × / button",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "F5 re-entering home after close → What's New does NOT re-open again (shown once only)",
+     "ok": true,
+     "detail": "{'modal': False, 'shown': 'v3.5.6'}"
+    },
+    {
+     "name": "F6 already-shown version → no auto popup",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "F7 version.json v:99 detected via polling (cache:no-store) → slim top update banner visible below header with v9.9.9 + 새로고침",
+     "ok": true,
+     "detail": "{'text': '새 업데이트가 있습니다 (V9.9.9)\\n새로고침', 'z': '9800', 'top': 64, 'w': 326}"
+    },
+    {
+     "name": "F8 dismiss hides the banner and records dismissed=v9.9.9",
+     "ok": true,
+     "detail": "{'b': False, 'd': 'v9.9.9'}"
+    },
+    {
+     "name": "F9 current version (v35) load → no update banner",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "F10 banner page: no page errors",
+     "ok": true,
+     "detail": "[]"
+    }
+   ]
+  },
+  "shots_a": {
+   "pass": 5,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "G1 screenshot v356_play_betting_lock_easy.png saved",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "G1b play setup: no page errors",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "G2 screenshot v356_play_betting_lock_easy_phone.png saved",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "G3 screenshot v356_r1_hp2_no_items.png (R1: HP 2 · 0 items · original-mode HUD · normal exposure)",
+     "ok": true,
+     "detail": "{'luma': 29.6, 'err': []}"
+    },
+    {
+     "name": "G4 screenshot v356_r2_hp4_items2.png (R2: HP 4 · 2 items · normal exposure)",
+     "ok": true,
+     "detail": "{'luma': 29.9, 'err': []}"
+    }
+   ]
+  },
+  "shots_b": {
+   "pass": 6,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "G5 screenshot v356_r3_hp6_faded.png (R3: HP 6 with 2 faded cells · 4 items · normal exposure)",
+     "ok": true,
+     "detail": "{'luma': 35.3, 'err': []}"
+    },
+    {
+     "name": "G6 screenshot v356_r3_wirecut_hp1.png (R3 wire cut → HP 1 · CRT YOU OFFLINE · 4 lit + 2 dim bolts · LIVE ??/BLANK ??)",
+     "ok": true,
+     "detail": "{'luma': 22.2, 'err': []}"
+    },
+    {
+     "name": "G9 screenshot v356_r3_hp6_faded_phone.png (phone HUD: R3 HP 6 = 4 normal + 2 faded hearts · orig-mode chamber HUD)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "G10 screenshot v356_r3_wirecut_hp1_phone.png (phone HUD: HP 1 · BLACKOUT badge visible)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "G11 phone in-game shots: no page errors",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "G8 screenshot v356_whatsnew_v356.png saved (What's New auto modal)",
+     "ok": true,
+     "detail": ""
+    }
+   ]
+  },
+  "flow": {
+   "pass": 21,
+   "fail": 0,
+   "checks": [
+    {
+     "name": "H1 play setup → GAME START click → enters solo table at R1 (player turn, HP 2, no items)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "H2 item button → two-step confirm (사용) → magnifier reveals the current shell (peeked L · item consumed)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "H3 R1 clear via SHOOT DEALER click → intermission → auto R2 (HP 4 · player turn)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "H4 R2 clear → auto R3 (HP 6 · 4 items dealt · player turn)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "H5 R3 clear → victory briefcase prompt → open → DOUBLE OR NOTHING choice screen",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "H6 [정산하기] click → GAME OVER win · payout = pot × difficulty mult (500 × 1.0) · receipt shown",
+     "ok": true,
+     "detail": "{'win': True, 'payout': 500, 'net': 250, 'ante': 250, 'pot': 500, 'sets': 1, 'don': False, 'banked': True, 'rounds': 3, 'mult': 1}"
+    },
+    {
+     "name": "H7 solo click-through: zero page errors / rejections",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "H8 daily challenge starts (challenge cfg active · 9-tool challenge pool · player turn · no errors)",
+     "ok": true,
+     "detail": "{'id': 'one_tool_turn', 'pool': ['magnifier', 'drink', 'cuffs', 'saw', 'charge', 'invert', 'phone', 'steal', 'pill']}"
+    },
+    {
+     "name": "H9 ENDLESS starts · STAGE 4+ cfg uses the 9-tool pool with DoN caps (32+ checks done)",
+     "ok": true,
+     "detail": "{'cfg4': {'hp': 7, 'items': 4, 'pool': ['magnifier', 'drink', 'cuffs', 'saw', 'charge', 'invert', 'phone', 'steal', 'pill'], 'cap': {'saw': 3, 'magnifier': 3, 'drink': 2, 'charge': 1, 'cuffs': 1, 'pill': 1, 'phone': 1, 'steal': 2, 'invert': 8}, 'loads': [[4, 4], [5, 3], [3, 5], [5, 4], [4, 5], [6, 3], [3, 6], [5, 5]], 'wireCut': True, 'rule': '무한 모드 STAGE 4 · HP 7 vs 7 · 도구 4개 · 클리어마다 상금 ×1.5', 'tag': 'ENDLESS · STAGE 4'}}"
+    },
+    {
+     "name": "H10 daily/endless: zero page errors",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "H11 settings modal: 원작 모드 switch present (default ON) → OFF → ON, state + aria updated",
+     "ok": true,
+     "detail": "{'st0': {'on': True, 'aria': 'true'}, 'st1': {'on': False, 'aria': 'false'}}"
+    },
+    {
+     "name": "H12 settings: zero page errors",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "H13 ADMIN button visible for operator account → console opens with its tabs (9-tab admin intact)",
+     "ok": true,
+     "detail": "{'tabs': ['chips', 'users', 'shop', 'account', 'notice', 'rooms', 'logs', 'reports', 'codes']}"
+    },
+    {
+     "name": "H14 admin console: zero page errors",
+     "ok": true,
+     "detail": "[]"
+    },
+    {
+     "name": "H15 multiplayer: host creates 2P quick room · guest joins waiting room",
+     "ok": true,
+     "detail": "{'code': 'BBE2'}"
+    },
+    {
+     "name": "H16 multiplayer 2P game starts on both clients · quick (HP 2) · MP item pool has no pill & no remote in 2P",
+     "ok": true,
+     "detail": "{'pid': 'u6def6a11', 'order': ['u6def6a11', 'udb3aa1fc'], 'turn': 'udb3aa1fc', 'pool': ['magnifier', 'drink', 'cuffs', 'charge', 'invert', 'phone', 'steal']}"
+    },
+    {
+     "name": "H17 MP phone with 5 shells: reveals 2nd+ shell only (idx ≥ 1 · never idx 0) · item consumed",
+     "ok": true,
+     "detail": "{'ev': {'seq': 3, 'kind': 'phone', 'actor': 'u6def6a11', 'text': '승민 예언폰 — 앞으로 2번째 탄 예언'}, 'priv': {'peek': None, 'pred': {'idx': 1, 'type': 'B', 'len': 5}, 'seq': 3}}"
+    },
+    {
+     "name": "H18 MP phone with 2 shells left: fails (\"유감스럽게도…\") and is consumed (no prediction revealed)",
+     "ok": true,
+     "detail": ""
+    },
+    {
+     "name": "H19 MP jammer 3원칙 ①+②: self-skip consumes once → cuffCd set → immediate re-jam is refused (chip not consumed, skip stays false)",
+     "ok": true,
+     "detail": "{'jam': True, 'skip': True, 'after': {'skip': False, 'cd': True}, 'cuffs': [1, 1]}"
+    },
+    {
+     "name": "H20 MP reload clears every jammer/cuff state + saws (all false after 재장전)",
+     "ok": true,
+     "detail": "{'cuffSkip': {'udb3aa1fc': False, 'u6def6a11': False}, 'cuffCd': {'udb3aa1fc': False, 'u6def6a11': False}, 'sawed': {'u6def6a11': False, 'udb3aa1fc': False}}"
+    },
+    {
+     "name": "H21 multiplayer 2P: zero console/page errors · zero unhandled rejections",
+     "ok": true,
+     "detail": "{'errs': [], 'rej': [[], []]}"
+    }
+   ]
+  }
+ },
+ "pass": 136,
+ "fail": 0
+}

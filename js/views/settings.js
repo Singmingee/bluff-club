@@ -1,10 +1,10 @@
 // BLUFF CLUB v3.4 — SETTINGS modal: basement room theme (4) × lighting mood (3) · supply crate auto-open toggle
 // Every control applies live (body dataset → every live 3D scene) and persists to the profile (localStorage).
 
-import { icon } from '../core/icons.js?v=3.5.5';
-import { esc, fmt } from '../core/util.js?v=3.5.5';
-import { openModal, toast } from '../core/ui.js?v=3.5.5';
-import { shopItem } from '../core/shop.js?v=3.5.5';
+import { icon } from '../core/icons.js?v=3.5.6';
+import { esc, fmt } from '../core/util.js?v=3.5.6';
+import { openModal, toast } from '../core/ui.js?v=3.5.6';
+import { shopItem } from '../core/shop.js?v=3.5.6';
 
 export const ROOM_OPTIONS = [
   { id: 'basement', kr: '기본 지하실', en: 'BASEMENT', desc: '취조실 · 비상등' },
@@ -61,6 +61,15 @@ export function openSettingsModal(ctx, opts = {}) {
           </button>
           <p class="set-note2">솔로 · 멀티 본인 보급 상자에 공통 적용됩니다. 기본값 OFF · 이 기기에 저장됩니다.</p>
         </div>
+        <div class="set-sec">
+          <span class="wv-label en">04 · ORIGINAL MODE / 원작 모드</span>
+          <button type="button" class="set-switch ${state.origMode ? 'on' : ''}" id="setOrigMode" role="switch" aria-checked="${state.origMode ? 'true' : 'false'}" data-act="toggle-origmode">
+            <span class="set-sw-k"><b>원작 모드 — 잔탄 카운터 숨김</b><small>ON — 원작처럼 남은 LIVE/BLANK 수 · 탄피 카운터를 숨기고 R3 탄 수는 알려 주지 않습니다 · OFF — 편의 카운터 표시</small></span>
+            <span class="set-track" aria-hidden="true"><i></i></span>
+            <em class="set-state tabular en">${state.origMode ? 'ON' : 'OFF'}</em>
+          </button>
+          <p class="set-note2">기본값 ON (원작 규칙) · 솔로 벅샷 룰렛에 적용 · 이 기기에 저장됩니다.</p>
+        </div>
         <div class="set-foot">
           <button type="button" class="set-credit-link" id="setCreditLink">${icon('sparkles', 11)} 3D 에셋 · 효과음 크레딧 (CC BY 4.0 / CC0)</button>
         </div>
@@ -96,6 +105,13 @@ export function openSettingsModal(ctx, opts = {}) {
       sw.setAttribute('aria-checked', s.autoOpenCrate ? 'true' : 'false');
       const st = sw.querySelector('.set-state');
       if (st) st.textContent = s.autoOpenCrate ? 'ON' : 'OFF';
+    }
+    const om = back.querySelector('#setOrigMode');
+    if (om) {
+      om.classList.toggle('on', state.origMode);
+      om.setAttribute('aria-checked', state.origMode ? 'true' : 'false');
+      const st = om.querySelector('.set-state');
+      if (st) st.textContent = state.origMode ? 'ON' : 'OFF';
     }
   }
 
@@ -135,6 +151,15 @@ export function openSettingsModal(ctx, opts = {}) {
     if (e.target.closest('#setCreditLink')) {
       try { audio.click(); } catch (_) {}
       try { ctx.openCredits && ctx.openCredits(); } catch (_) {}
+      return;
+    }
+    const omSw = e.target.closest('.set-switch[data-act="toggle-origmode"]');
+    if (omSw) {
+      try { audio.click(); } catch (_) {}
+      const next = !state.origMode;
+      state.setOrigMode(next);
+      repaint();
+      toast(next ? '원작 모드 ON — 잔탄 카운터 숨김 (원작 규칙)' : '원작 모드 OFF — 편의 잔탄 카운터 표시', next ? 'gold' : 'info', 1800);
       return;
     }
     const sw = e.target.closest('.set-switch[data-act="toggle-crate"]');

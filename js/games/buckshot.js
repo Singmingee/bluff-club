@@ -1,27 +1,38 @@
 // BLUFF CLUB — GAME 04: BUCKSHOT ROULETTE (벅샷 룰렛)
-// Authentic 3-round escalating tactical shotgun duel vs Dealer AI (clean, minor-safe prop names):
-//   R1: HP 2 · 2 random items per reload · simple loads (1L/2B → 3L/1B)
-//   R2: HP 4 · 3 random items per reload · trickier loads
-//   R3: HP 6 · 4 random items per reload · once HP ≤ 2 = permanent BLACKOUT (defib OFFLINE · healing blocked)
-//       + one defibrillator revive: blackout → heartbeat slow/fast → electric zap → "일어나. 밤은 아직 일러."
-//   Clear R3 → DOUBLE OR NOTHING: bank the pot or double it (endless sets).
-// 8-item kit: 돋보기 · 음료 캔 · 수갑 · 쇠톱 · 충전팩 · 반전기 · 예언폰 · 스틸칩 (max 8 slots each side).
+// v3.5.6 — 원작 Buckshot Roulette 100% 룰 교정 + 4단계 딜러 AI + 난이도별 베팅 상한:
+//   Story R1: HP 2/2 · 도구 0개 · 기본 5종 풀 (탄창 [1,2]→[3,2]→[3,2]→[3,3]→[5,2] 반복)
+//   Story R2: HP 4/4 · 도구 2개 · 같은 5종 풀 (탄창 [1,1]→[2,2]→[3,2]→[3,3]→[5,2] 반복)
+//   Story R3: HP 6/6 (정상 4 + 흐릿 2) · 도구 4개 · HP 2 이하가 되는 타격 → 전선 절단 · HP 1 고정 · 회복 불가 · 다음 타격 즉사
+//   R1/R2 패배: 의사 부활 → 잃은 스테이지 재도전 · R3 패배: 런 종료
+//   DOUBLE OR NOTHING: 3스테이지 세트 반복 · 스테이지마다 HP 2~4 랜덤 · 9종 풀 · 도구 2~5개 · 아이템 승계
+//   수갑 3원칙 · 예언폰(현재 약실 제외) · 매 탄창 플레이어 선공 · 약 50/50 · 종류별 드로우 캡 · 쇠톱 유지 조건
+//   원작 모드(기본): 잔탄 카운터 HUD 숨김 · R3 탄 수 비공지 (설정에서 편의 모드로 전환 가능)
+//   의도적 확장 유지: 칩·판돈 경제, 4단계 난이도(숨은 고액 테이블 AI 포함), 일일 챌린지, ENDLESS, 잭팟 777, 상점·아바타, 멀티, 4공간·3D
 
-import { createScope, esc, fmt, signed, shuffle, randInt, pick, clamp, pace, kstDay } from '../core/util.js?v=3.5.5';
-import { icon } from '../core/icons.js?v=3.5.5';
-import { RULES, toast } from '../core/ui.js?v=3.5.5';
-import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js?v=3.5.5';
-import { playItemMotionSfx } from '../game3d/item-motion.js?v=3.5.5';
-import { disposeHomeStage } from '../game3d/home.js?v=3.5.5';
-import { logEvent } from '../core/social.js?v=3.5.5';
-import { recordMissionEvent } from '../core/missions.js?v=3.5.5';
-import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js?v=3.5.5';
-import { todayChallenge, challengeById, challengeHp, challengeDamage, challengeItemBonus, challengePool, challengeLoads, pickChallengeItem, challengeGuaranteed, challengeItemCopies, claimDailyChallengeClear, challengeLiveBonus, challengeTurnChipMult } from '../core/daily-challenge.js?v=3.5.5';
+import { createScope, esc, fmt, signed, shuffle, randInt, pick, clamp, pace, kstDay } from '../core/util.js?v=3.5.6';
+import { aiDecide, aiMistakeRate } from './buckshot-ai.js?v=3.5.6';
+import { icon } from '../core/icons.js?v=3.5.6';
+import { RULES, toast } from '../core/ui.js?v=3.5.6';
+import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js?v=3.5.6';
+import { playItemMotionSfx } from '../game3d/item-motion.js?v=3.5.6';
+import { disposeHomeStage } from '../game3d/home.js?v=3.5.6';
+import { logEvent } from '../core/social.js?v=3.5.6';
+import { recordMissionEvent } from '../core/missions.js?v=3.5.6';
+import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js?v=3.5.6';
+import { todayChallenge, challengeById, challengeHp, challengeDamage, challengeItemBonus, challengePool, challengeLoads, pickChallengeItem, challengeGuaranteed, challengeItemCopies, claimDailyChallengeClear, challengeLiveBonus, challengeTurnChipMult } from '../core/daily-challenge.js?v=3.5.6';
 
 // v2.9 #34796: VIP High Roller tables — entry stake 50,000 / 200,000 (winner takes all ×2.0 × difficulty)
 const ANTE_ALLOWED = [100, 250, 500, 1000, 50000, 200000];
 const tierOfAnte = (a) => (a >= 200000 ? 'high' : a >= 50000 ? 'vip' : 'normal');
 const TIER_LABEL = { normal: '', vip: 'VIP 50K', high: 'HIGH ROLLER 200K' };
+// v3.5.6 — 난이도별 베팅 테이블 상한 잠금 (시작 시 강제 클램프 · URL/콘솔 우회 방지)
+const DIFF_MAX_ANTE = { easy: 500, normal: 1000, hard: 50000, hardcore: 200000 };
+const clampAnteForDiff = (a, diff) => {
+  const cap = DIFF_MAX_ANTE[diff] || 1000;
+  let best = 100;
+  for (const v of ANTE_ALLOWED) if (v <= cap && v <= a) best = v;
+  return best;
+};
 
 const ITEMS = {
   magnifier: { name: '돋보기', en: 'MAGNIFIER', icon: 'magnifier', short: '이번 탄 확인' },
@@ -30,13 +41,21 @@ const ITEMS = {
   saw: { name: '쇠톱', en: 'HANDSAW', icon: 'saw', short: '데미지 ×2' },
   charge: { name: '구급함', en: 'MEDKIT', icon: 'pulse', short: '+1 HP 회복' },
   invert: { name: '반전기', en: 'INVERTER', icon: 'swap', short: '이번 탄 실탄↔공탄' },
-  phone: { name: '예언폰', en: 'ORACLE PHONE', icon: 'phone', short: '미래 탄 순서 예언' },
+  phone: { name: '예언폰', en: 'ORACLE PHONE', icon: 'phone', short: '다음 탄(index 2+) 예언' },
   steal: { name: '스틸칩', en: 'STEAL CHIP', icon: 'chip', short: '상대 도구 훔치기' },
   pill: { name: '유효기간 지난 약', en: 'EXPIRED MEDICINE', icon: 'pill', short: '50% +2 HP · 50% −1 HP' },
 };
 const ITEM_KEYS = Object.keys(ITEMS);
 const MAX_SLOTS = 8;
 const DEFAULT_ANTE = 250;
+
+// v3.5.6 — 원작 도구 풀: 스토리 R1~R3는 기본 5종(돋보기·음료 캔(맥주)·구급함(담배)·쇠톱·수갑)만.
+// DoN 전용 4종(반전기·예언폰·스틸칩(아드레날린)·유효기간 지난 약)은 DOUBLE OR NOTHING / ENDLESS 풀.
+const BASIC_POOL = ['magnifier', 'drink', 'cuffs', 'saw', 'charge'];
+const DON_POOL = ['magnifier', 'drink', 'cuffs', 'saw', 'charge', 'invert', 'phone', 'steal', 'pill'];
+const STORY_CAPS = { magnifier: 8, drink: 8, cuffs: 8, saw: 8, charge: 2 }; // 종류별 드로우 캡 (원작)
+const DON_CAPS = { saw: 3, magnifier: 3, drink: 2, charge: 1, cuffs: 1, pill: 1, phone: 1, steal: 2, invert: 8 };
+const DON_LOADS = [[1, 1], [1, 2], [2, 2], [2, 3], [3, 3], [3, 4], [4, 4]]; // 7종 균등 · 실탄 ≤ 공탄
 
 // v2.5 #31746: difficulty reward multipliers + ENDLESS stage scaling
 const DIFF_MULT = { easy: 0.8, normal: 1.0, hard: 1.5, hardcore: 2.5 };
@@ -48,44 +67,53 @@ function endlessCfg(n) {
     round: n,
     hp,
     items: 4,
-    pool: ['magnifier', 'drink', 'cuffs', 'saw', 'charge', 'invert', 'phone', 'steal', 'pill'],
+    pool: DON_POOL,
+    cap: DON_CAPS,
     loads: ENDLESS_LOADS,
+    wireCut: true,
     tag: `ENDLESS · STAGE ${n}`,
     rule: `무한 모드 STAGE ${n} · HP ${hp} vs ${hp} · 도구 4개 · 클리어마다 상금 ×1.5`,
     loadsTxt: '4L/4B · 5L/3B · 3L/5B · 6L/3B …',
   };
 }
 
+// v3.5.6 — 원작 스토리 탄창 목록 (5개 고정 후 5번째 반복) · 도구 지급 0 / 2 / 4 · 기본 5종 풀
 const ROUNDS = [
   {
     round: 1,
     hp: 2,
-    items: 2,
-    pool: ['magnifier', 'drink', 'cuffs', 'charge', 'invert', 'phone', 'steal', 'pill'],
-    loads: [[1, 2], [2, 1], [1, 3], [2, 2], [3, 1]],
+    items: 0,
+    pool: BASIC_POOL,
+    cap: STORY_CAPS,
+    loads: [[1, 2], [3, 2], [3, 2], [3, 3], [5, 2]],
+    wireCut: false,
     tag: 'ROUND 1 · WARM-UP',
-    rule: 'HP 2 vs 2 · 재장전마다 도구 2개 · 쇠톱은 R2부터',
-    loadsTxt: '1L/2B · 2L/1B · 1L/3B · 2L/2B · 3L/1B',
+    rule: 'HP 2 vs 2 · 도구 없음 · 탄창 1L/2B → 3L/2B',
+    loadsTxt: '1L/2B → 3L/2B → 3L/2B → 3L/3B → 5L/2B(반복)',
   },
   {
     round: 2,
     hp: 4,
-    items: 3,
-    pool: ['magnifier', 'drink', 'cuffs', 'saw', 'charge', 'invert', 'phone', 'steal', 'pill'],
-    loads: [[2, 2], [3, 2], [2, 3], [3, 3], [4, 2], [2, 4], [4, 1]],
+    items: 2,
+    pool: BASIC_POOL,
+    cap: STORY_CAPS,
+    loads: [[1, 1], [2, 2], [3, 2], [3, 3], [5, 2]],
+    wireCut: false,
     tag: 'ROUND 2 · TACTICAL',
-    rule: 'HP 4 vs 4 · 재장전마다 도구 3개 (최대 8칸)',
-    loadsTxt: '2L/2B · 3L/2B · 2L/3B · 3L/3B · 4L/2B · 2L/4B · 4L/1B',
+    rule: 'HP 4 vs 4 · 재장전마다 도구 2개 (최대 8칸) · 기본 5종',
+    loadsTxt: '1L/1B → 2L/2B → 3L/2B → 3L/3B → 5L/2B(반복)',
   },
   {
     round: 3,
     hp: 6,
     items: 4,
-    pool: ['magnifier', 'drink', 'cuffs', 'saw', 'charge', 'invert', 'phone', 'steal', 'pill'],
-    loads: [[3, 2], [3, 3], [4, 2], [4, 3], [3, 4], [4, 4], [5, 2], [5, 3], [3, 5]],
+    pool: BASIC_POOL,
+    cap: STORY_CAPS,
+    loads: [[1, 2], [4, 4], [3, 2], [4, 2], [5, 3]],
+    wireCut: true,
     tag: 'ROUND 3 · FINAL',
-    rule: 'HP 6 vs 6 · 재장전마다 도구 4개 · HP 2칸 이하면 제세동기 오프라인(회복 불가)',
-    loadsTxt: '3L/2B · 3L/3B · 4L/2B · 4L/3B · 3L/4B · 4L/4B · 5L/2B · 5L/3B · 3L/5B',
+    rule: 'HP 6 vs 6 (정상 4 + 흐릿 2) · 도구 4개 · HP 2 이하 타격 시 전선 절단 → HP 1 고정 · 회복 불가',
+    loadsTxt: '1L/2B → 4L/4B → 3L/2B → 4L/2B → 5L/3B(반복)',
   },
 ];
 
@@ -165,7 +193,14 @@ export function mountBuckshot(root, ctx, query = {}) {
   const qChRaw = query.challenge === '1' ? todayChallenge() : (query.challenge ? (challengeById(query.challenge) || todayChallenge()) : null);
   const qCh = qChRaw ? Object.assign({}, qChRaw, { dayKey: qChRaw.dayKey || kstDay() }) : null;
   const qAnte = Number(query.ante);
-  const initialAnte = ANTE_ALLOWED.includes(qAnte) ? qAnte : state.ante || DEFAULT_ANTE;
+  const initDiff = qCh ? 'normal' : (() => {
+    let d = ['easy', 'normal', 'hard', 'hardcore'].includes(query.diff) ? query.diff : state.difficulty || 'normal';
+    if (d === 'hardcore' && !state.hardcoreUnlocked()) d = 'normal';
+    return d;
+  })();
+  // v3.5.6 — 난이도별 베팅 상한 강제 클램프 (URL 쿼리 · 콘솔 우회 방지): easy ≤ 500 · normal ≤ 1,000 · hard ≤ 50,000 · hardcore ≤ 200,000
+  const rawAnte = ANTE_ALLOWED.includes(qAnte) ? qAnte : (Number(state.ante) || DEFAULT_ANTE);
+  const initialAnte = clampAnteForDiff(rawAnte, initDiff);
   const B = {
     daily: qCh, // { id, no, name, rule, counter, reward, titleId, titleName, dayKey } | null
     challengeReward: null,
@@ -173,11 +208,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     phase: 'setup', // setup | intro | reload | draw | player | dealer | anim | intermission | double | gameOver
     ante: initialAnte,
     tier: tierOfAnte(initialAnte),
-    diff: qCh ? 'normal' : (() => {
-      let d = ['easy', 'normal', 'hard', 'hardcore'].includes(query.diff) ? query.diff : state.difficulty || 'normal';
-      if (d === 'hardcore' && !state.hardcoreUnlocked()) d = 'normal';
-      return d;
-    })(),
+    diff: initDiff,
     endless: qCh ? false : (query.endless === '1' ? true : query.endless === '0' ? false : !!state.endless),
     mult: 1,
     casePrompt: false,
@@ -198,10 +229,16 @@ export function mountBuckshot(root, ctx, query = {}) {
     remaining: { live: 0, blank: 0 },
     peeked: null, // player knows current shell
     dpeek: null, // dealer knows current shell (private)
-    prediction: null, // { idx, type } player's phone prediction (1-based)
-    dpredict: null, // dealer's phone prediction
+    preds: [], // v3.5.6: player's phone predictions [{ idx, type }] — multiple phones stack (idx 0 = current excluded)
+    dpreds: [], // dealer's phone predictions
     cuffed: false, // dealer's next turn skipped (player used cuffs)
     playerCuffed: false, // player's next turn skipped (dealer used cuffs)
+    cuffCd: { player: false, dealer: false }, // v3.5.6 수갑 3원칙 ②: just-skipped seat cannot be re-cuffed until it takes a real turn
+    drawn: zeroItems(), // v3.5.6 종류별 드로우 캡 counters (player)
+    ddrawn: zeroItems(), // (dealer)
+    don: false, // v3.5.6 Double or Nothing set mode (3 stages · HP 2~4 random · 9-item pool)
+    donHp: 3, donItems: 3, donLoads: null, // per-stage rolled config
+    stealDeadline: 0, // v3.5.6 스틸칩 10초 선택 제한 (사용 즉시 소모)
     sawed: false,
     dsawed: false,
     items: zeroItems(),
@@ -254,18 +291,35 @@ export function mountBuckshot(root, ctx, query = {}) {
 
   B.mult = DIFF_MULT[B.diff] || 1;
   const getRoundCfg = (n) => {
+    // v3.5.6 DOUBLE OR NOTHING — 3스테이지 세트 반복: 스테이지마다 HP 2~4 랜덤 · 도구 2~5개 · 9종 풀 · 7종 랜덤 탄창
+    if (B.don && !B.daily && !B.endless) {
+      const hp = B.donHp || 3;
+      const items = B.donItems || 3;
+      return {
+        round: n, hp, items, pool: DON_POOL, cap: DON_CAPS,
+        loads: (B.donLoads && B.donLoads.length ? B.donLoads : DON_LOADS).slice(),
+        wireCut: false,
+        tag: `DOUBLE OR NOTHING · SET ${B.setIndex + 1} · STAGE ${n}`,
+        rule: `HP ${hp} vs ${hp} · 도구 ${items}개 · 랜덤 탄창 · 9종 풀 (전선 절단 없음)`,
+        loadsTxt: '랜덤 2~8발 (실탄 ≤ 공탄 · 5번째 반복)',
+      };
+    }
     const base = (B.endless && n > 3 ? endlessCfg(n) : ROUNDS[Math.max(0, Math.min(2, n - 1))]);
     if (!B.daily) return base;
     const id = B.daily.id;
+    // 일일 챌린지는 오리지널 확장 — 9종 풀에서 챌린지별 보정 적용
     return Object.assign({}, base, {
       hp: challengeHp(base.hp, id),
       items: base.items + challengeItemBonus(id),
-      pool: challengePool(base.pool, id),
+      pool: challengePool(DON_POOL, id),
       loads: challengeLoads(id, n) || base.loads,
       tag: `DAILY · ${B.daily.name}`,
       rule: `${B.daily.name} — ${B.daily.rule} / ${B.daily.counter}`,
     });
   };
+  // v3.5.6 — 원작 모드(기본 ON): 잔탄 카운터 HUD 숨김 · R3 탄 수 비공지. 설정에서 토글.
+  const origMode = () => { try { return state.origMode !== false; } catch (_) { return true; } };
+  const isWireRound = () => !B.don && B.round >= 3;
   const otherOf = (w) => (w === 'player' ? 'dealer' : 'player');
   const whoEn = (w) => (w === 'player' ? 'YOU' : 'DEALER');
   const whoKr = (w) => (w === 'player' ? '나' : '딜러');
@@ -289,9 +343,9 @@ export function mountBuckshot(root, ctx, query = {}) {
   const dailyIs = (id) => !!(B.daily && B.daily.id === id);
   // v3.4 daily rule BLIND ONE — first shell of every magazine hides the LIVE/BLANK counts
   const blindFirst = () => dailyIs('blind_one') && B.shells.length > 0 && B.shells.length === ((B.comp && B.comp.live) || 0) + ((B.comp && B.comp.blank) || 0);
-  const countsMasked = () => !!B.inverted || B.diff === 'hardcore' || dailyIs('blind_mag') || blindFirst();
+  const countsMasked = () => !!B.inverted || B.diff === 'hardcore' || dailyIs('blind_mag') || blindFirst() || origMode();
   // v2.9 #34908: R3(final round, incl. ENDLESS stage ≥3) HP ≤ 2 or blackout (wiresCut) → ALL healing is blocked (HP +0)
-  const healBlocked = (who) => B.round >= 3 && ((B.hp[who] || 0) <= 2 || !!B.blackout[who]);
+  const healBlocked = (who) => isWireRound() && ((B.hp[who] || 0) <= 2 || !!B.blackout[who]);
   const maskCountsText = (t) => (countsMasked() ? String(t).replace(/LIVE\s*\d+/g, 'LIVE ??').replace(/BLANK\s*\d+/g, 'BLANK ??') : t);
 
   function say(text) {
@@ -328,7 +382,7 @@ export function mountBuckshot(root, ctx, query = {}) {
             <p class="bds-counter">${icon('shield', 12)} 대응 보정 — ${esc(B.daily.counter)}</p>
             <p class="bds-reward">${icon('trophy', 12)} 당일 첫 클리어 <b>+${fmt(B.daily.reward)} CHIPS</b>${B.daily.rewardBoost ? ` (+${Math.round((B.daily.rewardBoost - 1) * 100)}%)` : ''} + 한정 칭호 ‘${esc(B.daily.titleName)}’</p>
           </div>` : ''}
-          <p class="setup-desc">3개 라운드 에스컬레이션 대결! 탄창 구성은 공개, 순서는 무작위. <b>공포탄으로 나를 쏘면 추가 턴</b> — 도구 8종을 털어 딜러를 무너뜨리고 <b>더블 오어 낫싱</b>으로 상금을 키우세요.</p>
+          <p class="setup-desc">3개 라운드 에스컬레이션 대결! <b>R1 HP 2 · 도구 0개 → R2 HP 4 · 도구 2개 → R3 HP 6(정상 4 + 흐릿 2) · 도구 4개</b>. 매 탄창은 플레이어가 먼저 쏘고, <b>공포탄으로 나를 쏘면 추가 턴</b>. HP 2 이하가 되는 타격은 전선이 끊겨 HP 1 고정(회복 불가 · 다음 타격 즉사)! R1·R2에서 쓰러지면 의사가 되살려 같은 라운드를 다시 도전합니다. R3 클리어 후 <b>더블 오어 낫싱</b>(3스테이지 세트 · HP 2~4 랜덤)으로 상금을 키우세요.</p>
           <div class="bs-round-preview">
             ${ROUNDS.map((r) => `<div class="bs-rp r${r.round}">
               <b class="en">${r.tag}</b>
@@ -337,7 +391,10 @@ export function mountBuckshot(root, ctx, query = {}) {
             </div>`).join('')}
           </div>
           <div class="bs-setup-items">
-            ${ITEM_KEYS.map((k) => `<span class="bs-setup-item">${icon(ITEMS[k].icon, 16)}<b>${ITEMS[k].name}</b><small>${ITEMS[k].short}</small></span>`).join('')}
+            <span class="bs-setup-pool-label en">STORY POOL · 기본 5종</span>
+            ${BASIC_POOL.map((k) => `<span class="bs-setup-item story">${icon(ITEMS[k].icon, 16)}<b>${ITEMS[k].name}</b><small>${ITEMS[k].short}</small></span>`).join('')}
+            <span class="bs-setup-pool-label en">DOUBLE OR NOTHING · +4종</span>
+            ${['invert', 'phone', 'steal', 'pill'].map((k) => `<span class="bs-setup-item don">${icon(ITEMS[k].icon, 16)}<b>${ITEMS[k].name}</b><small>${ITEMS[k].short}</small></span>`).join('')}
           </div>
           <div class="setup-foot">
             <span class="setup-pot">${B.tier !== 'normal' ? `<span class="bs-tierbadge ${esc(B.tier)}">${icon('crown', 12)} ${esc(TIER_LABEL[B.tier])}</span> ` : ''}시작 상금 <b class="tabular">${fmt(B.ante * 2)}</b> CHIPS <small>(내 판돈 ${fmt(B.ante)} · 더블 오어 낫싱 ×2)</small></span>
@@ -391,6 +448,11 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.intro = null;
     B.taunt = null;
     B.stats = { shots: 0, ejected: 0, deaths: 0, revives: 0 };
+    B.don = false; B.donHp = 3; B.donItems = 3; B.donLoads = null;
+    B.drawn = zeroItems(); B.ddrawn = zeroItems();
+    B.cuffCd = { player: false, dealer: false };
+    B.preds = []; B.dpreds = [];
+    B.stealDeadline = 0;
     B.victoryHold = false;
     B.casePrompt = false;
     B.caseOpened = false;
@@ -401,7 +463,15 @@ export function mountBuckshot(root, ctx, query = {}) {
     startRound(1);
   }
 
-  async function startRound(n) {
+  async function startRound(n, opts = {}) {
+    const keepItems = !!opts.keepItems; // v3.5.6 DoN: 세트 승리 → 다음 세트 STAGE 1로 아이템 승계
+    // v3.5.6 DoN: 스테이지마다 HP 2~4 · 도구 2~5 · 랜덤 탄창 5개(DON_LOADS 7종에서) 새로 뽑기
+    if (B.don && !B.daily && !B.endless) {
+      B.donHp = 2 + randBelow(3); // 2 · 3 · 4
+      B.donItems = 2 + randBelow(4); // 2 ~ 5
+      B.donLoads = [];
+      for (let i = 0; i < 5; i++) B.donLoads.push(DON_LOADS[randBelow(DON_LOADS.length)].slice());
+    }
     const cfg = getRoundCfg(n);
     // v2.9.1 #35069: entering a new round/set (incl. the ×2 DOUBLE OR NOTHING run) always clears the victory briefcase
     B.victoryHold = false;
@@ -411,24 +481,31 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.round = n;
     B.maxHp = cfg.hp;
     B.hp = { player: cfg.hp, dealer: cfg.hp };
-    B.items = zeroItems();
-    B.ditems = zeroItems();
-    B.itemSlots = new Array(8).fill(null);
-    B.dealerSlots = new Array(8).fill(null);
-    B.offer = null;
-    B.offerResolve = null;
+    if (!keepItems) {
+      B.items = zeroItems();
+      B.ditems = zeroItems();
+      B.itemSlots = new Array(8).fill(null);
+      B.dealerSlots = new Array(8).fill(null);
+      B.drawn = zeroItems();
+      B.ddrawn = zeroItems();
+      B.offer = null;
+      B.offerResolve = null;
+    }
     B.blackout = { player: false, dealer: false };
     B.defibUsed = false;
     B.selectedItem = null;
     B.stealMode = false;
+    B.stealDeadline = 0;
+    if (B.stealTimer) { clearTimeout(B.stealTimer); B.stealTimer = null; }
     B.cuffed = false;
     B.playerCuffed = false;
+    B.cuffCd = { player: false, dealer: false };
     B.sawed = false;
     B.dsawed = false;
     B.peeked = null;
     B.dpeek = null;
-    B.prediction = null;
-    B.dpredict = null;
+    B.preds = [];
+    B.dpreds = [];
     B.inverted = false;
     B.display = null;
     B.turnTimer = null;
@@ -451,7 +528,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     renderArena();
     if (!skipIntro) {
       audio.cupSlam();
-      if (n === 3) fx.flash('red');
+      if (n === 3 && !B.don) fx.flash('red');
       if (!(await scope.wait(n === 1 ? 1100 : 1450))) return;
       B.intro = null;
     } else if (!(await scope.wait(180))) return;
@@ -461,14 +538,14 @@ export function mountBuckshot(root, ctx, query = {}) {
 
   function nextLoadForRound() {
     const cfg = getRoundCfg(B.round);
-    // Wide pool per round; never repeat the exact same (live, blank) pair back-to-back.
-    const varied = cfg.loads.filter((l) => l.join(',') !== B.lastLoadKey);
-    const src = varied.length ? varied : cfg.loads;
-    const base = src[randBelow(src.length)];
+    // v3.5.6 — 원작 탄창 목록: 순서 고정 · 5번째 탄창을 계속 반복 (라운드마다 랜덤 아님)
+    const list = cfg.loads;
+    const idx = Math.min(B.roundReloadIdx, list.length - 1);
+    const base = list[idx];
+    B.roundReloadIdx += 1;
     // v3.4 — LIVE FLOOD / DOUBLE DRINK counter-balance: +1 live shell in every magazine
     const lb = B.daily ? challengeLiveBonus(B.daily.id) : 0;
-    const load = lb ? [base[0] + lb, base[1]] : base;
-    B.roundReloadIdx += 1;
+    const load = lb ? [base[0] + lb, base[1]] : base.slice();
     B.lastLoadKey = load.join(',');
     return load;
   }
@@ -521,16 +598,16 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (B.sceneReady && B.scene) { try { B.scene.setSelectedItem(null); B.scene.setStealPick(false); } catch (_) {} }
     B.peeked = null;
     B.dpeek = null;
-    B.prediction = null;
-    B.dpredict = null;
-    B.sawed = false;
-    B.dsawed = false;
+    B.preds = [];
+    B.dpreds = [];
+    // v3.5.6 쇠톱 유지 조건: 재장전으로 쇠톱을 해제하지 않는다 (맥주로 마지막 탄을 비워 생긴 재장전은 턴 종료 없이 이어짐 ·
+    // 사격으로 소모된 경우는 resolveShot에서 이미 해제됨).
+    // v3.5.6 수갑 3원칙 ③: 새 탄창 장전 시 수갑은 전부 해제 (아직 스킵이 남아 있어도).
+    B.cuffed = false;
+    B.playerCuffed = false;
+    B.cuffCd = { player: false, dealer: false };
     B.inverted = false; // v2.7 #33607: next magazine → normal LIVE/BLANK counts again
     B.display = null;
-    // v2.5 #32723: do NOT clear cuffed / playerCuffed on reload — a shot that empties the magazine triggers the
-    // reload inside afterShot() BEFORE the cuffs-skip check, so resetting the flags here silently erased handcuffs
-    // (and let the cuffed side act again). Cuffs are consumed by the skip itself (afterShot / beginTurn) or at
-    // round start (startRound resets both flags).
     B.dealerThink = false;
     B.aim = null;
     B.tension = false;
@@ -541,14 +618,17 @@ export function mountBuckshot(root, ctx, query = {}) {
     B.shells = secureShuffle([...Array(live).fill('L'), ...Array(blank).fill('B')]);
     B.remaining = { live, blank };
     B.reloadNo += 1;
-    B.log.unshift(B.diff === 'hardcore' ? `탄창 장전 (ROUND ${B.round})` : `탄창 장전: LIVE ${live} · BLANK ${blank} (ROUND ${B.round})`);
+    const hideCountsNow = countsMasked();
+    B.log.unshift(hideCountsNow ? `탄창 장전 (ROUND ${B.round})` : `탄창 장전: LIVE ${live} · BLANK ${blank} (ROUND ${B.round})`);
 
     // 1) v2.1 SHELL REVEAL: red LIVE / blue BLANK shells line up on the mat ("실탄 N발 · 공탄 M발"),
     //    slide one-by-one into the breech with metallic load SFX, finish with the horizontal pump rack
     //    (찰칵!) and glide smoothly back into the player turn.
     B.loading = { live, blank };
     renderArena();
-    showSubtitle(`실탄 ${live}발 · 공탄 ${blank}발`, 3800);
+    // v3.5.6 원작: R1/R2는 실탄·공탄 개수를 알려 주지만 R3(+ DoN)는 섞인 탄만 보여 주고 개수는 말하지 않는다
+    const hideRevealCount = origMode() && (B.round >= 3 || B.don);
+    showSubtitle(hideRevealCount ? '탄창 장전 — 섞인 탄을 살펴라.' : `실탄 ${live}발 · 공탄 ${blank}발`, 3800);
     audio.cardDeal();
     // v2.3 moving table: slabs sink/rise + SUPPLY elevator lifts climb out of the pits with mechanical SFX
     if (B.sceneReady && B.scene && B.scene.elevatorBeat) { try { B.scene.elevatorBeat(); } catch (_) {} }
@@ -573,10 +653,22 @@ export function mountBuckshot(root, ctx, query = {}) {
       // v3.2 #36281: daily challenge — weighted pool, per-slot copy multiplier (INVERTER ×2) + symmetric guarantees
       const perSide = (side) => {
         const keys = [];
-        for (let i = 0; i < cfg.items; i++) keys.push(chId ? pickChallengeItem(cfg.pool, chId) : pick(cfg.pool));
         if (chId) {
+          // v3.2 #36281: daily challenge — weighted pool, per-slot copy multiplier + symmetric guarantees
+          for (let i = 0; i < cfg.items; i++) keys.push(pickChallengeItem(cfg.pool, chId));
           const gs = challengeGuaranteed(chId, Math.max(0, B.roundReloadIdx - 1));
           for (const g of gs) keys.push(g);
+        } else {
+          // v3.5.6 종류별 드로우 캡: 캡에 도달한 종류를 빼고 남은 종류에서 균등 추첨
+          const drawn = side === 'player' ? B.drawn : B.ddrawn;
+          const cap = cfg.cap || {};
+          for (let i = 0; i < cfg.items; i++) {
+            const avail = cfg.pool.filter((k) => (drawn[k] || 0) < (cap[k] === undefined ? 99 : cap[k]));
+            if (!avail.length) break;
+            const k = pick(avail);
+            drawn[k] = (drawn[k] || 0) + 1;
+            keys.push(k);
+          }
         }
         const out = [];
         for (const k of keys) {
@@ -593,8 +685,8 @@ export function mountBuckshot(root, ctx, query = {}) {
           if (!key) continue;
           const slot = simSlots[side].indexOf(null);
           if (slot < 0) {
-            // v2.8 #34292: player's 8 slots are full → OFFER (swap 1 of 8 slots or skip). Dealer (AI) just skips.
-            if (side === 'player') queue.push({ who: 'player', key, slot: null, offer: true });
+            // v3.5.6 원작: 8칸이 가득 차면 새 도구는 받을 수 없다 (그냥 버려짐 — 교체 제안 없음)
+            queue.push({ who: side, key, slot: null, discard: true });
             continue;
           }
           simSlots[side][slot] = key;
@@ -638,6 +730,15 @@ export function mountBuckshot(root, ctx, query = {}) {
         if (!(await scope.wait(390))) return false;
         for (let i = 0; i < queue.length; i++) {
           const it = queue[i];
+          if (it.discard) {
+            B.log.unshift(`${it.who === 'player' ? '공급 상자' : '딜러'} — 8칸 가득: ${ITEMS[it.key].name} 받지 못함`);
+            if (it.who === 'player') showSubtitle(`8칸 가득 — ${ITEMS[it.key].name} 받지 못함`, 1800);
+            B.lastDraw = { who: it.who, key: it.key, seq: ++B.evSeq, discard: true };
+            renderArena();
+            if (!(await scope.wait(260))) return false;
+            B.lastDraw = null;
+            continue;
+          }
           if (it.offer) {
             B.lastDraw = { who: 'player', key: it.key, seq: ++B.evSeq, offer: true };
             renderArena();
@@ -741,6 +842,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (who === 'player') {
       if (B.playerCuffed) {
         B.playerCuffed = false;
+        B.cuffCd.player = true; // v3.5.6 수갑 3원칙 ②: 실제 턴을 치기 전까지 다시 수갑을 걸 수 없다
         B.log.unshift('수갑! 내 턴을 건너뜁니다.');
         B.lastEvent = { kind: 'skip', seq: ++B.evSeq, who: 'player' };
         B.phase = 'anim';
@@ -752,6 +854,7 @@ export function mountBuckshot(root, ctx, query = {}) {
         });
         return;
       }
+      B.cuffCd.player = false; // 실제 턴 시작 → 수갑 재적용 가능
       B.phase = 'player';
       B.dealerThink = false;
       // v3.2 #36281: 1턴 12초 타임어택 — every fresh player turn starts at 12.0 s
@@ -761,6 +864,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     } else {
       if (B.cuffed) {
         B.cuffed = false;
+        B.cuffCd.dealer = true; // v3.5.6 수갑 3원칙 ②
         B.log.unshift('수갑! 딜러의 턴을 건너뜁니다.');
         B.lastEvent = { kind: 'skip', seq: ++B.evSeq, who: 'dealer' };
         B.phase = 'anim';
@@ -772,6 +876,7 @@ export function mountBuckshot(root, ctx, query = {}) {
         });
         return;
       }
+      B.cuffCd.dealer = false; // 실제 턴 시작 → 수갑 재적용 가능
       B.phase = 'dealer';
       B.dealerThink = true;
       renderArena();
@@ -780,10 +885,11 @@ export function mountBuckshot(root, ctx, query = {}) {
   }
 
   function checkBlackout(who) {
-    if (B.round < 3) return; // R3 and every ENDLESS stage beyond it
+    if (!isWireRound()) return; // R3 and every ENDLESS stage beyond it (NOT Double or Nothing)
     if (B.hp[who] > 0 && B.hp[who] <= 2 && !B.blackout[who]) {
-      // v2.1 Permanent Blackout: once HP drops to ≤2 in R3, the defibrillator monitor cuts out
-      // (OFFLINE / 회복 불가) and healing can NEVER restore HP again for the rest of the round.
+      // v3.5.6 (P0-6) 원작 전선 절단: HP가 2 이하가 되는 타격을 받으면 제세동기 전선이 잘리고 HP가 1로 고정된다.
+      // 이후 어떤 회복 아이템도 무효, 다음 타격은 즉사 (실효 HP 6→5→4→3→컷(1)→0).
+      B.hp[who] = 1;
       B.blackout[who] = true;
       B.log.unshift(`제세동기 오프라인! ${whoKr(who)} HP ${B.hp[who]} — 회복 아이템 사용 불가!`);
       // v2.4 #30979: blackout → cold mono subtitle → steady CRT OFFLINE warning
@@ -914,69 +1020,95 @@ export function mountBuckshot(root, ctx, query = {}) {
     setSup(cancelEl, !!(confirmEl && confirmEl.classList.contains('show')));
   }
 
-  function cancelStealMode() {
-    if (!B.stealMode) return;
+  function endStealMode() {
+    if (B.stealTimer) { clearTimeout(B.stealTimer); B.stealTimer = null; }
     B.stealMode = false;
+    B.stealDeadline = 0;
     if (B.sceneReady && B.scene) {
       try { B.scene.setStealPick(false); } catch (_) {}
     }
+  }
+  function cancelStealMode() {
+    if (!B.stealMode) return;
+    // v3.5.6 (P1-5) 원작: 스틸칩은 사용 즉시 소모 — 취소해도 돌아오지 않는다
+    endStealMode();
+    B.log.unshift('스틸칩 취소 — 빈손 소모.');
+    showSubtitle('스틸칩 취소 — 빈손 소모', 1800);
     renderArena();
+  }
+
+  function consumePlayerSteal() {
+    if (B.items.steal > 0) {
+      B.items.steal -= 1;
+      const si = B.itemSlots.indexOf('steal');
+      if (si >= 0) B.itemSlots[si] = null;
+    }
   }
 
   function enterStealMode() {
     if (B.phase !== 'player' || B.busy || B.tension) return;
-    if (!stealableForPlayer().length) return;
+    if (B.items.steal <= 0) return;
+    // v3.5.6 (P1-5) 원작 아드레날린(스틸칩): 사용 즉시 소모 · 대상이 없거나 10초 안에 고르지 않으면 빈손 소모.
+    consumePlayerSteal();
+    try { state.recordCombat({ item: 'steal' }); } catch (_) {}
+    const keys = stealableForPlayer();
+    if (!keys.length) {
+      B.log.unshift('스틸칩: 훔칠 상대 도구가 없다 — 빈손 소모.');
+      showSubtitle('훔칠 상대 도구가 없다 — 스틸칩 소모', 2200);
+      renderArena();
+      return;
+    }
     clearItemSelection();
     B.stealMode = true;
+    B.stealDeadline = Date.now() + 10000;
     if (B.sceneReady && B.scene) {
       try { B.scene.setStealPick(true); } catch (_) {}
     }
     B.tipHoldUntil = 0;
     const tipEl = root.querySelector('#bs3dTip');
     if (tipEl) tipEl.classList.remove('show');
-    showSubtitle('훔칠 아이템을 선택하세요', 3000);
+    showSubtitle('훔칠 아이템을 선택하세요 — 10초', 3200);
     audio.click();
+    if (B.stealTimer) clearTimeout(B.stealTimer);
+    B.stealTimer = setTimeout(() => {
+      B.stealTimer = null;
+      if (!B.stealMode || !scope.alive) return;
+      endStealMode();
+      B.log.unshift('스틸칩 시간 초과 — 빈손 소모.');
+      showSubtitle('시간 초과 — 스틸칩 소모', 2000);
+      try { audio.error(); } catch (_) {}
+      renderArena();
+    }, 10000);
     renderArena();
   }
 
   function stealFromOpponent(key) {
     if (!B.stealMode) return;
-    if (key === 'cuffs' && B.cuffed) {
-      // v3.2.4 (#37282): 이미 SKIP 대기 중인 딜러 — 수갑을 훔쳐도 효과가 겹치지 않는다. 스틸칩을 태우지 않고 모드 유지.
-      showSubtitle('SKIP 대기 — 이미 수갑이 걸린 대상이다. 다른 도구를 고르세요.', 2200);
-      try { audio.error(); } catch (_) {}
-      return;
-    }
-    if (!stealableForPlayer().includes(key)) return;
-    B.stealMode = false;
-    if (B.sceneReady && B.scene) {
-      try { B.scene.setStealPick(false); } catch (_) {}
-    }
     usePlayerItem('steal', key);
   }
 
   // ---------------- ITEM EFFECTS (shared by player, dealer & steal) ----------------
 
+  function addPred(list, idx, type) {
+    const ex = list.find((p) => p.idx === idx);
+    if (ex) ex.type = type;
+    else list.push({ idx, type });
+  }
+  function shiftPredList(list, onPeek) {
+    for (let i = list.length - 1; i >= 0; i--) {
+      const pr = list[i];
+      pr.idx -= 1;
+      if (pr.idx < 0) list.splice(i, 1);
+      else if (pr.idx === 0) { list.splice(i, 1); onPeek(pr.type); }
+    }
+  }
   function afterShellShift() {
-    // v2.4 #31045: phone predictions are 0-based offsets from the CURRENT front shell (remaining unfired shells).
-    // When the front shell is removed the offset shifts down; reaching 0 means "the next shell is known".
-    if (B.prediction) {
-      B.prediction.idx -= 1;
-      if (B.prediction.idx < 0) B.prediction = null;
-      else if (B.prediction.idx === 0) {
-        B.peeked = B.prediction.type;
-        B.prediction = null;
-        showSubtitle(`현재 탄은 ${B.peeked === 'L' ? '실탄' : '공탄'}이다.`, 2800);
-      }
-    }
-    if (B.dpredict) {
-      B.dpredict.idx -= 1;
-      if (B.dpredict.idx < 0) B.dpredict = null;
-      else if (B.dpredict.idx === 0) {
-        B.dpeek = B.dpredict.type;
-        B.dpredict = null;
-      }
-    }
+    // v3.5.6: phone predictions are 0-based offsets from the CURRENT front shell; multiple phones stack.
+    shiftPredList(B.preds, (t) => {
+      B.peeked = t;
+      showSubtitle(`현재 탄은 ${t === 'L' ? '실탄' : '공탄'}이다.`, 2800);
+    });
+    shiftPredList(B.dpreds, (t) => { B.dpeek = t; });
   }
 
   // v2.4 #31045: burner-phone phrase — always relative to RIGHT NOW (remaining unfired shells only)
@@ -1040,12 +1172,12 @@ export function mountBuckshot(root, ctx, query = {}) {
       return { ejectedLast: B.shells.length === 0 };
     } else if (key === 'cuffs') {
       if (isP) {
-        if (B.cuffed) { clearFlash(); return { ejectedLast: false }; } // #35540: 이미 SKIP 대기 중인 딜러에게 중복 사용 불가
+        if (B.cuffed || B.cuffCd.dealer) { clearFlash(); return { ejectedLast: false }; } // #35540 / v3.5.6 수갑 3원칙 ②
         B.cuffed = true;
         B.log.unshift('수갑: 딜러의 다음 턴을 건너뜁니다!');
         showSubtitle('수갑 — 딜러의 다음 턴을 건너뛴다.', 2200);
       } else {
-        if (B.playerCuffed) { clearFlash(); return { ejectedLast: false }; } // #35540: 이미 SKIP 대기 중인 플레이어에게 중복 사용 불가
+        if (B.playerCuffed || B.cuffCd.player) { clearFlash(); return { ejectedLast: false }; }
         B.playerCuffed = true;
         B.log.unshift('딜러가 수갑을 사용했습니다 — 내 다음 턴을 건너뜁니다!');
         showSubtitle('수갑 — 내 다음 턴을 건너뛴다.', 2200);
@@ -1070,6 +1202,20 @@ export function mountBuckshot(root, ctx, query = {}) {
       renderArena();
       if (!(await scope.wait(700))) return { ejectedLast: false };
     } else if (key === 'charge') {
+      // v3.5.6 (P1-4) 원작: 만HP이거나 전선 절단 후에도 담배(구급함)는 사용 가능 — 아이템만 소모되고 효과는 0.
+      if (healBlocked(who) || B.hp[who] >= B.maxHp) {
+        if (isWireRound() && (B.hp[who] || 0) <= 2) B.blackout[who] = true;
+        const blocked = healBlocked(who);
+        B.log.unshift(isP
+          ? `구급함: 효과 없음 — HP +0 (${B.hp.player}/${B.maxHp}${blocked ? ' · 전선 절단' : ' · 만HP'})`
+          : `딜러가 구급함을 썼지만 효과 없음 — HP +0 (${B.hp.dealer}/${B.maxHp})`);
+        showSubtitle(blocked ? '제세동기 오프라인 — 회복 불가 (HP +0)' : 'HP가 이미 가득 참 — 효과 없음 (+0)', 1800);
+        try { audio.error(); } catch (_) {}
+        renderArena();
+        if (!(await scope.wait(480))) return { ejectedLast: false };
+        clearFlash();
+        return { ejectedLast: false, healBlocked: blocked, noEffect: true };
+      }
       // v3.1 #35954: 요청한 순서 — ① 정면 플레이 카메라에서 회복 아이템 1인칭 모션 완료 → ② 왼쪽 MasterView CRT로 줌인
       // → ③ 모니터 HP 충전 점등 + 회복 SFX → ④ 정면 카메라로 부드럽게 복귀.
       if (isP) {
@@ -1112,8 +1258,8 @@ export function mountBuckshot(root, ctx, query = {}) {
         else { B.remaining.blank -= 1; B.remaining.live += 1; }
         if (B.peeked) B.peeked = B.peeked === 'L' ? 'B' : 'L';
         if (B.dpeek) B.dpeek = B.dpeek === 'L' ? 'B' : 'L';
-        if (B.prediction && B.prediction.idx === 0) B.prediction.type = B.prediction.type === 'L' ? 'B' : 'L';
-        if (B.dpredict && B.dpredict.idx === 0) B.dpredict.type = B.dpredict.type === 'L' ? 'B' : 'L';
+        for (const pr of B.preds) if (pr.idx === 0) pr.type = pr.type === 'L' ? 'B' : 'L';
+        for (const pr of B.dpreds) if (pr.idx === 0) pr.type = pr.type === 'L' ? 'B' : 'L';
         B.log.unshift(isP ? `반전기: 이번 탄이 ${shellName(neu)}(으)로 반전!` : '딜러가 반전기를 사용했습니다 — 탄 종류가 뒤바뀌었습니다.');
         showSubtitle('반전기 — 이번 탄의 실탄↔공탄이 뒤바뀐다.', 2300);
       }
@@ -1122,17 +1268,32 @@ export function mountBuckshot(root, ctx, query = {}) {
       if (!(await scope.wait(760))) return { ejectedLast: false };
     } else if (key === 'phone') {
       const len = B.shells.length;
-      // v2.4 #31045: strictly index the remaining UNFIRED shells (0-based from the current front shell)
-      const idx = len <= 1 ? 0 : randBelow(len);
+      // v3.5.6 (P0-5) 원작 예언폰: 현재 약실은 절대 알려주지 않는다 — 남은 탄 중 2번째 이후(idx 1..len-1)만 무작위 1발.
+      // 남은 탄이 1발뿐이면 "How unfortunate…" — 아무것도 알려주지 않고 소모된다. 여러 장 사용 가능(같은 탄 허용).
+      if (len <= 1) {
+        if (isP) {
+          B.log.unshift('예언폰: 유감스럽게도... 남은 탄이 1발뿐이다.');
+          showSubtitle('유감스럽게도... 더 볼 탄이 없다.', 2600);
+        } else {
+          B.log.unshift('딜러가 예언폰을 썼지만 실패했다 — 남은 탄이 1발뿐이다.');
+          showSubtitle('딜러의 예언폰이 빈손으로 돌아왔다.', 1800);
+        }
+        audio.phone();
+        renderArena();
+        if (!(await scope.wait(780))) return { ejectedLast: false };
+        clearFlash();
+        return { ejectedLast: false, phoneFail: true };
+      }
+      const idx = 1 + randBelow(len - 1);
       const type = B.shells[idx];
       const phrase = phonePhrase(idx, type, len);
       if (isP) {
-        B.prediction = { idx, type };
+        addPred(B.preds, idx, type);
         B.log.unshift(`예언폰: ${phrase}`);
         showSubtitle(phrase, 4200);
       } else {
-        B.dpredict = { idx, type };
-        B.log.unshift(`딜러가 예언폰을 사용했습니다 — ${idx === 0 ? '바로 다음 탄' : `앞으로 ${idx + 1}번째 탄`}을 안다.`);
+        addPred(B.dpreds, idx, type);
+        B.log.unshift(`딜러가 예언폰을 사용했습니다 — 앞으로 ${idx + 1}번째 탄을 안다.`);
       }
       audio.phone();
       renderArena();
@@ -1229,65 +1390,39 @@ export function mountBuckshot(root, ctx, query = {}) {
   function stealableKeys(inv) {
     return ITEM_KEYS.filter((k) => k !== 'steal' && inv[k] > 0);
   }
-  // v3.2.4 (#37282): SKIP 대기 중인 딜러에게는 수갑을 중복으로 얹을 수 없다 (#35540) — 스틸칩 후보에서도 제외해
-  // 스틸칩이 '아무 일도 없이' 소모되고 상대 수갑만 사라지는 낭비를 막는다.
+  // v3.5.6 수갑 3원칙 ②: SKIP 대기 중이거나 방금 스킵된(쿨다운) 좌석의 수갑은 훔쳐도 적용되지 않으므로 후보에서 제외
   function stealableForPlayer() {
-    return stealableKeys(B.ditems).filter((k) => !(k === 'cuffs' && B.cuffed));
+    return stealableKeys(B.ditems).filter((k) => !(k === 'cuffs' && (B.cuffed || B.cuffCd.dealer)));
   }
 
-  // v2.9 #34864: is it safe for the dealer AI to take a saw right now (it will only ever fire it at the player)?
-  function dealerSawSafe() {
-    if (B.dpeek === 'L') return true;
-    if (B.dpeek === 'B') return false;
-    const o = odds();
-    if (o.total > 0 && o.live === o.total) return true; // every remaining shell is certainly LIVE
-    if (B.diff === 'hard' || B.diff === 'hardcore') return dealerFrontKnown(o) === 'L';
-    return false;
-  }
-
+  // dealer-only: dealer steal chip (player uses the 2-step steal mode above). Item is applied immediately.
   async function useSteal(who, chosenKey = null) {
-    const victim = otherOf(who);
+    if (who !== 'dealer') return false;
+    const victim = 'player';
     const vinv = invOf(victim);
     const inv = invOf(who);
     if (inv.steal <= 0) return false;
     const keys = stealableKeys(vinv);
     if (!keys.length) return false;
-    // v2.9 #34864: dealer AI NEVER steals the handsaw unless the front shell is certainly LIVE
-    // (stealing applies the item immediately — a stolen saw on a known BLANK made the dealer saw & self-shoot a blank).
-    let pool = keys;
-    if (who === 'dealer') {
-      pool = keys.filter((k) => (k !== 'saw' || dealerSawSafe()) && !(k === 'cuffs' && B.playerCuffed));
-      if (!pool.length) return false;
-    } else {
-      // v3.2.4 (#37282): 이미 수갑이 걸린 딜러의 수갑은 훔쳐도 적용되지 않으므로 후보에서 제외 (스틸칩 소모 방지)
-      pool = keys.filter((k) => !(k === 'cuffs' && B.cuffed));
-      if (!pool.length) return false;
-    }
-    // v2.1: the player picks the exact opponent item to steal (dealer AI still picks its own best target)
+    // dealer AI never steals a handsaw unless the front shell is certainly LIVE, and never an already-pending cuff
+    const pool = keys.filter((k) => (k !== 'saw' || dealerSawSafe()) && !(k === 'cuffs' && (B.playerCuffed || B.cuffCd.player)));
+    if (!pool.length) return false;
     const stolen = chosenKey && pool.includes(chosenKey) ? chosenKey : pick(pool);
     inv.steal -= 1;
-    // free the steal-chip's own slot on the thief (fixed-slot trays #31034)
-    const thiefSlots = who === 'player' ? B.itemSlots : B.dealerSlots;
+    const thiefSlots = B.dealerSlots;
     const tsi = thiefSlots.indexOf('steal');
     if (tsi >= 0) thiefSlots[tsi] = null;
     vinv[stolen] -= 1;
-    // free ONLY the stolen item's own slot on the victim
-    const victimSlots = victim === 'player' ? B.itemSlots : B.dealerSlots;
+    const victimSlots = B.itemSlots;
     const vsi = victimSlots.indexOf(stolen);
     if (vsi >= 0) victimSlots[vsi] = null;
-    B.log.unshift(`${who === 'player' ? '스틸칩' : '딜러 스틸칩'}: ${victim === 'player' ? '내' : '딜러'} ${ITEMS[stolen].name}을(를) 훔쳐 즉시 사용!`);
-    if (who === 'player') {
-      recordMissionEvent(state, 'steal_use', { mode: 'solo' });
-      // v3.5 (#38965): 전적 리포트 — 도구별 사용 횟수 (스틸칩)
-      try { state.recordCombat({ item: 'steal' }); } catch (_) {}
-    }
+    B.log.unshift(`딜러 스틸칩: 내 ${ITEMS[stolen].name}을(를) 훔쳐 즉시 사용!`);
     showSubtitle(`스틸칩 — ${ITEMS[stolen].name}을(를) 훔쳐 사용한다.`, 2300);
     audio.steal();
     audio.chipCascade();
     renderArena();
     if (!(await scope.wait(520))) return false;
-    const res = await applyItemEffect(who, stolen, { stolen: true });
-    return res;
+    return applyItemEffect(who, stolen, { stolen: true });
   }
 
   // ---------------- PLAYER ACTIONS ----------------
@@ -1297,31 +1432,21 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (B.crateWaiting || B.drawActive) return false; // v3.2.1 (#37099): crate waiting / opening → items locked
     if (dailyIs('one_tool_turn') && (B.toolsThisTurn || 0) >= 1) return false; // v3.4 한 턴에 도구 1개 제한
     if (B.items[key] <= 0) return false;
-    if (key === 'magnifier' && B.peeked) return false;
-    if (key === 'cuffs' && B.cuffed) return false;
-    if (key === 'saw' && B.sawed) return false;
-    if (key === 'charge') {
-      if (B.hp.player >= B.maxHp) return false;
-      if (healBlocked('player')) return false; // v2.9 #34908: R3 HP ≤ 2 → defib offline, no healing
-    }
-    if (key === 'steal' && stealableForPlayer().length === 0) return false;
+    // v3.5.6 원작: 돋보기 재사용·만HP 담배·전선 절단 후 담배·빈손 스틸칩 모두 '버리기'로 사용 가능 (P1-4/P1-5/P2-2)
+    if (key === 'cuffs' && (B.cuffed || B.cuffCd.dealer)) return false; // 수갑 3원칙 ②
+    if (key === 'saw' && B.sawed) return false; // 중첩 불가
     return true;
   }
 
   function itemDisableReason(key) {
     if (dailyIs('one_tool_turn') && (B.toolsThisTurn || 0) >= 1) return '이번 턴 도구 1개 제한 — 이미 사용함';
     if (B.items[key] <= 0) return '보유 도구 없음';
-    if (key === 'magnifier' && B.peeked) return '이미 이번 탄을 확인함';
-    if (key === 'cuffs' && B.cuffed) return 'SKIP 대기 — 이미 다음 턴이 저지된 대상입니다';
+    if (key === 'cuffs' && (B.cuffed || B.cuffCd.dealer)) return 'SKIP 대기 / 방금 스킵됨 — 실제 턴을 치기 전에는 다시 걸 수 없음';
     if (key === 'saw' && B.sawed) return '이미 쇠톱 장착됨';
-    if (key === 'charge') {
-      if (healBlocked('player')) return '제세동기 오프라인 · 회복 불가';
-      if (B.hp.player >= B.maxHp) return 'HP가 이미 가득 참';
-    }
-    if (key === 'steal') {
-      if (stealableKeys(B.ditems).length === 0) return '훔칠 상대 도구 없음';
-      if (stealableForPlayer().length === 0) return 'SKIP 대기 — 상대가 이미 수갑 적용 중 (중복 불가)';
-    }
+    if (key === 'charge' && healBlocked('player')) return '제세동기 오프라인 — 사용 가능하지만 효과 없음 (+0)';
+    if (key === 'charge' && B.hp.player >= B.maxHp) return 'HP가 이미 가득 참 — 사용 가능하지만 효과 없음 (+0)';
+    if (key === 'steal' && B.items.steal > 0 && stealableForPlayer().length === 0) return '훔칠 상대 도구 없음 — 사용하면 빈손 소모';
+    if (key === 'steal') return '사용 즉시 소모 · 10초 안에 훔칠 도구를 고르세요 (취소·시간 초과 시 빈손 소모)';
     return '';
   }
 
@@ -1368,43 +1493,75 @@ export function mountBuckshot(root, ctx, query = {}) {
   try { turnTimerIv = setInterval(turnTimerTick, 100); scope.add(() => clearInterval(turnTimerIv)); } catch (_) {}
 
   async function usePlayerItem(key, chosenKey = null) {
-    if (key !== 'steal' && B.selectedItem) clearItemSelection();
-    if (!canUseItem(key)) return;
     if (key === 'steal') {
-      if (chosenKey === null) { enterStealMode(); return; }
+      // v3.5.6 (P1-5): 1단계 = usePlayerItem('steal') → 즉시 소모 + 훔칠 도구 선택 모드 (10초)
+      //                   2단계 = usePlayerItem('steal', chosenKey) → 이미 소모된 스틸칩으로 훔친 도구 즉시 사용
+      if (chosenKey === null) {
+        if (B.phase !== 'player' || B.busy || B.tension) return;
+        if (dailyIs('one_tool_turn') && (B.toolsThisTurn || 0) >= 1) return;
+        addTurnTimer(4);
+        enterStealMode();
+        return;
+      }
+      if (!B.stealMode) return;
+      if (chosenKey === 'cuffs' && (B.cuffed || B.cuffCd.dealer)) {
+        showSubtitle('SKIP 대기 / 방금 스킵됨 — 이미 수갑이 걸린 대상이다. 다른 도구를 고르세요.', 2200);
+        try { audio.error(); } catch (_) {}
+        return;
+      }
+      if (!stealableForPlayer().includes(chosenKey)) return;
+      endStealMode();
+      audio.click();
+      addTurnTimer(4);
+      B.busy = true;
+      if (B.sceneReady && B.scene && B.scene.pulseItem) B.scene.pulseItem('steal', 'player');
+      // v3.5.6 fix: 훔친 도구는 상대(딜러)의 보유 수·슬롯에서 반드시 제거한다 (스틸칩은 진입 시 이미 소모됨)
+      if (B.ditems[chosenKey] > 0) B.ditems[chosenKey] -= 1;
+      const dsi = B.dealerSlots.indexOf(chosenKey);
+      if (dsi >= 0) B.dealerSlots[dsi] = null;
+      B.log.unshift(`스틸칩: 딜러의 ${ITEMS[chosenKey].name}을(를) 훔쳐 즉시 사용!`);
+      showSubtitle(`스틸칩 — ${ITEMS[chosenKey].name}을(를) 훔쳐 사용한다.`, 2300);
+      audio.steal();
+      audio.chipCascade();
+      renderArena();
+      if (!(await scope.wait(420))) { B.busy = false; return; }
+      if (!scope.alive) { B.busy = false; return; }
+      const res = await applyItemEffect('player', chosenKey, { stolen: true });
+      B.busy = false;
+      if (!scope.alive) return;
+      await afterPlayerItemResult(res);
+      return;
     }
+    if (B.selectedItem) clearItemSelection();
+    if (!canUseItem(key)) return;
     audio.click();
     // v3.2 #36281: 아이템 사용 시 타이머 +4초 연장
     addTurnTimer(4);
-    if (key === 'steal') B.scene && B.scene.pulseItem('steal', 'player');
-    if (key === 'steal') {
-      B.busy = true;
-      const res = await useSteal('player', chosenKey);
-      B.busy = false;
-      if (!scope.alive) return;
-      if (res && res.ejectedLast && B.hp.player > 0 && B.hp.dealer > 0) {
-        const ok = await runReload(false);
-        if (ok) beginTurn('player');
-      } else renderArena();
-      return;
-    }
     B.busy = true;
     renderArena();
     const res = await applyItemEffect('player', key);
     B.busy = false;
     if (!scope.alive) return;
+    await afterPlayerItemResult(res);
+  }
+
+  // shared tail for a finished player item: pill death (R1/R2 doctor revive vs R3 defeat) · last-shell drink → reload
+  async function afterPlayerItemResult(res) {
     if (res && res.diedByPill === 'player') {
-      // v2.8: HP === 0 by expired medicine → immediate defeat (no revive, no defib flash)
+      // v2.8: HP === 0 by expired medicine
       B.stats.deaths += 1;
       B.log.unshift('유효기간 지난 약의 부작용으로 쓰러졌다.');
       renderArena();
+      if (canDoctorRevive()) { await doctorRevive(); return; }
       endGameLose();
       return;
     }
     if (res && res.ejectedLast && B.hp.player > 0 && B.hp.dealer > 0) {
       const ok = await runReload(false);
       if (ok) beginTurn('player');
-    } else renderArena();
+      return;
+    }
+    renderArena();
   }
 
   function playerShoot(target) {
@@ -1429,221 +1586,67 @@ export function mountBuckshot(root, ctx, query = {}) {
   //   normal ×1.0 · 기존 실수 곡선 유지 (20%)
   //   hard ×1.5  · 의도적 실수 3% · magnifier/phone 선판독 → 남은 탄 확률 추론 → invert+saw 콤보 → 확정 LIVE에 cuffs·saw·조준
   //   hardcore ×2.5 · 의도적 실수 0% · 예언폰 인덱스 + 반전기 패리티 + drink 배출 반영 추론 · 킬각(상대 HP ≤ 2) saw/cuffs 최우선 연타 · 스틸칩 우선순위
-  const MISTAKE_P = { easy: 0.32, normal: 0.20, hard: 0.03, hardcore: 0 };
+  // v3.5.6 — 4단계 딜러 AI (js/games/buckshot-ai.js 순수 코어): easy < normal < hard < hardcore 계단식 지능
+  //   easy 실수 40% · normal 20% · hard 4% · hardcore 0% (최적 기댓값/킬각 · 도구 콤보 · 낭비 0)
   // v3.3 internal: high-stakes table brain level (never surfaced in UI / notes)
-  //   0 = GENERAL (original logic, byte-for-byte behaviour) · 1 = 50K table · 2 = 200K table
+  //   0 = GENERAL (standard difficulty AI) · 1 = 50K table (+edge) · 2 = 200K table (+edge)
   const tierBrainLevel = () => (B.tier === 'high' ? 2 : B.tier === 'vip' ? 1 : 0);
   function dealerFrontKnown(o) {
     if (B.dpeek === 'L' || B.dpeek === 'B') return B.dpeek;
     if (o.live === 0 && o.total > 0) return 'B';
     if (o.blank === 0 && o.total > 0) return 'L';
-    // 예언폰 추론: 미래 위치(idx)의 탄이 알려졌을 때, 그 밖의 미지 탄이 모두 같은 종류뿐이면 앞 탄은 확정
-    const dp = B.dpredict;
-    if (dp && (B.diff === 'hard' || B.diff === 'hardcore')) {
-      if (tierBrainLevel() && dp.idx === 0) return dp.type; // exact index read on the high-stakes tables
-      const liveEx = o.live - (dp.type === 'L' ? 1 : 0);
-      const blankEx = o.blank - (dp.type === 'B' ? 1 : 0);
-      if (liveEx <= 0) return 'B';
-      if (blankEx <= 0) return 'L';
-    }
     return null;
   }
-  // v2.9.1 #35091: 스틸칩 우선순위 — 저체력 charge · 확정 LIVE saw/cuffs · 정보 부족 magnifier/phone · 그 외 위협(수갑·반전기·음료)
-  function dealerStealPick(front) {
-    const keys = stealableKeys(B.items);
-    if (!keys.length) return null;
-    const hc = B.diff === 'hardcore';
-    const lv = tierBrainLevel();
-    const pref = [];
-    if (lv >= 1) {
-      // v3.3 internal: cuffs → saw → medkit → magnifier → inverter → phone → drink (guards below still apply)
-      pref.push('cuffs', 'saw', 'charge', 'magnifier', 'invert', 'phone', 'drink', 'pill');
-      if (lv >= 2 && B.hp.dealer <= 2 && !healBlocked('dealer')) pref.unshift('charge');
-    } else {
-      if (B.hp.dealer < B.maxHp && !healBlocked('dealer')) pref.push('charge');
-      if (front === 'L') pref.push('saw', 'cuffs');
-      if (front === 'B') pref.push('invert');
-      if (!front) pref.push('magnifier', 'phone');
-      if (hc) pref.push('saw', 'cuffs', 'invert');
-      pref.push('cuffs', 'invert', 'drink', 'magnifier', 'phone', 'pill');
-    }
-    for (const k of pref) {
-      if (!keys.includes(k)) continue;
-      if (k === 'saw' && !dealerSawSafe()) continue;
-      if (k === 'cuffs' && B.playerCuffed) continue; // #35540: already SKIP-pending target is never re-cuffed
-      if (k === 'charge' && (B.hp.dealer >= B.maxHp || healBlocked('dealer'))) continue;
-      return k;
-    }
-    return null;
+  // is it safe for the dealer AI to take a saw right now (it will only ever fire it at the player)?
+  function dealerSawSafe() {
+    if (B.dpeek === 'L') return true;
+    if (B.dpeek === 'B') return false;
+    const o = odds();
+    if (o.total > 0 && o.live === o.total) return true; // every remaining shell is certainly LIVE
+    return false;
   }
-  // v3.3 internal: high-stakes table decision layer (50K → lv 1 · 200K → lv 2). Returns an item plan or null
-  // (null → the caller falls through to the shooting choice, which also uses the tier thresholds).
-  function dealerTierPlan(o, d, lv, rnd, out) {
-    const curDmg = B.dsawed ? 2 : 1;
-    const front = out.front;
-    const pHp = B.hp.player, dHp = B.hp.dealer, maxHp = B.maxHp;
-    // 1) heal timing — charge first; pill only as a crisis gamble (hp ≤ 2) and never against the R3 ≤2 heal lock
-    if (d.charge > 0 && dHp < maxHp && !healBlocked('dealer')) return Object.assign(out, { action: 'item', key: 'charge' });
-    if (d.pill > 0 && !healBlocked('dealer') && dHp >= 2 && dHp < maxHp) {
-      if (lv >= 2 ? dHp <= 2 : (dHp <= 2 || d.charge === 0)) return Object.assign(out, { action: 'item', key: 'pill' });
-    }
-    // 2) steal chip — tier priority (saw-safe / already-cuffed guards live inside dealerStealPick)
-    if (d.steal > 0) {
-      const pickSteal = dealerStealPick(front);
-      if (pickSteal) return Object.assign(out, { action: 'item', key: 'steal', stealKey: pickSteal });
-    }
-    // 3) information first — magnifier on an unknown shell, phone to pin an exact index
-    if (d.magnifier > 0 && !front && o.live > 0 && o.blank > 0) return Object.assign(out, { action: 'item', key: 'magnifier' });
-    if (d.phone > 0 && !front && !B.dpredict && o.total > 1) return Object.assign(out, { action: 'item', key: 'phone' });
-    if (front === 'L') {
-      // confirmed LIVE — saw whenever it changes the damage math, cuffs when another turn is still needed
-      if (d.saw > 0 && !B.dsawed) {
-        const lethalWithSaw = pHp > curDmg;
-        const leavesKillRange = pHp > curDmg + 1;
-        if (lethalWithSaw || (lv >= 2 && leavesKillRange)) return Object.assign(out, { action: 'item', key: 'saw' });
-      }
-      if (d.cuffs > 0 && !B.playerCuffed && pHp > (B.dsawed ? 2 : 1)) return Object.assign(out, { action: 'item', key: 'cuffs' });
-      return Object.assign(out, { action: 'shoot', target: 'player' });
-    }
-    if (front === 'B') {
-      // confirmed BLANK — never a saw here. inverter only when the flip buys a kill line or a real EV swing
-      const sawReady = d.saw > 0 || B.dsawed;
-      const killAfterFlip = sawReady ? pHp <= 2 : pHp <= 1;
-      const pressureFlip = lv >= 2 && pHp <= 2;
-      const evFlip = lv >= 2 && o.blank > o.live;
-      if (d.invert > 0 && (killAfterFlip || pressureFlip || evFlip)) return Object.assign(out, { action: 'item', key: 'invert' });
-      if (d.drink > 0 && o.total > 1) return Object.assign(out, { action: 'item', key: 'drink' });
-      return Object.assign(out, { action: 'shoot', target: 'dealer' });
-    }
-    // unknown front — tuned probability gates
-    if (lv >= 2) {
-      if (d.cuffs > 0 && !B.playerCuffed && pHp > curDmg && o.p >= 0.45) return Object.assign(out, { action: 'item', key: 'cuffs' });
-      if (d.saw > 0 && !B.dsawed && pHp > curDmg && o.p >= 0.62) return Object.assign(out, { action: 'item', key: 'saw' });
-    } else {
-      if (d.cuffs > 0 && !B.playerCuffed && pHp > curDmg && o.p >= 0.5) return Object.assign(out, { action: 'item', key: 'cuffs' });
-      if (d.saw > 0 && !B.dsawed && pHp > curDmg && o.p >= 0.68) return Object.assign(out, { action: 'item', key: 'saw' });
-    }
-    void rnd;
-    return null;
+  function buildDealerAIView() {
+    const n = B.shells.length;
+    const known = new Array(n).fill(null);
+    if (B.dpeek === 'L' || B.dpeek === 'B') known[0] = B.dpeek;
+    for (const pr of B.dpreds) if (pr.idx >= 0 && pr.idx < n) known[pr.idx] = pr.type;
+    return {
+      diff: B.diff,
+      tierLv: tierBrainLevel(),
+      me: { hp: B.hp.dealer, maxHp: B.maxHp, items: B.ditems },
+      opp: { hp: B.hp.player, maxHp: B.maxHp, items: B.items },
+      remaining: { live: B.remaining.live, blank: B.remaining.blank },
+      total: n,
+      known,
+      sawed: !!B.dsawed,
+      oppCuffed: !!B.playerCuffed,
+      oppCuffCd: !!B.cuffCd.player,
+      meHealBlocked: healBlocked('dealer'),
+      oppHealBlocked: healBlocked('player'),
+    };
   }
   function dealerDecide({ rnd = Math.random } = {}) {
-    const o = odds();
-    const d = B.ditems;
-    const diff = B.diff || 'normal';
-    const easy = diff === 'easy', normal = diff === 'normal', hard = diff === 'hard', hardcore = diff === 'hardcore';
-    const lv = tierBrainLevel();
-    const mp = MISTAKE_P[diff] === undefined ? 0.2 : MISTAKE_P[diff];
-    const madeMistake = lv >= 2 ? false : lv === 1 ? (rnd() < 0.01) : (hardcore ? false : (rnd() < mp)); // 하드코어: 의도적 실수 0%
-    const out = { diff, madeMistake, action: null, key: null, target: null, stealKey: null, front: dealerFrontKnown(o) };
-    const skipItems = madeMistake;
-    const front = out.front;
-    const k2 = B.dpeek;
-    if (!skipItems) {
-      if (lv >= 1) {
-        const tp = dealerTierPlan(o, d, lv, rnd, out);
-        if (tp) return tp;
-      } else {
-      const canHeal = d.charge > 0 && B.hp.dealer < B.maxHp && !healBlocked('dealer');
-      const comboGate = normal ? rnd() < 0.85 : true;
-      // 1) 회복 최우선 (R3 HP ≤ 2 차단 규칙 유지)
-      if (canHeal && (hard || hardcore || rnd() < (easy ? 0.55 : 0.85))) return Object.assign(out, { action: 'item', key: 'charge' });
-      if (d.pill > 0 && !healBlocked('dealer') && B.hp.dealer >= 2 && B.hp.dealer < B.maxHp && (hard || hardcore || rnd() < (easy ? 0.3 : 0.55))) return Object.assign(out, { action: 'item', key: 'pill' });
-      // 2) 정보 확보 — 돋보기 선사용 (확정 전 탄이 아직 없을 때)
-      if (d.magnifier > 0 && !front && o.live > 0 && o.blank > 0 && (hard || hardcore || rnd() < (easy ? 0.5 : 0.85))) return Object.assign(out, { action: 'item', key: 'magnifier' });
-      // 3) 스틸칩 — hard/hardcore 은 가치 있는 표적만 골라 즉시 사용
-      const stealPick = dealerStealPick(front);
-      const dStealKeys = stealableKeys(B.items).filter((k) => k !== 'saw' || dealerSawSafe());
-      if (d.steal > 0 && dStealKeys.length > 0) {
-        if (hardcore) { if (stealPick) return Object.assign(out, { action: 'item', key: 'steal', stealKey: stealPick }); }
-        else if (hard) { if (stealPick) return Object.assign(out, { action: 'item', key: 'steal', stealKey: stealPick }); }
-        else if (B.hp.dealer < B.maxHp ? rnd() < 0.6 : rnd() < (easy ? 0.25 : 0.6)) return Object.assign(out, { action: 'item', key: 'steal' });
-      }
-      if (hard || hardcore) {
-        const curDmg = B.dsawed ? 2 : 1;
-        // 4) 확정 LIVE — 킬각/콤보 후 상대 조준 (쇠톱은 절대 공탄에 쓰지 않음)
-        if (front === 'L') {
-          if (d.saw > 0 && !B.dsawed && B.hp.player > curDmg && (hardcore || rnd() < 0.85)) return Object.assign(out, { action: 'item', key: 'saw' });
-          if (d.cuffs > 0 && !B.playerCuffed && B.hp.player > (B.dsawed ? 2 : 1)) return Object.assign(out, { action: 'item', key: 'cuffs' });
-          return Object.assign(out, { action: 'shoot', target: 'player' });
-        }
-        // 5) 확정 BLANK — 공탄엔 쇠톱 금지. 반전기로 킬각/콤보가 되면 뒤집고, 아니면 음료로 배출하거나 자신을 쏴 추가 턴
-        if (front === 'B') {
-          const killLine = B.hp.player <= 2 || ((d.saw > 0 || B.dsawed) && (d.cuffs > 0 || B.playerCuffed ? true : B.hp.player <= 2));
-          if (d.invert > 0 && (hardcore ? killLine : B.hp.player <= 2)) return Object.assign(out, { action: 'item', key: 'invert' });
-          if (d.drink > 0 && o.total > 1) return Object.assign(out, { action: 'item', key: 'drink' });
-          if (d.invert > 0 && hard) return Object.assign(out, { action: 'item', key: 'invert' });
-          return Object.assign(out, { action: 'shoot', target: 'dealer' });
-        }
-        // 6) 미확정 — 예언폰으로 남은 탄 추적 (앞 탄 추론 가능)
-        if (d.phone > 0 && !B.dpredict && o.total > 1) return Object.assign(out, { action: 'item', key: 'phone' });
-        // 확률이 높을 때만 수갑 (상대를 쏠 계획일 때)
-        if (d.cuffs > 0 && !B.playerCuffed && o.p >= 0.5 && B.hp.player > curDmg) return Object.assign(out, { action: 'item', key: 'cuffs' });
-        if (d.saw > 0 && !B.dsawed && o.p >= 0.75 && B.hp.player > curDmg && hardcore) return Object.assign(out, { action: 'item', key: 'saw' });
-      } else {
-        // easy / normal 레거시 아이템 순서 (확정 읽기 존중)
-        if (d.saw > 0 && !B.dsawed && comboGate && (k2 === 'L' || (!k2 && o.total > 0 && o.live === o.total)) && rnd() < (easy ? 0.5 : 0.8)) return Object.assign(out, { action: 'item', key: 'saw' });
-        if (d.cuffs > 0 && !B.playerCuffed && B.hp.player > 0 && comboGate && rnd() < (easy ? 0.4 : normal ? 0.6 : 0.8)) return Object.assign(out, { action: 'item', key: 'cuffs' });
-        if (d.invert > 0 && k2 === 'B' && B.hp.player <= 2) return Object.assign(out, { action: 'item', key: 'invert' });
-        if (d.drink > 0 && k2 === 'B' && rnd() < 0.7) return Object.assign(out, { action: 'item', key: 'drink' });
-        if (d.invert > 0 && k2 === 'B' && rnd() < 0.8) return Object.assign(out, { action: 'item', key: 'invert' });
-        if (d.phone > 0 && !k2 && o.total > 1 && !B.dpredict && rnd() < (easy ? 0.4 : 0.85)) return Object.assign(out, { action: 'item', key: 'phone' });
-      }
-      }
-    }
-    const knownNow = B.dpeek;
-    const frontNow = dealerFrontKnown(o);
-    let target;
-    const p = o.p;
-    if (frontNow === 'L') target = 'player';
-    else if (frontNow === 'B') target = 'dealer';
-    else if (madeMistake) target = rnd() < 0.5 ? 'player' : 'dealer';
-    else if (lv >= 2) {
-      // v3.3 internal: 200K table — ruthless EV: pressure from ≥50%, pounce on any lethal chance, gamble only when cornered
-      const curDmg2 = B.dsawed ? 2 : 1;
-      target = p >= 0.5 ? 'player' : 'dealer';
-      if (B.hp.player <= curDmg2 && p >= 0.34) target = 'player';
-      if (B.hp.player <= 2 && p >= 0.42) target = 'player';
-      if (B.playerCuffed && p >= 0.4) target = 'player';
-      if (B.hp.dealer === 1 && p < 0.66) target = 'dealer';
-      if (B.hp.dealer === 1 && B.hp.player <= curDmg2) target = p >= 0.38 ? 'player' : 'dealer';
-    } else if (lv === 1) {
-      // v3.3 internal: 50K table — hard plus: slightly sharper thresholds, never reckless
-      const curDmg2 = B.dsawed ? 2 : 1;
-      target = p >= 0.5 ? 'player' : 'dealer';
-      if (B.hp.player <= curDmg2 && p >= 0.36) target = 'player';
-      if (B.hp.player <= 2 && p >= 0.42) target = 'player';
-      if (B.hp.dealer === 1 && p < 0.62) target = 'dealer';
-    } else if (hardcore) {
-      const curDmg = B.dsawed ? 2 : 1;
-      target = p >= 0.5 ? 'player' : 'dealer';
-      if (B.hp.player <= curDmg && p >= 0.34) target = 'player'; // 킬각이면 낮은 확률도 노린다
-      if (B.hp.player <= 2 && p >= 0.4) target = 'player';
-      if (B.hp.dealer === 1 && p < 0.62) target = 'dealer';
-    } else if (hard) {
-      target = p >= 0.5 ? 'player' : 'dealer';
-      if (B.hp.player <= 2 && p >= 0.4) target = 'player';
-      if (B.hp.dealer === 1 && p < 0.58) target = 'dealer';
-    } else if (normal) {
-      target = p >= 0.5 ? 'player' : 'dealer';
-      if (Math.abs(p - 0.5) < 0.09 && rnd() < 0.4) target = rnd() < 0.5 ? 'player' : 'dealer';
-      if (B.hp.player === 1 && p >= 0.34) target = 'player';
-    } else {
-      if (p >= 0.5) target = rnd() < 0.85 ? 'player' : 'dealer';
-      else if (p >= 0.34) target = rnd() < 0.5 ? 'player' : 'dealer';
-      else target = 'dealer';
-      if (B.hp.player === 1 && p >= 0.34) target = 'player';
-    }
+    const plan = aiDecide(buildDealerAIView(), rnd);
+    const out = {
+      diff: B.diff,
+      madeMistake: !!plan.madeMistake,
+      action: plan.action,
+      key: plan.key || null,
+      stealKey: plan.stealKey || null,
+      target: plan.action === 'shoot' ? (plan.target === 'dealer' ? 'dealer' : 'player') : null,
+      front: plan.front || null,
+    };
     // v2.9 #34864 HARD RULES — a sawed barrel is ONLY fired at the player. Never saw → self-shot.
-    if (B.dsawed) {
+    if (out.action === 'shoot' && B.dsawed) {
+      const o = odds();
+      const knownNow = B.dpeek;
       if (knownNow === 'B' || o.live === 0) {
         B.dsawed = false;
         B.log.unshift('딜러가 공탄에 쇠톱을 아꼈다.');
-        if (target !== 'dealer') target = 'dealer';
-      } else {
-        target = 'player';
-      }
+        out.target = 'dealer';
+      } else out.target = 'player';
     }
-    return Object.assign(out, { action: 'shoot', target });
+    return out;
   }
 
   async function dealerStep() {
@@ -1666,7 +1669,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (B.ditems[key] <= 0) return;
     // v2.9 #34864: a dealer that knows the shell is BLANK never equips the saw
     if (key === 'saw' && B.dpeek === 'B') return;
-    if (key === 'cuffs' && B.playerCuffed) return; // #35540: never double-cuff an already SKIP-pending player
+    if (key === 'cuffs' && (B.playerCuffed || B.cuffCd.player)) return; // #35540 + v3.5.6 수갑 3원칙 ②
     audio.click();
     // v2.5 #32041: every dealer item has its own visible 3D use motion at a deliberate 0.9~1.2 s tempo
     const ITEM_LINE = {
@@ -1692,12 +1695,18 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (key === 'steal') {
       const res = await useSteal('dealer', stealKey || null);
       if (!scope.alive || B.phase !== 'dealer') return;
-      if (res && res.ejectedLast && B.hp.player > 0 && B.hp.dealer > 0) {
-        const ok = await runReload(false);
-        if (!ok || B.phase !== 'dealer') {
-          if (ok) beginTurn('dealer');
-          return;
+      if (!res) {
+        // nothing stealable → burn the chip and re-decide (never loop on the same failed steal)
+        if (B.ditems.steal > 0) {
+          B.ditems.steal -= 1;
+          const si = B.dealerSlots.indexOf('steal');
+          if (si >= 0) B.dealerSlots[si] = null;
         }
+        B.log.unshift('딜러 스틸칩 — 훔칠 도구 없음 (빈손 소모)');
+      } else if (res.ejectedLast && B.hp.player > 0 && B.hp.dealer > 0) {
+        const ok = await runReload(false);
+        if (ok) beginTurn('player'); // v3.5.6: reload → player first
+        return;
       }
       if (B.phase !== 'dealer') return;
       B.dealerThink = true;
@@ -1717,10 +1726,7 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (res && res.ejectedLast && B.hp.player > 0 && B.hp.dealer > 0) {
       const ok = await runReload(false);
       if (!ok) return;
-      B.phase = 'dealer';
-      B.dealerThink = true;
-      renderArena();
-      scheduleDealer();
+      beginTurn('player'); // v3.5.6 (P0-3): every freshly loaded magazine starts with the player's turn
       return;
     }
     if (B.phase !== 'dealer' || B.hp.player <= 0 || B.hp.dealer <= 0) return;
@@ -1749,8 +1755,9 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (dailyIs('saw_festival')) dmg *= 2;
     if (dailyIs('low_hp_fury') && (B.hp[shooter] || 0) <= 2) dmg *= 2;
     if (dailyIs('crit_reversal') && (B.hp[shooter] || 0) === 1) dmg *= 2;
+    // v3.5.6 (P1-3): 사격 1회로 소모 — 단, 딜러가 공탄으로 자신을 쏴 추가 턴을 이어 가면 쇠톱은 다음 발사까지 유지된다
     if (shooter === 'player') B.sawed = false;
-    else B.dsawed = false;
+    else if (!(shell === 'B' && target === 'dealer')) B.dsawed = false;
     B.stats.shots += 1;
     B.stats.ejected += 1;
     // v3.5 (#38965): 전적 리포트 — 샷건 명중(상대 향한 실탄) · 자공탄 성공(자기 향한 공탄) 누적 (솔로·멀티 공통)
@@ -1868,8 +1875,10 @@ export function mountBuckshot(root, ctx, query = {}) {
       B.hitPulse = null;
       if (B.hp[target] <= 0) {
         if (target === 'dealer') { onDealerDown(); return; }
-        // v2.7 #33202/#33403: HP === 0 death — the defibrillator NEVER fires. Clean blackout → straight to defeat.
+        // v2.7 #33202/#33403: HP === 0 death — clean blackout.
+        // v3.5.6 (P0-8) 원작: Story R1/R2는 의사가 제세동기로 부활시켜 잃은 스테이지를 재도전 (R3·DoN·ENDLESS·챌린지는 런 종료)
         B.stats.deaths += 1;
+        if (canDoctorRevive()) { await doctorRevive(); return; }
         endGameLose();
         return;
       }
@@ -1905,30 +1914,26 @@ export function mountBuckshot(root, ctx, query = {}) {
     let nextTurn = target === shooter && shell === 'B' ? shooter : otherOf(shooter);
     if (shooter === 'player' && target === 'player' && shell === 'B') recordMissionEvent(state, 'self_blank', { mode: 'solo' });
 
-    // v2.7 #33856: cuffs grant EXACTLY ONE extra skip (max 2 consecutive turns). If the cuffed side's owner keeps the
-    // turn via a self-BLANK extra turn, the cuffs are consumed right now — a single cuff can never yield a 3rd turn.
-    if (nextTurn === shooter && shell === 'B') {
-      if (shooter === 'player' && B.cuffed) {
-        B.cuffed = false;
-        B.log.unshift('수갑 해제 — 추가 턴과 함께 풀린다.');
-        B.lastEvent = { kind: 'cuff-release', seq: ++B.evSeq, who: 'dealer' };
-        renderArena();
-      } else if (shooter === 'dealer' && B.playerCuffed) {
-        B.playerCuffed = false;
-        B.log.unshift('수갑 해제 — 추가 턴과 함께 풀린다.');
-        B.lastEvent = { kind: 'cuff-release', seq: ++B.evSeq, who: 'player' };
-        renderArena();
-      }
-    }
+    // v3.5.6 (P0-4 ①): 자공탄(공탄 자해) 추가 턴은 수갑 스킵을 소모하지 않는다 — 수갑 해제 블록 삭제.
 
+    let reloaded = false;
     if (B.shells.length === 0) {
       const ok = await runReload(false);
       if (!ok || myShot !== B.shotSeq) return;
       if (['gameOver', 'intermission', 'double', 'intro'].includes(B.phase)) return;
+      reloaded = true;
+    }
+
+    if (reloaded) {
+      // v3.5.6 (P0-3) 원작 싱글: 매 탄창마다 플레이어가 무조건 선공 · 수갑은 재장전에서 전부 해제됨 (3원칙 ③)
+      if (myShot !== B.shotSeq) return;
+      beginTurn('player');
+      return;
     }
 
     if (nextTurn === 'dealer' && B.cuffed) {
       B.cuffed = false;
+      B.cuffCd.dealer = true; // v3.5.6 수갑 3원칙 ②: 실제 턴을 치기 전까지 다시 걸 수 없음
       B.log.unshift('수갑! 딜러의 턴을 건너뜁니다.');
       B.lastEvent = { kind: 'skip', seq: ++B.evSeq, who: 'dealer' };
       audio.skip();
@@ -1940,6 +1945,7 @@ export function mountBuckshot(root, ctx, query = {}) {
       nextTurn = 'player';
     } else if (nextTurn === 'player' && B.playerCuffed) {
       B.playerCuffed = false;
+      B.cuffCd.player = true;
       B.log.unshift('수갑! 내 턴을 건너뜁니다.');
       B.lastEvent = { kind: 'skip', seq: ++B.evSeq, who: 'player' };
       audio.skip();
@@ -1952,6 +1958,32 @@ export function mountBuckshot(root, ctx, query = {}) {
     }
     if (myShot !== B.shotSeq) return;
     beginTurn(nextTurn);
+  }
+
+  // v3.5.6 (P0-8) — Story R1/R2 defeat: the doctor revives you with the defibrillator and you retry the lost stage
+  // from the top (R3, Double or Nothing, ENDLESS and daily challenge remain real run-enders).
+  function canDoctorRevive() {
+    return !B.daily && !B.endless && !B.don && B.setIndex === 0 && B.round < 3;
+  }
+  async function doctorRevive() {
+    if (!scope.alive) return;
+    B.phase = 'anim';
+    B.busy = true;
+    B.tension = false;
+    B.stats.revives = (B.stats.revives || 0) + 1;
+    B.log.unshift(`의사가 제세동기로 되살렸다 — ROUND ${B.round} 처음부터 재도전! (사망 ${B.stats.deaths}회)`);
+    triggerHitBlackout(900);
+    showSubtitle('일어나. 밤은 아직 일러.', 2400);
+    try { audio.thump(); } catch (_) {}
+    if (!(await scope.wait(1250))) return;
+    if (!scope.alive) return;
+    try { audio.defibShock(); } catch (_) {}
+    fx.flash('white');
+    fx.shake('md');
+    if (!(await scope.wait(760))) return;
+    if (!scope.alive) return;
+    B.skipIntro = true;
+    startRound(B.round);
   }
 
   // ---------------- ROUND / SET END ----------------
@@ -2153,33 +2185,36 @@ export function mountBuckshot(root, ctx, query = {}) {
     try { audio.restoreBgm(0.22); } catch (_) {}
     // v2.4 #31001: cold / grounded victory — no confetti rain, no coin sparkles
     audio.cashout();
-    B.over = { win: true, payout: pot, net, ante: B.ante, pot, sets: B.setIndex + 1, banked: true, rounds: 3, mult: B.mult };
+    B.over = { win: true, payout: pot, net, ante: B.ante, pot, sets: B.setIndex + 1, don: !!B.don, banked: true, rounds: 3, mult: B.mult };
     if (B.sceneReady && B.scene && B.scene.cancelBriefcase) { try { B.scene.cancelBriefcase(); } catch (_) {} }
     renderArena();
   }
 
+  // v3.5.6 (P0-7) 원작 DOUBLE OR NOTHING — 3스테이지 세트 반복:
+  //   스테이지마다 HP 2~4 랜덤 · 도구 2~5개 · 9종 풀 · 탄창 7종 랜덤(실탄 ≤ 공탄) · 세트 간 아이템 승계 · 사망 = 런 종료
+  //   (칩 판돈 ×2 정산 경제는 이 게임의 오리지널 확장으로 유지)
   function doubleDown() {
     if (B.phase !== 'double') return;
     audio.cashout();
     // v3.1 #36028: leaving the victory briefcase for the ×2 run → back to the in-game BGM (fades Transmission out)
     try { audio.startIngameBgm(); } catch (_) {}
     B.pot = B.pot * 2;
-    // v3.4 #37629 — DOUBLE OR NOTHING keeps ROUND 3 (never resets to round 1): immediate R3 rules (HP · wires-cut · 2× pot)
-    const r3 = getRoundCfg(3);
-    if (B.sceneReady && B.scene) {
-      B.scene.focusMonitor(2.0);
-      B.scene.showRoundBanner('×2 TRY · ROUND III', r3.hp, 2200);
-    }
-    for (let i = 0; i < r3.hp; i++) setTimeout(() => { if (scope.alive) try { audio.retroBeep(i); } catch (_) {} }, 560 + i * 190);
-    B.skipIntro = true;
+    B.don = true;
     B.setIndex += 1;
-    B.log.unshift(`DOUBLE OR NOTHING! 상금 ×2 → ${fmt(B.pot)} CHIPS · 3라운드 연속 도전 (SET ${B.setIndex + 1})`);
+    const keepItems = B.setIndex > 1; // 이전 세트 STAGE 3의 도구를 그대로 다음 세트 STAGE 1으로 승계
+    if (B.sceneReady && B.scene) B.scene.focusMonitor(2.0);
+    B.skipIntro = true;
+    B.log.unshift(`DOUBLE OR NOTHING! 상금 ×2 → ${fmt(B.pot)} CHIPS · 새 3스테이지 세트 도전 (SET ${B.setIndex + 1}${keepItems ? ' · 도구 승계' : ''})`);
     fx.flash('gold');
     fx.float(`2× → ${fmt(B.pot)} CHIPS`, fx.w / 2, fx.h * 0.34, { color: '#ffe1a1', size: 32 });
     renderArena();
-    startRound(3);
+    startRound(1, { keepItems });
     setTimeout(() => {
-      if (scope.alive) showSubtitle('ROUND III START · 3라운드 시작 — 최후의 라운드 (×2 도전)', 2400);
+      if (!scope.alive || !B.don) return;
+      const c = getRoundCfg(1);
+      if (B.sceneReady && B.scene && B.scene.showRoundBanner) B.scene.showRoundBanner(`SET ${B.setIndex + 1} · STAGE 1`, c.hp, 1900);
+      for (let i = 0; i < c.hp; i++) setTimeout(() => { if (scope.alive) try { audio.retroBeep(i); } catch (_) {} }, 560 + i * 190);
+      showSubtitle(`DOUBLE OR NOTHING SET ${B.setIndex + 1} 시작 — HP ${c.hp} vs ${c.hp} · 도구 ${c.items}개`, 2400);
     }, 340);
   }
 
@@ -2231,12 +2266,16 @@ export function mountBuckshot(root, ctx, query = {}) {
   function hpCells(who) {
     let out = '';
     const dispHpNow = dispHp(who);
+    const dispMax = B.display ? B.display.maxHp : B.maxHp;
     const lostCount = B.hitPulse && B.hitPulse.who === who ? B.hitPulse.dmg : 0;
     const startLost = dispHpNow;
-    for (let i = 0; i < (B.display ? B.display.maxHp : B.maxHp); i++) {
+    const wire = isWireRound() || (B.display && B.display.wire);
+    for (let i = 0; i < dispMax; i++) {
       const on = i < dispHpNow;
       const justLost = !on && i >= startLost && i < startLost + lostCount;
-      out += `<span class="hp-cell ${on ? 'on' : 'off'}${justLost ? ' lost' : ''}${B.healPulse && B.healPulse.who === who && on ? ' healed' : ''}">${icon('heart', 13)}</span>`;
+      // v3.5.6 원작 R3 HP 6칸 = 정상 4 + 흐릿(faded) 2 — 마지막 두 칸은 전선 절단 임박 구간
+      const faded = wire && dispMax === 6 && i >= 4;
+      out += `<span class="hp-cell ${on ? 'on' : 'off'}${faded ? ' faded' : ''}${justLost ? ' lost' : ''}${B.healPulse && B.healPulse.who === who && on ? ' healed' : ''}">${icon('heart', 13)}</span>`;
     }
     return out;
   }
@@ -2297,9 +2336,23 @@ export function mountBuckshot(root, ctx, query = {}) {
 
   function chamberAreaHTML() {
     const loading = B.loading;
+    const orig = origMode();
     if (loading) {
       const total = loading.live + loading.blank;
       const seqTypes = [...Array(loading.live).fill('L'), ...Array(loading.blank).fill('B')];
+      // v3.5.6 원작 모드: R3·DoN은 개수를 말하지 않고 섞인 탄만 보여 준다
+      const hide = orig && (B.round >= 3 || B.don);
+      if (hide) {
+        const mixed = [...Array(total).fill('?')];
+        return `<div class="bs-nextwrap orig">
+          <span class="bs-next-label en">LOADING CHAMBERS · 탄창 장전</span>
+          <div class="bs-next loading-tag"><b class="bs-next-txt">섞인 탄 ${total}발 장전 중…</b></div>
+        </div>
+        <div class="bs-tube">
+          <span class="bs-tube-label en">SHELLS · ${total}발</span>
+          <div class="bs-caps bs-loadcaps">${mixed.map((t, i) => capsuleHTML(t, 'load-in', i)).join('')}</div>
+        </div>`;
+      }
       return `<div class="bs-nextwrap">
           <span class="bs-next-label en">LOADING CHAMBERS · 탄창 장전</span>
           <div class="bs-next loading-tag"><b class="bs-next-txt">LIVE ${loading.live} · BLANK ${loading.blank} 장전 중…</b></div>
@@ -2310,6 +2363,22 @@ export function mountBuckshot(root, ctx, query = {}) {
         </div>
         <div class="bs-comp">이번 탄창 <b class="live">LIVE ${loading.live}</b> · <b class="blank">BLANK ${loading.blank}</b> — 셔플해서 숨깁니다!</div>`;
     }
+    // v3.5.6 원작 모드(기본): 잔탄 카운터 HUD 없음 — 현재 약실에 대한 '내가 아는 정보'(돋보기·예언폰)만 보여 준다
+    if (orig) {
+      const peekType = B.peeked;
+      const preds = B.preds.slice().sort((x, y) => x.idx - y.idx);
+      const predHTML = preds.length
+        ? preds.map((pr) => `<span class="bs-pred">${icon('phone', 11)} ${pr.idx === 0 ? '바로 다음 탄' : `앞으로 ${pr.idx + 1}번째 탄`}… <b>${pr.type === 'L' ? '실탄' : '공탄'}</b></span>`).join('')
+        : '';
+      return `<div class="bs-nextwrap orig">
+        <span class="bs-next-label en">NEXT CHAMBER · 다음 탄 <small class="bs-orig-tag">원작 모드 · 잔탄 카운터 숨김</small></span>
+        <div class="bs-next ${peekType === 'L' ? 'live' : peekType === 'B' ? 'blank' : ''}${peekType ? ' peek-glow' : ''}">
+          ${capsuleHTML(peekType)}
+          <b class="bs-next-txt">${peekType === 'L' ? 'LIVE · 실탄!' : peekType === 'B' ? 'BLANK · 공포탄!' : '미확인 · 직접 기억하자'}</b>
+        </div>
+        ${predHTML}
+      </div>`;
+    }
     const masked = countsMasked();
     const dr = dispRemaining();
     const dShells = dispShellsLeft();
@@ -2317,17 +2386,13 @@ export function mountBuckshot(root, ctx, query = {}) {
     const liveCaps = Array.from({ length: dr.live }, () => capsuleHTML(masked ? null : 'L')).join('');
     const blankCaps = Array.from({ length: dr.blank }, () => capsuleHTML(masked ? null : 'B')).join('');
     const peekType = B.peeked;
-    // v3.5.1 (#39142): on normal/hard (counts known) an unpeeked chamber is NOT a scary "? · 미확인" —
-    // say plainly what it is and how to check it (magnifier). "? · 미확인" stays only while the counts are masked
-    // (hardcore / inverter / blind challenge), where the chamber genuinely is unknown.
     const magLeft = Number(B.items && B.items.magnifier) || 0;
     const peekTxt = peekType === 'L' ? 'LIVE · 실탄!' : peekType === 'B' ? 'BLANK · 공포탄!'
       : masked ? '? · 미확인'
       : (magLeft > 0 ? `${icon('magnifier', 11)} 미확인 · 돋보기로 확인` : '미확인 · 다음 탄');
-    const predLen = dShells;
-    const predHTML = B.prediction
-      ? `<span class="bs-pred">${icon('phone', 11)} ${B.prediction.idx === 0 ? '바로 다음 탄' : `앞으로 ${B.prediction.idx + 1}번째 탄`}… <b>${B.prediction.type === 'L' ? '실탄' : '공탄'}</b></span>`
-      : '';
+    const predHTML = B.preds.slice().sort((x, y) => x.idx - y.idx)
+      .map((pr) => `<span class="bs-pred">${icon('phone', 11)} ${pr.idx === 0 ? '바로 다음 탄' : `앞으로 ${pr.idx + 1}번째 탄`}… <b>${pr.type === 'L' ? '실탄' : '공탄'}</b></span>`)
+      .join('');
     return `<div class="bs-nextwrap">
         <span class="bs-next-label en">NEXT CHAMBER · 다음 탄</span>
         <div class="bs-next ${peekType === 'L' ? 'live' : peekType === 'B' ? 'blank' : ''}${peekType ? ' peek-glow' : ''}${!peekType && !masked ? ' next-open' : ''}">
@@ -2355,7 +2420,8 @@ export function mountBuckshot(root, ctx, query = {}) {
             <span class="bs-ovp">${icon('heart', 13)} HP ${c.hp} vs ${c.hp}</span>
             <span class="bs-ovp">${icon('gift', 13)} 도구 ${c.items ? `${c.items}개 / 재장전` : '없음'}</span>
             <span class="bs-ovp">${icon('shotgun', 13)} ${esc(c.loadsTxt)}</span>
-            ${B.intro.round === 3 ? `<span class="bs-ovp danger">${icon('shield', 13)} 블랙아웃 · 회복 차단</span>` : ''}
+            ${B.intro.round === 3 && !B.don ? `<span class="bs-ovp danger">${icon('shield', 13)} 전선 절단 · HP 1 고정 · 회복 차단</span>` : ''}
+            ${B.intro.round < 3 && !B.daily && !B.endless && !B.don ? `<span class="bs-ovp">${icon('shield', 13)} 쓰러지면 의사 부활 → 재도전</span>` : ''}
           </div>
           <div class="bs-over-auto"><i></i></div>
         </div>
@@ -2401,9 +2467,9 @@ export function mountBuckshot(root, ctx, query = {}) {
     if (B.phase === 'double') {
       return `<div class="bs-over double-or-nothing">
         <div class="bs-over-card win don">
-          <div class="bs-over-kicker en">SURVIVED · ROUND 3 CLEAR · SET ${B.setIndex + 1} ${B.setIndex > 0 ? '×2 CHAIN' : ''}</div>
+          <div class="bs-over-kicker en">SURVIVED · ${B.don ? `SET ${B.setIndex + 1} STAGE 3 CLEAR` : 'ROUND 3 CLEAR'} · ×2 CHAIN</div>
           <h2 class="bs-over-title en bs-mono-result">DOUBLE OR NOTHING <small class="en">· ×2 도전 또는 정산</small></h2>
-          <p class="bs-over-sub">지금까지의 상금 — <b>3라운드(최종 라운드)</b>를 그대로 다시 통과하면 판돈이 ×2! (1라운드로 돌아가지 않습니다)</p>
+          <p class="bs-over-sub">지금까지의 상금 — <b>새 3스테이지 세트</b>(스테이지마다 HP 2~4 랜덤 · 도구 2~5개 · 9종 풀)를 돌파하면 판돈이 ×2!${B.setIndex > 0 ? ' STAGE 3의 도구는 다음 세트로 그대로 승계됩니다.' : ''}</p>
           <div class="bs-potbig"><small class="en">CURRENT PRIZE POT</small><b class="tabular" id="bsDoublePot">${fmt(B.pot)}</b><span>CHIPS</span></div>
           <div class="bs-double-btns">
             <button type="button" class="btn btn-crimson btn-lg" data-act="double" id="bsDouble">${icon('bolt', 15)} ×2 도전 <small>DOUBLE · 상금 ${fmt(B.pot * 2)} CHIPS · 지면 전액 소멸</small></button>
@@ -2421,7 +2487,7 @@ export function mountBuckshot(root, ctx, query = {}) {
           <div class="rc-row"><span>발사 수</span><b class="tabular">${stt.shots}</b></div>
           <div class="rc-row"><span>배출 탄피</span><b class="tabular">${stt.ejected}</b></div>
           <div class="rc-row"><span>사망 횟수</span><b class="tabular">${stt.deaths}</b></div>
-          <div class="rc-row"><span>회복 사용</span><b class="tabular">${stt.revives}</b></div>
+          <div class="rc-row"><span>의사 부활</span><b class="tabular">${stt.revives || 0}</b></div>
           ${o.mult && o.mult !== 1 ? `<div class="rc-row"><span>난이도 배수</span><b class="tabular">${esc(DIFF_KR[B.diff] || B.diff)} ×${o.mult}</b></div>` : ''}
           ${o.endless ? `<div class="rc-row"><span>무한 모드 스테이지</span><b class="tabular">${o.stage} STAGE (최고 ${state.bestStage})</b></div>` : ''}
           ${B.daily ? `<div class="rc-row ch"><span>일일 챌린지 · ${esc(B.daily.name)}</span><b class="tabular">${B.challengeReward && B.challengeReward.first ? `+${fmt(B.challengeReward.chips)} CHIPS` : '오늘 보상 수령 완료'}</b></div>` : ''}
@@ -2869,7 +2935,7 @@ export function mountBuckshot(root, ctx, query = {}) {
         <div class="bs-items bs3d-items">${ITEM_KEYS.map(itemBtn).join('')}</div>
         <div class="bs-actions bs3d-actions">
           <button type="button" class="btn btn-crimson btn-lg bs-shoot bs-shoot-dealer" data-act="shoot" data-target="dealer" ${canShoot ? '' : 'disabled'}>
-            <span class="en">SHOOT DEALER</span><small>딜러 쏘기 · LIVE ${countsMasked() ? '??' : Math.round(dispOdds().p * 100) + '%'}</small>
+            <span class="en">SHOOT DEALER</span><small>${origMode() ? '딜러 쏘기' : `딜러 쏘기 · LIVE ${countsMasked() ? '??' : Math.round(dispOdds().p * 100) + '%'}`}</small>
           </button>
           <button type="button" class="btn btn-dark btn-lg bs-shoot bs-shoot-self" data-act="shoot" data-target="self" ${canShoot ? '' : 'disabled'}>
             <span class="en">SHOOT SELF</span><small>나 쏘기 · 공탄이면 추가 턴!</small>
@@ -3023,6 +3089,38 @@ export function mountBuckshot(root, ctx, query = {}) {
     name: 'buckshot',
     requestExit: onBack,
     // QA-only helpers (used by Playwright visual tests; never shown in UI)
+    // v3.5.6 QA hooks — rule verification (canUse / forced shot / reload / cfg / difficulty)
+    qaCanUse(key) { return canUseItem(key); },
+    qaDisableReason(key) { return itemDisableReason(key); },
+    qaShoot(shooter, target) {
+      if (B.phase === 'setup' || B.phase === 'gameOver') return false;
+      if (!B.shells.length) return false;
+      B.phase = shooter === 'player' ? 'player' : 'dealer';
+      B.turn = shooter;
+      B.busy = false; B.tension = false; B.dealerThink = false;
+      resolveShot(shooter === 'player' ? 'player' : 'dealer', target === 'player' ? 'player' : 'dealer');
+      return true;
+    },
+    qaReload() {
+      if (B.phase === 'setup') return Promise.resolve(false);
+      B.skipIntro = true;
+      return runReload(false);
+    },
+    qaCfg(n) {
+      const c = getRoundCfg(n || B.round);
+      return { hp: c.hp, items: c.items, pool: c.pool.slice(), cap: Object.assign({}, c.cap || {}), loads: c.loads.map((x) => x.slice()), wireCut: !!c.wireCut, rule: c.rule, tag: c.tag };
+    },
+    qaDiff(d) {
+      if (!['easy', 'normal', 'hard', 'hardcore'].includes(d)) return false;
+      B.diff = d; B.mult = DIFF_MULT[d] || 1; renderArena(); return true;
+    },
+    qaUsePlayerItem(key, chosen) { usePlayerItem(key, chosen === undefined ? null : chosen); return true; },
+    qaCancelSteal() { cancelStealMode(); return true; },
+    qaStealMode() { return !!B.stealMode; },
+    qaStartRound(n, opts) { startRound(n, opts || {}); return true; },
+    qaDouble() { if (B.phase !== 'double') return false; doubleDown(); return true; },
+    qaHeal(who) { checkBlackout(who === 'dealer' ? 'dealer' : 'player'); renderArena(); return true; },
+    qaAI(view, rnd) { const r = rnd === undefined ? 0.99 : Number(rnd); return aiDecide(view, () => r); },
     qaRound(n) {
       const r = clamp(Number(n) || 1, 1, 3);
       if (B.phase === 'setup') startGame();
@@ -3073,7 +3171,13 @@ export function mountBuckshot(root, ctx, query = {}) {
       if (patch.busy !== undefined) B.busy = !!patch.busy;
       if (patch.tension !== undefined) B.tension = !!patch.tension;
       if (patch.dpeek !== undefined) B.dpeek = patch.dpeek;
-      if (patch.dpredict !== undefined) B.dpredict = patch.dpredict;
+      if (patch.dpreds !== undefined) B.dpreds = Array.isArray(patch.dpreds) ? patch.dpreds.map((p) => Object.assign({}, p)) : [];
+      if (patch.preds !== undefined) B.preds = Array.isArray(patch.preds) ? patch.preds.map((p) => Object.assign({}, p)) : [];
+      if (patch.cuffCd) Object.assign(B.cuffCd, patch.cuffCd);
+      if (patch.don !== undefined) B.don = !!patch.don;
+      if (patch.donHp !== undefined) B.donHp = Number(patch.donHp) || 3;
+      if (patch.donItems !== undefined) B.donItems = Number(patch.donItems) || 3;
+      if (patch.donLoads !== undefined) B.donLoads = Array.isArray(patch.donLoads) ? patch.donLoads.map((x) => x.slice()) : null;
       if (patch.diff) B.diff = patch.diff;
       if (patch.pot !== undefined) B.pot = Math.max(0, Number(patch.pot) || 0);
       if (patch.setIndex !== undefined) B.setIndex = Math.max(0, Number(patch.setIndex) || 0);
@@ -3087,9 +3191,13 @@ export function mountBuckshot(root, ctx, query = {}) {
       if (patch.aimSelect !== undefined) B.aimSelect = !!patch.aimSelect;
       if (patch.log) B.log = patch.log.slice();
       if (patch.stats) B.stats = Object.assign(B.stats, patch.stats);
+      if (patch.settled !== undefined) B.settled = !!patch.settled;
       // v3.5.1 QA-only: freeze a dealer THINKING + taunt state for the phone HUD overlap check (#39153)
       if (patch.taunt !== undefined) B.taunt = patch.taunt || null;
-      if (patch.dealerThink !== undefined) B.dealerThink = !!patch.dealerThink;
+      if (patch.dealerThink !== undefined) B.dealerThink = !!patch.dealerThink; else B.dealerThink = false;
+      // v3.5.6 QA-only: invalidate any in-flight shot/dealer continuation so a seeded state is never overwritten by a stale async chain
+      B.shotSeq += 1;
+      B.display = null;
       renderArena();
     },
     // QA-only: exercise the VFX fire path (noise/smoke/sparks/ejected shells) n times and clear spent shells
@@ -3137,11 +3245,7 @@ export function mountBuckshot(root, ctx, query = {}) {
       return dealerDecide({ rnd });
     },
     qaDealerMistakeRate(diff, n = 4000) {
-      const old = B.diff;
-      B.diff = diff;
-      let m = 0;
-      try { for (let i = 0; i < n; i++) { const plan = dealerDecide(); if (plan.madeMistake) m += 1; } } finally { B.diff = old; }
-      return { diff, n, mistakes: m, rate: m / n };
+      return aiMistakeRate(diff, n);
     },
     // v3.3 QA-only: drive the dealer brain under a given table tier (normal / vip / high) without touching the UI
     qaDealerPlanTier(tier, opts = {}) {
@@ -3169,7 +3273,7 @@ export function mountBuckshot(root, ctx, query = {}) {
       try { res = await applyItemEffect(w, key, opts || {}); } catch (_) {}
       B.busy = false;
       if (scope.alive) renderArena();
-      return res ? { ejectedLast: !!res.ejectedLast, diedByPill: res.diedByPill || null, healBlocked: !!res.healBlocked } : null;
+      return res ? { ejectedLast: !!res.ejectedLast, diedByPill: res.diedByPill || null, healBlocked: !!res.healBlocked, phoneFail: !!res.phoneFail, noEffect: !!res.noEffect } : null;
     },
     debug() {
       const o = odds();
@@ -3203,7 +3307,18 @@ export function mountBuckshot(root, ctx, query = {}) {
         playerCuffed: B.playerCuffed,
         sawed: B.sawed,
         dsawed: B.dsawed,
-        prediction: B.prediction ? Object.assign({}, B.prediction) : null,
+        prediction: B.preds.length ? Object.assign({}, B.preds.slice().sort((x, y) => x.idx - y.idx)[0]) : null,
+        predictions: B.preds.map((p) => Object.assign({}, p)),
+        dpredictions: B.dpreds.map((p) => Object.assign({}, p)),
+        cuffCd: Object.assign({}, B.cuffCd),
+        drawn: Object.assign({}, B.drawn),
+        ddrawn: Object.assign({}, B.ddrawn),
+        don: !!B.don,
+        donHp: B.donHp, donItems: B.donItems,
+        origMode: origMode(),
+        wireRound: isWireRound(),
+        maxAnteForDiff: DIFF_MAX_ANTE[B.diff] || 0,
+        maxHpNow: B.maxHp,
         busy: B.busy,
         tension: B.tension,
         selectedItem: B.selectedItem,

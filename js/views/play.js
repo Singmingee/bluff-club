@@ -3,12 +3,12 @@
 //   · v2.4 signing flow restored (v2.5 review: "이름은 전이 나음") — the waiver is stamped SIGNED · 닉네임 and the camera glides into the table
 //   · difficulty incl. HARDCORE unlock (#31724) with reward multipliers (#31746) + ENDLESS mode (#31735)
 
-import { icon } from '../core/icons.js?v=3.5.5';
-import { esc, fmt, createScope } from '../core/util.js?v=3.5.5';
-import { GAMES } from '../games-config.js?v=3.5.5';
-import { mountHomeStage } from '../game3d/home.js?v=3.5.5';
-import { todayChallenge, challengeClearedToday } from '../core/daily-challenge.js?v=3.5.5';
-import { icon as ic } from '../core/icons.js?v=3.5.5';
+import { icon } from '../core/icons.js?v=3.5.6';
+import { esc, fmt, createScope } from '../core/util.js?v=3.5.6';
+import { GAMES } from '../games-config.js?v=3.5.6';
+import { mountHomeStage } from '../game3d/home.js?v=3.5.6';
+import { todayChallenge, challengeClearedToday } from '../core/daily-challenge.js?v=3.5.6';
+import { icon as ic } from '../core/icons.js?v=3.5.6';
 
 const GAME = GAMES[0];
 const ANTES = [100, 250, 500, 1000];
@@ -21,11 +21,16 @@ const TIERS = [
 const TIER_ANTE = { vip: 50000, high: 200000 };
 // v2.9.1 #35182/#35193: tier-forced difficulty — GENERAL = all free · VIP 50K = 어려움(HARD) 고정 · HIGH ROLLER 200K = 하드코어(HARDCORE) 고정
 const TIER_DIFF = { normal: null, vip: 'hard', high: 'hardcore' };
+// v3.5.6 — 난이도별 베팅 테이블 상한 잠금 (easy 500 · normal 1,000 · hard 50,000 · hardcore 200,000)
+const DIFF_MAX_ANTE = { easy: 500, normal: 1000, hard: 50000, hardcore: 200000 };
+const DIFF_KR = { easy: '쉬움', normal: '보통', hard: '어려움', hardcore: '하드코어' };
+const ANTE_CAP_KR = { easy: '500', normal: '1,000', hard: 'VIP 50K', hardcore: 'HIGH ROLLER 200K' };
+const neededDiffForAnte = (a) => (a >= 200000 ? 'hardcore' : a >= 50000 ? 'hard' : a >= 1000 ? 'normal' : 'easy');
 const DIFFS = [
-  { id: 'easy', kr: '쉬움', en: 'EASY', mult: 0.8, desc: '딜러가 자주 실수 · 탄 카운팅 안 함' },
-  { id: 'normal', kr: '보통', en: 'NORMAL', mult: 1.0, desc: '균형 심리전 · 완벽 콤보는 가끔' },
-  { id: 'hard', kr: '어려움', en: 'HARD', mult: 1.5, desc: '확률 추적 · 도구 콤보 최적화' },
-  { id: 'hardcore', kr: '하드코어', en: 'HARDCORE', mult: 2.5, desc: '극한 계산형 AI · 반전기/스틸칩 적극 활용', lock: true },
+  { id: 'easy', kr: '쉬움', en: 'EASY', mult: 0.8, desc: '잦은 실수 · 단순 확률 · 도구 연계 최소 · 베팅 최대 500' },
+  { id: 'normal', kr: '보통', en: 'NORMAL', mult: 1.0, desc: '기본 확률 판단 · 적당한 도구 활용 · 베팅 최대 1,000' },
+  { id: 'hard', kr: '어려움', en: 'HARD', mult: 1.5, desc: '실수 극소 · 정보 도구 적극 활용 · 쇠톱/수갑 연계 · VIP 50K' },
+  { id: 'hardcore', kr: '하드코어', en: 'HARDCORE', mult: 2.5, desc: '실수 0% · 최적 기댓값/킬각 · 도구 콤보 · HIGH ROLLER 200K', lock: true },
 ];
 const PACES = [
   { id: 'slow', kr: '느리게', en: '1.55×', desc: '여유롭게 음미' },
@@ -117,10 +122,14 @@ export function mountPlay(root, ctx, query = {}) {
             <div class="wv-block">
               <span class="wv-label en">01 · ENTRY STAKE / 판돈 <small class="wv-mult-note" id="anteTierNote"></small></span>
               <div class="seg wv-seg" id="anteSeg">
-                ${ANTES.map((a) => `<button type="button" class="seg-btn ${ante === a ? 'active' : ''}" data-ante="${a}" ${state.chips < a ? 'disabled' : ''}>
-                  <b class="tabular">${fmt(a)}</b><small>${a === 100 ? '가볍게' : a === 250 ? '기본' : a === 500 ? '고액' : '올인급'}</small>
-                </button>`).join('')}
+                ${ANTES.map((a) => {
+                  const capped = a > (DIFF_MAX_ANTE[diff] || 1000);
+                  return `<button type="button" class="seg-btn ${ante === a && !capped ? 'active' : ''} ${capped ? 'ante-locked' : ''}" data-ante="${a}" ${(state.chips < a || capped) ? 'disabled' : ''} title="${capped ? `${esc(DIFF_KR[diff])} 난이도 베팅 상한 — ${esc(DIFF_KR[neededDiffForAnte(a)])} 이상 필요` : ''}">
+                  <b class="tabular">${capped ? icon('lock', 11) : ''}${fmt(a)}</b><small>${capped ? esc(DIFF_KR[neededDiffForAnte(a)]) + ' 필요' : (a === 100 ? '가볍게' : a === 250 ? '기본' : a === 500 ? '고액' : '올인급')}</small>
+                </button>`;
+                }).join('')}
               </div>
+              <p class="wv-line-note" id="wvAnteCapNote"></p>
               <p class="wv-line"></p>
               <p class="wv-poor" id="wvPoor" hidden></p>
             </div>
@@ -155,13 +164,13 @@ export function mountPlay(root, ctx, query = {}) {
             </div>
 
             <div class="wv-rules-mini">
-              <span><b>R1</b> HP 2 · 도구 2</span>
-              <span><b>R2</b> HP 4 · 도구 3</span>
-              <span><b>R3</b> HP 6 · 도구 4 · 제세동기 오프라인</span>
+              <span><b>R1</b> HP 2 · 도구 0</span>
+              <span><b>R2</b> HP 4 · 도구 2</span>
+              <span><b>R3</b> HP 6(4+흐릿 2) · 도구 4 · 전선 절단 → HP 1 고정</span>
               <button type="button" class="wv-more" data-act="rules">${icon('help', 12)} 전체 규칙 보기</button>
             </div>
 
-            <div class="wv-items-line">${icon('gift', 13)} <span>도구 8종 — 돋보기 · 음료 캔 · 수갑 · 쇠톱 · 구급함 · 반전기 · 예언폰 · 스틸칩</span></div>
+            <div class="wv-items-line">${icon('gift', 13)} <span>스토리 도구 5종 — 돋보기 · 음료 캔 · 구급함 · 쇠톱 · 수갑 · DOUBLE OR NOTHING +4종(반전기 · 예언폰 · 스틸칩 · 유효기간 지난 약)</span></div>
 
             <div class="wv-actions">
               <button type="button" class="btn btn-gold btn-xl wv-start" data-act="start" ${state.chips < tierAnte() ? 'disabled' : ''}>
@@ -183,6 +192,15 @@ export function mountPlay(root, ctx, query = {}) {
   function refreshSetup() {
     // v3.2 #36281: challenge mode pins GENERAL tier · NORMAL difficulty · 3 rounds (honest symmetric balance)
     if (challengeMode) { tier = 'normal'; diff = 'normal'; endless = false; }
+    const forced = forcedDiffOf(tier);
+    if (forced) diff = forced; // v2.9.1 #35182/#35193: the tier's difficulty is always the selected one
+    // v3.5.6 — 난이도별 베팅 상한: 난이도를 낮춰 현재 선택 판돈이 상한을 넘으면 최대 허용액으로 자동 하향 (강제 티어 난이도 확정 후)
+    const anteCapNow = DIFF_MAX_ANTE[diff] || 1000;
+    if (tier === 'normal' && !challengeMode && ante > anteCapNow) {
+      const allowed = ANTES.filter((a) => a <= anteCapNow);
+      ante = allowed.length ? allowed[allowed.length - 1] : 100;
+      state.setAnte(ante);
+    }
     const playEl = root.querySelector('.play');
     if (playEl) playEl.classList.toggle('challenge-on', challengeMode);
     const chCard = root.querySelector('#wvChallengeBtn');
@@ -200,14 +218,28 @@ export function mountPlay(root, ctx, query = {}) {
     if (tierNote) tierNote.textContent = tier !== 'normal' ? 'VIP 티어 선택 중 — 판돈은 티어 입장료로 고정됩니다' : (state.chips < 50000 ? `보유 칩 부족 — VIP 50,000 · HIGH ROLLER 200,000 잠김 (보유 ${fmt(state.chips)} CHIPS)` : '');
     root.querySelectorAll('[data-ante]').forEach((b) => {
       const a = Number(b.getAttribute('data-ante'));
-      b.classList.toggle('active', tier === 'normal' && a === ante);
-      b.disabled = tier !== 'normal' || state.chips < a;
+      const capped = a > anteCapNow;
+      b.classList.toggle('active', tier === 'normal' && a === ante && !capped);
+      b.classList.toggle('ante-locked', capped);
+      b.disabled = tier !== 'normal' || state.chips < a || capped;
+      // v3.5.6: locked buttons swap to a lock icon + required-difficulty badge (and back when unlocked)
+      if (b.dataset.capped !== String(capped)) {
+        b.dataset.capped = String(capped);
+        b.innerHTML = `<b class="tabular">${capped ? icon('lock', 11) : ''}${fmt(a)}</b><small>${capped ? esc(DIFF_KR[neededDiffForAnte(a)]) + ' 필요' : (a === 100 ? '가볍게' : a === 250 ? '기본' : a === 500 ? '고액' : '올인급')}</small>`;
+      }
+      b.title = capped ? `${esc(DIFF_KR[diff])} 난이도 베팅 상한 — ${esc(DIFF_KR[neededDiffForAnte(a)])} 이상 필요` : '';
     });
     const anteSeg = root.querySelector('#anteSeg');
     if (anteSeg) anteSeg.classList.toggle('tier-locked', tier !== 'normal');
-    const forced = forcedDiffOf(tier);
+    const capNote = root.querySelector('#wvAnteCapNote');
+    if (capNote) {
+      const locks = ANTES.filter((a) => a > anteCapNow);
+      capNote.innerHTML = locks.length
+        ? `${icon('lock', 11)} <b>${esc(DIFF_KR[diff])} 난이도 베팅 상한</b> — 최대 <b class="tabular">${ANTE_CAP_KR[diff]}</b> · 잠긴 판돈: ${locks.map((a) => fmt(a)).join(' · ')} (더 높은 난이도에서 열립니다)`
+        : `${icon('shield', 11)} <b>${esc(DIFF_KR[diff])} 난이도 베팅 상한</b> — 최대 <b class="tabular">${ANTE_CAP_KR[diff]}${tier === 'normal' ? ' (일반 테이블 1,000까지)' : ''}</b> · 모든 판돈 사용 가능`;
+      capNote.className = locks.length ? 'wv-line-note ante-cap warn' : 'wv-line-note ante-cap';
+    }
     const hcLocked = hcLockedByTier();
-    if (forced) diff = forced; // v2.9.1 #35182/#35193: the tier's difficulty is always the selected one
     root.querySelectorAll('[data-diff]').forEach((b) => {
       const d = b.getAttribute('data-diff');
       const hcLock = d === 'hardcore' && !state.hardcoreUnlocked();

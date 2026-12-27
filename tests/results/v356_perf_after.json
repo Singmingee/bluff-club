@@ -1,0 +1,67 @@
+{
+ "label": "v3.5.6",
+ "root": "/workspace/bluff-club",
+ "lobby": {
+  "dclMs": 726,
+  "loadMs": 930,
+  "first3dReadySec": 7.29,
+  "ready": true
+ },
+ "solo": {
+  "enterToPlayerTurnSec": 9.36,
+  "ready": true,
+  "scene": {
+   "calls": 64,
+   "triangles": 69703,
+   "geometries": 174,
+   "textures": 88,
+   "heap": 46012560,
+   "programs": 46,
+   "mem": {
+    "geometries": 174,
+    "textures": 88,
+    "children": 50,
+    "calls": 64
+   }
+  }
+ },
+ "frameMs": {
+  "avg": 698.52,
+  "median": 766.7,
+  "p95": 1549.9,
+  "n": 69
+ },
+ "rounds": [
+  {
+   "geometries": 174,
+   "textures": 88,
+   "calls": 67,
+   "triangles": 90101,
+   "heap": 34921299,
+   "scenes": 1
+  },
+  {
+   "geometries": 174,
+   "textures": 88,
+   "calls": 67,
+   "triangles": 90101,
+   "heap": 34929491,
+   "scenes": 1
+  },
+  {
+   "geometries": 174,
+   "textures": 88,
+   "calls": 67,
+   "triangles": 90101,
+   "heap": 34997843,
+   "scenes": 1
+  }
+ ],
+ "leak": {
+  "geometriesDelta": 0,
+  "texturesDelta": 0,
+  "heapDeltaMB": 0.07
+ },
+ "pageErrors": [],
+ "time": "2026-12-27 19:41:48"
+}

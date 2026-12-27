@@ -1,0 +1,29 @@
+/* BLUFF CLUB v3.5.6 — 원작 룰 교정 · 난이도별 베팅 상한 잠금 · 원작 모드 HUD · R3 흐릿 HP */
+
+/* --- play setup: difficulty-capped ante buttons --- */
+.wv-seg .seg-btn.ante-locked { opacity: .5; cursor: not-allowed; filter: grayscale(.6); border-style: dashed; }
+.wv-seg .seg-btn.ante-locked b { display: inline-flex; align-items: center; gap: 4px; }
+.wv-seg .seg-btn.ante-locked small { color: #ffb8a8; letter-spacing: .02em; }
+.wv-line-note { margin: 6px 0 0; font-size: 11px; line-height: 1.5; color: #cfc6b0; font-family: "Galmuri11", monospace; }
+.wv-line-note b { color: #ffe1a1; }
+.wv-line-note.ante-cap.warn { color: #ffd0b8; }
+.wv-line-note.ante-cap.warn b { color: #ffb057; }
+.wv-line-note svg { vertical-align: -2px; }
+
+/* --- R3 wire-cut HP: 6 cells = 4 solid + 2 faded --- */
+.hp-cell.faded { opacity: .52; filter: saturate(.55); border-style: dashed; }
+.hp-cell.faded.on { opacity: .78; }
+
+/* --- original mode HUD (counter hidden) --- */
+.bs-nextwrap.orig .bs-next-label { gap: 6px; }
+.bs-orig-tag { margin-left: 6px; padding: 1px 6px; border: 1px solid rgba(242, 196, 109, .45); border-radius: 999px; color: #ffe1a1; font-size: 9.5px; letter-spacing: .04em; }
+.bs-nextwrap.orig .bs-next { min-height: 44px; }
+.bs-nextwrap.orig .bs-pred { display: inline-flex; align-items: center; gap: 4px; margin: 4px 6px 0 0; padding: 2px 8px; border: 1px solid rgba(242, 196, 109, .35); border-radius: 999px; font-size: 10.5px; color: #f3e6c4; background: rgba(12, 10, 8, .6); }
+.bs-nextwrap.orig .bs-pred b { color: #ffe1a1; }
+
+/* --- setup pool labels (story 5 vs DoN +4) --- */
+.bs-setup-pool-label { flex: 0 0 100%; display: block; margin: 4px 0 2px; font-family: "Galmuri11", monospace; font-size: 10px; letter-spacing: .08em; color: #c9a95c; }
+.bs-setup-item.don { border-style: dashed; opacity: .92; }
+.bs-setup-item.don small { color: #ffd9a0; }
+
+/* --- settings switch row 04 already uses .set-switch --- */

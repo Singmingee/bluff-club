@@ -3,22 +3,22 @@
 // On your turn: shoot ANY living opponent OR yourself. Self + BLANK = extra turn.
 // 수갑 / 스틸칩 also pick which living opponent to target. Last survivor takes the ENTIRE pot.
 
-import { Net } from './net.js?v=3.5.5';
-import { createScope, esc, fmt, signed, clamp, randInt } from '../core/util.js?v=3.5.5';
-import { icon } from '../core/icons.js?v=3.5.5';
-import { RULES, toast } from '../core/ui.js?v=3.5.5';
-import { mpHeaderHTML, ensureAnte, settleOnce, leaveMp } from './common.js?v=3.5.5';
-import { createMpChat } from './chat.js?v=3.5.5';
-import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js?v=3.5.5';
-import { playItemMotionSfx } from '../game3d/item-motion.js?v=3.5.5';
-import { disposeHomeStage } from '../game3d/home.js?v=3.5.5';
-import { setPresenceStatus } from '../core/presence.js?v=3.5.5';
-import { logEvent } from '../core/social.js?v=3.5.5';
-import { recordMissionEvent } from '../core/missions.js?v=3.5.5';
-import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js?v=3.5.5';
-import { createEmotePicker, encodeEmote, parseEmote, emoteImgHTML, EMOTE_KR } from '../core/emotes.js?v=3.5.5';
-import { preloadSceneForMode } from '../game3d/scene.js?v=3.5.5';
-import { isPhoneUI } from '../core/mobile.js?v=3.5.5';
+import { Net } from './net.js?v=3.5.6';
+import { createScope, esc, fmt, signed, clamp, randInt } from '../core/util.js?v=3.5.6';
+import { icon } from '../core/icons.js?v=3.5.6';
+import { RULES, toast } from '../core/ui.js?v=3.5.6';
+import { mpHeaderHTML, ensureAnte, settleOnce, leaveMp } from './common.js?v=3.5.6';
+import { createMpChat } from './chat.js?v=3.5.6';
+import { BuckshotScene, PROP_TIPS } from '../game3d/scene.js?v=3.5.6';
+import { playItemMotionSfx } from '../game3d/item-motion.js?v=3.5.6';
+import { disposeHomeStage } from '../game3d/home.js?v=3.5.6';
+import { setPresenceStatus } from '../core/presence.js?v=3.5.6';
+import { logEvent } from '../core/social.js?v=3.5.6';
+import { recordMissionEvent } from '../core/missions.js?v=3.5.6';
+import { setHeartbeatTension, stopHeartbeatTension } from '../core/heartbeat-tense.js?v=3.5.6';
+import { createEmotePicker, encodeEmote, parseEmote, emoteImgHTML, EMOTE_KR } from '../core/emotes.js?v=3.5.6';
+import { preloadSceneForMode } from '../game3d/scene.js?v=3.5.6';
+import { isPhoneUI } from '../core/mobile.js?v=3.5.6';
 
 const ITEMS = {
   magnifier: { name: '돋보기', en: 'MAGNIFIER', icon: 'magnifier', short: '이번 탄 확인' },
@@ -125,7 +125,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
   // target chooser shows the seat with a disabled `SKIP 대기` badge + message, AI never targets it.
   const SKIP_BLOCK_MSG = '이미 다음 턴이 저지된 대상입니다';
   const isManyPlayers = (st) => !!((st && st.order && st.order.length >= 3) || (host.order && host.order.length >= 3));
-  const cuffName = (st) => (isManyPlayers(st) ? '턴 스킵' : '수갑');
+  const cuffName = () => '재머'; // v3.5.6 (P1-8): 2인 포함 모든 멀티에서 재머 명칭 통일
   const serverNow = () => (Net.serverNow ? Net.serverNow() : Date.now());
   // v2.7 #34093: magazine reload / reveal animation lock — blocks item & fire input on BOTH client UI and host side.
   // revealUntil is always clamped to ≤4.5 s from now, so it can never dead-lock the table.
@@ -331,6 +331,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         items: JSON.parse(JSON.stringify(host.items)),
         slots: JSON.parse(JSON.stringify(host.slots || {})),
         cuffSkip: Object.assign({}, host.cuffSkip),
+        cuffCd: Object.assign({}, host.cuffCd || {}),
         sawed: Object.assign({}, host.sawed),
         turn: host.turn,
         event: host.event || null,
@@ -379,6 +380,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
   const itemPool = (round = host.round) => ITEM_KEYS.filter((k) => {
     if (k === 'remote' && host.order.length < 3) return false;
     if (k === 'saw' && Number(round) === 1) return false;
+    if (k === 'pill') return false; // v3.5.6 (P1-6) 원작 멀티: 유효기간 지난 약 미등장 ("No pills included")
     return true;
   });
   // v2.9 #34864: bot may only take a handsaw when the front shell is certainly LIVE (never on a known BLANK)
@@ -386,7 +388,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
   const botStealKeys = (botId, tid) => ITEM_KEYS.filter((k) => k !== 'steal'
     && (Number(host.items[tid] && host.items[tid][k]) || 0) > 0
     && (k !== 'saw' || botSawSafe(botId))
-    && !(k === 'cuffs' && host.cuffSkip && host.cuffSkip[tid]));
+    && !(k === 'cuffs' && ((host.cuffSkip && host.cuffSkip[tid]) || (host.cuffCd && host.cuffCd[tid]))));
   function hostGrantItems(id, n) {
     if (!host.items[id] || !host.slots[id] || !living(id)) return;
     const it = host.items[id];
@@ -503,6 +505,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     host.blackout = {};
     host.defibUsed = {};
     host.cuffSkip = {};
+    host.cuffCd = {}; // v3.5.6 수갑 3원칙 ②: 방금 스킵된 좌석은 실제 턴 전까지 재재머 불가
     host.sawed = {};
     host.peeked = {};
     host.pred = {};
@@ -565,6 +568,8 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
   function maybeReload(actorId) {
     if (host.shells.length > 0) return null;
     hostNewShells();
+    // v3.5.6: 새 탄창 장전 시 재머(수갑) 전부 해제 · 쇠톱 초기화 (P0-4 ③ / P1-9)
+    for (const id of host.order) { host.cuffSkip[id] = false; if (host.cuffCd) host.cuffCd[id] = false; host.sawed[id] = false; }
     host.revealUntil = serverNow() + REVEAL_LOCK_MS; // v2.7 #34093: reload reveal lock
     const cfg = MP_ROUNDS[host.round - 1];
     for (const id of livingIds()) grantItems(id, cfg.items);
@@ -586,6 +591,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       if (!living(id)) continue;
       if (host.cuffSkip[id]) {
         host.cuffSkip[id] = false;
+        if (host.cuffCd) host.cuffCd[id] = true; // v3.5.6 수갑 3원칙 ②: 스킵 소모 → 실제 턴 전까지 재적용 불가
         // v3.2.4 (#37282): the skip is now a REAL event (seq + kind 'skip') that the caller publishes — previously
         // it was only pushed to the log and no client ever announced that the jammer/skip fired.
         ev = { seq: ++host.evSeq, kind: 'skip', target: id, text: `재머! ${host.players[id].name}의 턴을 건너뜁니다.` };
@@ -593,6 +599,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         host._skipEv = ev;
         continue;
       }
+      if (host.cuffCd) host.cuffCd[id] = false; // 실제 턴 시작 → 재머 재적용 가능
       return id;
     }
     return shooter;
@@ -704,7 +711,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       return dryRun ? tied[0] : tied[randBelow(tied.length)];
     };
     const lowHpOpp = pickTier(opps);
-    const cuffTarget = pickTier(opps.filter((id) => !host.cuffSkip[id]));
+    const cuffTarget = pickTier(opps.filter((id) => !host.cuffSkip[id] && !(host.cuffCd && host.cuffCd[id])));
     const stealTarget = pickTier(opps.filter((id) => totalItems(host.items[id]) > 0));
     const hc = !!host.hardcoreMode;
     const o = { live: host.remaining.live, blank: host.remaining.blank, total: host.remaining.live + host.remaining.blank };
@@ -826,7 +833,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       const kind = action.item;
       if (!ITEM_KEYS.includes(kind) || !it || it[kind] <= 0) return;
       if (kind === 'magnifier') {
-        if (host.peeked[actorId] || host.shells.length === 0) return;
+        if (host.shells.length === 0) return; // v3.5.6 원작: 이미 본 탄에 재사용(버리기) 허용
         it.magnifier -= 1;
         hostRemoveSlot(actorId, 'magnifier');
         host.peeked[actorId] = host.shells[0];
@@ -846,7 +853,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         if (isBot) botScheduleNext();
       } else if (kind === 'cuffs') {
         const tid = opps.includes(action.targetId) ? action.targetId : opps[0];
-        if (!tid || host.cuffSkip[tid]) return;
+        if (!tid || host.cuffSkip[tid] || (host.cuffCd && host.cuffCd[tid])) return;
         it.cuffs -= 1;
         hostRemoveSlot(actorId, 'cuffs');
         host.cuffSkip[tid] = true;
@@ -860,13 +867,16 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         pushEvent({ kind: 'saw', actor: actorId, text: `${p.name} 쇠톱 — 다음 발사 2× 피해!` }, 'play');
         if (isBot) botScheduleNext();
       } else if (kind === 'charge') {
-        // v2.9 #34908: R3 HP ≤ 2 / defibrillator offline → healing COMPLETELY blocked (item not consumed)
-        if (hostHealBlocked(actorId)) return;
-        if (host.hp[actorId] >= host.maxHp) return;
+        // v3.5.6 (P1-4) 원작: 만HP · 전선 절단 후에도 담배(구급함)는 사용 가능 — 소모되고 효과 0
+        const blocked = hostHealBlocked(actorId) || host.hp[actorId] >= host.maxHp;
         it.charge -= 1;
         hostRemoveSlot(actorId, 'charge');
-        host.hp[actorId] = Math.min(host.maxHp, host.hp[actorId] + 1);
-        pushEvent({ kind: 'heal', actor: actorId, target: actorId, text: `${p.name} 구급함 — HP +1 (${host.hp[actorId]}/${host.maxHp})` }, 'play');
+        if (!blocked) {
+          host.hp[actorId] = Math.min(host.maxHp, host.hp[actorId] + 1);
+          pushEvent({ kind: 'heal', actor: actorId, target: actorId, text: `${p.name} 구급함 — HP +1 (${host.hp[actorId]}/${host.maxHp})` }, 'play');
+        } else {
+          pushEvent({ kind: 'heal', actor: actorId, target: actorId, noEffect: true, text: `${p.name} 구급함 — 효과 없음 (+0${hostHealBlocked(actorId) ? ' · 전선 절단' : ' · 만HP'})` }, 'play');
+        }
         if (isBot) botScheduleNext();
       } else if (kind === 'invert') {
         if (host.shells.length === 0) return;
@@ -891,16 +901,20 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         pushEvent({ kind: 'invert', actor: actorId, text: `${p.name} 반전기 — 이번 탄 ${neu === 'L' ? 'LIVE' : 'BLANK'}(으)로 반전!` }, 'play');
         if (isBot) botScheduleNext();
       } else if (kind === 'phone') {
-        // v2.4 #31045: strictly index the remaining UNFIRED shells (0-based from the current front shell)
+        // v3.5.6 (P0-5) 원작: 현재 약실 제외 · 멀티는 남은 탄이 2발 이하면 실패(소모)
         const len = host.shells.length;
         if (len < 1) return;
         it.phone -= 1;
         hostRemoveSlot(actorId, 'phone');
-        const idx = len <= 1 ? 0 : randBelow(len);
-        const type = host.shells[idx];
-        host.pred[actorId] = { idx, type, len };
-        privFor(actorId);
-        pushEvent({ kind: 'phone', actor: actorId, text: `${p.name} 예언폰 — ${idx === 0 ? '바로 다음 탄' : `앞으로 ${idx + 1}번째 탄`} 예언` }, 'play');
+        if (len <= 2) {
+          pushEvent({ kind: 'phone', actor: actorId, fail: true, text: `${p.name} 예언폰 — 유감스럽게도... (남은 탄 2발 이하 · 실패)` }, 'play');
+        } else {
+          const idx = 1 + randBelow(len - 1);
+          const type = host.shells[idx];
+          host.pred[actorId] = { idx, type, len };
+          privFor(actorId);
+          pushEvent({ kind: 'phone', actor: actorId, text: `${p.name} 예언폰 — 앞으로 ${idx + 1}번째 탄 예언` }, 'play');
+        }
         if (isBot) botScheduleNext();
       } else if (kind === 'remote') {
         // v2.8 #34560: 리모트 — 3–4P only. Flips the turn direction (clockwise ↔ counterclockwise).
@@ -966,7 +980,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         // v3.2.4 (#37282): use the exact item the player tapped (stealKey), never random when a valid pick was sent
         // v2.9 #34864: dealer-AI never steals a handsaw unless the front shell is certainly LIVE
         // v3.2.4: a victim already waiting on a SKIP (cuffSkip) cannot be jammed again → its cuffs is not stealable
-        const cuffsBlocked = !!host.cuffSkip[tid];
+        const cuffsBlocked = !!host.cuffSkip[tid] || !!(host.cuffCd && host.cuffCd[tid]);
         const wanted = action.stealKey && action.stealKey !== 'steal' && !(action.stealKey === 'cuffs' && cuffsBlocked) && host.items[tid] && host.items[tid][action.stealKey] > 0 ? action.stealKey : null;
         let stolen = wanted;
         if (!stolen) {
@@ -981,7 +995,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
           }
         }
         if (!stolen) return;
-        if (stolen === 'cuffs' && host.cuffSkip[tid]) return; // guard: never burn the chip on a SKIP-pending victim
+        if (stolen === 'cuffs' && (host.cuffSkip[tid] || (host.cuffCd && host.cuffCd[tid]))) return; // guard: never burn the chip on a SKIP-pending victim
         it.steal -= 1;
         hostRemoveSlot(actorId, 'steal');
         host.items[tid][stolen] -= 1;
@@ -1012,7 +1026,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
   function applyStolen(actorId, victimId, key) {
     let reloadInfo = null;
     if (key === 'magnifier') {
-      if (!host.peeked[actorId] && host.shells.length) {
+      if (host.shells.length) {
         host.peeked[actorId] = host.shells[0];
         privFor(actorId);
       }
@@ -1025,7 +1039,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         if (rev) reloadInfo = { magNo: host.magNo };
       }
     } else if (key === 'cuffs') {
-      if (!host.cuffSkip[victimId]) host.cuffSkip[victimId] = true;
+      if (!host.cuffSkip[victimId] && !(host.cuffCd && host.cuffCd[victimId])) host.cuffSkip[victimId] = true;
     } else if (key === 'saw') {
       if (!(host.players[actorId] && host.players[actorId].isBot) || botSawSafe(actorId)) host.sawed[actorId] = true;
     } else if (key === 'charge') {
@@ -1050,9 +1064,9 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
         }
       }
     } else if (key === 'phone') {
-      // v2.7 #33414: stolen oracle phone → prediction delivered privately to the THIEF (actorId) with the fresh remaining count
-      if (host.shells.length > 0) {
-        const idx = host.shells.length <= 1 ? 0 : randBelow(host.shells.length);
+      // v2.7 #33414 / v3.5.6: stolen oracle phone — current chamber excluded · fails with ≤2 shells left (consumed)
+      if (host.shells.length > 2) {
+        const idx = 1 + randBelow(host.shells.length - 1);
         host.pred[actorId] = { idx, type: host.shells[idx], len: host.shells.length };
         privFor(actorId);
       }
@@ -1306,16 +1320,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
             return;
           }
         }
-        // v2.7 #33856: a cuff gives exactly ONE extra skip (max 2 consecutive turns). When the shooter keeps the turn
-        // with a self-BLANK extra turn, any cuffs they applied are released right now — never a 3rd consecutive turn.
-        if (target === shooter && shell === 'B' && living(shooter)) {
-          for (const cid of host.order) {
-            if (cid !== shooter && host.cuffSkip[cid]) {
-              host.cuffSkip[cid] = false;
-              host.log.unshift('재머 해제 — 추가 턴과 함께 풀린다.');
-            }
-          }
-        }
+        // v3.5.6 (P0-4 ①): 자공탄 추가 턴은 재머 스킵을 소모하지 않는다 (해제 블록 삭제) · 재적용은 cuffCd로 차단
         host._skipEv = null;
         host.turn = nextTurnAfter(shooter, target, shell);
         const skipEv = host._skipEv; host._skipEv = null;
@@ -1770,14 +1775,11 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     const myItems = (st.items && st.items[pid]) || zeroItems();
     const opps = aliveIds(st).filter((id) => id !== pid);
     if (!st || st.finished || st.phase !== 'play' || st.turn !== pid || pending || myItems[k] <= 0 || st.shellsLeft <= 0) return true;
-    if (k === 'magnifier' && priv.peek) return true;
+    // v3.5.6 원작: 돋보기 재사용 · 만HP/전선 절단 후 구급함(효과 0) 모두 사용 가능
     if (k === 'saw' && st.sawed && st.sawed[pid]) return true;
-    // v2.9 #34908: R3 HP ≤ 2 (defibrillator offline) → charge healing completely blocked
-    if (k === 'charge' && ((st.blackout && st.blackout[pid]) || (Number(st.round) >= 3 && (st.hp[pid] || 0) <= 2))) return true;
-    if (k === 'charge' && (st.hp[pid] || 0) >= st.maxHp) return true;
-    if (k === 'phone' && st.shellsLeft < 1) return true;
+    if (k === 'phone' && st.shellsLeft < 3) return true; // 멀티 예언폰: 남은 탄 2발 이하면 실패
     if (k === 'remote' && ((st.order || []).length < 3 || st.shellsLeft < 1)) return true;
-    if (k === 'cuffs' && !opps.some((id) => !(st.cuffSkip && st.cuffSkip[id]))) return true;
+    if (k === 'cuffs' && !opps.some((id) => !(st.cuffSkip && st.cuffSkip[id]) && !(st.cuffCd && st.cuffCd[id]))) return true;
     if (k === 'steal' && !opps.some((id) => stealableOppKeys(st, id).length > 0)) return true;
     return false;
   }
@@ -1844,7 +1846,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
   // is excluded from steal targets so the steal chip is never consumed for an effect that cannot stack.
   function stealableOppKeys(st, id) {
     const inv = (st.items && st.items[id]) || {};
-    return ITEM_KEYS.filter((k) => k !== 'steal' && (inv[k] || 0) > 0 && !(k === 'cuffs' && st.cuffSkip && st.cuffSkip[id]));
+    return ITEM_KEYS.filter((k) => k !== 'steal' && (inv[k] || 0) > 0 && !(k === 'cuffs' && ((st.cuffSkip && st.cuffSkip[id]) || (st.cuffCd && st.cuffCd[id]))));
   }
 
   function enterStealPick() {
@@ -1884,7 +1886,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     const victim = vo[Number(m[1])];
     if (!victim || victim === pid) return;
     // v3.2.4 (#37282): already SKIP-pending victim's cuffs/jammer cannot stack — explain instead of silently wasting the chip
-    if (key === 'cuffs' && st.cuffSkip && st.cuffSkip[victim]) {
+    if (key === 'cuffs' && ((st.cuffSkip && st.cuffSkip[victim]) || (st.cuffCd && st.cuffCd[victim]))) {
       try { audio.error(); } catch (_) {}
       showSubtitle(`${playerName(st, victim)} — 이미 SKIP 대기 중 (수갑 중복 불가)`, 2100);
       return;
@@ -2652,7 +2654,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       const active = (k === 'magnifier' && !!myPeek) || (k === 'saw' && st.sawed && st.sawed[pid]) || (targeting && targeting.item === k) || selectedItem === k;
       const sentNow = optimistic && optimistic.action && optimistic.action.type === 'item' && optimistic.action.item === k;
       // #35540: all living opponents already SKIP-pending → disabled + visible `SKIP 대기` badge + reason title
-      const skipBlocked = k === 'cuffs' && opps.length > 0 && !opps.some((id) => !(st.cuffSkip && st.cuffSkip[id]));
+      const skipBlocked = k === 'cuffs' && opps.length > 0 && !opps.some((id) => !(st.cuffSkip && st.cuffSkip[id]) && !(st.cuffCd && st.cuffCd[id]));
       const titleK = skipBlocked ? `${nmK} — SKIP 대기 · ${SKIP_BLOCK_MSG}` : `${nmK} · ${subK}`;
       return `<button type="button" class="bs-item ${active ? 'active' : ''}${sentNow ? ' sent' : ''}${skipBlocked ? ' skipwait' : ''}" data-act="mp-item" data-item="${k}" ${itemDisabledFor(st, k) || optimistic || revealLock ? 'disabled' : ''} aria-label="${nmK}" title="${titleK}">
         <span class="bi-ic">${icon(icK, 17)}</span><span class="bi-name">${nmK}</span>${skipBlocked ? '<span class="bi-wait en">SKIP 대기</span>' : ''}<span class="bi-count tabular">×${myItems[k]}</span>
@@ -2857,7 +2859,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     const opps = aliveIds(st).filter((id) => id !== pid);
     if (key === 'cuffs') {
       // #35540: only opponents NOT already waiting on a SKIP can be jammed
-      const valid = opps.filter((id) => !(st.cuffSkip && st.cuffSkip[id]));
+      const valid = opps.filter((id) => !(st.cuffSkip && st.cuffSkip[id]) && !(st.cuffCd && st.cuffCd[id]));
       if (!valid.length) {
         audio.error();
         toast(`${SKIP_BLOCK_MSG}.`, 'warn', 1900);
@@ -3138,7 +3140,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
       const item = el.getAttribute('data-item');
       const targetId = el.getAttribute('data-target');
       // #35540: tapping an already SKIP-pending seat explains the block instead of sending the action
-      if (item === 'cuffs' && st && st.cuffSkip && st.cuffSkip[targetId]) {
+      if (item === 'cuffs' && st && ((st.cuffSkip && st.cuffSkip[targetId]) || (st.cuffCd && st.cuffCd[targetId]))) {
         audio.error();
         toast(`${SKIP_BLOCK_MSG}.`, 'warn', 1900);
         return;
@@ -3280,6 +3282,7 @@ export function mountMpBuckshot(root, ctx, opts = {}) {
     if (patch.blackout) Object.assign(host.blackout, patch.blackout);
     if (patch.turn) host.turn = patch.turn;
     if (patch.cuffSkip) host.cuffSkip = Object.assign({}, patch.cuffSkip);
+    if (patch.cuffCd) host.cuffCd = Object.assign({}, patch.cuffCd);
     if (patch.sawed) host.sawed = Object.assign({}, patch.sawed);
     if (patch.inverted !== undefined) host.inverted = !!patch.inverted;
     if (patch.round) host.round = clampInt(patch.round, 1, totalRounds());

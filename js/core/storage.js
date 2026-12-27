@@ -6,8 +6,8 @@
 //   When enabled: profile is PUT under /bluffclub/accounts/<normalized-username>.json and
 //   pulled (newer updatedAt wins) on sign-in — no UI code needs to change.
 
-import { defaultShop, normalizeShop } from './shop.js?v=3.5.5';
-import { fbRequest } from '../multi/net.js?v=3.5.5';
+import { defaultShop, normalizeShop } from './shop.js?v=3.5.6';
+import { fbRequest } from '../multi/net.js?v=3.5.6';
 
 const ACC_KEY = 'bluffclub.accounts.v1';
 const SESSION_KEY = 'bluffclub.session.v1';
@@ -85,7 +85,7 @@ export function defaultProfile(name) {
     // v3.2 #36281: daily special-rule challenge — first clear of the day (00:00 KST reset)
     dailyChallenge: { lastDay: null, totalClears: 0, lastReward: 0 },
     // v3.4 — settings (supply crate auto-open OFF by default · room theme · light mood)
-    settings: { autoOpenCrate: false, roomTheme: 'basement', lightMood: 'tungsten' },
+    settings: { autoOpenCrate: false, roomTheme: 'basement', lightMood: 'tungsten', origMode: true },
     // v3.4 — DAILY JACKPOT 777 state (free daily spin 00:00 KST · tickets · 5-loss ceiling streak)
     // v3.5 (#38965): totalBet / totalWin → 잭팟 777 통계 (총 투입 · 총 회수 · 순수익 · 회수율)
     jackpot: { lastFree: null, tickets: { spin: 0, skin: 0, discount: 0, minigame: 0 }, lossStreak: 0, totalSpins: 0, totalBet: 0, totalWin: 0, bestWin: 0, lastResult: null },
@@ -149,6 +149,7 @@ function mergeProfile(base, saved) {
       autoOpenCrate: st.autoOpenCrate === true,
       roomTheme: room,
       lightMood: mood,
+      origMode: st.origMode !== false, // v3.5.6 원작 모드 기본 ON
     };
   }
   {
