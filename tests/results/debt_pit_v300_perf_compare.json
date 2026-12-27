@@ -1,0 +1,47 @@
+{
+ "v260": {
+  "draws": 81,
+  "tris": 84401,
+  "tex": 71,
+  "marks": {
+   "t0": 649,
+   "firstRender": 674,
+   "coreLoaded": 1013,
+   "built": 2080,
+   "firstRoomFrame": 2670,
+   "propsLoaded": 4274,
+   "lazyLoaded": 4993
+  },
+  "roomReadySec": 5.05,
+  "label": "v260"
+ },
+ "v300": {
+  "draws": 85,
+  "tris": 121416,
+  "tex": 89,
+  "marks": {
+   "t0": 510,
+   "firstRender": 519,
+   "coreLoaded": 945,
+   "built": 2003,
+   "firstRoomFrame": 2954,
+   "propsLoaded": 4335,
+   "lazyLoaded": 5308
+  },
+  "roomReadySec": 5.36,
+  "label": "v300"
+ },
+ "assets3dMB": {
+  "v260": 10,
+  "v300": 15
+ },
+ "delta": {
+  "draws": 4,
+  "tris": 37015,
+  "tex": 18,
+  "firstRoomFrameMs": 284,
+  "lazyLoadedMs": 315,
+  "roomReadySec": 0.31,
+  "assets3dMB": 5
+ }
+}
