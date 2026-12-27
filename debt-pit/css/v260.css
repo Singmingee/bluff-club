@@ -1,0 +1,403 @@
+/* ═══════════════════════════════════════════════════════════════════════════════
+   DEBT PIT v2.6.0 — UI 시인성 전면 개편
+   · 순수 블랙(#000) 박스 + 1px 라인 · 선명한 흰색/앰버(#ffd15c)/초록(#59e07a)/레드(#ff4d5a)
+   · 최소 본문 11px · HUD 핵심 숫자 20~36px · 터치 타겟 ≥40px
+   · 4뷰포트(1024×768 · 390×844 · 844×390 · 844×280)에서 잘림·겹침 없이
+   ═══════════════════════════════════════════════════════════════════════════════ */
+:root {
+  --dp260-amber: #ffd15c; --dp260-green: #59e07a; --dp260-red: #ff4d5a;
+  --dp260-ink: #fff8e8; --dp260-dim: #d9ccb2; --dp260-line: #4a4030;
+}
+
+/* ── 1. 상단 스트립 ─────────────────────────────────────────────────────────── */
+.dp-game .dp-top { height: 46px; padding: 0 10px; gap: 8px; background: linear-gradient(180deg, rgba(0, 0, 0, .82), rgba(0, 0, 0, 0)); }
+.dp-game .dp-top .dp-back { height: 40px; min-width: 40px; padding: 0 12px 0 8px; border-radius: 4px; font-size: 13.5px; font-weight: 800; border: 1px solid var(--dp260-line); background: #000; color: var(--dp260-ink); }
+.dp-game .dp-top .dp-back:hover { border-color: #f5d90a; background: #000; color: #ffe066; }
+.dp-game .dp-top .dp-back .dp-back-arrow { font-size: 19px; }
+#dpBackOv.dp-back { border: 1px solid #f5d90a; background: #000; color: #fff6c4; font-size: 13.5px; height: 40px; }
+.dp-game .dp-top .dp-logo { font-size: 15px; letter-spacing: .12em; opacity: .95; color: #fff2d8; }
+.dp-game .dp-top .dp-top-actions { gap: 5px; }
+.dp-game .dp-top .dp-tbtn { height: 40px; min-width: 40px; padding: 0 9px; border-radius: 4px; border-color: var(--dp260-line); background: #000; color: var(--dp260-ink); font-size: 15px; font-weight: 700; }
+.dp-game .dp-top .dp-tbtn-txt { font-size: 12.5px; padding: 0 10px; font-weight: 800; }
+.dp-game .dp-top .dp-tbtn:hover { border-color: #ffb640; background: #14100a; }
+.dp-game .dp-top .dp-tbtn.on { border-color: #f5d90a; background: #000; color: #ffe066; }
+
+/* ── 2. HUD 좌상단 — 순수 블랙 카드 ────────────────────────────────────────── */
+.dp-hud-tl { left: 10px; top: 50px; width: 252px; padding: 8px 11px 9px; gap: 4px; background: #000; border: 1px solid var(--dp260-line); border-radius: 4px; color: var(--dp260-ink); }
+.dp-tl-row { font-size: 12px; color: var(--dp260-dim); gap: 7px; }
+.dp-dl-k { font-size: 12.5px; letter-spacing: .08em; color: #ff9a2e; font-weight: 800; }
+.dp-dl-k b { font-size: 18px; color: #fff; }
+.dp-dl-k i { font-size: 11px; padding: 1px 5px; }
+.dp-dl-goal { font-size: 12.5px; color: var(--dp260-dim); }
+.dp-dl-goal b { font-size: 20px; color: var(--dp260-amber); }
+.dp-tl-coins { gap: 4px; }
+.dp-tl-coins > b#dpCoins { font-size: 36px; line-height: 1; color: var(--dp260-amber); text-shadow: none; }
+.dp-coin-sym { font-size: 20px; color: #ffd15c; opacity: 1; }
+.dp-tl-atm { font-size: 12px; color: #cfe0cb; }
+.dp-tl-atm small { font-size: 11px; letter-spacing: .08em; color: #93b79c; }
+.dp-tl-atm b { font-size: 17px; color: var(--dp260-green); }
+.dp-tl-atm i { font-size: 11.5px; color: #7fd897; }
+.dp-tl-spinlbl b { font-size: 21px; color: #fff3c4; }
+.dp-tl-spinlbl small { font-size: 11px; letter-spacing: .08em; color: #ffb45c; }
+.dp-hud-tl .dp-spin-pips { gap: 3px; }
+.dp-hud-tl .dp-spin-pips i { width: 8px; height: 8px; }
+.dp-hud-tl .dp-spin-pips em { font-size: 11px; }
+.dp-hud-tl .dp-debt-bar { height: 4px; margin: 2px 0; }
+.dp-tl-bot { font-size: 11.5px; color: #d5c9b3; gap: 8px; }
+.dp-tl-bot b { font-size: 15px; color: #ffe6ad; }
+.dp-tl-bot #dpDebtLeft.ok { color: var(--dp260-green); }
+.dp-trait { font-size: 11px; }
+.dp-cx.locked i { font-size: 11px; }
+.dp-atm-btns .dp-mini small { font-size: 11px; }
+.dp-hud-tl .dp-round-pips em { font-size: 11px; }
+.dp-hud-tl .dp-hud-flags { gap: 4px; margin-top: 3px; }
+.dp-hud-tl .dp-flag { font-size: 11px; padding: 1px 6px; line-height: 1.65; background: #14110c; border-color: #3d3628; color: #f2e6cc; }
+
+/* ── 3. HUD 우상단 — 티켓(♣ 초록) · 유물 슬롯 ──────────────────────────────── */
+.dp-hud-tr { right: 10px; top: 50px; padding: 7px 13px 8px; background: #000; border: 1px solid var(--dp260-line); border-radius: 4px; }
+.dp-tr-ticket { gap: 6px; }
+.dp-ticket-sym { font-size: 19px; color: #59e07a; }
+.dp-tr-ticket b { font-size: 30px; line-height: 1; color: #fff; }
+.dp-tr-slots { font-size: 11.5px; color: var(--dp260-dim); }
+.dp-tr-slots b { font-size: 15px; color: #fff; }
+
+/* ── 4. 하단 리드아웃(WIN THIS SPIN) ──────────────────────────────────────── */
+.dp-readout { left: 10px; bottom: 10px; height: 48px; padding: 0 10px; gap: 8px; background: #000; border: 1px solid var(--dp260-line); border-radius: 4px; max-width: 244px; }
+.dp-pattern-list { min-width: 0; }
+.dp-pat-empty { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+.dp-game #dpSpeed { min-width: 40px; }
+@media (max-width: 1160px) and (min-width: 760px) { .dp-win-box small { display: none; } }
+.dp-win-box small { font-size: 11px; letter-spacing: .06em; color: var(--dp260-dim); }
+.dp-win-box b { font-size: 23px; color: var(--dp260-amber); text-shadow: none; }
+.dp-pat-empty { font-size: 12px; color: #d9cdb6; }
+.dp-luck-badge { font-size: 11.5px; padding: 3px 7px; color: #cfe0cb; background: #0c1c12; border: 1px solid #2c5a3a; }
+
+/* ── 5. 시점 바 · 하단 컨트롤 ──────────────────────────────────────────────── */
+.dp-cambar { bottom: 10px; gap: 5px; }
+.dp-cam { height: 44px; min-width: 40px; padding: 0 8px; gap: 4px; border-radius: 4px; border: 1px solid var(--dp260-line); background: #000; color: #f2e6cc; font-size: 12px; font-weight: 800; }
+.dp-cam i { font-size: 15px; }
+.dp-cam:hover { border-color: #ffb640; color: #ffe6b0; }
+.dp-cam.on { border-color: #ffb640; background: #2a1d08; color: #ffe9b6; }
+.dp-controls { right: 10px; bottom: 10px; gap: 6px; }
+.dp-spin-btn { min-height: 48px; min-width: 128px; padding: 4px 16px; border-width: 2px; border-radius: 4px; }
+.dp-spin-btn .dp-spin-lbl { font-size: 17px; }
+.dp-spin-btn small { font-size: 11.5px; opacity: .95; }
+.dp-mini-btn { min-height: 48px; padding: 4px 13px; font-size: 14px; }
+.dp-mini-btn small { font-size: 11px; }
+.dp-side-toggle { right: 10px; bottom: 68px; height: 44px; padding: 0 14px; font-size: 12.5px; border: 1px solid var(--dp260-line); background: #000; color: #fff3d6; }
+.dp-side-toggle span { font-size: 15px; }
+.dp-charm-buttons { right: 10px; bottom: 120px; gap: 5px; }
+.dp-cbtn { font-size: 12px; padding: 5px 10px; }
+.dp-cbtn-charge { font-size: 11px; }
+.dp-subtitle { bottom: 68px; font-size: 13px; }
+.dp-buynow { padding: 6px 18px; min-width: 150px; }
+.dp-buynow span { font-size: 18px; }
+.dp-buynow small { font-size: 11px; }
+.dp-shop-reroll { height: 46px; font-size: 14px; }
+.dp-shop-reroll span { font-size: 14px; }
+.dp-shop-reroll b { font-size: 16px; }
+
+/* ── 6. 사이드 패널(유물 · ATM · 상점) ─────────────────────────────────────── */
+.dp-tab { font-size: 14px; font-weight: 700; padding: 12px 6px; color: #b9ad96; }
+.dp-tab i { font-size: 11.5px; }
+.dp-tab.on { color: #ffe2a6; }
+.dp-pane-head b { font-size: 15px; }
+.dp-pane-head > small { font-size: 11.5px; color: #b3a78f; line-height: 1.5; }
+.dp-charm-top b, .dp-offer-name b { font-size: 14.5px; }
+.dp-charm-en, .dp-offer-name small { font-size: 11px; letter-spacing: .06em; color: #a99c84; }
+.dp-charm-body p, .dp-offer-desc { font-size: 12.5px; line-height: 1.5; color: #e9dfcb; }
+.dp-charm-tags i, .dp-offer-tags i { font-size: 11px; padding: 1px 6px; color: #d5c7a8; background: #1c1710; }
+.dp-rar { font-size: 11px; padding: 1px 6px; }
+.dp-mini { font-size: 12px; padding: 6px 10px; min-height: 36px; }
+.dp-reroll { font-size: 12.5px; min-height: 40px; padding: 6px 12px; }
+.dp-buy { height: 42px; font-size: 14px; }
+.dp-buy b { font-size: 15px; }
+.dp-offer-hint { font-size: 11px; color: #c4b79c; }
+.dp-atm-line small { font-size: 12px; }
+.dp-atm-line b { font-size: 18px; }
+.dp-atm-btns .dp-mini { font-size: 12px; padding: 8px 4px; min-height: 40px; }
+.dp-paydebt { font-size: 15px; }
+.dp-paydebt small { font-size: 11px; }
+.dp-atm-note, .dp-shop-note { font-size: 11.5px; line-height: 1.55; color: #bfb298; }
+.dp-pack-head b { font-size: 14px; }
+.dp-pack-head small { font-size: 11px; color: #b3a78f; }
+.dp-drawer-head b { font-size: 13px; }
+.dp-drawer-head small { font-size: 11px; color: #b3a78f; }
+.dp-drawer-empty { font-size: 11.5px; color: #b3a78f; }
+.dp-drawer-item b { font-size: 13px; }
+.dp-drawer-item small { font-size: 11px; color: #b3a78f; }
+.dp-empty b { font-size: 15px; }
+.dp-empty small { font-size: 12px; }
+
+/* ── 7. 모달 공통 · 도감/기록/기억 카드/엔딩/도움말 ─────────────────────────── */
+.dp-modal { background: #050505; border: 1px solid #3d3628; }
+.dp-mk { font-size: 11px; letter-spacing: .12em; color: #ff9a2e; }
+.dp-modal-head h3 { font-size: 21px; }
+.dp-modal-x { width: 38px; height: 38px; font-size: 17px; }
+.dp-btn { min-height: 42px; font-size: 14.5px; }
+.dp-modal-note { font-size: 12px; color: #b3a78f; }
+.dp-rec small { font-size: 11px; color: #b3a78f; }
+.dp-rec b { font-size: 15px; }
+.dp-codex-head b { font-size: 14px; }
+.dp-codex-head small { font-size: 11.5px; color: #b3a78f; }
+.dp-card b { font-size: 14px; }
+.dp-card small.en { font-size: 11px; color: #a99c84; }
+.dp-card p { font-size: 12px; line-height: 1.5; }
+.dp-hard-toggle { font-size: 14px; }
+.dp-hard-row small { font-size: 11.5px; }
+.dp-help-body p { font-size: 13.5px; line-height: 1.62; color: #e2d7c1; }
+.dp-help-body code { font-size: 12.5px; color: #ffd15c; }
+.dp-help-credit { font-size: 11.5px !important; color: #bfb298 !important; }
+.dp-guide-head h3 { font-size: 19px; }
+.dp-guide-body p { font-size: 13.5px; line-height: 1.62; color: #e2d7c1; }
+.dp-guide-body code { font-size: 12.5px; }
+.dp-intro-list li { font-size: 13.5px; line-height: 1.6; color: #e2d7c1; }
+.dp-intro-opt b { font-size: 16px; }
+.dp-intro-opt small { font-size: 11.5px; opacity: .92; }
+.dp-intro-who { font-size: 11px; }
+.dp-guide-foot .dp-btn { font-size: 13.5px; }
+.dp-ending p { font-size: 14px; line-height: 1.6; }
+.dp-ending h3 em { font-size: 16px; }
+.dp-ending-card { font-size: 12.5px; color: #d5c7a8; }
+.dp-end-stats small { font-size: 11px; }
+.dp-end-stats b { font-size: 14px; }
+.dp-key h3 { font-size: 24px; }
+.dp-key p { font-size: 14px; line-height: 1.62; color: #d5c9b3; }
+.dp-key-sub { font-size: 12px !important; color: #b3a78f !important; }
+.dp-credit-row b { font-size: 13px; }
+.dp-credit-row span { font-size: 12px; line-height: 1.55; color: #d5c9b3; }
+.dp-credit-row a { font-size: 11px; }
+.dp-credit-row small { font-size: 11px; color: #b3a78f; }
+.dp-toy-line p { font-size: 14px; }
+.dp-toy-line span { font-size: 12px; line-height: 1.5; }
+.dp-toy-line small { font-size: 11px; }
+.dp-toast { font-size: 13px; }
+
+/* ── 8. 구매 확인 모달 ─────────────────────────────────────────────────────── */
+.dp-bc-k { font-size: 11px; }
+.dp-bc-title { font-size: 19px; }
+.dp-bc-sub { font-size: 12px; }
+.dp-bc-en { font-size: 11px; }
+.dp-bc-desc { font-size: 13.5px; line-height: 1.55; }
+.dp-bc-trait { font-size: 12.5px; }
+.dp-bc-state { font-size: 13px; }
+.dp-bc-state b { font-size: 15px; }
+
+/* ── 9. 라운드 정산 요약 카드 ──────────────────────────────────────────────── */
+.dp-rsum { width: 316px; }
+.dp-rsum .rs-k { font-size: 11px; }
+.dp-rsum .rs-title { font-size: 17px; }
+.dp-rsum .rs-won span { font-size: 12px; }
+.dp-rsum .rs-won b { font-size: 32px; }
+.dp-rsum .rs-rows { font-size: 13px; }
+.dp-rsum .rs-rows b { font-size: 15px; }
+.dp-rsum .rs-state { font-size: 12px; }
+.dp-rsum .rs-state b { font-size: 14px; }
+.dp-rsum-btn { font-size: 15px; }
+
+/* ── 10. 전화 모달 ─────────────────────────────────────────────────────────── */
+.dp-modal-phone .dp-phone-say { font-size: 28px; }
+.dp-modal-phone .dp-phone-sub { font-size: 13px; }
+.dp-modal-phone .dp-phone-bubble .dp-mk { font-size: 11px; }
+.dp-modal-phone .dp-call-q { font-size: 16px; }
+.dp-modal-phone .dp-call-d { font-size: 13.5px; line-height: 1.55; }
+.dp-modal-phone .dp-call-tag { font-size: 11px; }
+.dp-modal-phone .dp-call-pick { font-size: 12px; }
+.dp-modal-phone .dp-call-tool { font-size: 15px; }
+.dp-modal-phone .dp-call-tool.dp-call-skip { font-size: 12px; }
+.dp-modal-phone .dp-call-note { font-size: 11px; }
+.dp-modal-phone .dp-call-decline { font-size: 13px; }
+.dp-modal-phone .dp-red-callout, .dp-modal-phone .dp-white-callout { font-size: 12px; }
+
+/* ── 11. 상점 툴팁 ─────────────────────────────────────────────────────────── */
+.dp-shop-tip .dst-top b { font-size: 16px; }
+.dp-shop-tip .dst-top small { font-size: 11px; color: #a99c84; }
+.dp-shop-tip .dst-rar { font-size: 11px; }
+.dp-shop-tip .dst-desc { font-size: 13px; line-height: 1.5; }
+.dp-shop-tip .dst-tags i { font-size: 11px; color: #b3a78f; }
+.dp-shop-tip .dst-trait { font-size: 12px; }
+.dst-state { font-size: 12.5px; }
+.dst-state b { font-size: 13.5px; }
+.dp-chip { font-size: 12px; }
+.dp-chip b { font-size: 12.5px; }
+.dp-chip small { font-size: 11px; }
+.dp-chip-sym { font-size: 11px; }
+
+/* ── 12. 카운트다운 ────────────────────────────────────────────────────────── */
+.dp-cd-sub { font-size: 13px; }
+.dp-cd-btn { font-size: 13px; min-height: 42px; }
+
+/* ══ 모바일 세로 (≤759px) ═══════════════════════════════════════════════════ */
+@media (max-width: 759px) {
+  .dp-game .dp-top { height: 48px; padding: 0 6px; gap: 4px; }
+  .dp-game .dp-top .dp-back { height: 40px; min-width: 40px; padding: 0 10px 0 6px; font-size: 13px; }
+  #dpBackOv.dp-back { height: 40px; min-width: 86px; font-size: 14px; }
+  .dp-game .dp-top .dp-top-actions { gap: 4px; }
+  .dp-game .dp-top .dp-tbtn { height: 40px; min-width: 40px; padding: 0 7px; font-size: 15px; }
+  .dp-game .dp-top .dp-tbtn-txt { font-size: 11.5px; padding: 0 7px; }
+
+  .dp-hud-tl { left: 6px; top: 52px; width: min(250px, 64vw); padding: 7px 9px 8px; gap: 3px; }
+  .dp-hud-tr { right: 6px; top: 52px; padding: 6px 9px 7px; }
+  .dp-tl-coins > b#dpCoins { font-size: 30px; }
+  .dp-coin-sym { font-size: 17px; }
+  .dp-dl-k { font-size: 12px; }
+  .dp-dl-k b { font-size: 17px; }
+  .dp-dl-goal { font-size: 12px; }
+  .dp-dl-goal b { font-size: 17px; }
+  .dp-tl-atm { font-size: 11.5px; }
+  .dp-tl-atm b { font-size: 15px; }
+  .dp-tl-atm small { font-size: 11px; }
+  .dp-tl-atm i { font-size: 11px; }
+  .dp-tl-spinlbl b { font-size: 18px; }
+  .dp-tl-spinlbl small { font-size: 11px; }
+  .dp-hud-tl .dp-spin-pips i { width: 7px; height: 7px; }
+  .dp-tl-bot { font-size: 11.5px; gap: 6px; }
+  .dp-tl-bot b { font-size: 14px; }
+  .dp-hud-tl .dp-flag { font-size: 11px; padding: 1px 5px; }
+  .dp-tr-ticket b { font-size: 26px; }
+  .dp-ticket-sym { font-size: 17px; }
+  .dp-tr-slots { font-size: 11.5px; }
+  .dp-tr-slots b { font-size: 14px; }
+
+  /* v2.6.0: 모바일은 리드아웃을 시점 바 위로 올려 하단 한 줄을 컨트롤 전용으로 (컨트롤 2버튼과 겹침 0) */
+  .dp-readout { left: 6px; bottom: 106px; height: 46px; max-width: calc(100vw - 136px); padding: 0 8px; gap: 6px; }
+  .dp-lookarrow { width: 40px; height: 64px; }
+  .side-open .dp-buynow { display: none !important; }
+  .dp-win-box b { font-size: 20px; }
+  .dp-pat-empty { font-size: 11.5px; }
+  .dp-luck-badge { font-size: 11px; padding: 2px 5px; }
+  .dp-cambar { left: 6px; right: 6px; bottom: 58px; height: 44px; gap: 4px; }
+  .dp-cam { height: 44px; padding: 0 9px; font-size: 11.5px; }
+  .dp-cam i { font-size: 14px; }
+  .dp-controls { right: 6px; bottom: 6px; gap: 5px; }
+  .dp-spin-btn { min-height: 46px; min-width: 104px; padding: 3px 10px; }
+  .dp-spin-btn .dp-spin-lbl { font-size: 14.5px; }
+  .dp-spin-btn small { font-size: 11px; }
+  .dp-mini-btn { min-height: 46px; padding: 3px 9px; font-size: 12.5px; }
+  .dp-mini-btn small { font-size: 10px; }
+  .dp-side-toggle { right: 6px; bottom: 158px; height: 42px; padding: 0 11px; font-size: 11.5px; }
+  .dp-charm-buttons { left: 6px; right: auto; bottom: 158px; max-width: calc(100vw - 176px); }
+  .dp-subtitle { bottom: 206px; font-size: 12.5px; }
+  .dp-toast-root { bottom: 250px; }
+
+  .dp-buynow { bottom: 206px; }
+  .dp-countdown { top: 100px; }
+  .dp-rsum { left: 8px; right: 8px; bottom: 158px; padding: 11px 13px; }
+  body.dp-rsum-on .dp-side-toggle, body.dp-rsum-on .dp-charm-buttons { display: none !important; }
+  .dp-rsum .rs-title { font-size: 16px; }
+  .dp-rsum .rs-rows { font-size: 12.5px; }
+  .dp-rsum .rs-rows b { font-size: 14px; }
+  .dp-rsum .rs-state { font-size: 11.5px; }
+
+  .dp-modal-phone .dp-phone-say { font-size: 20px; }
+  .dp-modal-phone .dp-phone-sub { font-size: 11.5px; }
+  .dp-modal-phone .dp-call-q { font-size: 14px; }
+  .dp-modal-phone .dp-call-d { font-size: 12px; }
+  .dp-modal-phone .dp-call-tool { font-size: 13.5px; }
+  .dp-modal-phone .dp-call-tag { font-size: 11px; }
+  .dp-modal-phone .dp-call-note { font-size: 11px; }
+  .dp-modal-phone .dp-call-opt { flex: 0 0 62vw; min-height: 168px; }
+
+  .dp-card b { font-size: 13.5px; }
+  .dp-card p { font-size: 11.5px; }
+  .dp-guide-body p, .dp-intro-list li { font-size: 12.5px; }
+  .dp-help-body p { font-size: 12.5px; }
+  .dp-guide-foot .dp-btn { font-size: 12.5px; }
+}
+
+/* ══ 가로 폰 (높이 ≤ 520px) ════════════════════════════════════════════════ */
+@media (min-width: 760px) and (max-height: 520px) {
+  .dp-game .dp-top { height: 46px; padding: 0 8px; }
+  .dp-game .dp-top .dp-back { height: 40px; font-size: 13px; padding: 0 10px 0 6px; }
+  #dpBackOv.dp-back { height: 40px; font-size: 13px; }
+  .dp-game .dp-top .dp-tbtn { height: 40px; min-width: 40px; padding: 0 8px; font-size: 14px; }
+  .dp-game .dp-top .dp-tbtn-txt { font-size: 11.5px; padding: 0 8px; }
+  .dp-game .dp-top .dp-back { height: 40px; }
+  .dp-game #dpSpeed { min-width: 40px; }
+
+  .dp-hud-tl { left: 8px; top: 50px; width: 232px; padding: 6px 9px 7px; gap: 2px; }
+  .dp-hud-tr { right: 8px; top: 50px; padding: 5px 9px 6px; }
+  .dp-tl-coins > b#dpCoins { font-size: 26px; }
+  .dp-coin-sym { font-size: 15px; }
+  .dp-dl-k { font-size: 11.5px; }
+  .dp-dl-k b { font-size: 16px; }
+  .dp-dl-goal { font-size: 11.5px; }
+  .dp-dl-goal b { font-size: 17px; }
+  .dp-tl-atm { font-size: 11px; }
+  .dp-tl-atm b { font-size: 15px; }
+  .dp-tl-atm small { font-size: 11px; }
+  .dp-tl-atm i { font-size: 11px; }
+  .dp-tl-spinlbl b { font-size: 16px; }
+  .dp-tl-spinlbl small { font-size: 11px; }
+  .dp-tl-bot { font-size: 11px; gap: 5px; }
+  .dp-tl-bot b { font-size: 13.5px; }
+  .dp-hud-tl .dp-flag { font-size: 11px; padding: 0 5px; }
+  .dp-tr-ticket b { font-size: 23px; }
+  .dp-ticket-sym { font-size: 15px; }
+  .dp-tr-slots { font-size: 11px; }
+  .dp-tr-slots b { font-size: 13px; }
+
+  .dp-readout { left: 8px; bottom: 6px; height: 42px; max-width: 205px; padding: 0 8px; gap: 6px; }
+  .dp-win-box b { font-size: 18px; }
+  .dp-pat-empty { font-size: 11px; }
+  .dp-luck-badge { font-size: 11px; padding: 2px 5px; }
+  .dp-cambar { left: 50%; transform: translateX(-50%); bottom: 6px; max-width: 436px; gap: 4px; }
+  .dp-cam { height: 44px; padding: 0 8px; font-size: 11px; gap: 4px; }
+  .dp-cam i { font-size: 13px; }
+  .dp-controls { right: 8px; bottom: 6px; }
+  .dp-spin-btn { min-height: 44px; min-width: 104px; padding: 2px 11px; }
+  .dp-spin-btn .dp-spin-lbl { font-size: 14px; }
+  .dp-spin-btn small { font-size: 11px; }
+  .dp-mini-btn { min-height: 44px; padding: 3px 10px; font-size: 12px; }
+  .dp-side-toggle { right: 8px; bottom: 58px; height: 40px; padding: 0 11px; font-size: 11px; }
+  .dp-charm-buttons { right: 8px; bottom: 96px; }
+  .dp-subtitle { right: 8px; bottom: 50px; max-width: 250px; font-size: 11.5px; }
+  .dp-toast-root { bottom: 96px; }
+
+  .dp-rsum { right: 10px; width: 272px; padding: 9px 11px; }
+  .dp-rsum .rs-title { font-size: 15px; }
+  .dp-rsum .rs-won b { font-size: 24px; }
+  .dp-rsum .rs-rows { font-size: 11.5px; }
+  .dp-rsum .rs-rows b { font-size: 13px; }
+  .dp-rsum .rs-state { font-size: 11px; }
+  .dp-rsum-btn { font-size: 13px; }
+
+  .dp-lookarrow { top: 56%; height: 60px; width: 40px; }
+  .dp-buynow { bottom: 52px; }
+  .dp-countdown { top: 52px; }
+  .dp-modal-phone .dp-phone-say { font-size: 20px; }
+  .dp-modal-phone .dp-phone-sub { font-size: 11px; }
+  .dp-modal-phone .dp-call-q { font-size: 13.5px; }
+  .dp-modal-phone .dp-call-d { font-size: 12px; }
+  .dp-modal-phone .dp-call-tool { min-height: 40px; font-size: 13px; }
+  .dp-modal-phone .dp-call-opt { min-height: 138px; }
+}
+/* 아주 낮은 가로 화면(844×280 등) — 시선 화살표를 HUD 아래로 내리고 높이 축소 */
+@media (orientation: landscape) and (max-height: 340px) {
+  .dp-lookarrow { top: 50%; bottom: auto; height: 56px; width: 40px; }
+  .dp-look-l { left: 244px; }
+  .dp-look-r { right: 8px; }
+  .dp-hud-tl { top: 48px; width: 224px; padding: 5px 8px 6px; }
+  .dp-hud-tr { top: 48px; }
+  .dp-game .dp-top .dp-tbtn { height: 40px; min-width: 40px; }
+  .dp-readout { max-width: 170px; }
+  .dp-cambar { max-width: 430px; }
+  .dp-cam { padding: 0 6px; font-size: 11px; }
+  .dp-mitem b { font-size: 16px; }
+}
+
+/* ══ 소형 폰 (360×780 이하) ════════════════════════════════════════════════ */
+@media (max-width: 379px) {
+  .dp-hud-tl { width: min(222px, 62vw); }
+  .dp-tr-ticket b { font-size: 23px; }
+  .dp-game .dp-top .dp-tbtn { min-width: 36px; padding: 0 6px; }
+  .dp-cam { padding: 0 7px; font-size: 11px; }
+}
+
+/* v250.css 의 `height: 32px !important` 가 가로 폰에서 버튼(38~40px)을 화면 밖으로 밀어내던 것 보정 */
+@media (orientation: landscape) and (max-height: 430px) {
+  .dp-game .dp-top { height: 46px !important; }
+  .dp-game .dp-top .dp-tbtn { height: 40px; }
+  .dp-game .dp-top .dp-back { height: 40px; }
+  #dpBackOv.dp-back { height: 40px; font-size: 13px; }
+}

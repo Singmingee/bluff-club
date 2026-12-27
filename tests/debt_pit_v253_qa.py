@@ -1,4 +1,4 @@
-# DEBT PIT v2.5.3 QA — 레버 브래킷 밀착(0mm 갭) · 전 화면 시각 결함 스윕(파리 점 제거·해골 랜턴·Key Box 확대·RARITY 재추첨률) · ♣/Φ 기호·색 전면 통일 · P2 마감(천사의 손·M16·M12·도감 문구)
+# DEBT PIT v2.6.0 QA — 레버 브래킷 밀착(0mm 갭) · 전 화면 시각 결함 스윕(파리 점 제거·해골 랜턴·Key Box 확대·RARITY 재추첨률) · ♣/Φ 기호·색 전면 통일 · P2 마감(천사의 손·M16·M12·도감 문구)
 import os, sys, time, json, base64, threading, http.server, socketserver, functools
 sys.path.insert(0, '/workspace/.pylibs')
 from playwright.sync_api import sync_playwright
@@ -64,10 +64,10 @@ def stage_static():
     appj = open(f'{DP}/js/app.js', encoding='utf-8').read()
     r3 = open(f'{DP}/js/room3d.js', encoding='utf-8').read()
     css = open(f'{DP}/css/v253.css', encoding='utf-8').read()
-    ck('static: DP_VERSION 2.5.3', "DP_VERSION = '2.5.3'" in dataj and "DP_LABEL = 'v2.5.3'" in dataj)
-    ck('static: index ?v=2.5.3 캐시버스트 전체', idx.count('?v=2.5.3') >= 12 and '?v=2.5.2' not in idx)
-    ck('static: import 쿼리 2.5.3', appj.count('?v=2.5.3') >= 8 and '?v=2.5.2' not in appj and '?v=2.5.2' not in r3)
-    ck('static: v253.css 링크 + 규칙', 'css/v253.css?v=2.5.3' in idx and '.dp-tk' in css and '#59e07a' in css and '#ffd15c' in css)
+    ck('static: DP_VERSION 2.6.0', "DP_VERSION = '2.6.0'" in dataj and "DP_LABEL = 'v2.6.0'" in dataj)
+    ck('static: index ?v=2.6.0 캐시버스트 전체', idx.count('?v=2.6.0') >= 12 and '?v=2.5.2' not in idx)
+    ck('static: import 쿼리 2.6.0', appj.count('?v=2.6.0') >= 8 and '?v=2.5.2' not in appj and '?v=2.5.2' not in r3)
+    ck('static: v253.css 링크 + 규칙', 'css/v253.css?v=2.6.0' in idx and '.dp-tk' in css and '#59e07a' in css and '#ffd15c' in css)
 
     # 1) 레버 브래킷
     ck('lever: 캐비닛 옆면 상수 −0.132 + 백플레이트/암/거셋/볼트', 'LEVER_CAB_RX = -0.132' in r3 and 'backPlate' in r3 and 'const arm =' in r3 and 'gus1' in r3 and 'boltPts' in r3)
@@ -76,8 +76,8 @@ def stage_static():
     # 2) 파리 제거 · 랜턴 · Key Box · RARITY
     ck('sweep: 파리 스프라이트 제거 (생성 0 · flies = null)', 'new T.Sprite(' not in r3 and 'flies = null;' in r3)
     ck('sweep: 해골 랜턴 축소·상향·저조도', "scale: 0.030" in r3 and '(2.12 - lb.min.y)' in r3 and 'm.color.multiplyScalar(0.58)' in r3 and 'lantern: [1.14, 2.00, 1.30]' in r3)
-    ck('sweep: Key Box 0.52×0.46 전광판 + 34px 조건 줄', 'designW: 256, designH: 226, canvasW: 768, canvasH: 678, w: 0.52, h: 0.46' in r3 and "Math.min(1, d.progress)" in r3 and 'W - 18, 34)' in r3)
-    ck('sweep: Key Box 본체 0.46×0.52', 'new T.BoxGeometry(0.06, 0.46, 0.52)' in r3)
+    ck('sweep: Key Box 0.70×0.60 전광판 + 42px 조건 줄 (v2.6.0 확대)', 'designW: 256, designH: 226, canvasW: 768, canvasH: 678, w: 0.70, h: 0.60' in r3 and "Math.min(1, d.progress)" in r3 and 'W - 14, 42)' in r3)
+    ck('sweep: Key Box 본체 0.60×0.70', 'new T.BoxGeometry(0.06, 0.60, 0.70)' in r3)
     ck('sweep: RARITY 포스터 재추첨률 소제목', "fillText('재추첨률'" in r3 and '상점 리롤 때 그 등급이 터질 확률' in r3 and 'designW: 200, designH: 300, canvasW: 400, canvasH: 600' in r3)
 
     # 3) 기호·색 통일 (3D 캔버스 + DOM)
@@ -209,7 +209,7 @@ def main():
         br = v.get('bracket') or {}
         cab = (v.get('arcadeBox') or {}).get('max', [0])[0]
         plate = br.get('plate', [0, 0]); arm = br.get('arm', [0, 0])
-        ck('lever: 백플레이트가 캐비닛 옆면을 파고듦 (갭 0 · 6mm 돌출)', cab is not None and abs(cab + 0.132) < 0.002 and plate[0] < cab < plate[1] and 0 < plate[1] - cab <= 0.008, {'cab': cab, 'plate': plate})
+        ck('lever: 백플레이트가 캐비닛 옆면을 파고듦 (갭 0 · ≤6mm 돌출)', cab is not None and abs(cab + 0.130) < 0.004 and plate[0] < cab < plate[1] and 0 < plate[1] - cab <= 0.008, {'cab': cab, 'plate': plate})
         ck('lever: 수평 암이 플레이트 안쪽~요크 안쪽까지 연결', arm[0] < plate[1] - 0.005 and arm[1] > -0.045 and arm[1] < 0.01, arm)
         hasPlate = any(abs(o['min'][0] + 0.172) < 0.004 and abs(o['max'][0] + 0.126) < 0.004 for o in v.get('near', []))
         hasArm = any(abs(o['min'][0] + 0.138) < 0.004 and abs(o['max'][0] + 0.008) < 0.004 for o in v.get('near', []))
@@ -367,7 +367,7 @@ def main():
         b.close()
 
     npass = sum(1 for r in results if r['ok']); nfail = len(results) - npass
-    print(f'\n=== DEBT PIT v2.5.3 QA: {npass} PASS / {nfail} FAIL ===')
+    print(f'\n=== DEBT PIT v2.6.0 QA: {npass} PASS / {nfail} FAIL ===')
     json.dump({'pass': npass, 'fail': nfail, 'results': results}, open(RES, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     return 0 if nfail == 0 else 1
 

@@ -3,11 +3,11 @@
  "fail": 0,
  "results": [
   {
-   "name": "static: DP_VERSION 2.5.3",
+   "name": "static: DP_VERSION 2.6.0",
    "ok": true
   },
   {
-   "name": "static: index ?v=2.5.3 캐시버스트 전체",
+   "name": "static: index ?v=2.6.0 캐시버스트 전체",
    "ok": true
   },
   {
@@ -290,12 +290,12 @@
   {
    "name": "P1-6: 서랍 1 해금 → Devious 가능 + 상점 각인 등장",
    "ok": true,
-   "info": "{\"dev2\":42,\"anyT\":12}"
+   "info": "{\"dev2\":46,\"anyT\":15}"
   },
   {
    "name": "P1-7: Help! 풀 = 원작 10종 · white_candle 0",
    "ok": true,
-   "info": "{\"god_eye\":8,\"wheel\":3,\"halo_ring\":5,\"holy_spirit\":6,\"angel_hand\":5,\"flesh\":8,\"sacred_heart\":9,\"blood\":7,\"halo_glow\":6,\"rib\":3}"
+   "info": "{\"god_eye\":6,\"blood\":5,\"angel_hand\":8,\"sacred_heart\":8,\"halo_glow\":7,\"holy_spirit\":3,\"rib\":8,\"halo_ring\":8,\"wheel\":4,\"flesh\":3}"
   },
   {
    "name": "P1-8: 골든 카드 + 하드 → run.hard true",
@@ -320,7 +320,7 @@
   {
    "name": "P1-9: 비홀로 풀 20종(보유 M01 포함) · 중복 출현 · 홀로 0",
    "ok": true,
-   "info": "{\"n\":20,\"dup\":52,\"holoOut\":0}"
+   "info": "{\"n\":20,\"dup\":33,\"holoOut\":0}"
   },
   {
    "name": "P1-9: 전 카드 홀로 → 팩 불가",
@@ -334,7 +334,7 @@
   {
    "name": "P1-10: 200회 리롤에 보유 유물 등장",
    "ok": true,
-   "info": "6"
+   "info": "4"
   },
   {
    "name": "P1-11: 사지 4종 장착 중 → 서랍 변화 없음",
@@ -347,7 +347,7 @@
   {
    "name": "P1-12: 성역 999 → 시체 조각 드롭",
    "ok": true,
-   "info": "{\"sacred999\":true,\"limbs\":[\"corpse_leg_l\"],\"curse\":0}"
+   "info": "{\"sacred999\":true,\"limbs\":[\"corpse_arm_l\"],\"curse\":0}"
   },
   {
    "name": "P1-13: 상점 해골에 각인이 붙는다",
@@ -381,7 +381,7 @@
   {
    "name": "P1-16: 런 종료 → 다음 런 D1 서랍 유물이 시체 조각으로 변환",
    "ok": true,
-   "info": "{\"id\":\"corpse_leg_r\",\"charge\":0,\"trait\":null,\"uses\":0}"
+   "info": "{\"id\":\"corpse_arm_l\",\"charge\":0,\"trait\":null,\"uses\":0}"
   },
   {
    "name": "P1-17: endRound spinCostPaid 리셋 전 값 반환",
@@ -451,7 +451,7 @@
   {
    "name": "perf: 정지 2초 렌더 0회",
    "ok": true,
-   "info": "111->111"
+   "info": "104->104"
   },
   {
    "name": "전체 콘솔 에러 0",

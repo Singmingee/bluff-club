@@ -3,13 +3,13 @@
 //   v2.5.2: 유물 208종(일반 192 · 성역 11 · 시체 5) · 서랍 4칸 · 기억 카드 20 + 메모리 팩 + 하드 모드
 //         · 엔딩 배드/굿 분기 + ENDLESS · 심볼 수정자 6종 획득 경로 · 전화 종류는 집는 순간 결정
 // ─────────────────────────────────────────────────────────────────────────────
-import * as DATA from './data.js?v=2.5.3';
-import * as ENG from './engine.js?v=2.5.3';
-import { audio, bgm } from './audio.js?v=2.5.3';
-import { Reels } from './reels.js?v=2.5.3';
-import { createRoom, GALLERY } from './room3d.js?v=2.5.3';
-import { charmIcon, charmIconTag } from './icons.js?v=2.5.3';
-import { MegaFX } from './fx.js?v=2.5.3';
+import * as DATA from './data.js?v=2.6.0';
+import * as ENG from './engine.js?v=2.6.0';
+import { audio, bgm } from './audio.js?v=2.6.0';
+import { Reels } from './reels.js?v=2.6.0';
+import { createRoom, GALLERY } from './room3d.js?v=2.6.0';
+import { charmIcon, charmIconTag } from './icons.js?v=2.6.0';
+import { MegaFX } from './fx.js?v=2.6.0';
 
 const {
   LS, DP_VERSION, DP_LABEL, SYMB, SYMBOLS, SYMBOL_IDS, CHARM, CHARMS, CHARM_IDS, RARITY, PATTERN, PATTERNS, PATTERN_IDS, BASE_PATTERN_IDS,
@@ -22,7 +22,7 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 const sleep = (ms) => new Promise((r) => setTimeout(r, Math.max(1, ms)));
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-// v2.5.3 기호·색 통일 — 티켓 ♣ = 초록(#7ee89a) · 코인 Φ = 노랑(#ffd15c). HTML 안의 티켓 금액은 tk()로 감싼다.
+// v2.6.0 기호·색 통일 — 티켓 ♣ = 초록(#7ee89a) · 코인 Φ = 노랑(#ffd15c). HTML 안의 티켓 금액은 tk()로 감싼다.
 const tk = (n) => `<i class="dp-tk">${n}♣</i>`;
 
 // Sketchfab 출처 (CC BY 4.0)
@@ -341,7 +341,7 @@ function drawRoundSummaryCrt(g, W, H, d) {
   g.fillStyle = '#f2e2b8'; g.font = '900 16px "Galmuri11", sans-serif';
   g.fillText(`스핀 비용 −${fmtNum(d.cost)}Φ · 순이익 ${d.net >= 0 ? '+' : '−'}${fmtNum(Math.abs(d.net))}Φ`, W / 2, H * 0.50);
   g.fillStyle = '#c8b88e'; g.font = '900 15px "Galmuri11", sans-serif';
-  { // v2.5.3: ♣만 초록(#59e07a)으로 분리 렌더
+  { // v2.6.0: ♣만 초록(#59e07a)으로 분리 렌더
     const pre = `이자 +${fmtNum(d.interest)}Φ (${d.rate}%) · 티켓 +${d.ticket}`;
     const full = pre + '♣'; const fw = g.measureText(full).width, pw = g.measureText(pre).width;
     g.textAlign = 'left'; g.fillText(pre, W / 2 - fw / 2, H * 0.635);
@@ -486,8 +486,9 @@ function syncIntroButtons() {
   const compact = !!introActive && f !== 'phone';
   root.classList.toggle('compact', compact);
   if (compact) {
-    const hud = $('.dp-hud'); const hb = hud ? Math.round(hud.getBoundingClientRect().bottom) : 0;
-    if (hb > 0 && root.dataset.top !== String(hb + 8)) { root.dataset.top = String(hb + 8); root.style.top = (hb + 8) + 'px'; }   // HUD 바로 아래 중앙 배지
+    // v2.6.0: .dp-hud 는 inset:0 전체 오버레이 → 실제 HUD 카드(.dp-hud-tl)의 아래끝을 기준으로 (전체 높이를 재면 버튼이 화면 밖으로 밀려남)
+    const card = document.querySelector('.dp-hud-tl') || document.querySelector('.dp-hud'); const hb = card ? Math.round(card.getBoundingClientRect().bottom) : 0;
+    if (hb > 0 && root.dataset.top !== String(hb + 8)) { root.dataset.top = String(hb + 8); root.style.top = (hb + 8) + 'px'; }   // HUD 바로 아래 배지
   } else if (root.dataset.top) { delete root.dataset.top; root.style.top = ''; }
   if (ia) { const t = compact ? '☎ 전화 울림 · 받기' : '☎ 전화 받기'; if (ia.textContent !== t) ia.textContent = t; }
 }
@@ -773,7 +774,7 @@ function showCreditsModal() {
       <div class="dp-credit-row"><b>효과음 — OpenGameArt · Kenney · CC0</b><span>StarNinjas (12 Coin SFX) · Aeva (Gold Coin) · Amarikah (Sack of Gold) · Spring Spring (Purchasing Bell) · qubodup (Doorbell trill) · cyberdyne (Crank telephone ring) · LordTomorrow (Coin Splash) · Vinrax (Coin Drop) · yd · EZduzziteh · Frenchyboy · themightyglider · Cough-E (Alarm · Buzz · Shutdown) · rubberduck (100 &amp; 75 CC0 metal / wood / falling hit SFX) · PWL (Bell dings) · Fupi (Correct Bell) · HaelDB (Completion) · congusbongus (New thing get · Abandoned passages horror ambience loop) · wobbleboxx (Level up, power up) · Kenney (Casino Audio — dice) · <b>CG Goldn (mechanical-sounds — 레버 철컥 · 릴 정지) · PFNienow (10 Clicks and Switches — 릴 탁탁)</b></span><small>모든 소리는 DEBT PIT을 위해 새로 받은 CC0 실녹음입니다 — 코드로 소리를 만들지 않습니다 · 벅샷 룰렛과 공유하지 않습니다</small></div>
       <div class="dp-credit-row"><b>BGM 3종 — home / ingame / escape</b><span>DEBT PIT 전용 오리지널 트랙 (90초 심리스 크로스페이드 루프)</span></div>
       <div class="dp-credit-row"><b>폰트 · 엔진</b><span>Galmuri11 · IBM Plex Mono · Oswald · three.js r160 (MIT)</span></div>
-      <div class="dp-credit-row"><b>게임</b><span>DEBT PIT v2.5.3 — 100% 오리지널 독립 서브 게임 · 208종 유물(일반 192 + 성역 11 + 시체 5) · 기억 카드 20 · 100% 가상 코인 전용</span></div>
+      <div class="dp-credit-row"><b>게임</b><span>DEBT PIT v2.6.0 — 100% 오리지널 독립 서브 게임 · 208종 유물(일반 192 + 성역 11 + 시체 5) · 기억 카드 20 · 100% 가상 코인 전용</span></div>
     </div>
     <div class="dp-modal-actions"><button type="button" class="dp-btn dp-btn-gold" data-close="1">닫기</button></div>
   `, 'dp-modal-credits');
@@ -785,7 +786,7 @@ function showRecordsModal() {
   const comp = completionStats();
   // v2.4.1 (도감 실루엣): 잠긴 유물은 실루엣 + 해금 조건, 성역 유물은 목록에서 숨김
   const codexList = CHARMS.filter((c) => c.kind !== 'sacred');
-  const sacredN = CHARMS.length - codexList.length;   // v2.5.3: 성역 유물 수 (실루엣 목록에서 제외된 종수)
+  const sacredN = CHARMS.length - codexList.length;   // v2.6.0: 성역 유물 수 (실루엣 목록에서 제외된 종수)
   const seenMap = rec.charmsSeen || {};
   const hintOf = (c) => c.kind === 'corpse' ? (c.shop ? '상점에서 구매' : '666 저주 드롭 · 이전 런 서랍') : '상점 · 전화 · 서랍에서 발견';
   const codexTiles = codexList.map((c) => {
@@ -1085,7 +1086,7 @@ function renderReadoutIdle() {
   const w = $('#dpWinAmount');
   if (w) { w.textContent = '+0'; w.classList.remove('neg', 'lit'); }
   const pl = $('#dpPatternList');
-  if (pl) pl.innerHTML = `<span class="dp-pat-empty">레버를 당겨 패턴을 터뜨려라</span>`;
+  if (pl) pl.innerHTML = `<span class="dp-pat-empty">레버를 당겨 패턴 완성</span>`;
   const lb = $('#dpLuckBadge');
   if (lb) { lb.textContent = 'LUCK 0'; lb.classList.remove('spark'); }
   const jp = $('#dpJackpotBurst');
@@ -3503,7 +3504,7 @@ function init() {
 
   // v2.5.0: hidden admin console — module only; no DOM, button, or global exists until the code gate passes.
   try {
-    import('./admin.js?v=2.5.3').then((m) => m.initAdmin({
+    import('./admin.js?v=2.6.0').then((m) => m.initAdmin({
       game, data: DATA, api: window.__DP__,
       save, renderAll, refreshHomeButtons, refreshSlotScreen, updateRoomDisplays,
       openPhoneModal, openGameOverModal, openEndingModal, openKeyOfferModal, openDoorWithKey,

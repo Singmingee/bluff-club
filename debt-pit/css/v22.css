@@ -17,15 +17,16 @@
 /* ── 레트로 후처리 (v2.2 값) ─────────────────────────────────────────────── */
 .dp-retro-fx {
   background:
-    repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0px, rgba(0,0,0,.22) 1px, rgba(0,0,0,0) 1px, rgba(0,0,0,0) 3px),
-    radial-gradient(130% 100% at 50% 46%, rgba(0,0,0,0) 46%, rgba(0,0,0,.44) 82%, rgba(0,0,0,.84) 100%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .55 0 0 0 0 .5 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.34'/%3E%3C/svg%3E");
+    repeating-linear-gradient(0deg, rgba(0,0,0,.13) 0px, rgba(0,0,0,.13) 1px, rgba(0,0,0,0) 1px, rgba(0,0,0,0) 3px),
+    radial-gradient(130% 100% at 50% 46%, rgba(0,0,0,0) 50%, rgba(0,0,0,.34) 84%, rgba(0,0,0,.76) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .55 0 0 0 0 .5 0 0 0 .38 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
   background-size: auto, auto, 140px 140px;
 }
-body:not(.dp-noretro) canvas.dp-room3d { filter: saturate(.78) contrast(1.14) brightness(.88) sepia(.05) hue-rotate(-10deg); }
+/* v2.6.0: 데스크톱 레트로 필터 — 색을 뺄 거나 노랗게 뜨겁게 하는 sepia·hue-rotate 제거. 대비·채도만 살짝 올려 CloverPit 식 진한 룸톤 유지 */
+body:not(.dp-noretro) canvas.dp-room3d { filter: saturate(1.12) contrast(1.14) brightness(.97); }
 body:not(.dp-noretro) .dp-vignette2 { background:
-    radial-gradient(118% 92% at 50% 44%, rgba(0,0,0,0) 44%, rgba(0,0,0,.6) 100%),
-    linear-gradient(180deg, rgba(0,0,0,.56) 0, rgba(0,0,0,0) 15%, rgba(0,0,0,0) 74%, rgba(0,0,0,.72) 100%); }
+    radial-gradient(118% 92% at 50% 44%, rgba(0,0,0,0) 50%, rgba(0,0,0,.5) 100%),
+    linear-gradient(180deg, rgba(0,0,0,.42) 0, rgba(0,0,0,0) 13%, rgba(0,0,0,0) 78%, rgba(0,0,0,.62) 100%); }
 
 /* ── 홈: 넓은 숨통 · 얇은 라인 타이포그래피 ─────────────────────────────── */
 .dp-home { background:

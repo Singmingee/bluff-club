@@ -379,6 +379,12 @@ export class Reels {
     }
     // highlight pass
     if (this.hl) this.drawHighlight();
+    // v2.6.0: 원작 CloverPit 같은 오렌지 릴 창 테두리 (얇은 바깥 잉크선 + 두꺼운 주황 베젤 + 안쪽 금빛 하이라이트)
+    g.save();
+    g.strokeStyle = '#160a03'; g.lineWidth = 4; rr(g, 2, 2, W - 4, H - 4, 12); g.stroke();
+    g.strokeStyle = '#ff8a1e'; g.lineWidth = 9; rr(g, 7, 7, W - 14, H - 14, 10); g.stroke();
+    g.strokeStyle = 'rgba(255,214,122,.55)'; g.lineWidth = 2; rr(g, 13, 13, W - 26, H - 26, 6); g.stroke();
+    g.restore();
     // v2.1 overlay (choice screen / win flash / LED / CRT finish)
     if (this.overlay) { try { this.overlay(g, W, H); } catch (_) {} }
   }

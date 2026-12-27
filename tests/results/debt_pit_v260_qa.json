@@ -1,0 +1,750 @@
+{
+ "pass": 161,
+ "fail": 0,
+ "results": [
+  {
+   "name": "static: DP_VERSION 2.6.0 · DP_LABEL v2.6.0",
+   "ok": true
+  },
+  {
+   "name": "static: index ?v=2.6.0 캐시버스트 전체 · v260.css 링크",
+   "ok": true
+  },
+  {
+   "name": "static: JS import 쿼리 2.6.0",
+   "ok": true
+  },
+  {
+   "name": "audio: 누락 키 복구 coinHit · fanfare",
+   "ok": true
+  },
+  {
+   "name": "audio: createOscillator 0건 (audio.js/app.js 코드)",
+   "ok": true
+  },
+  {
+   "name": "audio: MAP 의 모든 파일이 assets/sfx 에 실재",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "audio: BGM 3종 실재",
+   "ok": true
+  },
+  {
+   "name": "audio: 볼륨 리밸런싱 — shutdown 가청권(mean > −22)",
+   "ok": true,
+   "info": "(-17.8, -3.0)"
+  },
+  {
+   "name": "audio: 피크 상한 — phone_red/phone_ring/lever_clack max ≤ −0.4 dB",
+   "ok": true,
+   "info": "[(-14.4, -4.9), (-15.5, -0.5), (-17.4, -1.3)]"
+  },
+  {
+   "name": "audio: 과대 파일 하향 — coin_gold mean ≤ −15 dB",
+   "ok": true,
+   "info": "(-17.9, -8.3)"
+  },
+  {
+   "name": "tone: 룸 틴트 #56654b · 포그 0.09 · 노출 0.87",
+   "ok": true
+  },
+  {
+   "name": "tone: arcade/phone/kiosk 머티리얼 리컬러",
+   "ok": true
+  },
+  {
+   "name": "tone: 데스크톱 레트로 필터 sepia/hue-rotate 제거 · 채도 보존",
+   "ok": true
+  },
+  {
+   "name": "reels: 오렌지 릴 창 테두리 3겹",
+   "ok": true
+  },
+  {
+   "name": "#1 Key Box 0.70×0.60 + 조건 줄 42px",
+   "ok": true
+  },
+  {
+   "name": "#2 GHOST_ZONES x0 ≥ −0.126 (캐비닛 옆면 −0.130 비절단)",
+   "ok": true
+  },
+  {
+   "name": "#3 ATM 프리셋 밀착 · 상점 LED 0.72 이동",
+   "ok": true
+  },
+  {
+   "name": "#4 문 프리셋 — 명판까지 프레임",
+   "ok": true
+  },
+  {
+   "name": "ui: v260.css 순수블랙 + 앰버/초록/레드 토큰",
+   "ok": true
+  },
+  {
+   "name": "ui: 4뷰포트 미디어쿼리 (≤759 · 760..520 · ≤340 · ≤379)",
+   "ok": true
+  },
+  {
+   "name": "bugfix: 인트로 컴팩트 배지 기준 = .dp-hud-tl (화면 밖 밀림 수정)",
+   "ok": true
+  },
+  {
+   "name": "load: room ready (1024)",
+   "ok": true
+  },
+  {
+   "name": "load: console errors 0",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "e2e 홈: #dpHome 보이고 #dpGame 숨김",
+   "ok": true
+  },
+  {
+   "name": "e2e 인트로: 전화 울림 → ☎ 전화 받기 버튼 표시",
+   "ok": true
+  },
+  {
+   "name": "e2e 인트로: 전화 벨 루프 phoneRing 재생 중",
+   "ok": true
+  },
+  {
+   "name": "e2e 인트로: ← 뒤로(컴팩트 배지) 후에도 전화 받기 버튼이 화면 안(HUD 카드 아래)",
+   "ok": true,
+   "info": "{'hidden': False, 'top': 225, 'bottom': 253, 'vh': 768, 'hudB': 213, 'compact': True}"
+  },
+  {
+   "name": "e2e 인트로: 간략/세세 2선택 모달",
+   "ok": true
+  },
+  {
+   "name": "e2e 인트로: 세세한 설명 1페이지",
+   "ok": true
+  },
+  {
+   "name": "e2e 인트로: 마지막 페이지 → 알겠다·시작하기",
+   "ok": true
+  },
+  {
+   "name": "e2e 인트로 종료: 방 진입·roundChoice",
+   "ok": true
+  },
+  {
+   "name": "e2e 인트로 종료: phoneRing 루프 정지",
+   "ok": true
+  },
+  {
+   "name": "e2e 슬롯: 슬롯 정면 줌인 → #dpSlotHit 활성",
+   "ok": true
+  },
+  {
+   "name": "e2e 스핀: 7 SPINS 시작 → phase playing·spinsLeft 7",
+   "ok": true
+  },
+  {
+   "name": "e2e 스핀: 선불 차감 = roundSpinCostPaid (7스핀 치)",
+   "ok": true,
+   "info": "{'before': {'coins': 13, 'tickets': 2, 'dl': 1}, 'after': {'coins': 6, 'paid': 7}}"
+  },
+  {
+   "name": "e2e 스핀: 레버 당기기 버튼 표시",
+   "ok": true
+  },
+  {
+   "name": "e2e 스핀: 릴 회전 후 정지(spinsLeft 6 · busy 해제)",
+   "ok": true
+  },
+  {
+   "name": "e2e 스핀: 콘솔 에러 0",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "e2e 666: 붉은 6/666 판정 경로 정상 (예외 0)",
+   "ok": true,
+   "info": "{'curse': False, 'sixType': None, 'curseRolled': False, 'triggers': 0}"
+  },
+  {
+   "name": "e2e 정산: 라운드 종료 자동 정산 카드 표시",
+   "ok": true
+  },
+  {
+   "name": "e2e 정산: 획득·레버비용·순이익·이자·티켓 행 표시",
+   "ok": true,
+   "info": "ROUND 1 / 3 · SETTLEMENT\nROUND 1 종료\n이번 라운드 획득\n+40Φ\n레버 비용(선불)\n−7Φ\n순이익\n+33Φ\n이자 (7%)\n+2Φ\n획득 티켓\n+1♣\n보유 코"
+  },
+  {
+   "name": "e2e 정산: 다음 라운드 진행(정산 닫힘·round 2 · roundChoice)",
+   "ok": true
+  },
+  {
+   "name": "e2e 전화: 3지선다 카드 + 재배정/잠시만요/무시",
+   "ok": true
+  },
+  {
+   "name": "e2e 전화: 재배정 → 티켓 차감(또는 무료 리롤)",
+   "ok": true,
+   "info": "{'before': 5, 'after': 2}"
+  },
+  {
+   "name": "e2e 전화: 계약 선택 → 모달 닫힘·계약 반영",
+   "ok": true
+  },
+  {
+   "name": "e2e 상점: 사이드 패널 열림·구매 버튼 4개",
+   "ok": true
+  },
+  {
+   "name": "e2e 상점: 2단계 구매 확인 모달",
+   "ok": true
+  },
+  {
+   "name": "e2e 상점: 구매 완료 — 티켓 −2 · 유물 +1 · 모달 닫힘",
+   "ok": true,
+   "info": "{'before': {'tickets': 5, 'n': 0}, 'after': {'tickets': 3, 'n': 1, 'modal': None}}"
+  },
+  {
+   "name": "e2e 상점: 리롤 후에도 진열 4칸·에러 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "e2e 서랍: 보관 버튼 표시(해금 1칸)",
+   "ok": true
+  },
+  {
+   "name": "e2e 서랍: 유물 1개 보관됨",
+   "ok": true,
+   "info": "{'drawer': 1, 'n': 0}"
+  },
+  {
+   "name": "e2e 서랍: 꺼내기 → 다시 장착",
+   "ok": true,
+   "info": "{'drawer': 0, 'n': 1}"
+  },
+  {
+   "name": "e2e ATM: 입금 → 예치금 증가·코인 감소",
+   "ok": true,
+   "info": "{'before': {'coins': 120, 'atm': 30}, 'after': {'coins': 116, 'atm': 34}}"
+  },
+  {
+   "name": "e2e ATM: 출금 → 예치금 감소",
+   "ok": true,
+   "info": "{'after_in': {'coins': 116, 'atm': 34}, 'after_out': {'coins': 120, 'atm': 30}}"
+  },
+  {
+   "name": "e2e Key Box: 0.70×0.60 확대 실재",
+   "ok": true,
+   "info": "{'min': [1.41, 1.14, 0.55], 'max': [1.47, 1.74, 1.25]}"
+  },
+  {
+   "name": "e2e 모달: 기록 열림",
+   "ok": true
+  },
+  {
+   "name": "ui[modal_기록_1024]: 본문 최소 11px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[modal_기록_1024]: 터치 타겟 ≥40px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[modal_기록_1024]: 화면 밖/가로 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "e2e 모달: 기억 카드 열림",
+   "ok": true
+  },
+  {
+   "name": "ui[modal_기억 카드_1024]: 본문 최소 11px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[modal_기억 카드_1024]: 터치 타겟 ≥40px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[modal_기억 카드_1024]: 화면 밖/가로 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "e2e 모달: 규칙 열림",
+   "ok": true
+  },
+  {
+   "name": "ui[modal_규칙_1024]: 본문 최소 11px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[modal_규칙_1024]: 터치 타겟 ≥40px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[modal_규칙_1024]: 화면 밖/가로 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "e2e 규칙: 1♣ 표기 · ✦ 0",
+   "ok": true
+  },
+  {
+   "name": "e2e 모달: 크레딧 열림",
+   "ok": true
+  },
+  {
+   "name": "ui[modal_크레딧_1024]: 본문 최소 11px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[modal_크레딧_1024]: 터치 타겟 ≥40px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[modal_크레딧_1024]: 화면 밖/가로 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "e2e 토글: 레트로 필터 OFF → body.dp-noretro",
+   "ok": true
+  },
+  {
+   "name": "e2e 토글: 레트로 필터 ON 복귀",
+   "ok": true
+  },
+  {
+   "name": "e2e 토글: 전환 속도 버튼 1.5×",
+   "ok": true
+  },
+  {
+   "name": "e2e 토글: 음소거 → audioDebug muted",
+   "ok": true
+  },
+  {
+   "name": "e2e 카메라: 슬롯 버튼 → focus slot · ← 뒤로 표시",
+   "ok": true
+  },
+  {
+   "name": "e2e 카메라: ← 뒤로 → overview 복귀",
+   "ok": true
+  },
+  {
+   "name": "e2e 카메라: › 회전 → 다른 기기로 이동",
+   "ok": true,
+   "info": "{'from': 'overview', 'to': 'atm'}"
+  },
+  {
+   "name": "e2e 카메라: ← 뒤로 → overview 복귀(회전 후)",
+   "ok": true
+  },
+  {
+   "name": "audio 런타임: 전 SFX 디코드 성공 (sfxFailed 0 · sfxReady ≥ 64)",
+   "ok": true,
+   "info": "{'muted': False, 'unlocked': True, 'loops': [], 'pools': 2, 'wa': True, 'waState': 'running', 'sfxReady': 80, 'sfxFailed': 0, 'activeSfx': 0, 'sfxPlays': 75, 'sfxHtmlPlays': 3}"
+  },
+  {
+   "name": "audio 런타임: WebAudio 활성 · 잔류 루프 0",
+   "ok": true,
+   "info": "{'before': 75, 'loops': [], 'wa': True, 'state': 'running'}"
+  },
+  {
+   "name": "audio 런타임: __dpDebug 노출",
+   "ok": true
+  },
+  {
+   "name": "audio 런타임: BGM 3종 버퍼 로드(> 10s)",
+   "ok": true,
+   "info": "{'home': 90, 'ingame': 90, 'escape': 90}"
+  },
+  {
+   "name": "ui[room_choice_1024]: 본문 최소 11px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_choice_1024]: 터치 타겟 ≥40px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_choice_1024]: HUD 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_choice_1024]: 화면 밖/가로 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[side_shop_1024]: 본문 최소 11px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[side_shop_1024]: 터치 타겟 ≥40px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[side_shop_1024]: 화면 밖/가로 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[side_atm_1024]: 본문 최소 11px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[side_atm_1024]: 터치 타겟 ≥40px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[side_atm_1024]: 화면 밖/가로 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[side_charms_1024]: 본문 최소 11px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[side_charms_1024]: 터치 타겟 ≥40px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[side_charms_1024]: 화면 밖/가로 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_playing_1024]: 본문 최소 11px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_playing_1024]: 터치 타겟 ≥40px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_playing_1024]: HUD 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_playing_1024]: 화면 밖/가로 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "reels: 캔버스 최상단 오렌지 테두리 픽셀 존재",
+   "ok": true,
+   "info": "[[22, 10, 3], [22, 10, 3], [22, 10, 3], [197, 106, 24], [255, 138, 30], [255, 138, 30]]"
+  },
+  {
+   "name": "#4 door: 문 상단(2.116m) ~ 하단 모두 뷰포트 안",
+   "ok": true,
+   "info": "{'top': [513, 7, 0.962], 'bot': [513, 760, 0.962], 'h': [1024, 768]}"
+  },
+  {
+   "name": "#4 door: 문 높이 ≥ 600px (1024)",
+   "ok": true,
+   "info": "{'top': [513, 7, 0.962], 'bot': [513, 760, 0.962], 'h': [1024, 768]}"
+  },
+  {
+   "name": "#3 atm 1024: Key Box 온전히 화면 안 (우측 여백 > 0)",
+   "ok": true,
+   "info": "[[715, 501, 0.971], [931, 306, 0.972]]"
+  },
+  {
+   "name": "#3 atm 1024: 상점 LED(유물 0/7) 우측 끝 화면 밖",
+   "ok": true,
+   "info": "[1521, 288, 0.948]"
+  },
+  {
+   "name": "atm 1024: ATM CRT 완전히 화면 안(하단 바 위)",
+   "ok": true,
+   "info": "[[529, 650, 0.962], [529, 453, 0.962]]"
+  },
+  {
+   "name": "atm 1024: 기한 보너스 박스 화면 안",
+   "ok": true,
+   "info": "[[307, 315, 0.971], [307, 199, 0.971]]"
+  },
+  {
+   "name": "#2 캐비닛 우측 옆면 실체 (대각선 레이캐스트 거리 ≈ 0.58m · 내부 관통 없음)",
+   "ok": true,
+   "info": "[[{'id': 'slot', 'name': '', 'd': 0.578, 'p': [-0.128, 1.6, -1.3]}, {'id': 'arcade', 'name': 'Object_5', 'd': 0.582, 'p': [-0.132, 1.6, -1.3]}], [{'id': 'slot', 'name': '', 'd': 0.578, 'p': [-0.128, 1.3, -1.3]}, {'id': 'arcade', 'name': 'Object_5', 'd': 1.348, 'p': [-0.898, 1.3, -1.3]}]]"
+  },
+  {
+   "name": "ui[room_choice_390]: 본문 최소 11px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_choice_390]: 터치 타겟 ≥40px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_choice_390]: HUD 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_choice_390]: 화면 밖/가로 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_playing_390]: 본문 최소 11px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_playing_390]: 터치 타겟 ≥40px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_playing_390]: HUD 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_playing_390]: 화면 밖/가로 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[side_shop_390]: 본문 최소 11px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[side_shop_390]: 터치 타겟 ≥40px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[side_shop_390]: 화면 밖/가로 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[phone_390]: 본문 최소 11px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[phone_390]: 터치 타겟 ≥40px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[phone_390]: 화면 밖/가로 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_choice_844x390]: 본문 최소 11px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_choice_844x390]: 터치 타겟 ≥40px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_choice_844x390]: HUD 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_choice_844x390]: 화면 밖/가로 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_playing_844x390]: 본문 최소 11px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_playing_844x390]: 터치 타겟 ≥40px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_playing_844x390]: HUD 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_playing_844x390]: 화면 밖/가로 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "#1 844×390: Key Box 높이 ≥ 90px · 조건 줄 실측 ≥ 12px",
+   "ok": true,
+   "info": "{'kb_h': 99, 'sub_px': 18.4}"
+  },
+  {
+   "name": "#3 844×390: Key Box 화면 안 · 상점 LED 화면 밖",
+   "ok": true,
+   "info": "{'kb': [[523, 255, 0.971], [631, 156, 0.972]], 'led': 927}"
+  },
+  {
+   "name": "ui[room_choice_844x280]: 본문 최소 11px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_choice_844x280]: 터치 타겟 ≥40px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_choice_844x280]: HUD 위젯 겹침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[room_choice_844x280]: 화면 밖/가로 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "e2e 홈: < 홈 확인 모달 표시",
+   "ok": true
+  },
+  {
+   "name": "e2e 홈: 저장하고 나가기 클릭",
+   "ok": true
+  },
+  {
+   "name": "e2e 홈: 홈 화면 표시·이어하기 활성",
+   "ok": true
+  },
+  {
+   "name": "e2e 이어하기: 새로고침 후 #dpHomeContinue 활성",
+   "ok": true
+  },
+  {
+   "name": "e2e 이어하기: 저장된 상태 복원(coins 137 · D2 · room)",
+   "ok": true
+  },
+  {
+   "name": "e2e 엔딩(굿): 엔딩 화면 표시",
+   "ok": true
+  },
+  {
+   "name": "e2e 엔딩(굿): 문구·통계 표시",
+   "ok": true,
+   "info": "GOOD ENDING · 신성한 열쇠\n구덩이를\n벗어났다 — 성역의 문\n\n신성한 열쇠가 철문을 녹이듯 열었다."
+  },
+  {
+   "name": "e2e 엔딩(배드): 엔딩 화면 표시",
+   "ok": true
+  },
+  {
+   "name": "e2e 엔딩(배드): 문구·통계 표시",
+   "ok": true,
+   "info": "BAD ENDING · 해골 열쇠\n문이 열렸다\n— 그리고 다시\n\n해골 열쇠로 철문이 열렸다. 차가운 바깥 공"
+  },
+  {
+   "name": "e2e 카운트다운: Death Countdown 표시",
+   "ok": true
+  },
+  {
+   "name": "ui[countdown_1024]: 본문 최소 11px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[countdown_1024]: 터치 타겟 ≥40px",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "ui[countdown_1024]: 화면 밖/가로 넘침 0",
+   "ok": true,
+   "info": "[]"
+  },
+  {
+   "name": "e2e 게임오버: 게임오버 화면 표시",
+   "ok": true
+  },
+  {
+   "name": "스윕: 콘솔/페이지 에러 0 (컨텍스트 손실 파생 Shader Error 제외)",
+   "ok": true,
+   "info": ""
+  },
+  {
+   "name": "스윕: 컨텍스트 손실 후 복구 — 화면 정상 렌더·lostNow false",
+   "ok": true
+  },
+  {
+   "name": "audio: createOscillator 0건 (전 스윕)",
+   "ok": true,
+   "info": "0"
+  },
+  {
+   "name": "perf: 새 세션 room ready",
+   "ok": true
+  },
+  {
+   "name": "perf: 정지 2초 유휴 렌더 0회",
+   "ok": true,
+   "info": "17->17 {'cam': False, 'curse': False, 'ring': False, 'hatchTL': False, 'dive': False, 'rattle': False, 'door': False, 'drawer': False, 'coins': False, 'lever': False, 'btn': False, 'reroll': False, 'cellFly': False, 'ticket': False, 'atm': False, 'mega': False, 'screen': 'room', 'reels': False, 'posterL': False, 'posterR': False, 'force': False}"
+  },
+  {
+   "name": "perf: 리롤 8회 후 지오메트리/텍스처 누수 0 (허용 ±3)",
+   "ok": true,
+   "info": "{'before': [123, 87], 'after': [124, 89]}"
+  },
+  {
+   "name": "perf: 카메라 프리셋 9회 왕복 후 누수 0 (허용 ±3)",
+   "ok": true,
+   "info": "{'before': [128, 93], 'after': [128, 93]}"
+  },
+  {
+   "name": "webgl: 컨텍스트 손실 0건 (새 세션: 진입·리롤 8·카메라 9회 이동)",
+   "ok": true,
+   "info": "{'lost': 0, 'lostNow': False, 'wl': 0}"
+  },
+  {
+   "name": "audio: createOscillator 0건 (새 세션)",
+   "ok": true,
+   "info": "0"
+  },
+  {
+   "name": "perf: 새 세션 콘솔 에러 0",
+   "ok": true,
+   "info": ""
+  }
+ ]
+}
